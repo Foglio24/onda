@@ -28,6 +28,9 @@ enum UpdateMode: String, CaseIterable, Identifiable {
 
 enum UpdateError: LocalizedError {
     case server(Int)
+    /// GitHub's API refused for its limit (60 requests an hour for each network's address, shared
+    /// by everything on that network): only reached when the release has no description file.
+    case rateLimited
     case noIPA
     /// A download that isn't the release's own file, or not Seaglass once unzipped.
     case invalid
@@ -37,6 +40,7 @@ enum UpdateError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .server(let status): return String(localized: "GitHub non ha risposto correttamente (\(status)).")
+        case .rateLimited: return String(localized: "GitHub limita le richieste da questa rete: riprova più tardi.")
         case .noIPA: return String(localized: "Questa versione non ha un file IPA da scaricare.")
         case .invalid: return String(localized: "Questo aggiornamento non è valido: non è stato installato.")
         case .notInPlace: return String(localized: "Sposta Seaglass nella cartella Applicazioni perché si aggiorni da sola.")
@@ -55,7 +59,10 @@ final class AppUpdater: ObservableObject {
 
     static let repositoryURL = URL(string: "https://github.com/Foglio24/onda")!
     static let licenseURL = URL(string: "https://github.com/Foglio24/onda/blob/main/LICENSE")!
+    private static let repository = "Foglio24/onda"
     private static let latestReleaseURL = URL(string: "https://api.github.com/repos/Foglio24/onda/releases/latest")!
+    /// The latest release's description file (see `ReleaseManifest`), served with its downloads.
+    private static let latestManifestURL = URL(string: "https://github.com/Foglio24/onda/releases/latest/download/Seaglass-release.json")!
     private static let noticeKey = "updates.lastNotice"
 
     struct Release: Equatable {
@@ -399,14 +406,45 @@ final class AppUpdater: ObservableObject {
         let assets: [Asset]
     }
 
+    /// The latest release: from its description file, which every release since 1.38.1 has and which
+    /// isn't counted against the API's limit; else (an older release, or no answer) from the API.
     private static func fetchLatest() async throws -> Release {
+        if let release = await fetchManifest() { return release }
+        return try await fetchFromAPI()
+    }
+
+    private static func fetchManifest() async -> Release? {
+        var request = URLRequest(url: latestManifestURL)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.timeoutInterval = 20
+        guard let answer = try? await URLSession.shared.data(for: request),
+              (answer.1 as? HTTPURLResponse)?.statusCode == 200,
+              let manifest = ReleaseManifest.parse(answer.0),
+              let page = URL(string: "https://github.com/\(repository)/releases/tag/\(manifest.tag)") else { return nil }
+        let asset = manifest.assets.first {
+            ProcessInfo.processInfo.isMacCatalystApp ? $0.name == "Seaglass-mac.zip" : $0.name.lowercased().hasSuffix(".ipa")
+        }
+        let version = AppVersion.components(manifest.tag).map(String.init).joined(separator: ".")
+        return Release(version: version, notes: manifest.notes, page: page,
+                       ipa: asset.flatMap { manifest.url(of: $0, repository: repository) },
+                       size: asset?.size, digest: asset?.digest)
+    }
+
+    private static func fetchFromAPI() async throws -> Release {
         var request = URLRequest(url: latestReleaseURL)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
         let (data, response) = try await URLSession.shared.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { throw UpdateError.server(status) }
+        let http = response as? HTTPURLResponse
+        let status = http?.statusCode ?? 0
+        guard status == 200 else {
+            // Its limit comes as 429, or as 403 with no requests left.
+            if status == 429 || (status == 403 && http?.value(forHTTPHeaderField: "x-ratelimit-remaining") == "0") {
+                throw UpdateError.rateLimited
+            }
+            throw UpdateError.server(status)
+        }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let release = try decoder.decode(GitHubRelease.self, from: data)

@@ -987,3 +987,6 @@
 "Non ancora sincronizzata" = "尚未同步";
 "Aggiornata %@" = "更新于%@";
 "Sincronizzata con Spotify" = "已与 Spotify 同步";
+
+/* Updater: GitHub rate limit */
+"GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub 正在限制来自此网络的请求：请稍后再试。";

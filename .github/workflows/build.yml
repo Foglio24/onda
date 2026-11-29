@@ -498,6 +498,15 @@ jobs:
           echo "name=Seaglass ${tag#v}" >> "$GITHUB_OUTPUT"
           head -20 release-notes.md
 
+      # What the app's updater reads (see ReleaseManifest in Seaglass/Services/ReleaseNotes.swift): the
+      # tag, the notes, and the files' sizes and SHA-256, from the release's downloads, which aren't
+      # counted against the 60 requests an hour GitHub's API allows each network.
+      - name: Write the release's description file
+        run: |
+          python3 Tools/release_manifest.py "${{ steps.notes.outputs.tag }}" release-notes.md \
+            Seaglass.ipa Seaglass-mac.zip > Seaglass-release.json
+          cat Seaglass-release.json | head -c 600
+
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
@@ -509,3 +518,4 @@ jobs:
             Seaglass.ipa
             Seaglass-mac.zip
             Seaglass.app.dSYM.zip
+            Seaglass-release.json

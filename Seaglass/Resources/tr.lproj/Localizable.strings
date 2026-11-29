@@ -987,3 +987,6 @@
 "Non ancora sincronizzata" = "Henüz senkronize edilmedi";
 "Aggiornata %@" = "Güncellendi: %@";
 "Sincronizzata con Spotify" = "Spotify ile senkronize";
+
+/* Updater: GitHub rate limit */
+"GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub bu ağdan gelen istekleri sınırlıyor: daha sonra yeniden dene.";

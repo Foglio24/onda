@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.38.1 (2026-11-29)
+
+### Fixed
+- **"GitHub non ha risposto correttamente (403)" when looking for updates** (Mac, iPhone and iPad). Seaglass asked GitHub's API, which answers only 60 requests an hour for each network address, counting every app and device on it: on a network shared by many people (a mobile connection, an office, a VPN) the limit is often reached by others, and the check failed. Each release now carries a small description file (version, notes, and each file's size and SHA-256), which Seaglass reads from the release's downloads, outside that limit; the Mac still checks its download against the SHA-256 before installing. The API is asked only for a release without that file, and when its limit is reached Seaglass now says so ("GitHub limita le richieste da questa rete: riprova più tardi.") instead of showing the code.
+
 ## 1.38.0 (2026-11-29)
 
 ### Added

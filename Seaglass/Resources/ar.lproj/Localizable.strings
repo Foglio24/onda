@@ -987,3 +987,6 @@
 "Non ancora sincronizzata" = "لم تُزامن بعد";
 "Aggiornata %@" = "حُدّثت %@";
 "Sincronizzata con Spotify" = "متزامنة مع Spotify";
+
+/* Updater: GitHub rate limit */
+"GitHub limita le richieste da questa rete: riprova più tardi." = "يحدّ GitHub من الطلبات القادمة من هذه الشبكة: حاول مرة أخرى لاحقًا.";

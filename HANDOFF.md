@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.38.0 (build 103) | `v1.38.0`, the repository's "Latest"; AltStore source at 1.38.0 / 103 | `main` |
+| iPhone, iPad, Mac | 1.38.1 (build 104) | `v1.38.1`, the repository's "Latest"; AltStore source at 1.38.1 / 104 | `main` |
 | Android | 0.4.3 (versionCode 8) | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.3 | `windows-v1.5.3` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -45,6 +45,10 @@ way (`Models/SpotifyLink.swift`, `Services/SpotifySync.swift`). iPhone, iPad and
 them is on Android or Windows yet. The owner asked why Spotify sync wasn't there; two-way sync was
 left out on purpose (it would need the web player's private write queries, matching YouTube songs
 back to Spotify's, and would risk the user's Spotify account): don't add it without asking.
+1.38.1: the updater reads `Seaglass-release.json` (written by `Tools/release_manifest.py` in
+`build.yml`'s release job) from the latest release's downloads before asking GitHub's API, whose
+unauthenticated limit (60 an hour per network address) made the Mac's check fail with 403 on the
+owner's network. Keep that file in every iOS release.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 

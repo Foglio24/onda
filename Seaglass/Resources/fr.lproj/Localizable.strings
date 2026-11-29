@@ -987,3 +987,6 @@
 "Non ancora sincronizzata" = "Pas encore synchronisée";
 "Aggiornata %@" = "Mise à jour %@";
 "Sincronizzata con Spotify" = "Synchronisée avec Spotify";
+
+/* Updater: GitHub rate limit */
+"GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub limite les requêtes depuis ce réseau : réessayez plus tard.";

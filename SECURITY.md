@@ -45,7 +45,8 @@ Out of scope:
   - Spotify's own web player (`accounts.spotify.com`, `open.spotify.com` and the hosts its page
     loads), on iPhone, iPad and Mac, only when the user imports from their Spotify account, and
     then to keep the playlists they chose to keep in sync (see below);
-  - the GitHub API, to check for updates;
+  - GitHub, to check for updates: the latest release's description file (`Seaglass-release.json`,
+    among its downloads), else the GitHub API;
   - the Seaglass account service (`account.<domain>`, set at build time), when the user
     signs in; and, signed in or not, for the concerts under the classic player, to which only
     the artist's name is sent (the service asks Ticketmaster with its own key, which the app

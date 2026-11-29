@@ -987,3 +987,6 @@
 "Non ancora sincronizzata" = "まだ同期されていません";
 "Aggiornata %@" = "更新：%@";
 "Sincronizzata con Spotify" = "Spotifyと同期中";
+
+/* Updater: GitHub rate limit */
+"GitHub limita le richieste da questa rete: riprova più tardi." = "GitHubがこのネットワークからのリクエストを制限しています。しばらくしてから再試行してください。";
