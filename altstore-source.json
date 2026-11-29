@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.38.0",
+          "buildVersion": "103",
+          "date": "2026-11-29T13:03:13Z",
+          "localizedDescription": "Added\n- Playlists kept in sync with Spotify (iPhone, iPad and Mac). When you import from your Spotify account (Library › Importa dal tuo account Spotify), Tieni sincronizzate con Spotify (on by default) keeps each playlist linked to its Spotify playlist: songs added on Spotify since are looked up on YouTube Music and added in the same place, and songs removed on Spotify are taken out. It is a three-way merge, so what you do in Seaglass stays: a song you added is never removed, one you removed doesn't come back, the order you chose is kept, and only songs the sync itself brought in are ever removed. It changes only Seaglass: nothing is written to Spotify.\n  - It runs when Seaglass comes to the foreground, at most every six hours, and with Sincronizza ora on the playlist (also in its ··· menu, with Scollega da Spotify). An iPhone gives an app no time to load Spotify's page in the background, so there is no sync while Seaglass is closed.\n  - The playlist shows when it was last updated, or why it wasn't: Spotify signed out (sign in again from the import sheet), or a reading that wasn't whole, which changes nothing and is tried again later.\n  - A Spotify playlist imported before this version, chosen again in the import sheet, is linked and brought up to date instead of copied a second time.\n  - The links are kept on the device that reads Spotify; the changes reach your other devices through the Seaglass account as any edit does.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.38.0/Seaglass.ipa",
+          "size": 48313694,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.37.0",
           "buildVersion": "102",
           "date": "2026-11-24T13:11:03Z",
@@ -361,6 +370,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.38.0",
+      "identifier": "release-1.38.0",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-11-29T13:03:13Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.38.0",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.37.0",
       "identifier": "release-1.37.0",
