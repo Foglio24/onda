@@ -974,3 +974,16 @@
 "Immagine salvata nelle Foto." = "图片已存储到照片。";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "把本月收听做成快拍尺寸的卡片，可保存或分享。";
 "Scheda da salvare o condividere" = "可保存或分享的卡片";
+
+/* Spotify sync */
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "请在“资料库 › 从你的 Spotify 账户导入”中重新登录 Spotify。";
+"Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify 没有返回完整的播放列表：稍后重试。";
+"Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "已在 Seaglass 中：将被关联并更新，不会再复制一份";
+"Tieni sincronizzate con Spotify" = "与 Spotify 保持同步";
+"Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "打开 Seaglass 时（最多每 6 小时一次，或在播放列表中点按“立即同步”），在 Spotify 上添加的歌曲也会添加到这里，在 Spotify 上移除的歌曲也会移除。你在 Seaglass 中的修改会保留；Spotify 上不会做任何更改。";
+"Sincronizza ora con Spotify" = "立即与 Spotify 同步";
+"Scollega da Spotify" = "取消与 Spotify 的关联";
+"Sincronizzazione in corso…" = "正在同步…";
+"Non ancora sincronizzata" = "尚未同步";
+"Aggiornata %@" = "更新于%@";
+"Sincronizzata con Spotify" = "已与 Spotify 同步";

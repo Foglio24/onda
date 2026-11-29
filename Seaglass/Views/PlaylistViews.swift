@@ -36,6 +36,7 @@ struct PlaylistDetailView: View {
     /// "Ordina per il mix" (see `MixOrderView`).
     @State private var showMixOrder = false
     @ObservedObject private var account = AccountService.shared
+    @ObservedObject private var spotifySync = SpotifySync.shared
     /// The Mix is a Premium feature of its own: where Premium is needed and there is none, it explains it.
     @State private var paywall: PremiumFeature?
 
@@ -59,6 +60,11 @@ struct PlaylistDetailView: View {
                     header(playlist)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
+
+                    if let link = spotifySync.link(of: playlistID) {
+                        SpotifyLinkRow(playlistID: playlistID, link: link)
+                            .listRowBackground(Color.clear)
+                    }
 
                     if let report = playlist.importReport,
                        !report.pending.isEmpty || report.mayBeTruncated || !report.ignored.isEmpty {
@@ -194,6 +200,14 @@ struct PlaylistDetailView: View {
             if playlist.tracks.count >= 3 {
                 Button { showMixOrder = true } label: {
                     Label("Ordina per il mix", systemImage: "wand.and.stars")
+                }
+            }
+            if spotifySync.link(of: playlistID) != nil {
+                Button { spotifySync.syncNow(playlistID) } label: {
+                    Label("Sincronizza ora con Spotify", systemImage: "arrow.triangle.2.circlepath")
+                }
+                Button { spotifySync.unlink(playlistID) } label: {
+                    Label("Scollega da Spotify", systemImage: "xmark.circle")
                 }
             }
             if playlist.tracks.contains(where: { downloads.isDownloaded($0) }) {
@@ -520,5 +534,46 @@ struct AddToPlaylistSheet: View {
         Image(systemName: "checkmark.circle.fill")
             .font(.title3)
             .foregroundStyle(.tint)
+    }
+}
+
+/// A playlist linked to Spotify (see `SpotifySync`): when it was last updated, or why it wasn't, and a
+/// way to update it now.
+private struct SpotifyLinkRow: View {
+    let playlistID: UUID
+    let link: SpotifyLink
+    @ObservedObject private var sync = SpotifySync.shared
+
+    private var detail: String {
+        if sync.current == playlistID { return String(localized: "Sincronizzazione in corso…") }
+        if let error = link.lastError { return error }
+        guard let last = link.lastSync else { return String(localized: "Non ancora sincronizzata") }
+        return String(localized: "Aggiornata \(last.formatted(.relative(presentation: .named)))")
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.triangle.2.circlepath")
+                .font(.title3)
+                .foregroundStyle(.green)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Sincronizzata con Spotify")
+                    .font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(link.lastError == nil ? Color.secondary : Color.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if sync.current == playlistID {
+                ProgressView()
+            } else {
+                Button("Sincronizza ora") { sync.syncNow(playlistID) }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(sync.isRunning)
+            }
+        }
     }
 }

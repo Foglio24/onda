@@ -8,6 +8,6 @@ trap 'rm -f "$binary"' EXIT
 swiftc -Onone -target "$(uname -m)-apple-macosx14.0" \
   Seaglass/Models/Track.swift Seaglass/Models/Playlist.swift Seaglass/Models/PlaylistImportReport.swift \
   Seaglass/Services/JSON.swift Seaglass/Services/InnerTube.swift Seaglass/Services/PlaylistImportFile.swift \
-  Seaglass/Services/SpotifyWeb.swift Tools/SpotifyImportCheck/main.swift -o "$binary"
+  Seaglass/Services/SpotifyWeb.swift Seaglass/Models/SpotifyLink.swift Tools/SpotifyImportCheck/main.swift -o "$binary"
 "$binary"
 node Tools/SpotifyImportCheck/hook.mjs

@@ -30,7 +30,10 @@ final class SpotifyAccountImport: ObservableObject {
         return found
     }
 
-    func importPlaylists(_ selected: [SpotifyPlaylist]) async throws -> Result {
+    /// `keepInSync`: each playlist stays linked to its Spotify playlist (see `SpotifySync`). A Spotify
+    /// playlist imported before, under the same name and not linked yet, is linked and brought up to
+    /// date instead of copied a second time.
+    func importPlaylists(_ selected: [SpotifyPlaylist], keepInSync: Bool) async throws -> Result {
         defer { status = nil }
         var outcomes: [PlaylistImporter.Outcome] = []
         for (index, playlist) in selected.enumerated() {
@@ -40,8 +43,20 @@ final class SpotifyAccountImport: ObservableObject {
                 let content = try await withSession { try await $0.content(of: playlist.uri) }
                 // Signing in again may have changed the text meanwhile.
                 status = String(localized: "Playlist \(index + 1) di \(selected.count): \(playlist.name)")
+                let sync = SpotifySync.shared
+                if keepInSync, let existing = sync.unlinkedImport(named: playlist.name) {
+                    sync.link(existing.id, uri: playlist.uri, name: playlist.name, report: existing.importReport)
+                    await sync.update(existing.id, with: content)
+                    let updated = Library.shared.playlist(existing.id) ?? existing
+                    outcomes.append(PlaylistImporter.Outcome(playlist: updated, unmatched: updated.importReport?.pending.count ?? 0))
+                    continue
+                }
                 let source = PlaylistImportSource.spotify(name: playlist.name, content: content)
-                outcomes.append(try await PlaylistImporter.shared.importPlaylist(from: source, service: "Spotify"))
+                let outcome = try await PlaylistImporter.shared.importPlaylist(from: source, service: "Spotify")
+                if keepInSync {
+                    sync.link(outcome.playlist.id, uri: playlist.uri, name: playlist.name, report: outcome.playlist.importReport)
+                }
+                outcomes.append(outcome)
             } catch ImportError.empty {
                 continue
             } catch is CancellationError {

@@ -118,6 +118,7 @@ func libraryPage(total: Int, uris: [String]) -> String {
                          SpotifyHTTPResponse(status: 200, retryAfter: nil, body: songs(100..<120, total: 120))]
     let content = try? await withPlaylist.content(of: "spotify:playlist:AAA")
     expect(content?.songs.count == 120 && content?.name == "Estate", "a playlist past 100 songs is read whole")
+    expect(content?.total == 120 && content?.isComplete == true, "Spotify's own count says the reading is whole")
     expect(transport.requests.allSatisfy { $0.method == "GET" && $0.url.query?.contains("operationName=fetchPlaylist") == true },
            "the older endpoint is asked with the query in the URL")
     let sentQuery = transport.requests.first?.url.query?.removingPercentEncoding ?? ""
@@ -130,6 +131,80 @@ func libraryPage(total: Int, uris: [String]) -> String {
 }
 
 await readerChecks()
+
+// MARK: Keeping an imported playlist in step with Spotify (SpotifyLink, SpotifySyncPlan)
+
+func song(_ id: String, _ title: String) -> Track {
+    Track(videoId: id, title: title, artists: ["Artist"], duration: 200)
+}
+func key(_ title: String) -> String { SpotifyLink.key(title: title, artists: ["Artist"]) }
+
+expect(SpotifyLink.key(title: "  Café   del Mar ", artists: ["Énergie"]) == SpotifyLink.key(title: "cafe del mar", artists: ["energie"]),
+       "a song's key ignores case, accents and extra spaces")
+expect(SpotifyLink.key(title: "Song", artists: ["A"]) != SpotifyLink.key(title: "Song", artists: ["B"]), "another artist is another song")
+// An earlier import kept only the joined names (Track.artist): its songs must have the same keys.
+expect(SpotifyLink.key(of: Track(videoId: nil, title: "Duet", artists: ["A", " B "])) == SpotifyLink.key(title: "Duet", artists: ["a", "b"]),
+       "a kept song and a Spotify song with the same artists have the same key")
+expect(SpotifyLink.key(of: Track(videoId: nil, title: "Nobody", artists: [])) == SpotifyLink.key(title: "Nobody", artists: []),
+       "a song without artists isn't keyed by the placeholder name")
+
+// The link an import leaves: one row per playable Spotify row, with the song it matched.
+let imported = PlaylistImportReport.assemble(
+    service: "Spotify",
+    rows: [PlaylistImportSource.Row(track: Track(videoId: nil, title: "One", artists: ["Artist"])),
+           PlaylistImportSource.Row(track: Track(videoId: nil, title: "Brano non disponibile 2", artists: []), issue: .unavailable),
+           PlaylistImportSource.Row(track: Track(videoId: nil, title: "Two", artists: ["Artist"])),
+           PlaylistImportSource.Row(track: Track(videoId: nil, title: "Lost", artists: ["Artist"]))],
+    matches: [.matched(song("v1", "One")), .issue(.unavailable), .matched(song("v2", "Two")), .issue(.notFound)],
+    mayBeTruncated: false)
+let linkRows = SpotifyLink.rows(from: imported.report)
+expect(linkRows == [SpotifyLink.Row(key: key("One"), videoId: "v1"), SpotifyLink.Row(key: key("Two"), videoId: "v2"),
+                    SpotifyLink.Row(key: key("Lost"), videoId: nil)],
+       "the link keeps the playable rows in order, with the songs found (and none for one not found)")
+
+// Nothing changed on Spotify: nothing changes here.
+let same = SpotifySyncPlan.make(previous: linkRows, current: [key("One"), key("Two"), key("Lost")])
+expect(same.added.isEmpty && same.removedVideoIds.isEmpty && same.rows == linkRows, "the same playlist changes nothing")
+
+// Added on Spotify between One and Two, and at the end; Two removed there. In Seaglass meanwhile the
+// user added a song of their own, removed One and moved things around.
+let plan = SpotifySyncPlan.make(previous: linkRows, current: [key("One"), key("New"), key("Lost"), key("Last")])
+expect(plan.added == [1, 3], "the songs added on Spotify are found (\(plan.added))")
+expect(plan.removedVideoIds == ["v2"], "the song removed on Spotify is to go (\(plan.removedVideoIds))")
+let mine = song("v9", "Mine")
+let seaglass = [mine, song("v2", "Two")]
+let applied = SpotifySyncPlan.apply(plan, found: [1: song("v3", "New"), 3: song("v4", "Last")], to: seaglass)
+expect(applied.tracks.map(\.videoId) == ["v9", "v3", "v4"],
+       "Spotify's additions come in, its removal goes, the user's own song stays and the song they removed isn't back (\(applied.tracks.compactMap(\.videoId)))")
+expect(applied.rows.map(\.videoId) == ["v1", "v3", nil, "v4"], "the link remembers the songs found for the new rows")
+
+// An added song goes next to its Spotify neighbours.
+let neighbours = SpotifySyncPlan.make(previous: [SpotifyLink.Row(key: key("A"), videoId: "a"), SpotifyLink.Row(key: key("C"), videoId: "c")],
+                                      current: [key("A"), key("B"), key("C")])
+let placed = SpotifySyncPlan.apply(neighbours, found: [1: song("b", "B")], to: [song("a", "A"), song("x", "X"), song("c", "C")])
+expect(placed.tracks.map(\.videoId) == ["a", "b", "x", "c"], "a song added on Spotify goes after the one before it there")
+let first = SpotifySyncPlan.make(previous: [SpotifyLink.Row(key: key("C"), videoId: "c")], current: [key("B"), key("C")])
+let atStart = SpotifySyncPlan.apply(first, found: [0: song("b", "B")], to: [song("x", "X"), song("c", "C")])
+expect(atStart.tracks.map(\.videoId) == ["x", "b", "c"], "or before the one after it when it is first")
+
+// A song already in the playlist isn't added twice; a song not found leaves the playlist alone.
+let twice = SpotifySyncPlan.make(previous: [], current: [key("A"), key("Z")])
+let noDuplicate = SpotifySyncPlan.apply(twice, found: [0: song("a", "A")], to: [song("a", "A")])
+expect(noDuplicate.tracks.count == 1 && noDuplicate.rows.map(\.videoId) == ["a", nil], "a song already there isn't added again; one not found adds nothing")
+
+// A song on Spotify twice is two rows; taking one away keeps the song here.
+let doubled = [SpotifyLink.Row(key: key("A"), videoId: "a"), SpotifyLink.Row(key: key("A"), videoId: "a")]
+let oneLess = SpotifySyncPlan.make(previous: doubled, current: [key("A")])
+expect(oneLess.added.isEmpty && oneLess.removedVideoIds.isEmpty, "one of two copies removed on Spotify leaves the song here")
+
+// Everything removed on Spotify, read whole: everything that came from it goes, nothing else.
+let emptied = SpotifySyncPlan.make(previous: linkRows, current: [])
+let afterEmptied = SpotifySyncPlan.apply(emptied, found: [:], to: [song("v1", "One"), mine, song("v2", "Two")])
+expect(afterEmptied.tracks.map(\.videoId) == ["v9"], "an emptied Spotify playlist leaves only the user's own songs")
+
+// Only a whole reading is used (SpotifySync checks this before planning).
+expect(!SpotifyPlaylistContent(name: nil, songs: [nil], total: 2).isComplete, "a reading with fewer rows than Spotify's count isn't whole")
+expect(!SpotifyPlaylistContent(name: nil, songs: []).isComplete, "a reading without Spotify's count isn't whole")
 
 if failures > 0 { print("\(failures) check(s) failed"); exit(1) }
 print("All Spotify import checks passed")

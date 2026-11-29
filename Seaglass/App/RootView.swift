@@ -97,6 +97,8 @@ struct RootView: View {
             })
         }
         .background { PlayerKeyboardShortcuts() }
+        // The Spotify web player, unseen, while the sync reads the linked playlists (see `SpotifySync`).
+        .background { SpotifySyncHost() }
         // Outermost, so the player and sheets presented above inherit it too.
         .tint(accent.color)
         .downloadErrorAlert(isActive: !router.showPlayer)
@@ -806,6 +808,21 @@ private struct ClassicTabs: View {
             guard let tab else { return }
             selection = tab
             router.pendingTab = nil
+        }
+    }
+}
+
+/// The web view at the window's size but invisible and out of the way of touches, only while a sync
+/// runs: Spotify's player loads and answers as it does in the import sheet.
+private struct SpotifySyncHost: View {
+    @ObservedObject private var sync = SpotifySync.shared
+
+    var body: some View {
+        if sync.isRunning, !sync.sheetIsOpen {
+            SpotifyWebHost()
+                .opacity(0.01)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 }

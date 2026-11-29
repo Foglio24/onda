@@ -974,3 +974,16 @@
 "Immagine salvata nelle Foto." = "Imagem salva em Fotos.";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Suas audições do mês em um cartão no formato de story, para salvar ou compartilhar.";
 "Scheda da salvare o condividere" = "Cartão para salvar ou compartilhar";
+
+/* Spotify sync */
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Entre de novo no Spotify em Biblioteca › Importar da sua conta do Spotify.";
+"Spotify non ha dato tutta la playlist: riprovo più tardi." = "O Spotify não devolveu a playlist inteira: nova tentativa mais tarde.";
+"Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Já está no Seaglass: será vinculada e atualizada, sem copiá-la de novo";
+"Tieni sincronizzate con Spotify" = "Manter sincronizadas com o Spotify";
+"Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Ao abrir o Seaglass (no máximo a cada 6 horas, ou com “Sincronizar agora” na playlist), as músicas adicionadas no Spotify são adicionadas aqui também e as removidas no Spotify são removidas. As mudanças feitas no Seaglass ficam; nada é alterado no Spotify.";
+"Sincronizza ora con Spotify" = "Sincronizar agora com o Spotify";
+"Scollega da Spotify" = "Desvincular do Spotify";
+"Sincronizzazione in corso…" = "Sincronizando…";
+"Non ancora sincronizzata" = "Ainda não sincronizada";
+"Aggiornata %@" = "Atualizada %@";
+"Sincronizzata con Spotify" = "Sincronizada com o Spotify";

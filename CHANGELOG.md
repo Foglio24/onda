@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.38.0 (2026-11-29)
+
+### Added
+- **Playlists kept in sync with Spotify** (iPhone, iPad and Mac). When you import from your Spotify account (Library › **Importa dal tuo account Spotify**), **Tieni sincronizzate con Spotify** (on by default) keeps each playlist linked to its Spotify playlist: songs added on Spotify since are looked up on YouTube Music and added in the same place, and songs removed on Spotify are taken out. It is a three-way merge, so what you do in Seaglass stays: a song you added is never removed, one you removed doesn't come back, the order you chose is kept, and only songs the sync itself brought in are ever removed. It changes only Seaglass: nothing is written to Spotify.
+  - It runs when Seaglass comes to the foreground, at most every six hours, and with **Sincronizza ora** on the playlist (also in its ··· menu, with **Scollega da Spotify**). An iPhone gives an app no time to load Spotify's page in the background, so there is no sync while Seaglass is closed.
+  - The playlist shows when it was last updated, or why it wasn't: Spotify signed out (sign in again from the import sheet), or a reading that wasn't whole, which changes nothing and is tried again later.
+  - A Spotify playlist imported before this version, chosen again in the import sheet, is linked and brought up to date instead of copied a second time.
+  - The links are kept on the device that reads Spotify; the changes reach your other devices through the Seaglass account as any edit does.
+
 ## 1.37.0 (2026-11-24)
 
 ### Added

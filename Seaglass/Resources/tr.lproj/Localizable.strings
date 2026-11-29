@@ -974,3 +974,16 @@
 "Immagine salvata nelle Foto." = "Görsel Fotoğraflar’a kaydedildi.";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Ayın dinlemeleri hikâye boyutunda bir kartta; kaydet ya da paylaş.";
 "Scheda da salvare o condividere" = "Kaydedilecek ya da paylaşılacak kart";
+
+/* Spotify sync */
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Kitaplık › Spotify hesabından içe aktar bölümünden Spotify’a yeniden giriş yap.";
+"Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify çalma listesinin tamamını vermedi: daha sonra yeniden denenecek.";
+"Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Zaten Seaglass’ta: yeniden kopyalanmadan bağlanıp güncellenecek";
+"Tieni sincronizzate con Spotify" = "Spotify ile senkronize tut";
+"Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Seaglass’ı açtığında (en fazla 6 saatte bir veya çalma listesindeki “Şimdi eşzamanla” ile) Spotify’da eklenen şarkılar buraya da eklenir, Spotify’dan kaldırılanlar kaldırılır. Seaglass’taki değişikliklerin kalır; Spotify’da hiçbir şey değişmez.";
+"Sincronizza ora con Spotify" = "Spotify ile şimdi senkronize et";
+"Scollega da Spotify" = "Spotify bağlantısını kaldır";
+"Sincronizzazione in corso…" = "Senkronize ediliyor…";
+"Non ancora sincronizzata" = "Henüz senkronize edilmedi";
+"Aggiornata %@" = "Güncellendi: %@";
+"Sincronizzata con Spotify" = "Spotify ile senkronize";

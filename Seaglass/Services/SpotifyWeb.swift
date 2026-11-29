@@ -26,6 +26,11 @@ struct SpotifySong {
 struct SpotifyPlaylistContent {
     let name: String?
     let songs: [SpotifySong?]
+    /// How many rows Spotify says the playlist has (nil: it didn't say). The sync only trusts a reading
+    /// that has them all.
+    var total: Int? = nil
+
+    var isComplete: Bool { total == songs.count }
 }
 
 enum SpotifyImportError: LocalizedError {
@@ -141,6 +146,7 @@ final class SpotifyWeb {
         guard let operation = playlist else { throw SpotifyImportError.unavailable }
         var songs: [SpotifySong?] = []
         var name: String?
+        var total: Int?
         var offset = 0
         while true {
             var variables = operation.variables
@@ -149,11 +155,12 @@ final class SpotifyWeb {
             variables["limit"] = Self.page
             let page = try SpotifyParse.playlistPage(try await query(operation, variables))
             name = name ?? page.name
+            total = total ?? page.reportedTotal
             songs += page.songs
             offset += Self.page
             if page.songs.isEmpty || offset >= page.total || offset >= Self.maxItems { break }
         }
-        return SpotifyPlaylistContent(name: name, songs: songs)
+        return SpotifyPlaylistContent(name: name, songs: songs, total: total)
     }
 
     private func query(_ operation: PathfinderOperation, _ variables: [String: Any]) async throws -> Any {
@@ -206,6 +213,8 @@ enum SpotifyParse {
         let name: String?
         let total: Int
         let songs: [SpotifySong?]
+        /// The count Spotify gave (nil: none; `total` is then the page's own).
+        var reportedTotal: Int? = nil
     }
 
     static func libraryPlaylists(_ json: Any?) -> [SpotifyPlaylist] {
@@ -238,8 +247,8 @@ enum SpotifyParse {
         let songs = J.array(content?["items"]).map { item in
             song(J.dict(J.value(item, "itemV2", "data")) ?? J.dict(J.value(item, "item", "data")))
         }
-        let total = (content?["totalCount"] as? NSNumber)?.intValue ?? songs.count
-        return Page(name: J.string(playlist["name"]), total: total, songs: songs)
+        let reported = (content?["totalCount"] as? NSNumber)?.intValue
+        return Page(name: J.string(playlist["name"]), total: reported ?? songs.count, songs: songs, reportedTotal: reported)
     }
 
     static func song(_ data: [String: Any]?) -> SpotifySong? {

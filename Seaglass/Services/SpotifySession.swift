@@ -73,12 +73,14 @@ final class SpotifySession: NSObject, ObservableObject {
     }
 
     /// Returns a reader for the user's playlists, asking them to sign in first when needed.
-    /// [status] gets short texts for the sheet.
-    func connect(status: (String) -> Void) async throws -> SpotifyWeb {
+    /// [status] gets short texts for the sheet. `signIn` false (the sync, whose web view nobody sees):
+    /// without a sign-in it throws `cancelled` instead of showing Spotify's page and waiting.
+    func connect(signIn: Bool = true, status: (String) -> Void) async throws -> SpotifyWeb {
         headers = [:]
         operations = [:]
         showsLogin = false
         if await !isSignedIn() {
+            guard signIn else { throw SpotifyImportError.cancelled }
             showsLogin = true
             defer { showsLogin = false }
             status(String(localized: "Completa l'accesso a Spotify qui sotto."))

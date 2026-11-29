@@ -42,6 +42,9 @@ Out of scope:
     own API key;
   - Spotify's and Apple Music's public pages (`open.spotify.com`, `music.apple.com` and their
     short links), when the user imports a playlist from a link;
+  - Spotify's own web player (`accounts.spotify.com`, `open.spotify.com` and the hosts its page
+    loads), on iPhone, iPad and Mac, only when the user imports from their Spotify account, and
+    then to keep the playlists they chose to keep in sync (see below);
   - the GitHub API, to check for updates;
   - the Seaglass account service (`account.<domain>`, set at build time), when the user
     signs in; and, signed in or not, for the concerts under the classic player, to which only
@@ -61,6 +64,15 @@ Out of scope:
   codes and email links only as SHA-256 hashes. Patreon's tokens are used once and not kept.
   The address-confirmation links and password-reset codes are emailed through Resend (or
   Cloudflare's Email Service); a reset code lasts 15 minutes and five tries.
+- **Spotify account.** Importing from a Spotify account signs in on Spotify's own page, in a web
+  view with a data store of its own (never Safari's cookies or other sites'). Seaglass never sees
+  the password and keeps no token: the page holds the sign-in, and Seaglass reads the playlists
+  by asking Spotify from inside that page, with the token it already uses. Nothing is ever
+  written to the account. **Esci da Spotify** in the import sheet deletes that data store. To keep
+  imported playlists in sync, Seaglass loads the same page, unseen, when it comes to the
+  foreground (at most every six hours, or on **Sincronizza ora**), reads the linked playlists and
+  closes it; it never runs in the background. Which Seaglass playlist is linked to which Spotify
+  playlist is kept in a file on the device (`spotify-links.json`), not synced to the account.
 - **Your own songs.** A folder the user picks in the Files picker is kept as a bookmark (with the
   access the picker gave, on iPhone and iPad). The apps only read the audio files in it, their tags
   and their embedded covers (the covers are kept, small, in the app's own folder); they never write

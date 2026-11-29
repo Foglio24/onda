@@ -974,3 +974,16 @@
 "Immagine salvata nelle Foto." = "画像を写真に保存しました。";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "今月の再生をストーリーサイズのカードに。保存も共有もできます。";
 "Scheda da salvare o condividere" = "保存・共有できるカード";
+
+/* Spotify sync */
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "「ライブラリ › Spotifyアカウントから読み込む」でSpotifyに再ログインしてください。";
+"Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotifyからプレイリスト全体を取得できませんでした。あとで再試行します。";
+"Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Seaglassに追加済み：もう一度コピーせず、リンクして更新します";
+"Tieni sincronizzate con Spotify" = "Spotifyと同期したままにする";
+"Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Seaglassを開いたとき（最大6時間ごと、またはプレイリストの「今すぐ同期」）、Spotifyで追加された曲はここにも追加され、Spotifyで削除された曲は削除されます。Seaglassでの変更はそのまま残り、Spotify側は何も変更されません。";
+"Sincronizza ora con Spotify" = "今すぐSpotifyと同期";
+"Scollega da Spotify" = "Spotifyとのリンクを解除";
+"Sincronizzazione in corso…" = "同期中…";
+"Non ancora sincronizzata" = "まだ同期されていません";
+"Aggiornata %@" = "更新：%@";
+"Sincronizzata con Spotify" = "Spotifyと同期中";

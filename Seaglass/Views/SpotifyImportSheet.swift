@@ -16,6 +16,8 @@ struct SpotifyImportSheet: View {
     @State private var importing = false
     @State private var error: String?
     @State private var work: Task<Void, Never>?
+    /// Each imported playlist stays linked to Spotify and is updated from it (see `SpotifySync`).
+    @AppStorage("spotify.keepInSync") private var keepInSync = true
 
     var body: some View {
         NavigationStack {
@@ -55,9 +57,14 @@ struct SpotifyImportSheet: View {
             }
         }
         .task { if playlists == nil && error == nil { load() } }
+        .onAppear {
+            // The web view is the sheet's while it is open (a sync running stops first: see `load`).
+            SpotifySync.shared.sheetIsOpen = true
+        }
         .onDisappear {
             work?.cancel()
             spotify.end()
+            SpotifySync.shared.sheetIsOpen = false
         }
         #if targetEnvironment(macCatalyst)
         .frame(minWidth: 480, minHeight: 620)
@@ -83,7 +90,10 @@ struct SpotifyImportSheet: View {
                                     .foregroundStyle(selected.contains(playlist.id) ? Color.accentColor : .secondary)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(playlist.name).foregroundStyle(.primary).lineLimit(1)
-                                    if let owner = playlist.owner {
+                                    if keepInSync, SpotifySync.shared.unlinkedImport(named: playlist.name) != nil {
+                                        Text("Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo")
+                                            .font(.caption).foregroundStyle(Color.accentColor).lineLimit(2)
+                                    } else if let owner = playlist.owner {
                                         Text(owner).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                     }
                                 }
@@ -92,6 +102,11 @@ struct SpotifyImportSheet: View {
                     }
                 } footer: {
                     Text("Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music.")
+                }
+                Section {
+                    Toggle("Tieni sincronizzate con Spotify", isOn: $keepInSync)
+                } footer: {
+                    Text("Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente.")
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -121,6 +136,7 @@ struct SpotifyImportSheet: View {
         error = nil
         work?.cancel()
         work = Task {
+            await SpotifySync.shared.stop()
             do {
                 playlists = try await spotify.playlists()
             } catch is CancellationError {
@@ -136,7 +152,7 @@ struct SpotifyImportSheet: View {
         work?.cancel()
         work = Task {
             do {
-                let result = try await spotify.importPlaylists(chosen)
+                let result = try await spotify.importPlaylists(chosen, keepInSync: keepInSync)
                 onFinished(result)
                 dismiss()
             } catch is CancellationError {
@@ -159,8 +175,26 @@ struct SpotifyImportSheet: View {
     }
 }
 
-/// Hosts the session's web view (one for the whole app: it holds the Spotify sign-in).
-private struct SpotifyWebHost: UIViewRepresentable {
-    func makeUIView(context: Context) -> WKWebView { SpotifySession.shared.webView }
-    func updateUIView(_ view: WKWebView, context: Context) {}
+/// Hosts the session's web view (one for the whole app: it holds the Spotify sign-in): in the import
+/// sheet, and unseen behind the app while the sync reads Spotify (see `SpotifySync`).
+/// The web view goes into a container of each host's own, and a host taken down lets it go only if it
+/// still holds it: with two hosts for a moment (the sheet opening while a sync ends), the one going
+/// away doesn't take the web view out of the other.
+struct SpotifyWebHost: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let container = UIView()
+        let web = SpotifySession.shared.webView
+        web.removeFromSuperview()
+        web.frame = container.bounds
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        container.addSubview(web)
+        return container
+    }
+
+    func updateUIView(_ container: UIView, context: Context) {}
+
+    static func dismantleUIView(_ container: UIView, coordinator: ()) {
+        let web = SpotifySession.shared.webView
+        if web.superview === container { web.removeFromSuperview() }
+    }
 }

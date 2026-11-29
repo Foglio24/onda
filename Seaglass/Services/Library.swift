@@ -208,6 +208,11 @@ final class Library: ObservableObject {
         }
     }
 
+    /// A playlist's songs replaced as a whole (the Spotify sync, see `SpotifySync`).
+    func setTracks(_ tracks: [Track], in id: UUID) {
+        updatePlaylist(id) { $0.tracks = tracks.uniqued() }
+    }
+
     func removeTracks(atOffsets offsets: IndexSet, from id: UUID) {
         updatePlaylist(id) { $0.tracks.remove(atOffsets: offsets) }
     }

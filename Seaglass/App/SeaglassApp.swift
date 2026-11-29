@@ -61,6 +61,8 @@ struct SeaglassApp: App {
                         account.appBecameActive()
                         // Songs copied into the folders with Files while Seaglass was away.
                         LocalMusic.shared.refresh(minimumInterval: 30)
+                        // The playlists linked to Spotify, when their last sync is old enough.
+                        SpotifySync.shared.syncIfDue()
                     case .background: account.appEnteredBackground()
                     default: break
                     }

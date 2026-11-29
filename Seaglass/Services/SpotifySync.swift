@@ -1,0 +1,198 @@
+import Foundation
+
+/// Keeps the playlists imported from the user's Spotify account in step with Spotify (see `SpotifyLink`
+/// for what changes and what never does). It reads Spotify the way the import does, through the
+/// signed-in web player (`SpotifySession`), so it needs nothing more than that sign-in: no password,
+/// no developer account.
+///
+/// It runs while Seaglass is open (an iPhone gives an app no time to load a web page in the background):
+/// when Seaglass comes to the foreground, at most once every six hours, and when asked from a playlist
+/// ("Sincronizza ora"). It never runs while the import sheet uses the web view, nor offline, nor without
+/// the Spotify sign-in (then the playlist says so). The links are kept in a file of this device's own.
+@MainActor
+final class SpotifySync: ObservableObject {
+    static let shared = SpotifySync()
+
+    @Published private(set) var links: [UUID: SpotifyLink] = [:]
+    /// A sync is reading Spotify: the web view is hosted, unseen (see `SpotifySyncHost`).
+    @Published private(set) var isRunning = false
+    /// The playlist being synced now, for its page.
+    @Published private(set) var current: UUID?
+    /// The import sheet has the web view: no sync starts meanwhile.
+    @Published var sheetIsOpen = false
+
+    /// Automatic syncs come at most this often.
+    static let interval: TimeInterval = 6 * 3600
+
+    private var task: Task<Void, Never>?
+    private static var file: URL { Storage.support.appending(path: "spotify-links.json") }
+
+    private init() {
+        if let data = try? Data(contentsOf: Self.file),
+           let saved = try? JSONDecoder().decode([String: SpotifyLink].self, from: data) {
+            for (key, link) in saved { if let id = UUID(uuidString: key) { links[id] = link } }
+        }
+    }
+
+    func link(of playlistID: UUID) -> SpotifyLink? { links[playlistID] }
+
+    /// Links a playlist to its Spotify playlist, as the import found it: the import report holds one
+    /// entry per Spotify row, with the song it became.
+    func link(_ playlistID: UUID, uri: String, name: String, report: PlaylistImportReport?) {
+        links[playlistID] = SpotifyLink(uri: uri, name: name, rows: report.map(SpotifyLink.rows(from:)) ?? [],
+                                        lastSync: .now, lastError: nil)
+        save()
+    }
+
+    /// The playlist stays as it is; it just isn't updated from Spotify any more.
+    func unlink(_ playlistID: UUID) {
+        links[playlistID] = nil
+        save()
+    }
+
+    /// A Seaglass playlist imported from Spotify before the sync existed, with this name and not
+    /// linked yet: the import sheet links it instead of making a second copy.
+    func unlinkedImport(named name: String) -> Playlist? {
+        Library.shared.playlists.first { playlist in
+            links[playlist.id] == nil && playlist.importReport?.service == "Spotify"
+                && playlist.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
+    }
+
+    // MARK: Running
+
+    /// Seaglass came to the foreground: a sync, if the last one is old enough.
+    func syncIfDue() {
+        forgetDeletedPlaylists()
+        let due = links.filter { _, link in
+            guard let last = link.lastSync else { return true }
+            return Date.now.timeIntervalSince(last) >= Self.interval
+        }
+        guard !due.isEmpty else { return }
+        start(Array(due.keys))
+    }
+
+    /// "Sincronizza ora" on a playlist's page.
+    func syncNow(_ playlistID: UUID) {
+        start([playlistID])
+    }
+
+    /// The import sheet needs the web view: the sync stops and lets it go (it closes the page) before
+    /// the sheet loads its own, so the two never load pages in it at once.
+    func stop() async {
+        guard let running = task else { return }
+        running.cancel()
+        await running.value
+    }
+
+    private func start(_ ids: [UUID]) {
+        guard task == nil, !sheetIsOpen else { return }
+        task = Task {
+            await run(ids)
+            task = nil
+        }
+    }
+
+    private func run(_ ids: [UUID]) async {
+        let ids = ids.filter { links[$0] != nil && Library.shared.playlist($0) != nil }
+        guard !ids.isEmpty else { return }
+        guard !NetworkMonitor.shared.isOffline else { return }
+        guard await SpotifySession.shared.isSignedIn() else {
+            for id in ids {
+                links[id]?.lastError = String(localized: "Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify.")
+            }
+            save()
+            return
+        }
+        isRunning = true
+        defer {
+            isRunning = false
+            current = nil
+            SpotifySession.shared.close()
+            save()
+        }
+        // The host puts the web view in the window before the page loads.
+        try? await Task.sleep(for: .milliseconds(300))
+        var reader: SpotifyWeb?
+        for (index, id) in ids.enumerated() {
+            guard !Task.isCancelled else { return }
+            guard let link = links[id] else { continue }
+            current = id
+            do {
+                if reader == nil { reader = try await SpotifySession.shared.connect(signIn: false) { _ in } }
+                guard let web = reader else { return }
+                let content: SpotifyPlaylistContent
+                do {
+                    content = try await web.content(of: link.uri)
+                } catch SpotifyImportError.sessionExpired {
+                    let fresh = try await SpotifySession.shared.connect(signIn: false) { _ in }
+                    reader = fresh
+                    content = try await fresh.content(of: link.uri)
+                }
+                try Task.checkCancellation()
+                if LaunchScene.isActive { print("spotify-sync: \(link.name): \(content.songs.count) of \(content.total ?? -1)") }
+                await update(id, with: content)
+            } catch is CancellationError {
+                return
+            } catch SpotifyImportError.cancelled {
+                // Signed out meanwhile: the same for this playlist and the ones left.
+                for id in ids[index...] where links[id] != nil {
+                    links[id]?.lastError = String(localized: "Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify.")
+                }
+                return
+            } catch {
+                links[id]?.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Brings one playlist in step with what Spotify has now. A reading that isn't whole (Spotify
+    /// didn't give its count, or gave more songs than were read) changes nothing: a song missing from
+    /// it may only be missing from the reading.
+    @discardableResult
+    func update(_ playlistID: UUID, with content: SpotifyPlaylistContent) async -> (added: Int, removed: Int) {
+        guard var link = links[playlistID], Library.shared.playlist(playlistID) != nil else { return (0, 0) }
+        guard content.isComplete else {
+            links[playlistID]?.lastError = String(localized: "Spotify non ha dato tutta la playlist: riprovo più tardi.")
+            save()
+            return (0, 0)
+        }
+        let songs = content.songs.compactMap { $0 }
+        let plan = SpotifySyncPlan.make(previous: link.rows,
+                                        current: songs.map { SpotifyLink.key(title: $0.title, artists: $0.artists) })
+        var found: [Int: Track] = [:]
+        for position in plan.added {
+            guard !Task.isCancelled else { return (0, 0) }
+            let song = songs[position]
+            let wanted = Track(videoId: nil, title: song.title, artists: song.artists, album: song.album,
+                               duration: song.durationSeconds)
+            if let match = try? await InnerTube.shared.bestImportMatch(for: wanted) {
+                found[position] = match.retainingIdentity(of: wanted)
+            }
+        }
+        // The playlist as it is now: the user may have changed it while the songs were looked up.
+        guard let playlist = Library.shared.playlist(playlistID) else { return (0, 0) }
+        let result = SpotifySyncPlan.apply(plan, found: found, to: playlist.tracks)
+        let before = Set(playlist.tracks.compactMap(\.videoId)), after = Set(result.tracks.compactMap(\.videoId))
+        if result.tracks != playlist.tracks { Library.shared.setTracks(result.tracks, in: playlistID) }
+        link.rows = result.rows
+        link.lastSync = .now
+        link.lastError = nil
+        links[playlistID] = link
+        save()
+        return (after.subtracting(before).count, before.subtracting(after).count)
+    }
+
+    private func forgetDeletedPlaylists() {
+        let gone = links.keys.filter { Library.shared.playlist($0) == nil }
+        guard !gone.isEmpty else { return }
+        for id in gone { links[id] = nil }
+        save()
+    }
+
+    private func save() {
+        let saved = Dictionary(uniqueKeysWithValues: links.map { ($0.key.uuidString, $0.value) })
+        guard let data = try? JSONEncoder().encode(saved) else { return }
+        try? data.write(to: Self.file, options: .atomic)
+    }
+}

@@ -974,3 +974,16 @@
 "Immagine salvata nelle Foto." = "حُفظت الصورة في الصور.";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "استماعك هذا الشهر في بطاقة بحجم القصص، لحفظها أو مشاركتها.";
 "Scheda da salvare o condividere" = "بطاقة للحفظ أو المشاركة";
+
+/* Spotify sync */
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "سجّل الدخول إلى Spotify من جديد من المكتبة › الاستيراد من حسابك في Spotify.";
+"Spotify non ha dato tutta la playlist: riprovo più tardi." = "لم يُرجع Spotify قائمة التشغيل كاملة: ستُعاد المحاولة لاحقًا.";
+"Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "موجودة في Seaglass: ستُربط وتُحدَّث دون نسخها من جديد";
+"Tieni sincronizzate con Spotify" = "إبقاؤها متزامنة مع Spotify";
+"Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "عند فتح Seaglass (مرة كل 6 ساعات على الأكثر، أو عبر «مزامنة الآن» في قائمة التشغيل) تُضاف هنا الأغاني المضافة في Spotify وتُزال الأغاني المحذوفة منه. تبقى تعديلاتك في Seaglass، ولا يتغيّر شيء في Spotify.";
+"Sincronizza ora con Spotify" = "زامن الآن مع Spotify";
+"Scollega da Spotify" = "فك الربط مع Spotify";
+"Sincronizzazione in corso…" = "جارٍ المزامنة…";
+"Non ancora sincronizzata" = "لم تُزامن بعد";
+"Aggiornata %@" = "حُدّثت %@";
+"Sincronizzata con Spotify" = "متزامنة مع Spotify";

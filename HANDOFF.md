@@ -31,16 +31,20 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-11-24
+## 2. State on 2026-11-29
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.37.0 (build 102) | `v1.37.0`, the repository's "Latest"; AltStore source at 1.37.0 / 102 | `main` |
+| iPhone, iPad, Mac | 1.38.0 (build 103) | `v1.38.0`, the repository's "Latest"; AltStore source at 1.38.0 / 103 | `main` |
 | Android | 0.4.3 (versionCode 8) | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.3 | `windows-v1.5.3` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
-the monthly recap (iPhone, iPad and Mac only: none of them is on Android or Windows yet).
+the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
+way (`Models/SpotifyLink.swift`, `Services/SpotifySync.swift`). iPhone, iPad and Mac only: none of
+them is on Android or Windows yet. The owner asked why Spotify sync wasn't there; two-way sync was
+left out on purpose (it would need the web player's private write queries, matching YouTube songs
+back to Spotify's, and would risk the user's Spotify account): don't add it without asking.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 
@@ -209,6 +213,12 @@ released as a new `windows-v` minor version.
   the paused song), the system share sheet and the Photos permission when saving the recap, and the
   first analysis of a large playlist on a real phone (one song at a time; a few seconds each).
 
+- **iOS 1.38.0's Spotify sync with a real Spotify account.** CI has no Spotify account: it checks only
+  the merge (`Tools/SpotifyImportCheck`: keys, plan, placement, user edits kept, incomplete readings
+  ignored). To try on a device: import a playlist with the toggle on, add and remove songs on Spotify,
+  edit the Seaglass copy, then "Sincronizza ora"; check that the hidden web view (`SpotifySyncHost` in
+  `RootView`) loads the player at the window's size and that opening the import sheet during a sync
+  waits for it to stop (`SpotifySync.stop()`).
 - **Streaming and sound on a real Windows PC** are tested only by the owner (they use it). The
   development machine couldn't play YouTube streams (URLs bound to another IP) and has no sound card;
   CI checks decoding, install, DPAPI and the updater, not live playback. Test AutoMix and the engine
