@@ -863,7 +863,6 @@
 "Spotify non ha risposto correttamente. Riprova più tardi." = "Spotify 没有正确响应。请稍后再试。";
 "Non ci sono playlist nel tuo account Spotify." = "你的 Spotify 账户里没有播放列表。";
 "Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "选择要复制到 Seaglass 的播放列表。每首歌都会在 YouTube Music 中查找。";
-"Importa %lld playlist" = "导入 %lld 个播放列表";
 "Playlist %lld di %lld: %@" = "播放列表 %lld/%lld：%@";
 "Esci da Spotify" = "退出 Spotify";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "已导入 %lld 个播放列表。打开播放列表可检查未找到的歌曲。";
@@ -1023,3 +1022,6 @@
 "Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "如果 YouTube Music 上有同一艺人的同一张专辑，它们会进入资料库的专辑。";
 "Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "它们会进入 Seaglass 的“收藏”，与你已有的收藏放在一起。";
 "%lld ascolti aggiunti dalla cronologia di Spotify." = "已从 Spotify 收听记录添加 %lld 次播放。";
+
+/* Spotify import summary */
+"Importato da Spotify" = "已从 Spotify 导入";

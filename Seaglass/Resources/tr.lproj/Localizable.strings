@@ -863,7 +863,6 @@
 "Spotify non ha risposto correttamente. Riprova più tardi." = "Spotify doğru yanıt vermedi. Daha sonra tekrar dene.";
 "Non ci sono playlist nel tuo account Spotify." = "Spotify hesabında çalma listesi yok.";
 "Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "Seaglass'a kopyalanacak çalma listelerini seç. Her şarkı YouTube Music'te aranır.";
-"Importa %lld playlist" = "%lld çalma listesini içe aktar";
 "Playlist %lld di %lld: %@" = "Çalma listesi %lld / %lld: %@";
 "Esci da Spotify" = "Spotify'dan çıkış yap";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "%lld çalma listesi içe aktarıldı. Bulunamayan şarkıları kontrol etmek için bir çalma listesini aç.";
@@ -1023,3 +1022,6 @@
 "Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "YouTube Music’te aynı sanatçının aynı albümü varsa Arşiv’deki albümlere eklenirler.";
 "Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "Seaglass’taki Favoriler’e, zaten olanlarla birlikte eklenirler.";
 "%lld ascolti aggiunti dalla cronologia di Spotify." = "Spotify geçmişinden %lld dinleme eklendi.";
+
+/* Spotify import summary */
+"Importato da Spotify" = "Spotify’dan içe aktarıldı";

@@ -863,7 +863,6 @@
 "Spotify non ha risposto correttamente. Riprova più tardi." = "Spotify から正しい応答がありませんでした。しばらくしてからもう一度お試しください。";
 "Non ci sono playlist nel tuo account Spotify." = "Spotify アカウントにプレイリストがありません。";
 "Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "Seaglass にコピーするプレイリストを選んでください。各曲は YouTube Music で検索されます。";
-"Importa %lld playlist" = "%lld 件のプレイリストを読み込む";
 "Playlist %lld di %lld: %@" = "プレイリスト %lld / %lld: %@";
 "Esci da Spotify" = "Spotify からログアウト";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "%lld 件のプレイリストを読み込みました。見つからなかった曲はプレイリストを開いて確認してください。";
@@ -1023,3 +1022,6 @@
 "Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "YouTube Musicに同じアーティストの同じアルバムがあれば、ライブラリのアルバムに追加されます。";
 "Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "Seaglassのお気に入りに、すでにある曲と一緒に追加されます。";
 "%lld ascolti aggiunti dalla cronologia di Spotify." = "Spotifyの履歴から %lld 回分の再生を追加しました。";
+
+/* Spotify import summary */
+"Importato da Spotify" = "Spotifyから読み込みました";

@@ -863,7 +863,6 @@
 "Spotify non ha risposto correttamente. Riprova più tardi." = "Spotify ответил неправильно. Повторите попытку позже.";
 "Non ci sono playlist nel tuo account Spotify." = "В вашем аккаунте Spotify нет плейлистов.";
 "Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "Выберите плейлисты для копирования в Seaglass. Каждый трек ищется в YouTube Music.";
-"Importa %lld playlist" = "Импортировать плейлисты: %lld";
 "Playlist %lld di %lld: %@" = "Плейлист %lld из %lld: %@";
 "Esci da Spotify" = "Выйти из Spotify";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "Импортировано плейлистов: %lld. Откройте плейлист, чтобы проверить ненайденные треки.";
@@ -1023,3 +1022,6 @@
 "Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "Они попадут в альбомы Медиатеки, если в YouTube Music есть тот же альбом того же исполнителя.";
 "Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "Они попадут в Избранное Seaglass вместе с тем, что там уже есть.";
 "%lld ascolti aggiunti dalla cronologia di Spotify." = "Добавлено прослушиваний из истории Spotify: %lld.";
+
+/* Spotify import summary */
+"Importato da Spotify" = "Импортировано из Spotify";

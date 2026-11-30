@@ -863,7 +863,6 @@
 "Spotify non ha risposto correttamente. Riprova più tardi." = "لم يستجب Spotify بشكل صحيح. حاول مرة أخرى لاحقًا.";
 "Non ci sono playlist nel tuo account Spotify." = "لا توجد قوائم تشغيل في حسابك على Spotify.";
 "Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "اختر قوائم التشغيل لنسخها إلى Seaglass. يتم البحث عن كل أغنية في YouTube Music.";
-"Importa %lld playlist" = "استيراد %lld من قوائم التشغيل";
 "Playlist %lld di %lld: %@" = "قائمة التشغيل %lld من %lld: %@";
 "Esci da Spotify" = "تسجيل الخروج من Spotify";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "تم استيراد %lld من قوائم التشغيل. افتح قائمة تشغيل لمراجعة الأغاني التي لم يتم العثور عليها.";
@@ -1023,3 +1022,6 @@
 "Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "تُضاف إلى ألبومات المكتبة إذا كان في YouTube Music الألبوم نفسه للفنان نفسه.";
 "Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "تُضاف إلى مفضلة Seaglass مع ما لديك بالفعل.";
 "%lld ascolti aggiunti dalla cronologia di Spotify." = "أُضيفت %lld مرة استماع من سجل Spotify.";
+
+/* Spotify import summary */
+"Importato da Spotify" = "تم الاستيراد من Spotify";
