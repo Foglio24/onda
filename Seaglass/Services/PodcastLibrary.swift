@@ -57,6 +57,15 @@ final class PodcastLibrary: ObservableObject {
         save()
     }
 
+    /// Follows podcasts not followed yet (brought from Spotify), in the order given, before the others.
+    func follow(_ shows: [PodcastShow]) {
+        var seen = Set(followed.map(\.id))
+        let new = shows.filter { seen.insert($0.id).inserted }
+        guard !new.isEmpty else { return }
+        followed.insert(contentsOf: new, at: 0)
+        save()
+    }
+
     // MARK: Episodes
 
     /// An episode starts playing: it goes first in "Continua ad ascoltare".

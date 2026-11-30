@@ -127,7 +127,19 @@ final class SpotifySession: NSObject, ObservableObject {
         }
         // The player is still loading the playlist: a request sent now is cancelled when the page moves on.
         try await settle()
-        return SpotifyWeb(transport: self, headers: headers, library: libraryOperation, playlist: playlistOperation)
+        return SpotifyWeb(transport: self, headers: headers, library: libraryOperation, playlist: playlistOperation, learner: self)
+    }
+
+    /// Opens a page of the player to learn its query (see `SpotifyPage`), unless the player already sent it.
+    func learn(_ page: SpotifyPage) async throws -> PathfinderOperation {
+        if let known = operations.values.first(where: { page.matches($0.name) }) { return known }
+        load(page.address)
+        let found: PathfinderOperation = try await waitFor(seconds: 30) { [self] () -> PathfinderOperation? in
+            operations.values.first { page.matches($0.name) }
+        }
+        // As after `capture`: a request sent while the page still loads is cancelled when it moves on.
+        try await settle()
+        return found
     }
 
     /// Waits (up to [seconds]) until the page has stopped loading for a second. Gives up quietly at the deadline.
@@ -184,6 +196,8 @@ final class SpotifySession: NSObject, ObservableObject {
         }
     }
 }
+
+extension SpotifySession: SpotifyLearner {}
 
 extension SpotifySession: SpotifyTransport {
     /// Sent from the signed-in page itself, so it is exactly what the player would send.

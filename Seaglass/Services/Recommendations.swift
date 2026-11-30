@@ -14,13 +14,20 @@ enum Recommendations {
     static var profile: TasteProfile {
         let library = Library.shared
         let log = ListeningLog.shared
+        let catalog = SavedCatalog.shared
+        let imported = SpotifyHistory.shared
         let key = [String(today), String(log.revision), library.history.first?.id ?? "", String(library.history.count),
                    library.liked.first?.id ?? "", String(library.liked.count), String(library.downloads.count),
-                   String(library.playlists.reduce(0) { $0 + $1.tracks.count })].joined(separator: "|")
+                   String(library.playlists.reduce(0) { $0 + $1.tracks.count }), String(catalog.revision),
+                   String(imported.revision)].joined(separator: "|")
         if let cachedProfile, cachedProfile.key == key { return cachedProfile.profile }
-        let profile = TasteProfile(events: log.events, history: library.history, liked: library.liked,
+        // Plays brought from Spotify's history count like Seaglass's own (old ones barely: a play's
+        // weight halves every three weeks).
+        let profile = TasteProfile(events: imported.events + log.events, history: library.history, liked: library.liked,
                                    playlists: library.playlists.map(\.tracks),
-                                   downloads: library.downloads.filter { !$0.isPodcastEpisode })
+                                   downloads: library.downloads.filter { !$0.isPodcastEpisode },
+                                   followed: catalog.artists.map { (name: $0.title, tracks: $0.tracks ?? []) },
+                                   albumArtists: catalog.albums.map(\.subtitle))
         cachedProfile = (key, profile)
         return profile
     }

@@ -120,5 +120,21 @@ expect(picks.count == 20, "twenty picks: \(picks.count)")
 expect(!picks.contains(recent), "songs played in the last week are left out of the picks")
 expect(!picks.contains(where: { seeds.contains($0) }), "the seeds themselves are not picks")
 
+// MARK: Artists followed and albums saved
+
+// An artist followed and never played: their best-known songs make a daily mix possible.
+let followedSongs = [track("f1", "Måneskin"), track("f2", "Måneskin"), track("f3", "Måneskin")]
+let withFollowed = TasteProfile(events: [], history: [], liked: [], playlists: [], downloads: [],
+                                followed: [(name: "Måneskin", tracks: followedSongs)], albumArtists: ["Daft Punk"], now: now)
+let followedArtist = withFollowed.artists.first { $0.name == "Måneskin" }
+expect(followedArtist?.tracks.count == 3 && (followedArtist?.score ?? 0) > 0, "a followed artist counts, with their songs")
+expect(DailyMixPlanner.plan(withFollowed, day: 500).contains { $0.artist == "Måneskin" }, "a followed artist can have a daily mix")
+expect(withFollowed.artists.contains { $0.name == "Daft Punk" && $0.score == 1 && $0.tracks.isEmpty },
+       "a saved album's artist counts, though no mix comes without songs")
+// Liked songs still count more than a follow.
+let likedAndFollowed = TasteProfile(events: [], history: [], liked: [track("l1", "Air"), track("l2", "Air")], playlists: [],
+                                    downloads: [], followed: [(name: "Måneskin", tracks: followedSongs)], now: now)
+expect(likedAndFollowed.artists.first?.name == "Air", "two liked songs weigh more than following an artist")
+
 print(failures == 0 ? "RecommendationCheck: all checks passed" : "RecommendationCheck: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

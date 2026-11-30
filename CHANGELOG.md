@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.39.0 (2026-11-30)
+
+### Added
+- **Everything from your Spotify account, not only playlists** (iPhone, iPad and Mac). **Importa dal tuo account Spotify** now lists, to tick as you like (each section has **Tutti**):
+  - **Brani che ti piacciono**, into **Preferiti**, beside the songs already there. With **Tieni sincronizzate con Spotify** they stay linked like a playlist: a song liked on Spotify since comes in at the top of Preferiti, one unliked there goes (if the sync brought it), and what you do in Preferiti stays. Preferiti shows the link, with **Sincronizza ora** and **Scollega da Spotify** in its ··· menu.
+  - **Fatte per te da Spotify**: Discover Weekly, Release Radar, the Daily Mix and the other playlists Spotify's Home makes for you, even when they aren't in your library. Kept in sync, they change in Seaglass when they change on Spotify.
+  - **Album salvati** and **Artisti che segui**: each is looked up on YouTube Music and kept only when the names agree (an album: the same title, edition aside, by the same artist; an artist: the same name), so no one else's album or artist ends up in your library. The summary says how many were found.
+  - **Podcast** you follow, followed in Seaglass when YouTube Music has one with the same name.
+  - A playlist copied from Spotify now gets its Spotify picture as its cover.
+- **Album and Artisti in the Library** (both styles; filters in the classic one). **Salva nella libreria** (the bookmark on an album's page) and **Segui** on an artist's page keep them there; swipe to remove. Followed artists count for the Home's recommendations: their best-known songs let an artist you never played have a daily mix, and a saved album counts for its artist. Kept on this device, like the podcasts you follow.
+- **Your Spotify listening history in the monthly recap.** In **Riepilogo del mese**, **Aggiungi la cronologia di Spotify…** reads the history files of Spotify's data download (Account › Privacy: the extended streaming history, or the account data; open the zip in Files and pick the JSON files). Plays already imported, from either kind of file, count once; podcasts are left out. The recap then covers your Spotify months too, and says when a month includes them; the recommendations count recent ones. They stay on this device and can be deleted from the recap.
+
+### Changed
+- The Spotify sync looks songs up four at a time, as an import does.
+
 ## 1.38.1 (2026-11-29)
 
 ### Fixed

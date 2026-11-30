@@ -990,3 +990,36 @@
 
 /* Updater: GitHub rate limit */
 "GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub 正在限制来自此网络的请求：请稍后再试。";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "添加 Spotify 收听记录…";
+"Album %lld di %lld: %@" = "专辑 %lld/%lld：%@";
+"Album salvati" = "已保存的专辑";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "已保存的专辑：在 YouTube Music 上找到 %lld/%lld 张";
+"Album · %@" = "专辑 · %@";
+"Artista %lld di %lld: %@" = "艺人 %lld/%lld：%@";
+"Artisti che segui" = "你关注的艺人";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "关注的艺人：在 YouTube Music 上找到 %lld/%lld 位";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "向 Spotify 申请你的数据（账户 › 隐私：“扩展的流媒体播放记录”或账户数据），在“文件”中打开收到的 zip，然后选择收听记录的 JSON 文件。它们只保留在此设备上。";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly、Release Radar 和每日推荐每周都会变化：保持同步后，它们在 Seaglass 中也会随之更新。";
+"Elimina gli ascolti importati da Spotify" = "删除从 Spotify 导入的播放记录";
+"Fatte per te da Spotify" = "Spotify 为你打造";
+"Già collegati ai Preferiti: verranno aggiornati" = "已关联到“收藏”：将会更新";
+"Importa la selezione (%lld)" = "导入所选内容（%lld）";
+"Lettura della cronologia…" = "正在读取收听记录…";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "你也会在 Seaglass 中关注他们，主页的推荐将从他们出发。";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "如果 YouTube Music 上有同名播客，你会在 Seaglass 中关注它们。";
+"Nessun album salvato" = "没有已保存的专辑";
+"Nessun artista seguito" = "没有关注的艺人";
+"Podcast %lld di %lld: %@" = "播客 %lld/%lld：%@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "关注的播客：在 YouTube Music 上找到 %lld/%lld 个";
+"Preferiti: %lld brani aggiunti" = "收藏：已添加 %lld 首歌曲";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "这些文件不包含 Spotify 播放记录：请选择 StreamingHistory 或 Streaming_History_Audio 文件。";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "本月包含从你的 Spotify 收听记录导入的播放。";
+"Salva nella libreria" = "保存到资料库";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "在专辑页面点按“存储”，或从你的 Spotify 账户导入。";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "在艺人页面点按“关注”，或从你的 Spotify 账户导入。";
+"Togli dagli album salvati" = "从已保存的专辑中移除";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "如果 YouTube Music 上有同一艺人的同一张专辑，它们会进入资料库的专辑。";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "它们会进入 Seaglass 的“收藏”，与你已有的收藏放在一起。";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "已从 Spotify 收听记录添加 %lld 次播放。";

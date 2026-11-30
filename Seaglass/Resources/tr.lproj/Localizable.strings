@@ -976,7 +976,7 @@
 "Scheda da salvare o condividere" = "Kaydedilecek ya da paylaşılacak kart";
 
 /* Spotify sync */
-"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Kitaplık › Spotify hesabından içe aktar bölümünden Spotify’a yeniden giriş yap.";
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Arşiv › Spotify hesabından içe aktar bölümünden Spotify’a yeniden giriş yap.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify çalma listesinin tamamını vermedi: daha sonra yeniden denenecek.";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Zaten Seaglass’ta: yeniden kopyalanmadan bağlanıp güncellenecek";
 "Tieni sincronizzate con Spotify" = "Spotify ile senkronize tut";
@@ -990,3 +990,36 @@
 
 /* Updater: GitHub rate limit */
 "GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub bu ağdan gelen istekleri sınırlıyor: daha sonra yeniden dene.";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "Spotify geçmişini ekle…";
+"Album %lld di %lld: %@" = "Albüm %lld/%lld: %@";
+"Album salvati" = "Kaydedilen albümler";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "Kaydedilen albümler: YouTube Music’te %lld/%lld bulundu";
+"Album · %@" = "Albüm · %@";
+"Artista %lld di %lld: %@" = "Sanatçı %lld/%lld: %@";
+"Artisti che segui" = "Takip ettiğin sanatçılar";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "Takip edilen sanatçılar: YouTube Music’te %lld/%lld bulundu";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Verilerini Spotify’dan iste (Hesap › Gizlilik: “Genişletilmiş yayın geçmişi” veya hesap verileri), gelen zip dosyasını Dosyalar’da aç ve geçmişin JSON dosyalarını seç. Bu cihazda kalırlar.";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly, Release Radar ve Daily Mix’ler her hafta değişir: senkronize tutarsan Seaglass’ta da değişirler.";
+"Elimina gli ascolti importati da Spotify" = "Spotify’dan içe aktarılan dinlemeleri sil";
+"Fatte per te da Spotify" = "Spotify’ın senin için hazırladıkları";
+"Già collegati ai Preferiti: verranno aggiornati" = "Favoriler’e zaten bağlı: güncellenecekler";
+"Importa la selezione (%lld)" = "Seçimi içe aktar (%lld)";
+"Lettura della cronologia…" = "Geçmiş okunuyor…";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "Onları Seaglass’ta da takip edeceksin ve Ana Sayfa önerilerinde onlardan yola çıkacak.";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "YouTube Music’te aynı adlı bir podcast varsa onları Seaglass’ta takip edeceksin.";
+"Nessun album salvato" = "Kaydedilen albüm yok";
+"Nessun artista seguito" = "Takip edilen sanatçı yok";
+"Podcast %lld di %lld: %@" = "Podcast %lld/%lld: %@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "Takip edilen podcast’ler: YouTube Music’te %lld/%lld bulundu";
+"Preferiti: %lld brani aggiunti" = "Favoriler: %lld şarkı eklendi";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "Bu dosyalarda Spotify dinlemesi yok: StreamingHistory veya Streaming_History_Audio dosyalarını seç.";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "Bu ay, Spotify geçmişinden içe aktarılan dinlemeleri içeriyor.";
+"Salva nella libreria" = "Arşive kaydet";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "Bir albümün sayfasında Kaydet’e dokun veya Spotify hesabından içe aktar.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "Bir sanatçının sayfasında Takip et’e dokun veya Spotify hesabından içe aktar.";
+"Togli dagli album salvati" = "Kaydedilen albümlerden kaldır";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "YouTube Music’te aynı sanatçının aynı albümü varsa Arşiv’deki albümlere eklenirler.";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "Seaglass’taki Favoriler’e, zaten olanlarla birlikte eklenirler.";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "Spotify geçmişinden %lld dinleme eklendi.";

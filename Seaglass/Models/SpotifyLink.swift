@@ -10,6 +10,9 @@ import Foundation
 /// ones the sync itself put there. What was done in Seaglass stays: a song added there is never removed,
 /// one removed there is not added again, an order changed there is kept.
 struct SpotifyLink: Codable, Equatable {
+    /// The liked songs ("Brani che ti piacciono"), linked to Seaglass's Preferiti (`SpotifySync.likedID`).
+    static let likedURI = "spotify:collection:tracks"
+
     /// The Spotify playlist ("spotify:playlist:…") and its name when it was linked.
     var uri: String
     var name: String
@@ -93,8 +96,11 @@ struct SpotifySyncPlan: Equatable {
     /// Applies the plan to a playlist's songs: removes the songs removed on Spotify and puts each song
     /// found for an added row next to its Spotify neighbours (after the closest one before it that is in
     /// the playlist, else before the closest one after it, else at the end). A song already in the
-    /// playlist isn't added twice. `found[i]` is the song found for `rows[i]` (nil: none).
-    static func apply(_ plan: SpotifySyncPlan, found: [Int: Track], to tracks: [Track]) -> (tracks: [Track], rows: [SpotifyLink.Row]) {
+    /// playlist isn't added twice, nor counted as the sync's (its row keeps no song, so removing it on
+    /// Spotify leaves it here). `found[i]` is the song found for `rows[i]` (nil: none).
+    /// `newAtStart`: a song with nothing before it on Spotify goes first (the liked songs, newest first).
+    static func apply(_ plan: SpotifySyncPlan, found: [Int: Track], to tracks: [Track],
+                      newAtStart: Bool = false) -> (tracks: [Track], rows: [SpotifyLink.Row]) {
         var result = tracks.filter { track in
             guard let id = track.videoId else { return true }
             return !plan.removedVideoIds.contains(id)
@@ -102,14 +108,18 @@ struct SpotifySyncPlan: Equatable {
         var rows = plan.rows
         for position in plan.added {
             guard let track = found[position], let videoId = track.videoId else { continue }
-            rows[position].videoId = videoId
+            // Already there (liked or added in Seaglass): not the sync's, so never taken out by it.
             if result.contains(where: { $0.videoId == videoId }) { continue }
+            rows[position].videoId = videoId
             var insertAt: Int?
             for before in rows[..<position].reversed() {
                 if let id = before.videoId, let index = result.firstIndex(where: { $0.videoId == id }) {
                     insertAt = index + 1
                     break
                 }
+            }
+            if insertAt == nil, newAtStart {
+                insertAt = 0
             }
             if insertAt == nil {
                 for after in rows[(position + 1)...] {

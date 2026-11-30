@@ -173,6 +173,9 @@ struct ArtistView: View {
     private var player: PlayerController { .shared }
     @State private var page: ArtistPage?
     @State private var failure: String?
+    /// The page's own ID: an artist opened by name (a song from Last.fm) has none until it loads.
+    @State private var browseID: String?
+    @ObservedObject private var catalog = SavedCatalog.shared
 
     var body: some View {
         ScrollView {
@@ -189,9 +192,28 @@ struct ArtistView: View {
     private func load() async {
         guard page == nil else { return }
         do {
-            page = try await InnerTube.shared.artist(id: id, name: name)
+            if let id {
+                browseID = id
+                page = try await InnerTube.shared.artist(id: id, name: name)
+            } else {
+                let found = try await InnerTube.shared.artistID(named: name)
+                guard let found else { throw InnerTubeError.notFound }
+                browseID = found
+                page = try await InnerTube.shared.artist(found)
+            }
         } catch {
             failure = error.localizedDescription
+        }
+    }
+
+    /// Follows the artist (see `SavedCatalog`), with their best-known songs for the recommendations.
+    private func toggleFollow(_ page: ArtistPage) {
+        guard let browseID else { return }
+        if catalog.isFollowing(artist: browseID) {
+            catalog.unfollowArtist(browseID)
+        } else {
+            catalog.follow(artist: SavedItem(id: browseID, title: page.name, subtitle: "", artworkURL: page.artworkURL,
+                                             savedAt: .now, tracks: Array(page.topSongs.prefix(5))))
         }
     }
 
@@ -205,6 +227,15 @@ struct ArtistView: View {
                 Text(page.name)
                     .font(.largeTitle.bold())
                     .multilineTextAlignment(.center)
+                if let browseID {
+                    let following = catalog.isFollowing(artist: browseID)
+                    Button { toggleFollow(page) } label: {
+                        Label(following ? "Seguito" : "Segui", systemImage: following ? "checkmark" : "plus")
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 8)
+                    }
+                    .styledButton()
+                }
                 if let first = page.topSongs.first {
                     PlayShuffleButtons(tracks: page.topSongs, source: page.name)
                     Button { player.playRadio(from: first) } label: {
@@ -272,6 +303,7 @@ struct AlbumView: View {
     @State private var failure: String?
     @State private var saved = false
     @Environment(\.interfaceStyle) private var style
+    @ObservedObject private var catalog = SavedCatalog.shared
 
     var body: some View {
         ScrollView {
@@ -282,6 +314,24 @@ struct AlbumView: View {
         .background { BrowseBackground() }
         .navigationTitle(page?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let page {
+                ToolbarItem(placement: .topBarTrailing) {
+                    let inLibrary = catalog.isSaved(album: id)
+                    Button {
+                        if inLibrary {
+                            catalog.removeAlbum(id)
+                        } else {
+                            catalog.save(album: SavedItem(id: id, title: page.title, subtitle: page.artist,
+                                                          artworkURL: page.artworkURL, savedAt: .now))
+                        }
+                    } label: {
+                        Label(inLibrary ? "Togli dagli album salvati" : "Salva nella libreria",
+                              systemImage: inLibrary ? "bookmark.fill" : "bookmark")
+                    }
+                }
+            }
+        }
         .task {
             guard page == nil else { return }
             do {

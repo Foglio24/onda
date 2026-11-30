@@ -990,3 +990,36 @@
 
 /* Updater: GitHub rate limit */
 "GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub begrenzt die Anfragen aus diesem Netzwerk: Versuche es später erneut.";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "Spotify-Verlauf hinzufügen …";
+"Album %lld di %lld: %@" = "Album %lld von %lld: %@";
+"Album salvati" = "Gespeicherte Alben";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "Gespeicherte Alben: %lld von %lld auf YouTube Music gefunden";
+"Album · %@" = "Album · %@";
+"Artista %lld di %lld: %@" = "Künstler %lld von %lld: %@";
+"Artisti che segui" = "Deine abonnierten Künstler";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "Abonnierte Künstler: %lld von %lld auf YouTube Music gefunden";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Fordere deine Daten bei Spotify an (Konto › Datenschutz: „Erweiterter Streamingverlauf“ oder die Kontodaten), öffne die erhaltene ZIP-Datei in „Dateien“ und wähle die JSON-Dateien des Verlaufs. Sie bleiben auf diesem Gerät.";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly, Release Radar und die Daily Mixes ändern sich jede Woche: Wenn du sie synchron hältst, ändern sie sich auch in Seaglass.";
+"Elimina gli ascolti importati da Spotify" = "Aus Spotify importierte Wiedergaben löschen";
+"Fatte per te da Spotify" = "Von Spotify für dich gemacht";
+"Già collegati ai Preferiti: verranno aggiornati" = "Bereits mit Favoriten verknüpft: Sie werden aktualisiert";
+"Importa la selezione (%lld)" = "Auswahl importieren (%lld)";
+"Lettura della cronologia…" = "Verlauf wird gelesen …";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "Du abonnierst sie auch in Seaglass, und die Startseite geht bei ihren Vorschlägen von ihnen aus.";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "Du abonnierst sie in Seaglass, wenn YouTube Music einen Podcast mit demselben Namen hat.";
+"Nessun album salvato" = "Keine gespeicherten Alben";
+"Nessun artista seguito" = "Keine abonnierten Künstler";
+"Podcast %lld di %lld: %@" = "Podcast %lld von %lld: %@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "Abonnierte Podcasts: %lld von %lld auf YouTube Music gefunden";
+"Preferiti: %lld brani aggiunti" = "Favoriten: %lld Songs hinzugefügt";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "Diese Dateien enthalten keine Spotify-Wiedergaben: Wähle die Dateien StreamingHistory oder Streaming_History_Audio.";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "Dieser Monat enthält Wiedergaben aus deinem Spotify-Verlauf.";
+"Salva nella libreria" = "In der Mediathek sichern";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "Tippe auf der Seite eines Albums auf „Sichern“ oder importiere sie aus deinem Spotify-Konto.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "Tippe auf der Seite eines Künstlers auf „Abonnieren“ oder importiere sie aus deinem Spotify-Konto.";
+"Togli dagli album salvati" = "Aus gespeicherten Alben entfernen";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "Sie landen bei den Alben der Mediathek, wenn YouTube Music dasselbe Album desselben Künstlers hat.";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "Sie landen in den Favoriten von Seaglass, zusammen mit denen, die du schon hast.";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "%lld Wiedergaben aus dem Spotify-Verlauf hinzugefügt.";

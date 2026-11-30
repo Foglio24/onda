@@ -976,7 +976,7 @@
 "Scheda da salvare o condividere" = "保存・共有できるカード";
 
 /* Spotify sync */
-"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "「ライブラリ › Spotifyアカウントから読み込む」でSpotifyに再ログインしてください。";
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "「ライブラリ › Spotify アカウントから読み込む」でSpotifyに再ログインしてください。";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotifyからプレイリスト全体を取得できませんでした。あとで再試行します。";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Seaglassに追加済み：もう一度コピーせず、リンクして更新します";
 "Tieni sincronizzate con Spotify" = "Spotifyと同期したままにする";
@@ -990,3 +990,36 @@
 
 /* Updater: GitHub rate limit */
 "GitHub limita le richieste da questa rete: riprova più tardi." = "GitHubがこのネットワークからのリクエストを制限しています。しばらくしてから再試行してください。";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "Spotifyの再生履歴を追加…";
+"Album %lld di %lld: %@" = "アルバム %lld/%lld：%@";
+"Album salvati" = "保存したアルバム";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "保存したアルバム：YouTube Musicで %lld/%lld 件見つかりました";
+"Album · %@" = "アルバム · %@";
+"Artista %lld di %lld: %@" = "アーティスト %lld/%lld：%@";
+"Artisti che segui" = "フォロー中のアーティスト";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "フォロー中のアーティスト：YouTube Musicで %lld/%lld 人見つかりました";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Spotifyにデータを請求し（アカウント › プライバシー：「拡張ストリーミング履歴」またはアカウントデータ）、届いたzipを「ファイル」で開いて履歴のJSONファイルを選んでください。ファイルはこのデバイスにのみ保存されます。";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly、Release Radar、Daily Mixは毎週変わります。同期したままにすると、Seaglassでも一緒に変わります。";
+"Elimina gli ascolti importati da Spotify" = "Spotifyから読み込んだ再生を削除";
+"Fatte per te da Spotify" = "Spotifyがあなたのために作成";
+"Già collegati ai Preferiti: verranno aggiornati" = "お気に入りにリンク済み：更新されます";
+"Importa la selezione (%lld)" = "選択した項目を読み込む（%lld）";
+"Lettura della cronologia…" = "履歴を読み込み中…";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "Seaglassでもフォローし、ホームのおすすめは彼らをもとに作られます。";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "YouTube Musicに同じ名前のポッドキャストがあれば、Seaglassでフォローします。";
+"Nessun album salvato" = "保存したアルバムはありません";
+"Nessun artista seguito" = "フォロー中のアーティストはいません";
+"Podcast %lld di %lld: %@" = "ポッドキャスト %lld/%lld：%@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "フォロー中のポッドキャスト：YouTube Musicで %lld/%lld 件見つかりました";
+"Preferiti: %lld brani aggiunti" = "お気に入り：%lld 曲を追加しました";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "これらのファイルにはSpotifyの再生が含まれていません。StreamingHistoryまたはStreaming_History_Audioのファイルを選んでください。";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "今月にはSpotifyの履歴から読み込んだ再生が含まれます。";
+"Salva nella libreria" = "ライブラリに保存";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "アルバムのページで「保存」をタップするか、Spotifyアカウントから読み込んでください。";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "アーティストのページで「フォロー」をタップするか、Spotifyアカウントから読み込んでください。";
+"Togli dagli album salvati" = "保存したアルバムから削除";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "YouTube Musicに同じアーティストの同じアルバムがあれば、ライブラリのアルバムに追加されます。";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "Seaglassのお気に入りに、すでにある曲と一緒に追加されます。";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "Spotifyの履歴から %lld 回分の再生を追加しました。";

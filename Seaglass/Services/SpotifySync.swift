@@ -24,6 +24,10 @@ final class SpotifySync: ObservableObject {
     /// Automatic syncs come at most this often.
     static let interval: TimeInterval = 6 * 3600
 
+    /// The link of the liked songs ("Brani che ti piacciono" → Preferiti), kept with the playlists' under
+    /// this fixed ID, which no playlist has.
+    static let likedID = UUID(uuidString: "5B07F1D0-5EA6-4A55-9B07-00000000004C")!
+
     private var task: Task<Void, Never>?
     private static var file: URL { Storage.support.appending(path: "spotify-links.json") }
 
@@ -42,6 +46,22 @@ final class SpotifySync: ObservableObject {
         links[playlistID] = SpotifyLink(uri: uri, name: name, rows: report.map(SpotifyLink.rows(from:)) ?? [],
                                         lastSync: .now, lastError: nil)
         save()
+    }
+
+    /// Links Preferiti to the liked songs; the first sync adds them (see `update`).
+    func linkLiked() {
+        guard links[Self.likedID] == nil else { return }
+        links[Self.likedID] = SpotifyLink(uri: SpotifyLink.likedURI, name: "", rows: [], lastSync: nil, lastError: nil)
+        save()
+    }
+
+    /// The songs of a linked playlist, or Preferiti for the liked songs (nil: the playlist is gone).
+    private func tracks(of id: UUID) -> [Track]? {
+        id == Self.likedID ? Library.shared.liked : Library.shared.playlist(id)?.tracks
+    }
+
+    private func setTracks(_ tracks: [Track], of id: UUID) {
+        if id == Self.likedID { Library.shared.setLiked(tracks) } else { Library.shared.setTracks(tracks, in: id) }
     }
 
     /// The playlist stays as it is; it just isn't updated from Spotify any more.
@@ -94,7 +114,7 @@ final class SpotifySync: ObservableObject {
     }
 
     private func run(_ ids: [UUID]) async {
-        let ids = ids.filter { links[$0] != nil && Library.shared.playlist($0) != nil }
+        let ids = ids.filter { links[$0] != nil && tracks(of: $0) != nil }
         guard !ids.isEmpty else { return }
         guard !NetworkMonitor.shared.isOffline else { return }
         guard await SpotifySession.shared.isSignedIn() else {
@@ -146,13 +166,14 @@ final class SpotifySync: ObservableObject {
         }
     }
 
-    /// Brings one playlist in step with what Spotify has now. A reading that isn't whole (Spotify
-    /// didn't give its count, or gave more songs than were read) changes nothing: a song missing from
-    /// it may only be missing from the reading.
+    /// Brings one playlist (or Preferiti) in step with what Spotify has now. A reading that isn't whole
+    /// (Spotify didn't give its count, or gave more songs than were read) changes nothing once linked: a
+    /// song missing from it may only be missing from the reading. The first sync of a link, which has
+    /// nothing to remove, takes it as it is.
     @discardableResult
     func update(_ playlistID: UUID, with content: SpotifyPlaylistContent) async -> (added: Int, removed: Int) {
-        guard var link = links[playlistID], Library.shared.playlist(playlistID) != nil else { return (0, 0) }
-        guard content.isComplete else {
+        guard var link = links[playlistID], tracks(of: playlistID) != nil else { return (0, 0) }
+        guard content.isComplete || link.rows.isEmpty else {
             links[playlistID]?.lastError = String(localized: "Spotify non ha dato tutta la playlist: riprovo più tardi.")
             save()
             return (0, 0)
@@ -160,21 +181,25 @@ final class SpotifySync: ObservableObject {
         let songs = content.songs.compactMap { $0 }
         let plan = SpotifySyncPlan.make(previous: link.rows,
                                         current: songs.map { SpotifyLink.key(title: $0.title, artists: $0.artists) })
-        var found: [Int: Track] = [:]
-        for position in plan.added {
-            guard !Task.isCancelled else { return (0, 0) }
+        let wanted = plan.added.map { position -> PlaylistImportSource.Row in
             let song = songs[position]
-            let wanted = Track(videoId: nil, title: song.title, artists: song.artists, album: song.album,
-                               duration: song.durationSeconds)
-            if let match = try? await InnerTube.shared.bestImportMatch(for: wanted) {
-                found[position] = match.retainingIdentity(of: wanted)
+            return PlaylistImportSource.Row(track: Track(videoId: nil, title: song.title, artists: song.artists,
+                                                         album: song.album, duration: song.durationSeconds))
+        }
+        let matches = await PlaylistImporter.shared.matchRows(wanted)
+        guard !Task.isCancelled else { return (0, 0) }
+        var found: [Int: Track] = [:]
+        for (index, position) in plan.added.enumerated() where matches.indices.contains(index) {
+            if case .matched(let track) = matches[index], track.videoId != nil {
+                found[position] = track.retainingIdentity(of: wanted[index].track)
             }
         }
-        // The playlist as it is now: the user may have changed it while the songs were looked up.
-        guard let playlist = Library.shared.playlist(playlistID) else { return (0, 0) }
-        let result = SpotifySyncPlan.apply(plan, found: found, to: playlist.tracks)
-        let before = Set(playlist.tracks.compactMap(\.videoId)), after = Set(result.tracks.compactMap(\.videoId))
-        if result.tracks != playlist.tracks { Library.shared.setTracks(result.tracks, in: playlistID) }
+        // The songs as they are now: the user may have changed them while they were looked up.
+        guard let current = tracks(of: playlistID) else { return (0, 0) }
+        let result = SpotifySyncPlan.apply(plan, found: found, to: current,
+                                           newAtStart: playlistID == Self.likedID && !link.rows.isEmpty)
+        let before = Set(current.compactMap(\.videoId)), after = Set(result.tracks.compactMap(\.videoId))
+        if result.tracks != current { setTracks(result.tracks, of: playlistID) }
         link.rows = result.rows
         link.lastSync = .now
         link.lastError = nil
@@ -184,7 +209,7 @@ final class SpotifySync: ObservableObject {
     }
 
     private func forgetDeletedPlaylists() {
-        let gone = links.keys.filter { Library.shared.playlist($0) == nil }
+        let gone = links.keys.filter { $0 != Self.likedID && Library.shared.playlist($0) == nil }
         guard !gone.isEmpty else { return }
         for id in gone { links[id] = nil }
         save()

@@ -103,6 +103,15 @@ final class PlaylistImporter: ObservableObject {
         }
     }
 
+    /// Looks songs up as an import does, four at a time, in order (the Spotify sync's new songs, the
+    /// liked songs). The progress shows where an import's would.
+    func matchRows(_ rows: [PlaylistImportSource.Row]) async -> [PlaylistImportMatch] {
+        let previous = status
+        defer { status = previous }
+        guard !rows.isEmpty else { return [] }
+        return await match(rows)
+    }
+
     /// Looks every song up on YouTube Music, four at a time, keeping the original order.
     private func match(_ rows: [PlaylistImportSource.Row]) async -> [PlaylistImportMatch] {
         var results = [PlaylistImportMatch](repeating: .issue(.searchFailed), count: rows.count)

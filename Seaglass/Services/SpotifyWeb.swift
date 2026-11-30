@@ -33,6 +33,70 @@ struct SpotifyPlaylistContent {
     var isComplete: Bool { total == songs.count }
 }
 
+/// An album saved in the user's Spotify library.
+struct SpotifyAlbum: Identifiable, Hashable {
+    let uri: String
+    let name: String
+    let artists: [String]
+    let imageURL: URL?
+    var id: String { uri }
+}
+
+/// An artist the user follows on Spotify.
+struct SpotifyArtist: Identifiable, Hashable {
+    let uri: String
+    let name: String
+    let imageURL: URL?
+    var id: String { uri }
+}
+
+/// A podcast the user follows on Spotify.
+struct SpotifyShow: Identifiable, Hashable {
+    let uri: String
+    let name: String
+    let publisher: String?
+    let imageURL: URL?
+    var id: String { uri }
+}
+
+/// Everything in the user's Spotify library, as its sidebar lists it.
+struct SpotifyLibraryContents {
+    var playlists: [SpotifyPlaylist] = []
+    var albums: [SpotifyAlbum] = []
+    var artists: [SpotifyArtist] = []
+    var shows: [SpotifyShow] = []
+    /// How many songs "Brani che ti piacciono" has (nil: the library didn't say).
+    var likedCount: Int?
+}
+
+/// A page of the web player whose query Seaglass learns only when it needs it: the player sends that
+/// query only when the page opens (see `SpotifySession.learn`).
+enum SpotifyPage: Hashable {
+    case likedSongs, home
+
+    var address: String {
+        switch self {
+        case .likedSongs: return "https://open.spotify.com/collection/tracks"
+        case .home: return "https://open.spotify.com/"
+        }
+    }
+
+    /// Whether a query the player sent is this page's: "fetchLibraryTracks" for the liked songs,
+    /// "home" for the Home (variants of the names included).
+    func matches(_ name: String) -> Bool {
+        switch self {
+        case .likedSongs: return name.hasPrefix("fetchLibraryTracks")
+        case .home: return name == "home" || name.hasPrefix("homeV") || name == "homeFeed"
+        }
+    }
+}
+
+/// Learns a page's query by opening it in the player (SpotifySession); a check gives them directly.
+@MainActor
+protocol SpotifyLearner: AnyObject {
+    func learn(_ page: SpotifyPage) async throws -> PathfinderOperation
+}
+
 enum SpotifyImportError: LocalizedError {
     case cancelled
     case unavailable
@@ -110,16 +174,30 @@ final class SpotifyWeb {
     private let headers: [String: String]
     private let library: PathfinderOperation
     private let playlist: PathfinderOperation?
+    private weak var learner: SpotifyLearner?
+    private var learned: [SpotifyPage: PathfinderOperation]
 
     private static let page = 100
     /// Spotify playlists stop at 10,000 songs; a guard against a loop if a total is wrong.
     private static let maxItems = 10_000
 
-    init(transport: SpotifyTransport, headers: [String: String], library: PathfinderOperation, playlist: PathfinderOperation?) {
+    init(transport: SpotifyTransport, headers: [String: String], library: PathfinderOperation, playlist: PathfinderOperation?,
+         learner: SpotifyLearner? = nil, learned: [SpotifyPage: PathfinderOperation] = [:]) {
         self.transport = transport
         self.headers = headers
         self.library = library
         self.playlist = playlist
+        self.learner = learner
+        self.learned = learned
+    }
+
+    /// A page's query, learned the first time it is needed.
+    private func learnedOperation(for page: SpotifyPage) async throws -> PathfinderOperation {
+        if let known = learned[page] { return known }
+        guard let learner else { throw SpotifyImportError.unavailable }
+        let found = try await learner.learn(page)
+        learned[page] = found
+        return found
     }
 
     func playlists() async throws -> [SpotifyPlaylist] {
@@ -142,7 +220,57 @@ final class SpotifyWeb {
         return found
     }
 
+    /// Everything in the library: playlists (in folders too), albums, artists, podcasts and how many
+    /// liked songs there are. The same query as `playlists()`, asked for every kind.
+    func libraryItems() async throws -> SpotifyLibraryContents {
+        var contents = SpotifyLibraryContents()
+        var seen = Set<String>()
+        var offset = 0
+        while true {
+            var variables = library.variables
+            variables["offset"] = offset
+            variables["limit"] = Self.page
+            if variables["flatten"] != nil { variables["flatten"] = true }
+            // The library page may have asked for playlists only.
+            if variables["filters"] != nil { variables["filters"] = [String]() }
+            let json = try await query(library, variables)
+            SpotifyParse.libraryContents(json, into: &contents, seen: &seen)
+            let items = SpotifyParse.libraryItemCount(json)
+            offset += Self.page
+            guard let total = SpotifyParse.libraryTotal(json), items > 0, offset < total, offset < Self.maxItems else { break }
+        }
+        return contents
+    }
+
+    /// "Brani che ti piacciono", newest first, as a playlist's content (its count included, so the
+    /// sync can tell a whole reading).
+    func likedSongs() async throws -> SpotifyPlaylistContent {
+        let operation = try await learnedOperation(for: .likedSongs)
+        var songs: [SpotifySong?] = []
+        var total: Int?
+        while true {
+            var variables = operation.variables
+            variables["offset"] = songs.count
+            variables["limit"] = Self.page
+            let page = try SpotifyParse.likedPage(try await query(operation, variables))
+            total = total ?? page.reportedTotal
+            songs += page.songs
+            // Spotify may give fewer than asked per page: the next one starts where this one ended.
+            if page.songs.isEmpty || songs.count >= page.total || songs.count >= Self.maxItems { break }
+        }
+        return SpotifyPlaylistContent(name: nil, songs: songs, total: total)
+    }
+
+    /// The playlists Spotify made for the user that its Home shows (Discover Weekly, Release Radar,
+    /// the Daily Mix…), whether or not they are in the library.
+    func homePlaylists() async throws -> [SpotifyPlaylist] {
+        let operation = try await learnedOperation(for: .home)
+        return SpotifyParse.madeForYou(try await query(operation, operation.variables))
+    }
+
+    /// A playlist's songs, or the liked songs (`SpotifyLink.likedURI`).
     func content(of uri: String) async throws -> SpotifyPlaylistContent {
+        if uri == SpotifyLink.likedURI { return try await likedSongs() }
         guard let operation = playlist else { throw SpotifyImportError.unavailable }
         var songs: [SpotifySong?] = []
         var name: String?
@@ -233,6 +361,77 @@ enum SpotifyParse {
         return found
     }
 
+    /// Adds a library page's items to `contents`: the playlists as `libraryPlaylists` finds them, and the
+    /// albums, artists and podcasts listed in the library itself (not the ones its items mention).
+    static func libraryContents(_ json: Any?, into contents: inout SpotifyLibraryContents, seen: inout Set<String>) {
+        for playlist in libraryPlaylists(json) where seen.insert(playlist.uri).inserted { contents.playlists.append(playlist) }
+        func trimmed(_ value: Any?) -> String? {
+            guard let text = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+            return text
+        }
+        func image(_ value: Any?) -> URL? { J.string(value).flatMap(URL.init(string:)) }
+        for entry in J.array(J.value(json, "data", "me", "libraryV3", "items")) {
+            guard let data = J.dict(J.value(entry, "item", "data")), let uri = data["uri"] as? String else { continue }
+            if isLikedSongs(uri) {
+                contents.likedCount = (data["count"] as? NSNumber)?.intValue ?? contents.likedCount
+                continue
+            }
+            guard seen.insert(uri).inserted else { continue }
+            if uri.hasPrefix("spotify:album:"), let name = trimmed(data["name"]) {
+                let artists = J.array(J.value(data, "artists", "items")).compactMap { trimmed(J.value($0, "profile", "name")) }
+                contents.albums.append(SpotifyAlbum(uri: uri, name: name, artists: artists,
+                                                    imageURL: image(J.value(data, "coverArt", "sources", 0, "url"))))
+            } else if uri.hasPrefix("spotify:artist:"), let name = trimmed(J.value(data, "profile", "name")) ?? trimmed(data["name"]) {
+                contents.artists.append(SpotifyArtist(uri: uri, name: name,
+                                                      imageURL: image(J.value(data, "visuals", "avatarImage", "sources", 0, "url"))))
+            } else if uri.hasPrefix("spotify:show:"), let name = trimmed(data["name"]) {
+                contents.shows.append(SpotifyShow(uri: uri, name: name, publisher: trimmed(J.value(data, "publisher", "name")),
+                                                  imageURL: image(J.value(data, "coverArt", "sources", 0, "url"))))
+            } else {
+                seen.remove(uri)
+            }
+        }
+    }
+
+    /// The liked songs' place in the library ("spotify:user:…:collection").
+    static func isLikedSongs(_ uri: String) -> Bool {
+        uri == SpotifyLink.likedURI || (uri.hasPrefix("spotify:user:") && uri.hasSuffix(":collection"))
+    }
+
+    /// A page of the liked songs ("fetchLibraryTracks"): read where it was when this was written, else
+    /// from the first list with a count.
+    static func likedPage(_ json: Any?) throws -> Page {
+        var tracks = J.dict(J.value(json, "data", "me", "library", "tracks"))
+        if tracks == nil {
+            J.walk(J.value(json, "data")) { node in
+                if tracks == nil, node["items"] is [Any], node["totalCount"] is NSNumber { tracks = node }
+            }
+        }
+        guard let tracks else { throw SpotifyImportError.unavailable }
+        let songs = J.array(tracks["items"]).map { item in
+            song(J.dict(J.value(item, "track", "data")) ?? J.dict(J.value(item, "itemV2", "data")) ?? J.dict(J.value(item, "item", "data")))
+        }
+        let reported = (tracks["totalCount"] as? NSNumber)?.intValue
+        return Page(name: nil, total: reported ?? songs.count, songs: songs, reportedTotal: reported)
+    }
+
+    /// The playlists Spotify made that its Home shows: owned by Spotify (or with the IDs of its own
+    /// playlists, "37i9dQZ…"), in the Home's order, at most 40.
+    static func madeForYou(_ json: Any?) -> [SpotifyPlaylist] {
+        var found: [SpotifyPlaylist] = []
+        var seen = Set<String>()
+        J.walk(J.value(json, "data")) { node in
+            guard let uri = node["uri"] as? String, uri.hasPrefix("spotify:playlist:"),
+                  let name = (node["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
+            let owner = J.string(J.value(node, "ownerV2", "data", "name"))
+            guard owner == "Spotify" || uri.hasPrefix("spotify:playlist:37i9dQZ"), seen.insert(uri).inserted else { return }
+            found.append(SpotifyPlaylist(
+                uri: uri, name: name, owner: owner ?? "Spotify",
+                imageURL: J.string(J.value(node, "images", "items", 0, "sources", 0, "url")).flatMap(URL.init(string:))))
+        }
+        return Array(found.prefix(40))
+    }
+
     static func libraryTotal(_ json: Any?) -> Int? {
         (J.value(json, "data", "me", "libraryV3", "totalCount") as? NSNumber)?.intValue
     }
@@ -261,7 +460,8 @@ enum SpotifyParse {
                   !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
             return name
         }
-        let milliseconds = (J.value(data, "trackDuration", "totalMilliseconds") as? NSNumber)?.doubleValue
+        let milliseconds = ((J.value(data, "trackDuration", "totalMilliseconds") ?? J.value(data, "duration", "totalMilliseconds"))
+            as? NSNumber)?.doubleValue
         return SpotifySong(title: title, artists: artists, album: J.string(J.value(data, "albumOfTrack", "name")),
                            durationSeconds: milliseconds.map { $0 / 1000 })
     }

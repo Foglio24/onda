@@ -1069,3 +1069,36 @@
 
 /* Updater: GitHub rate limit */
 "GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub is limiting requests from this network: try again later.";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "Add your Spotify history…";
+"Album %lld di %lld: %@" = "Album %lld of %lld: %@";
+"Album salvati" = "Saved albums";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "Saved albums: %lld of %lld found on YouTube Music";
+"Album · %@" = "Album · %@";
+"Artista %lld di %lld: %@" = "Artist %lld of %lld: %@";
+"Artisti che segui" = "Artists you follow";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "Followed artists: %lld of %lld found on YouTube Music";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Request your data from Spotify (Account › Privacy: “Extended streaming history”, or your account data), open the zip you receive in Files and choose the history’s JSON files. They stay on this device.";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly, Release Radar and the Daily Mixes change every week: if you keep them in sync, they change in Seaglass too.";
+"Elimina gli ascolti importati da Spotify" = "Delete the plays imported from Spotify";
+"Fatte per te da Spotify" = "Made for you by Spotify";
+"Già collegati ai Preferiti: verranno aggiornati" = "Already linked to Favorites: they will be updated";
+"Importa la selezione (%lld)" = "Import selection (%lld)";
+"Lettura della cronologia…" = "Reading the history…";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "You’ll follow them in Seaglass too, and Home will start from them for its suggestions.";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "You’ll follow them in Seaglass if YouTube Music has a podcast with the same name.";
+"Nessun album salvato" = "No saved albums";
+"Nessun artista seguito" = "No followed artists";
+"Podcast %lld di %lld: %@" = "Podcast %lld of %lld: %@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "Followed podcasts: %lld of %lld found on YouTube Music";
+"Preferiti: %lld brani aggiunti" = "Favorites: %lld songs added";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "These files don’t contain Spotify plays: choose the StreamingHistory or Streaming_History_Audio files.";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "This month includes plays imported from your Spotify history.";
+"Salva nella libreria" = "Save to library";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "Tap Save on an album’s page, or import them from your Spotify account.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "Tap Follow on an artist’s page, or import them from your Spotify account.";
+"Togli dagli album salvati" = "Remove from saved albums";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "They go to the Library’s albums if YouTube Music has the same album by the same artist.";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "They go to Seaglass’s Favorites, along with the ones you already have.";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "%lld plays added from your Spotify history.";

@@ -240,15 +240,23 @@ struct MonthlyRecapView: View {
     @State private var message: String?
     @State private var exporting = false
     @State private var saver = PhotoSaver()
-    private let events: [ListenEvent]
-    private let months: [Date]
+    /// Seaglass's plays and the ones brought from Spotify's history (see `SpotifyHistory`).
+    @State private var events: [ListenEvent]
+    @State private var months: [Date]
+    @State private var choosingHistory = false
+    @State private var readingHistory = false
     private static let isMac = ProcessInfo.processInfo.isMacCatalystApp
 
     init() {
-        let events = LaunchScene.recapPreviewEvents ?? ListeningLog.shared.events
-        self.events = events
-        months = MonthlyRecap.months(events: events)
+        let events = Self.allEvents()
+        let months = MonthlyRecap.months(events: events)
+        _events = State(initialValue: events)
+        _months = State(initialValue: months)
         _month = State(initialValue: months.first ?? .now)
+    }
+
+    private static func allEvents() -> [ListenEvent] {
+        LaunchScene.recapPreviewEvents ?? (SpotifyHistory.shared.events + ListeningLog.shared.events)
     }
 
     private var tint: Color { style == .classic ? ClassicPalette.accent : accent.color }
@@ -321,6 +329,9 @@ struct MonthlyRecapView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: 340, alignment: .leading)
+
+                    spotifyHistorySection
+                        .frame(maxWidth: 340, alignment: .leading)
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity)
@@ -345,6 +356,75 @@ struct MonthlyRecapView: View {
         }
         .tint(tint)
         .task(id: month) { render() }
+    }
+
+    /// Spotify's own history, from the files of its data download, added to the recap.
+    private var spotifyHistorySection: some View {
+        let history = SpotifyHistory.shared
+        let interval = Calendar.current.dateInterval(of: .month, for: month)
+        return VStack(alignment: .leading, spacing: 10) {
+            if let interval, history.hasPlays(in: interval) {
+                Text("Questo mese comprende ascolti importati dalla tua cronologia di Spotify.")
+                    .font(.footnote.weight(.semibold))
+            }
+            Button { choosingHistory = true } label: {
+                if readingHistory {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Lettura della cronologia…")
+                    }
+                } else {
+                    Label("Aggiungi la cronologia di Spotify…", systemImage: "clock.arrow.circlepath")
+                }
+            }
+            .disabled(readingHistory)
+            Text("Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            if !history.isEmpty {
+                Button("Elimina gli ascolti importati da Spotify", role: .destructive) {
+                    history.removeAll()
+                    reload()
+                }
+                .font(.footnote)
+            }
+        }
+        .fileImporter(isPresented: $choosingHistory, allowedContentTypes: [.json], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { importHistory(urls) }
+        }
+    }
+
+    /// Reads the files away from the main thread (a full history is a few files of several megabytes),
+    /// then adds their plays.
+    private func importHistory(_ urls: [URL]) {
+        readingHistory = true
+        Task {
+            let plays = await Task.detached(priority: .userInitiated) { () -> [SpotifyPlay] in
+                var plays: [SpotifyPlay] = []
+                for url in urls {
+                    let scoped = url.startAccessingSecurityScopedResource()
+                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                    // A file of the data download is a few megabytes: a far larger one isn't one.
+                    guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size < 200_000_000,
+                          let data = try? Data(contentsOf: url) else { continue }
+                    plays += SpotifyHistory.plays(in: data)
+                }
+                return plays
+            }.value
+            let added = SpotifyHistory.shared.add(plays)
+            readingHistory = false
+            reload()
+            message = plays.isEmpty
+                ? String(localized: "Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio.")
+                : String(localized: "\(added) ascolti aggiunti dalla cronologia di Spotify.")
+        }
+    }
+
+    private func reload() {
+        events = Self.allEvents()
+        months = MonthlyRecap.months(events: events)
+        if !months.contains(month) { month = months.first ?? .now }
+        render()
     }
 
     private func render() {

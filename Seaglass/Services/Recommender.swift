@@ -73,8 +73,11 @@ struct TasteProfile {
 
     static let halfLife: TimeInterval = 21 * 86_400
 
+    /// `followed`: artists followed (in Seaglass or brought from Spotify) with a few of their songs;
+    /// `albumArtists`: the artists of the albums saved.
     init(events: [ListenEvent], history: [Track], liked: [Track], playlists: [[Track]],
-         downloads: [Track], now: Date = .now) {
+         downloads: [Track], followed: [(name: String, tracks: [Track])] = [], albumArtists: [String] = [],
+         now: Date = .now) {
         var artistNames: [String: String] = [:]
         var artistScores: [String: Double] = [:]
         func key(_ name: String) -> String { name.trimmingCharacters(in: .whitespaces).lowercased() }
@@ -122,6 +125,20 @@ struct TasteProfile {
         for track in downloads {
             remember(track)
             if let videoId = track.videoId { add(videoId, artist: track.primaryArtist, 0.6) }
+        }
+        // An artist followed is a liking said once: their best-known songs count a little each, so an
+        // artist never played yet can have a daily mix; an album saved counts for its artist.
+        for artist in followed {
+            for track in artist.tracks {
+                remember(track)
+                if let videoId = track.videoId { add(videoId, artist: artist.name, 0.5) }
+            }
+        }
+        for name in albumArtists {
+            let artistKey = key(name)
+            guard !artistKey.isEmpty else { continue }
+            artistNames[artistKey] = artistNames[artistKey] ?? name.trimmingCharacters(in: .whitespaces)
+            artistScores[artistKey, default: 0] += 1
         }
 
         var tracksByArtist: [String: [Track]] = [:]

@@ -44,7 +44,9 @@ Out of scope:
     short links), when the user imports a playlist from a link;
   - Spotify's own web player (`accounts.spotify.com`, `open.spotify.com` and the hosts its page
     loads), on iPhone, iPad and Mac, only when the user imports from their Spotify account, and
-    then to keep the playlists they chose to keep in sync (see below);
+    then to keep the playlists (and the liked songs) they chose to keep in sync (see below); and
+    Spotify's image servers (`*.scdn.co`, `*.spotifycdn.com`) for the picture of a playlist imported
+    from it, used as its cover;
   - GitHub, to check for updates: the latest release's description file (`Seaglass-release.json`,
     among its downloads), else the GitHub API;
   - the Seaglass account service (`account.<domain>`, set at build time), when the user
@@ -74,6 +76,14 @@ Out of scope:
   foreground (at most every six hours, or on **Sincronizza ora**), reads the linked playlists and
   closes it; it never runs in the background. Which Seaglass playlist is linked to which Spotify
   playlist is kept in a file on the device (`spotify-links.json`), not synced to the account.
+  Besides playlists, the import reads (only what the user ticks) the liked songs, the playlists
+  Spotify's Home shows, saved albums, followed artists and podcasts; albums, artists and podcasts
+  are looked up on YouTube Music by name, and kept on the device (`saved-catalog.json`, the podcasts
+  followed), not synced.
+- **Spotify listening history.** The recap can add the history files of Spotify's data download,
+  which the user picks in the Files picker. They are read as untrusted data (JSON, loosely, only
+  the song, artist, time and length of each play; files over 200 MB are skipped) and kept on the
+  device only (`spotify-history.json`), never sent anywhere or synced; the recap deletes them on request.
 - **Your own songs.** A folder the user picks in the Files picker is kept as a bookmark (with the
   access the picker gave, on iPhone and iPad). The apps only read the audio files in it, their tags
   and their embedded covers (the covers are kept, small, in the app's own folder); they never write

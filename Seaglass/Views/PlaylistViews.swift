@@ -539,7 +539,7 @@ struct AddToPlaylistSheet: View {
 
 /// A playlist linked to Spotify (see `SpotifySync`): when it was last updated, or why it wasn't, and a
 /// way to update it now.
-private struct SpotifyLinkRow: View {
+struct SpotifyLinkRow: View {
     let playlistID: UUID
     let link: SpotifyLink
     @ObservedObject private var sync = SpotifySync.shared

@@ -9,6 +9,7 @@ struct LibraryView: View {
     @ObservedObject private var importer = PlaylistImporter.shared
     @ObservedObject private var podcasts = PodcastLibrary.shared
     @ObservedObject private var local = LocalMusic.shared
+    @ObservedObject private var catalog = SavedCatalog.shared
     @State private var showDownloads = false
     /// Opened directly only by CI (see `LaunchScene.opensPlaylistInLibrary`).
     @State private var openedPlaylist: UUID?
@@ -26,6 +27,8 @@ struct LibraryView: View {
     @State private var showRecap = false
     @State private var showSpotifyAccount = false
     @State private var spotifyResult: SpotifyAccountImport.Result?
+    /// What an import from the Spotify account brought, when it was more than one playlist.
+    @State private var spotifySummary: String?
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
     @State private var showFilePlaylists = false
@@ -35,7 +38,7 @@ struct LibraryView: View {
     @State private var gridView = false
 
     private enum LibraryFilter: Hashable {
-        case playlists, podcasts, local
+        case playlists, albums, artists, podcasts, local
     }
 
     /// The classic style, on the iPhone, the iPad and the Mac alike.
@@ -93,6 +96,12 @@ struct LibraryView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(importSuccess ?? "")
+            }
+            .alert("Importato da Spotify", isPresented: Binding(get: { spotifySummary != nil },
+                                                                set: { if !$0 { spotifySummary = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(spotifySummary ?? "")
             }
             .fileImporter(isPresented: $showImportFile, allowedContentTypes: [.json, .commaSeparatedText, .plainText]) { result in
                 importFile(result)
@@ -200,6 +209,12 @@ struct LibraryView: View {
                 }
                 NavigationLink { PodcastsView() } label: {
                     shortcut("Podcast", symbol: "mic.fill", tint: .purple, count: podcasts.followed.count)
+                }
+                NavigationLink { SavedAlbumsView() } label: {
+                    shortcut("Album", symbol: "square.stack.fill", tint: .indigo, count: catalog.albums.count)
+                }
+                NavigationLink { FollowedArtistsView() } label: {
+                    shortcut("Artisti", symbol: "music.mic", tint: .green, count: catalog.artists.count)
                 }
             }
 
@@ -352,6 +367,27 @@ struct LibraryView: View {
                 }
             }
         }
+        if shows(.artists) {
+            ForEach(catalog.artists) { artist in
+                NavigationLink { ArtistView(id: artist.id, name: artist.title) } label: {
+                    classicLibraryRow(title: artist.title, subtitle: String(localized: "Artista")) {
+                        CachedImage(url: artist.artworkURL, pixels: 200) { Circle().fill(ClassicPalette.elevated) }
+                            .clipShape(.circle)
+                    }
+                }
+            }
+            .onDelete { catalog.removeArtists(atOffsets: $0) }
+        }
+        if shows(.albums) {
+            ForEach(catalog.albums) { album in
+                NavigationLink { AlbumView(id: album.id) } label: {
+                    classicLibraryRow(title: album.title, subtitle: String(localized: "Album · \(album.subtitle)")) {
+                        CachedImage(url: album.artworkURL, pixels: 200) { Rectangle().fill(ClassicPalette.elevated) }
+                    }
+                }
+            }
+            .onDelete { catalog.removeAlbums(atOffsets: $0) }
+        }
         if shows(.playlists) {
             ForEach(sortedPlaylists) { playlist in
                 NavigationLink { PlaylistDetailView(playlistID: playlist.id) } label: {
@@ -386,6 +422,27 @@ struct LibraryView: View {
                     NavigationLink { PlaylistDetailView(playlistID: playlist.id) } label: {
                         classicGridCell(title: playlist.name) {
                             PlaylistArtwork(playlist: playlist, cornerRadius: 4)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if shows(.albums) {
+                ForEach(catalog.albums) { album in
+                    NavigationLink { AlbumView(id: album.id) } label: {
+                        classicGridCell(title: album.title) {
+                            CachedImage(url: album.artworkURL, pixels: 300) { Rectangle().fill(ClassicPalette.elevated) }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if shows(.artists) {
+                ForEach(catalog.artists) { artist in
+                    NavigationLink { ArtistView(id: artist.id, name: artist.title) } label: {
+                        classicGridCell(title: artist.title) {
+                            CachedImage(url: artist.artworkURL, pixels: 300) { Circle().fill(ClassicPalette.elevated) }
+                                .clipShape(.circle)
                         }
                     }
                     .buttonStyle(.plain)
@@ -432,6 +489,16 @@ struct LibraryView: View {
             HStack(spacing: 8) {
                 ClassicPill(title: "Playlist", selected: filter == .playlists) {
                     filter = filter == .playlists ? nil : .playlists
+                }
+                if !catalog.albums.isEmpty {
+                    ClassicPill(title: "Album", selected: filter == .albums) {
+                        filter = filter == .albums ? nil : .albums
+                    }
+                }
+                if !catalog.artists.isEmpty {
+                    ClassicPill(title: "Artisti", selected: filter == .artists) {
+                        filter = filter == .artists ? nil : .artists
+                    }
                 }
                 ClassicPill(title: "Podcast", selected: filter == .podcasts) {
                     filter = filter == .podcasts ? nil : .podcasts
@@ -560,13 +627,17 @@ struct LibraryView: View {
     private func showSpotifyResult() {
         guard let result = spotifyResult else { return }
         spotifyResult = nil
-        if result.outcomes.count == 1, result.stopped == nil, result.outcomes[0].playlist.importReport != nil {
+        if result.notes.isEmpty, result.outcomes.count == 1, result.stopped == nil, result.outcomes[0].playlist.importReport != nil {
             importResult = result.outcomes[0].playlist
             return
         }
-        var text = String(localized: "\(result.outcomes.count) playlist importate. Apri una playlist per controllare i brani non trovati.")
-        if let stopped = result.stopped { text += "\n" + stopped }
-        importSuccess = text
+        var lines: [String] = []
+        if !result.outcomes.isEmpty {
+            lines.append(String(localized: "\(result.outcomes.count) playlist importate. Apri una playlist per controllare i brani non trovati."))
+        }
+        lines += result.notes
+        if let stopped = result.stopped { lines.append(stopped) }
+        spotifySummary = lines.joined(separator: "\n")
     }
 
     private func shortcut(_ title: LocalizedStringKey, symbol: String, tint: Color, count: Int) -> some View {
@@ -647,6 +718,12 @@ struct TrackCollectionView: View {
     private var player: PlayerController { .shared }
     @EnvironmentObject private var downloads: DownloadManager
     @State private var editMode: EditMode = .inactive
+    @ObservedObject private var spotifySync = SpotifySync.shared
+
+    /// Preferiti linked to the liked songs on Spotify (see `SpotifySync`).
+    private var spotifyLink: SpotifyLink? {
+        collection == .liked ? spotifySync.link(of: SpotifySync.likedID) : nil
+    }
 
     private var tracks: [Track] {
         switch collection {
@@ -664,6 +741,10 @@ struct TrackCollectionView: View {
                 PlayShuffleButtons(tracks: tracks, source: collection.title)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
+            }
+            if let spotifyLink, !editMode.isEditing {
+                SpotifyLinkRow(playlistID: SpotifySync.likedID, link: spotifyLink)
+                    .listRowBackground(Color.clear)
             }
             ForEach(Array(tracks.enumerated()), id: \.element.id) { position, track in
                 TrackRow(track: track, remove: { delete(IndexSet(integer: position)) }) {
@@ -707,6 +788,20 @@ struct TrackCollectionView: View {
         if collection == .history && !tracks.isEmpty && !editMode.isEditing {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Svuota") { library.clearHistory() }
+            }
+        }
+        if spotifyLink != nil && !editMode.isEditing {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button { spotifySync.syncNow(SpotifySync.likedID) } label: {
+                        Label("Sincronizza ora con Spotify", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    Button { spotifySync.unlink(SpotifySync.likedID) } label: {
+                        Label("Scollega da Spotify", systemImage: "xmark.circle")
+                    }
+                } label: {
+                    Label { Text(verbatim: "Spotify") } icon: { Image(systemName: "ellipsis.circle") }
+                }
             }
         }
     }

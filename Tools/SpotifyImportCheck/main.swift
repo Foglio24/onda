@@ -52,6 +52,64 @@ expect(source.name == "Estate" && source.rows.count == 2 && source.rows[0].track
        && source.rows[0].track.primaryArtist == "A" && source.rows[1].issue == .unavailable, "a playlist becomes import rows, unavailable songs reported")
 expect(PlaylistImportSource.spotify(name: "Mia", content: SpotifyPlaylistContent(name: "Estate", songs: [])).name == "Mia", "the chosen name wins")
 
+// The whole library: albums, artists and podcasts beside the playlists, and the liked songs' count.
+let fullLibrary = json("""
+{"data":{"me":{"libraryV3":{"totalCount":6,"items":[
+  {"item":{"data":{"__typename":"PseudoPlaylist","uri":"spotify:user:luca:collection","name":"Brani che ti piacciono","count":321}}},
+  {"item":{"data":{"__typename":"Playlist","uri":"spotify:playlist:AAA","name":"Estate"}}},
+  {"item":{"data":{"__typename":"Album","uri":"spotify:album:BBB","name":" Random Access Memories ",
+    "artists":{"items":[{"uri":"spotify:artist:DP","profile":{"name":"Daft Punk"}}]},
+    "coverArt":{"sources":[{"url":"https://i.scdn.co/image/album"}]}}}},
+  {"item":{"data":{"__typename":"Artist","uri":"spotify:artist:CCC","profile":{"name":"Måneskin"},
+    "visuals":{"avatarImage":{"sources":[{"url":"https://i.scdn.co/image/artist"}]}}}}},
+  {"item":{"data":{"__typename":"Podcast","uri":"spotify:show:DDD","name":"Il podcast","publisher":{"name":"Editore"}}}},
+  {"item":{"data":{"__typename":"Album","uri":"spotify:album:EEE","name":""}}}
+]}}}}
+""")
+var contents = SpotifyLibraryContents()
+var seenItems = Set<String>()
+SpotifyParse.libraryContents(fullLibrary, into: &contents, seen: &seenItems)
+expect(contents.playlists.map(\.uri) == ["spotify:playlist:AAA"], "the library's playlists are kept")
+expect(contents.albums.map(\.name) == ["Random Access Memories"] && contents.albums.first?.artists == ["Daft Punk"]
+       && contents.albums.first?.imageURL?.absoluteString == "https://i.scdn.co/image/album", "a saved album is read with its artists and cover")
+expect(contents.artists.map(\.name) == ["Måneskin"], "a followed artist is read, not the artists an album mentions")
+expect(contents.shows.first?.name == "Il podcast" && contents.shows.first?.publisher == "Editore", "a followed podcast is read")
+expect(contents.likedCount == 321, "the liked songs' count is read")
+SpotifyParse.libraryContents(fullLibrary, into: &contents, seen: &seenItems)
+expect(contents.albums.count == 1 && contents.artists.count == 1, "an item on two pages is kept once")
+
+// The liked songs ("fetchLibraryTracks").
+let likedPage = try SpotifyParse.likedPage(json("""
+{"data":{"me":{"library":{"tracks":{"totalCount":2,"items":[
+  {"track":{"_uri":"spotify:track:1","data":{"__typename":"Track","name":"Zitti e buoni",
+    "artists":{"items":[{"profile":{"name":"Måneskin"}}]},"albumOfTrack":{"name":"Teatro d'ira"},
+    "duration":{"totalMilliseconds":194000}}}},
+  {"track":{"_uri":"spotify:local:x","data":{"__typename":"LocalTrack"}}}
+]}}}}}
+"""))
+expect(likedPage.total == 2 && likedPage.reportedTotal == 2 && likedPage.songs.count == 2, "a liked songs page keeps every row and its count")
+expect(likedPage.songs[0]?.title == "Zitti e buoni" && likedPage.songs[0]?.artists == ["Måneskin"]
+       && abs((likedPage.songs[0]?.durationSeconds ?? 0) - 194) < 0.001 && likedPage.songs[1] == nil,
+       "a liked song is read with its duration; a local file stays a gap")
+let movedLiked = try? SpotifyParse.likedPage(json(#"{"data":{"me":{"libraryV2":{"saved":{"totalCount":1,"items":[{"track":{"data":{"name":"X","artists":{"items":[]}}}}]}}}}}"#))
+expect(movedLiked?.songs.count == 1 && movedLiked?.reportedTotal == 1, "a liked songs list that moved is still found by its count")
+expect((try? SpotifyParse.likedPage(json(#"{"data":{}}"#))) == nil, "an answer without liked songs is refused")
+
+// The Home: the playlists Spotify made for the user.
+let home = SpotifyParse.madeForYou(json("""
+{"data":{"home":{"sectionContainer":{"sections":{"items":[
+  {"data":{"title":{"text":"Fatti per Luca"}},"sectionItems":{"items":[
+    {"content":{"data":{"__typename":"Playlist","uri":"spotify:playlist:37i9dQZEVXcDW","name":"Discover Weekly",
+      "ownerV2":{"data":{"name":"Spotify"}}}}},
+    {"content":{"data":{"__typename":"Playlist","uri":"spotify:playlist:37i9dQZF1E1","name":"Daily Mix 1"}}},
+    {"content":{"data":{"__typename":"Playlist","uri":"spotify:playlist:USER1","name":"Di un amico",
+      "ownerV2":{"data":{"name":"Marco"}}}}},
+    {"content":{"data":{"__typename":"Album","uri":"spotify:album:X","name":"Un album"}}}
+  ]}}
+]}}}}}
+"""))
+expect(home.map(\.name).sorted() == ["Daily Mix 1", "Discover Weekly"], "the Home's playlists made by Spotify are found, others left out")
+
 // The queries the web player sent: a POST with a body, or a GET with the query in the URL.
 let post = PathfinderOperation.parse(url: "https://api-partner.spotify.com/pathfinder/v2/query",
     body: #"{"operationName":"libraryV3","variables":{"filters":[],"limit":50},"extensions":{"persistedQuery":{"version":1,"sha256Hash":"abc123"}}}"#)
@@ -124,6 +182,38 @@ func libraryPage(total: Int, uris: [String]) -> String {
     let sentQuery = transport.requests.first?.url.query?.removingPercentEncoding ?? ""
     expect(sentQuery.contains(#""uri":"spotify:playlist:AAA""#) && sentQuery.contains(#""offset":0"#), "the playlist's address goes in the query")
 
+    // The whole library, every kind asked for even when the library page asked for playlists only.
+    let filtered = PathfinderOperation(name: "libraryV3", hash: "h1", url: "https://api-partner.spotify.com/pathfinder/v2/query",
+                                       variables: ["filters": ["Playlists"], "limit": 50])
+    let everything = SpotifyWeb(transport: transport, headers: [:], library: filtered, playlist: nil)
+    transport.requests = []
+    transport.answers = [SpotifyHTTPResponse(status: 200, retryAfter: nil, body: text(fullLibrary))]
+    let items = try? await everything.libraryItems()
+    let sentFilters = ((json(transport.requests.first?.body ?? "{}") as? [String: Any])?["variables"] as? [String: Any])?["filters"] as? [Any]
+    expect(items?.albums.count == 1 && items?.artists.count == 1 && items?.shows.count == 1 && items?.likedCount == 321,
+           "the library is read with every kind")
+    expect(sentFilters?.isEmpty == true && transport.requests.count == 1, "no filter is sent, and one page of six is the end")
+
+    // The liked songs, with the query the player sends on its own page; pages shorter than asked.
+    let likedOperation = PathfinderOperation(name: "fetchLibraryTracks", hash: "h3",
+                                             url: "https://api-partner.spotify.com/pathfinder/v2/query", variables: ["limit": 50])
+    let liked = SpotifyWeb(transport: transport, headers: [:], library: library, playlist: nil, learned: [.likedSongs: likedOperation])
+    func likedSongs(_ range: Range<Int>, total: Int) -> String {
+        text(["data": ["me": ["library": ["tracks": ["totalCount": total, "items": range.map { n in
+            ["track": ["data": ["__typename": "Track", "name": "Liked \(n)", "artists": ["items": [["profile": ["name": "A"]]]]]]] }]]]]])
+    }
+    transport.requests = []
+    transport.answers = [SpotifyHTTPResponse(status: 200, retryAfter: nil, body: likedSongs(0..<50, total: 70)),
+                         SpotifyHTTPResponse(status: 200, retryAfter: nil, body: likedSongs(50..<70, total: 70))]
+    let likedContent = try? await liked.content(of: SpotifyLink.likedURI)
+    let secondOffset = ((json(transport.requests.last?.body ?? "{}") as? [String: Any])?["variables"] as? [String: Any])?["offset"] as? Int
+    expect(likedContent?.songs.count == 70 && likedContent?.isComplete == true, "the liked songs are read whole through their link")
+    expect(secondOffset == 50, "the next page starts where a short page ended")
+    var unlearned = false
+    do { _ = try await SpotifyWeb(transport: transport, headers: [:], library: library, playlist: nil).likedSongs() }
+    catch SpotifyImportError.unavailable { unlearned = true } catch {}
+    expect(unlearned, "without the player's query the liked songs can't be read")
+
     let without = SpotifyWeb(transport: transport, headers: [:], library: library, playlist: nil)
     var missing = false
     do { _ = try await without.content(of: "spotify:playlist:AAA") } catch SpotifyImportError.unavailable { missing = true } catch {}
@@ -187,10 +277,19 @@ let first = SpotifySyncPlan.make(previous: [SpotifyLink.Row(key: key("C"), video
 let atStart = SpotifySyncPlan.apply(first, found: [0: song("b", "B")], to: [song("x", "X"), song("c", "C")])
 expect(atStart.tracks.map(\.videoId) == ["x", "b", "c"], "or before the one after it when it is first")
 
+// Liked songs: one liked on Spotify since goes first, before everything (newest first).
+let likedPlan = SpotifySyncPlan.make(previous: [SpotifyLink.Row(key: key("A"), videoId: "a")], current: [key("N"), key("A")])
+let likedApplied = SpotifySyncPlan.apply(likedPlan, found: [0: song("n", "N")], to: [song("x", "X"), song("a", "A")], newAtStart: true)
+expect(likedApplied.tracks.map(\.videoId) == ["n", "x", "a"], "a song newly liked on Spotify goes first in Preferiti")
+
 // A song already in the playlist isn't added twice; a song not found leaves the playlist alone.
 let twice = SpotifySyncPlan.make(previous: [], current: [key("A"), key("Z")])
 let noDuplicate = SpotifySyncPlan.apply(twice, found: [0: song("a", "A")], to: [song("a", "A")])
-expect(noDuplicate.tracks.count == 1 && noDuplicate.rows.map(\.videoId) == ["a", nil], "a song already there isn't added again; one not found adds nothing")
+expect(noDuplicate.tracks.count == 1 && noDuplicate.rows.map(\.videoId) == [nil, nil],
+       "a song already there isn't added again nor taken as the sync's; one not found adds nothing")
+// So when Spotify later drops it, it stays: the user had it before the sync.
+let dropped = SpotifySyncPlan.make(previous: noDuplicate.rows, current: [key("Z")])
+expect(dropped.removedVideoIds.isEmpty, "a song the user had before isn't removed when Spotify drops it")
 
 // A song on Spotify twice is two rows; taking one away keeps the song here.
 let doubled = [SpotifyLink.Row(key: key("A"), videoId: "a"), SpotifyLink.Row(key: key("A"), videoId: "a")]
@@ -205,6 +304,24 @@ expect(afterEmptied.tracks.map(\.videoId) == ["v9"], "an emptied Spotify playlis
 // Only a whole reading is used (SpotifySync checks this before planning).
 expect(!SpotifyPlaylistContent(name: nil, songs: [nil], total: 2).isComplete, "a reading with fewer rows than Spotify's count isn't whole")
 expect(!SpotifyPlaylistContent(name: nil, songs: []).isComplete, "a reading without Spotify's count isn't whole")
+
+// Albums, artists and podcasts are found on YouTube Music by name, and only when the names agree.
+expect(SpotifyMatch.baseTitle("Abbey Road (Remastered 2019)") == "Abbey Road" && SpotifyMatch.baseTitle("Abbey Road - Deluxe") == "Abbey Road",
+       "an album's edition is left out of its title")
+let albumCandidates = [(title: "Abbey Road", subtitle: "Album • Tribute Band • 2020"),
+                       (title: "Abbey Road (Super Deluxe Edition)", subtitle: "Album • The Beatles • 2019"),
+                       (title: "Abbey Road", subtitle: "Album • The Beatles • 1969")]
+expect(SpotifyMatch.album(title: "Abbey Road (Remastered 2019)", artists: ["The Beatles"], candidates: albumCandidates) == 1,
+       "the album by the same artist is found, edition aside, before another artist's")
+expect(SpotifyMatch.album(title: "Abbey Road", artists: ["Nobody Else"], candidates: albumCandidates) == nil,
+       "an album by another artist isn't taken")
+expect(SpotifyMatch.album(title: "Il disco", artists: [], candidates: [(title: "Il Disco", subtitle: "Album • 2001")]) == 0,
+       "without artists, the same title is enough")
+expect(SpotifyMatch.name("AC/DC", candidates: ["ACDC Tribute", "AC DC"]) == 1, "an artist is found by name, punctuation aside")
+expect(SpotifyMatch.name("Måneskin", candidates: ["Maneskin Cover Band"]) == nil, "a different artist isn't taken")
+expect(SpotifyMatch.name("Il podcast di Luca", candidates: ["Altro", "Il podcast di Luca - Radio"], allowContaining: true) == 1,
+       "a podcast is found when one name contains the other")
+expect(SpotifyMatch.name("Tg", candidates: ["Tg1 Mattina"], allowContaining: true) == nil, "a short podcast name doesn't match by containing")
 
 if failures > 0 { print("\(failures) check(s) failed"); exit(1) }
 print("All Spotify import checks passed")

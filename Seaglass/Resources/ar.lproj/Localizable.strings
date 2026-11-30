@@ -976,7 +976,7 @@
 "Scheda da salvare o condividere" = "بطاقة للحفظ أو المشاركة";
 
 /* Spotify sync */
-"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "سجّل الدخول إلى Spotify من جديد من المكتبة › الاستيراد من حسابك في Spotify.";
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "سجّل الدخول إلى Spotify من جديد من المكتبة › الاستيراد من حسابك على Spotify.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "لم يُرجع Spotify قائمة التشغيل كاملة: ستُعاد المحاولة لاحقًا.";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "موجودة في Seaglass: ستُربط وتُحدَّث دون نسخها من جديد";
 "Tieni sincronizzate con Spotify" = "إبقاؤها متزامنة مع Spotify";
@@ -990,3 +990,36 @@
 
 /* Updater: GitHub rate limit */
 "GitHub limita le richieste da questa rete: riprova più tardi." = "يحدّ GitHub من الطلبات القادمة من هذه الشبكة: حاول مرة أخرى لاحقًا.";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "إضافة سجل Spotify…";
+"Album %lld di %lld: %@" = "الألبوم %lld من %lld: %@";
+"Album salvati" = "الألبومات المحفوظة";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "الألبومات المحفوظة: عُثر على %lld من %lld في YouTube Music";
+"Album · %@" = "ألبوم · %@";
+"Artista %lld di %lld: %@" = "الفنان %lld من %lld: %@";
+"Artisti che segui" = "الفنانون الذين تتابعهم";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "الفنانون المتابَعون: عُثر على %lld من %lld في YouTube Music";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "اطلب بياناتك من Spotify (الحساب › الخصوصية: «سجل البث الموسّع» أو بيانات الحساب)، وافتح ملف zip الذي يصلك في تطبيق الملفات واختر ملفات JSON الخاصة بالسجل. تبقى على هذا الجهاز.";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "تتغير Discover Weekly وRelease Radar وDaily Mix كل أسبوع: إذا أبقيتها متزامنة، تتغير في Seaglass أيضًا.";
+"Elimina gli ascolti importati da Spotify" = "حذف مرات الاستماع المستوردة من Spotify";
+"Fatte per te da Spotify" = "صنعها Spotify من أجلك";
+"Già collegati ai Preferiti: verranno aggiornati" = "مرتبطة بالمفضلة بالفعل: سيتم تحديثها";
+"Importa la selezione (%lld)" = "استيراد المحدد (%lld)";
+"Lettura della cronologia…" = "جارٍ قراءة السجل…";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "ستتابعهم في Seaglass أيضًا، وستنطلق الصفحة الرئيسية منهم في اقتراحاتها.";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "ستتابعها في Seaglass إذا كان في YouTube Music بودكاست بالاسم نفسه.";
+"Nessun album salvato" = "لا توجد ألبومات محفوظة";
+"Nessun artista seguito" = "لا يوجد فنانون متابَعون";
+"Podcast %lld di %lld: %@" = "البودكاست %lld من %lld: %@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "البودكاست المتابَعة: عُثر على %lld من %lld في YouTube Music";
+"Preferiti: %lld brani aggiunti" = "المفضلة: أُضيفت %lld أغنية";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "لا تحتوي هذه الملفات على مرات استماع من Spotify: اختر ملفات StreamingHistory أو Streaming_History_Audio.";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "يتضمن هذا الشهر مرات استماع مستوردة من سجلك في Spotify.";
+"Salva nella libreria" = "حفظ في المكتبة";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "اضغط حفظ في صفحة ألبوم، أو استوردها من حسابك في Spotify.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "اضغط متابعة في صفحة فنان، أو استوردهم من حسابك في Spotify.";
+"Togli dagli album salvati" = "إزالة من الألبومات المحفوظة";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "تُضاف إلى ألبومات المكتبة إذا كان في YouTube Music الألبوم نفسه للفنان نفسه.";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "تُضاف إلى مفضلة Seaglass مع ما لديك بالفعل.";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "أُضيفت %lld مرة استماع من سجل Spotify.";

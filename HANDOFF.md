@@ -31,11 +31,11 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-11-29
+## 2. State on 2026-11-30
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.38.1 (build 104) | `v1.38.1`, the repository's "Latest"; AltStore source at 1.38.1 / 104 | `main` |
+| iPhone, iPad, Mac | 1.39.0 (build 105) | `v1.39.0`, the repository's "Latest"; AltStore source at 1.39.0 / 105 | `main` |
 | Android | 0.4.3 (versionCode 8) | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.3 | `windows-v1.5.3` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -49,6 +49,13 @@ back to Spotify's, and would risk the user's Spotify account): don't add it with
 `build.yml`'s release job) from the latest release's downloads before asking GitHub's API, whose
 unauthenticated limit (60 an hour per network address) made the Mac's check fail with 403 on the
 owner's network. Keep that file in every iOS release.
+1.39.0 reads the rest of the Spotify account (the owner asked for every read-only option): liked
+songs into Preferiti (linked under `SpotifySync.likedID`), the Home's made-for-you playlists, saved
+albums and followed artists (new `SavedCatalog`, with Album and Artisti in the Library), podcasts,
+playlist covers, and the listening history files of Spotify's data download (`SpotifyHistory`, in
+the recap and the taste). The queries for the liked songs and the Home are learned on their own pages
+(`SpotifySession.learn`). Writing to Spotify (two-way sync, likes, export) is still not done: it waits
+for the owner's Spotify developer app Client ID (official Web API, Premium, 5 users at most).
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 
@@ -217,6 +224,11 @@ released as a new `windows-v` minor version.
   the paused song), the system share sheet and the Photos permission when saving the recap, and the
   first analysis of a large playlist on a real phone (one song at a time; a few seconds each).
 
+- **iOS 1.39.0's Spotify reading with a real account.** The liked songs' query (`fetchLibraryTracks`,
+  learned on /collection/tracks) and the Home's (`home`) have only been checked against answers shaped
+  as the web player gave them when written (`Tools/SpotifyImportCheck`); the library with every kind
+  is the same query as before with no filter. To try: an import with liked songs, a made-for-you
+  playlist, albums, artists and podcasts ticked; then a sync of Preferiti after liking a song on Spotify.
 - **iOS 1.38.0's Spotify sync with a real Spotify account.** CI has no Spotify account: it checks only
   the merge (`Tools/SpotifyImportCheck`: keys, plan, placement, user edits kept, incomplete readings
   ignored). To try on a device: import a playlist with the toggle on, add and remove songs on Spotify,
