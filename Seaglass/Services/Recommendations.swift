@@ -16,10 +16,12 @@ enum Recommendations {
         let log = ListeningLog.shared
         let catalog = SavedCatalog.shared
         let imported = SpotifyHistory.shared
-        let key = [String(today), String(log.revision), library.history.first?.id ?? "", String(library.history.count),
-                   library.liked.first?.id ?? "", String(library.liked.count), String(library.downloads.count),
-                   String(library.playlists.reduce(0) { $0 + $1.tracks.count }), String(catalog.revision),
-                   String(imported.revision)].joined(separator: "|")
+        let playlistSongs: Int = library.playlists.reduce(0) { $0 + $1.tracks.count }
+        var parts: [String] = [String(today), String(log.revision)]
+        parts += [library.history.first?.id ?? "", String(library.history.count)]
+        parts += [library.liked.first?.id ?? "", String(library.liked.count), String(library.downloads.count)]
+        parts += [String(playlistSongs), String(catalog.revision), String(imported.revision)]
+        let key = parts.joined(separator: "|")
         if let cachedProfile, cachedProfile.key == key { return cachedProfile.profile }
         // Plays brought from Spotify's history count like Seaglass's own (old ones barely: a play's
         // weight halves every three weeks).
