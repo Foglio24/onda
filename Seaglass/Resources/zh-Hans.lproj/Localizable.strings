@@ -37,8 +37,6 @@
 "%@ · fermo a %@" = "%@ · 停在 %@";
 "Riprendi %@" = "继续播放 %@";
 "Accesso rapido" = "快速访问";
-"Riscopri" = "重新发现";
-"Top del mese" = "本月热门";
 "I tuoi mix del giorno" = "你的每日混音";
 "Mix %lld" = "混音 %lld";
 "Mix %lld · %@" = "混音 %lld · %@";
@@ -313,7 +311,6 @@
 "Modifica chiavi API" = "编辑 API 密钥";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "请在设置中输入你的 Last.fm API 密钥和共享密钥。";
 "Risposta non valida da Last.fm." = "Last.fm 的响应无效。";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "Last.fm 上的收听记录还不够，无法生成混音。";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "授权未完成：请在 Last.fm 页面轻点“Yes, allow access”，然后重试。";
 "errore sconosciuto" = "未知错误";
 "Brani scaricati" = "已下载的歌曲";

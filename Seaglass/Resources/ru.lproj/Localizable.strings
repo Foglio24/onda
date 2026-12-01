@@ -37,8 +37,6 @@
 "%@ · fermo a %@" = "%@ · остановлено на %@";
 "Riprendi %@" = "Продолжить %@";
 "Accesso rapido" = "Быстрый доступ";
-"Riscopri" = "Открыть заново";
-"Top del mese" = "Лучшее за месяц";
 "I tuoi mix del giorno" = "Ваши миксы дня";
 "Mix %lld" = "Микс %lld";
 "Mix %lld · %@" = "Микс %lld · %@";
@@ -313,7 +311,6 @@
 "Modifica chiavi API" = "Изменить ключи API";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "Введите ключ API Last.fm и общий секрет в настройках.";
 "Risposta non valida da Last.fm." = "Недопустимый ответ Last.fm.";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "На Last.fm пока недостаточно прослушиваний для микса.";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "Авторизация не завершена: на странице Last.fm нажмите «Yes, allow access» и повторите попытку.";
 "errore sconosciuto" = "неизвестная ошибка";
 "Brani scaricati" = "Загруженные песни";

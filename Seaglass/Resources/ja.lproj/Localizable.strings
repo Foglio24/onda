@@ -37,8 +37,6 @@
 "%@ · fermo a %@" = "%@ · %@ で停止";
 "Riprendi %@" = "%@ を再開";
 "Accesso rapido" = "クイックアクセス";
-"Riscopri" = "再発見";
-"Top del mese" = "今月のトップ";
 "I tuoi mix del giorno" = "今日のミックス";
 "Mix %lld" = "ミックス %lld";
 "Mix %lld · %@" = "ミックス %lld · %@";
@@ -313,7 +311,6 @@
 "Modifica chiavi API" = "API キーを編集";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "設定で Last.fm の API キーと共有シークレットを入力してください。";
 "Risposta non valida da Last.fm." = "Last.fm からの応答が無効です。";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "ミックスを作成するには Last.fm の再生履歴がまだ足りません。";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "認証が完了していません。Last.fm のページで「Yes, allow access」をタップしてもう一度お試しください。";
 "errore sconosciuto" = "不明なエラー";
 "Brani scaricati" = "ダウンロードした曲";

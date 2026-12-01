@@ -37,8 +37,6 @@
 "%@ · fermo a %@" = "%@ · angehalten bei %@";
 "Riprendi %@" = "%@ fortsetzen";
 "Accesso rapido" = "Schnellzugriff";
-"Riscopri" = "Wiederentdecken";
-"Top del mese" = "Top des Monats";
 "I tuoi mix del giorno" = "Deine Tagesmixe";
 "Mix %lld" = "Mix %lld";
 "Mix %lld · %@" = "Mix %lld · %@";
@@ -313,7 +311,6 @@
 "Modifica chiavi API" = "API-Schlüssel bearbeiten";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "Gib deinen Last.fm-API-Schlüssel und das Shared Secret in den Einstellungen ein.";
 "Risposta non valida da Last.fm." = "Ungültige Antwort von Last.fm.";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "Auf Last.fm gibt es noch nicht genug Wiedergaben für einen Mix.";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "Autorisierung nicht abgeschlossen: Tippe auf der Last.fm-Seite auf „Yes, allow access“ und versuche es erneut.";
 "errore sconosciuto" = "unbekannter Fehler";
 "Brani scaricati" = "Geladene Songs";

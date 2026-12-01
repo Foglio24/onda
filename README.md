@@ -58,7 +58,7 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - Play your own songs: choose a folder on the device (Files, iCloud Drive, a USB drive) and its MP3, M4A, FLAC, WAV and AIFF files play where they are, with the queue, playlists, AutoMix (beta) and karaoke. Or copy them into **Files › On My iPhone › Seaglass › Musica**, which needs no permission, or add single files from the library page.
 - Import playlists from Spotify, Apple Music and YouTube links. If a song cannot be matched, review the import report and choose a suggested alternative.
 - Public Spotify links may expose only the first 100 songs. For longer playlists, import a Spotify JSON or CSV file from **Library → Import playlist from file**.
-- Discover radio stations and personalised mixes; connect Last.fm for scrobbling and more features based on your listening.
+- Discover radio stations and personalised mixes; connect Last.fm for scrobbling.
 - **Podcasts** from YouTube Music: follow shows, pick up each episode where you left it, change the speed, skip 15/30 seconds and jump between chapters.
 - **A Seaglass account** (optional, iPhone, iPad, Mac and Windows) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.
 - **Seaglass Premium**, a subscription on Patreon linked to the account, unlocks AutoMix and playlist Mixes (both beta features), importing playlists from links, song recognition, lyrics translation, AI karaoke and Tempo on iPhone, iPad and Mac.

@@ -10,11 +10,9 @@ struct HomeView: View {
     @EnvironmentObject private var nowPlaying: NowPlayingState
     private var player: PlayerController { .shared }
     @EnvironmentObject private var library: Library
-    @EnvironmentObject private var lastfm: LastFM
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
     @State private var quickPicks: [Track] = []
-    @State private var topTracks: [Track] = []
     @State private var busyItem: String?
     @State private var errorText: String?
     /// Classic Home filter: Tutti / Musica / Podcast (nil = Tutti selected via the first pill).
@@ -86,7 +84,6 @@ struct HomeView: View {
             .task(id: "\(Recommendations.today)|\(library.history.isEmpty)") {
                 quickPicks = await Recommendations.quickPicks(refresh: false)
             }
-            .task(id: lastfm.username) { await loadTopTracks() }
             .refreshable {
                 // New "Scelti per te"; the daily mixes stay the day's.
                 quickPicks = await Recommendations.quickPicks(refresh: true)
@@ -314,18 +311,14 @@ struct HomeView: View {
         }
     }
 
-    /// Favourites, mixes, the playlists in use and downloads (up to eight in classic, six otherwise).
+    /// Favourites and the playlists opened most recently (see `PlaylistUsage`), then the downloads if
+    /// there is room: up to eight in classic, six otherwise, and twelve on a Mac, whose shelf scrolls.
     private var shortcuts: [HomeShortcut] {
-        let playlists = PlaylistUsage.sorted(library.playlists).map(HomeShortcut.playlist)
         var items: [HomeShortcut] = []
         if !library.liked.isEmpty { items.append(.liked) }
-        if lastfm.isConnected { items.append(.tasteMix) }
-        items += playlists.prefix(2)
-        if lastfm.isConnected { items.append(.rediscover) }
-        if !topTracks.isEmpty { items.append(.topMonth) }
+        items += PlaylistUsage.sorted(library.playlists).map(HomeShortcut.playlist)
         if !library.downloads.isEmpty { items.append(.downloads) }
-        items += playlists.dropFirst(2)
-        return Array(items.prefix(classicPhone ? 8 : 6))
+        return Array(items.prefix(Self.isMac ? 12 : classicPhone ? 8 : 6))
     }
 
     private func shortcutsSection(_ shortcuts: [HomeShortcut]) -> some View {
@@ -367,9 +360,6 @@ struct HomeView: View {
             return classicPhone ? String(localized: "Brani che ti piacciono") : String(localized: "Preferiti")
         case .downloads: return String(localized: "Download")
         case .playlist(let playlist): return playlist.name
-        case .tasteMix: return "Taste Mix"
-        case .rediscover: return String(localized: "Riscopri")
-        case .topMonth: return String(localized: "Top del mese")
         }
     }
 
@@ -380,13 +370,10 @@ struct HomeView: View {
                                    tint: style == .classic ? Color(red: 0.45, green: 0.20, blue: 0.85) : .pink)
         case .downloads: SymbolArtwork(symbol: "arrow.down.circle.fill", tint: .blue)
         case .playlist(let playlist): PlaylistArtwork(playlist: playlist, cornerRadius: 0)
-        case .tasteMix: SymbolArtwork(symbol: "sparkles", tint: .purple)
-        case .rediscover: SymbolArtwork(symbol: "arrow.counterclockwise", tint: .orange)
-        case .topMonth: SymbolArtwork(symbol: "chart.bar.fill", tint: .red)
         }
     }
 
-    /// What a shortcut opens (favourites, downloads, a playlist) or plays (the Last.fm mixes).
+    /// What a shortcut opens: favourites, downloads or a playlist.
     @ViewBuilder private func shortcutLink<Label: View>(_ shortcut: HomeShortcut,
                                                         @ViewBuilder label: () -> Label) -> some View {
         switch shortcut {
@@ -401,27 +388,6 @@ struct HomeView: View {
                 zoomSource(label(), shortcut)
             }
                 .buttonStyle(.plain)
-        case .tasteMix:
-            Button {
-                perform(shortcut.id) {
-                    let tracks = try await lastfm.tasteMix()
-                    player.play(tracks, source: "Taste Mix")
-                }
-            } label: { label() }
-            .buttonStyle(.plain)
-        case .rediscover:
-            Button {
-                perform(shortcut.id) {
-                    let tracks = try await lastfm.rediscoverMix()
-                    player.play(tracks, source: String(localized: "Riscopri"))
-                }
-            } label: { label() }
-            .buttonStyle(.plain)
-        case .topMonth:
-            Button {
-                player.play(topTracks, source: "Top Last.fm")
-            } label: { label() }
-            .buttonStyle(.plain)
         }
     }
 
@@ -603,7 +569,7 @@ struct HomeView: View {
                     let shortcut = shortcuts[position]
                     shortcutLink(shortcut) {
                         MacCoverCard(title: title(of: shortcut), subtitle: subtitle(of: shortcut),
-                                     busy: busyItem == shortcut.id, plays: plays(shortcut)) { artwork(of: shortcut) }
+                                     busy: busyItem == shortcut.id, plays: false) { artwork(of: shortcut) }
                     }
                 }
                 .browseAppear(3)
@@ -648,22 +614,12 @@ struct HomeView: View {
             .padding(.horizontal, Self.macMargin)
     }
 
-    /// Whether a shortcut plays (the Last.fm mixes) rather than opening a page.
-    private func plays(_ shortcut: HomeShortcut) -> Bool {
-        switch shortcut {
-        case .tasteMix, .rediscover, .topMonth: return true
-        case .liked, .downloads, .playlist: return false
-        }
-    }
-
     /// The line under a shortcut's cover: how many songs, where there is a count.
     private func subtitle(of shortcut: HomeShortcut) -> String? {
         switch shortcut {
         case .liked: return String(localized: "\(library.liked.count) brani")
         case .downloads: return String(localized: "\(library.downloads.count) brani")
         case .playlist(let playlist): return String(localized: "\(playlist.tracks.count) brani")
-        case .topMonth: return String(localized: "\(topTracks.count) brani")
-        case .tasteMix, .rediscover: return "Last.fm"
         }
     }
 
@@ -696,14 +652,6 @@ struct HomeView: View {
             }
             busyItem = nil
         }
-    }
-
-    private func loadTopTracks() async {
-        guard lastfm.isConnected else {
-            topTracks = []
-            return
-        }
-        topTracks = (try? await lastfm.topTracks(period: "1month", limit: 20)) ?? []
     }
 }
 

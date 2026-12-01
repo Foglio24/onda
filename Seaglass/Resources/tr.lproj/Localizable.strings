@@ -37,8 +37,6 @@
 "%@ · fermo a %@" = "%@ · %@ noktasında durdu";
 "Riprendi %@" = "%@ devam et";
 "Accesso rapido" = "Hızlı erişim";
-"Riscopri" = "Yeniden keşfet";
-"Top del mese" = "Ayın en iyileri";
 "I tuoi mix del giorno" = "Günlük mikslerin";
 "Mix %lld" = "Miks %lld";
 "Mix %lld · %@" = "Miks %lld · %@";
@@ -313,7 +311,6 @@
 "Modifica chiavi API" = "API anahtarlarını düzenle";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "Last.fm API anahtarını ve paylaşılan gizli anahtarı Ayarlar’a gir.";
 "Risposta non valida da Last.fm." = "Last.fm’den geçersiz yanıt.";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "Last.fm’de miks oluşturmak için henüz yeterli dinleme yok.";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "Yetkilendirme tamamlanmadı: Last.fm sayfasında “Yes, allow access”e dokunup yeniden dene.";
 "errore sconosciuto" = "bilinmeyen hata";
 "Brani scaricati" = "İndirilen şarkılar";

@@ -5,7 +5,6 @@ import Foundation
 enum LastFMError: LocalizedError {
     case missingCredentials
     case badResponse
-    case emptyHistory
     case api(Int, String)
 
     var errorDescription: String? {
@@ -14,8 +13,6 @@ enum LastFMError: LocalizedError {
             return String(localized: "Inserisci API key e shared secret di Last.fm nelle impostazioni.")
         case .badResponse:
             return String(localized: "Risposta non valida da Last.fm.")
-        case .emptyHistory:
-            return String(localized: "Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix.")
         case .api(14, _):
             return String(localized: "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova.")
         case .api(let code, let message):
@@ -176,43 +173,6 @@ final class LastFM: ObservableObject {
                             signed: true, post: true)
     }
 
-    // MARK: Discovery
-
-    func topTracks(period: String, limit: Int) async throws -> [Track] {
-        guard let username else { return [] }
-        let json = try await call("user.getTopTracks",
-                                  params: ["user": username, "period": period, "limit": String(limit)])
-        return J.array(J.value(json, "toptracks", "track")).compactMap(Self.parseTrack).uniqued()
-    }
-
-    func similarTracks(to track: Track, limit: Int) async throws -> [Track] {
-        let json = try await call("track.getSimilar", params: [
-            "artist": artistName(track),
-            "track": track.title,
-            "limit": String(limit),
-            "autocorrect": "1",
-        ])
-        return J.array(J.value(json, "similartracks", "track")).compactMap(Self.parseTrack)
-    }
-
-    /// Songs similar to a few recent favourites, mixed with some of the favourites themselves.
-    func tasteMix() async throws -> [Track] {
-        let favourites = try await topTracks(period: "3month", limit: 25)
-        guard !favourites.isEmpty else { throw LastFMError.emptyHistory }
-        var pool = Array(favourites.shuffled().prefix(6))
-        for seed in favourites.shuffled().prefix(4) {
-            pool += (try? await similarTracks(to: seed, limit: 10)) ?? []
-        }
-        return pool.shuffled().uniqued()
-    }
-
-    /// The most played songs of the last year, shuffled.
-    func rediscoverMix() async throws -> [Track] {
-        let tracks = try await topTracks(period: "12month", limit: 50)
-        guard !tracks.isEmpty else { throw LastFMError.emptyHistory }
-        return tracks.shuffled()
-    }
-
     // MARK: Plumbing
 
     private func call(_ method: String, params: [String: String] = [:], signed: Bool = false,
@@ -273,12 +233,5 @@ final class LastFM: ObservableObject {
 
     private static func encode(_ value: String) -> String {
         value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? value
-    }
-
-    nonisolated private static func parseTrack(_ value: Any) -> Track? {
-        guard let name = J.string(J.value(value, "name")) else { return nil }
-        let artist = J.string(J.value(value, "artist", "name"))
-            ?? J.string(J.value(value, "artist", "#text")) ?? ""
-        return Track(videoId: nil, title: name, artists: [artist])
     }
 }

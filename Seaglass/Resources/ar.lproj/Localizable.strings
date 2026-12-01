@@ -37,8 +37,6 @@
 "%@ · fermo a %@" = "%@ · توقف عند %@";
 "Riprendi %@" = "استئناف %@";
 "Accesso rapido" = "وصول سريع";
-"Riscopri" = "أعد الاكتشاف";
-"Top del mese" = "الأفضل هذا الشهر";
 "I tuoi mix del giorno" = "مزيجاتك اليومية";
 "Mix %lld" = "مزيج %lld";
 "Mix %lld · %@" = "مزيج %lld · %@";
@@ -313,7 +311,6 @@
 "Modifica chiavi API" = "تعديل مفاتيح API";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "أدخل مفتاح Last.fm API والسر المشترك في الإعدادات.";
 "Risposta non valida da Last.fm." = "استجابة غير صالحة من Last.fm.";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "لا توجد بعد مرات استماع كافية على Last.fm لإنشاء مزيج.";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "لم يكتمل التفويض: في صفحة Last.fm اضغط «Yes, allow access» وحاول مرة أخرى.";
 "errore sconosciuto" = "خطأ غير معروف";
 "Brani scaricati" = "الأغاني المنزّلة";

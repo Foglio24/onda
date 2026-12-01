@@ -23,16 +23,13 @@ enum PlaylistUsage {
 
 /// A tile of the Home's quick access grid.
 enum HomeShortcut: Identifiable {
-    case liked, downloads, tasteMix, rediscover, topMonth
+    case liked, downloads
     case playlist(Playlist)
 
     var id: String {
         switch self {
         case .liked: return "liked"
         case .downloads: return "downloads"
-        case .tasteMix: return "taste"
-        case .rediscover: return "rediscover"
-        case .topMonth: return "top"
         case .playlist(let playlist): return "playlist-\(playlist.id.uuidString)"
         }
     }
