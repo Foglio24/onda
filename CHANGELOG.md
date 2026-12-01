@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.39.1 (2026-12-01)
+
+### Fixed
+- **"Importa dal tuo account Spotify" could stop at once with "Spotify non ha risposto correttamente"** (iPhone, iPad and Mac). Since 1.39.0 the sheet asks Spotify for the whole library, albums, artists and podcasts included; when Spotify refuses that, the sheet now reads the playlists as it did before, instead of stopping, and still offers the liked songs. If a later page of the library fails, what was read is kept.
+- When Spotify does refuse, the message now names the request and its answer (for example "libraryV3: HTTP 400"), so a screenshot says where it failed.
+
 ## 1.39.0 (2026-11-30)
 
 ### Added

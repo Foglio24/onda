@@ -86,10 +86,11 @@ struct SpotifyImportSheet: View {
             .padding(24)
         } else if let library, !importing {
             List {
-                if (library.likedCount ?? 0) > 0 {
+                // Offered also when the library didn't say how many there are (read with playlists only).
+                if (library.likedCount ?? 1) > 0 {
                     Section {
                         row(SpotifyLink.likedURI, title: String(localized: "Brani che ti piacciono"),
-                            subtitle: String(localized: "\(library.likedCount ?? 0) brani"),
+                            subtitle: library.likedCount.map { String(localized: "\($0) brani") },
                             note: SpotifySync.shared.link(of: SpotifySync.likedID) != nil
                                 ? String(localized: "Già collegati ai Preferiti: verranno aggiornati") : nil)
                     } footer: {

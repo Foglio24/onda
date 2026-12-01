@@ -1025,3 +1025,6 @@
 
 /* Spotify import summary */
 "Importato da Spotify" = "Spotifyから読み込みました";
+
+/* Spotify error with the failing request */
+"Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify から正しい応答がありませんでした（%@）。しばらくしてからもう一度お試しください。";

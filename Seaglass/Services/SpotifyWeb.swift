@@ -102,6 +102,8 @@ enum SpotifyImportError: LocalizedError {
     case unavailable
     case sessionExpired
     case noPlaylists
+    /// Spotify refused or garbled an answer: which query, and how (shown, so a report says where it failed).
+    case failed(String)
 
     var errorDescription: String? {
         switch self {
@@ -109,6 +111,7 @@ enum SpotifyImportError: LocalizedError {
         case .unavailable, .sessionExpired:
             return String(localized: "Spotify non ha risposto correttamente. Riprova più tardi.")
         case .noPlaylists: return String(localized: "Non ci sono playlist nel tuo account Spotify.")
+        case .failed(let detail): return String(localized: "Spotify non ha risposto correttamente (\(detail)). Riprova più tardi.")
         }
     }
 }
@@ -223,6 +226,18 @@ final class SpotifyWeb {
     /// Everything in the library: playlists (in folders too), albums, artists, podcasts and how many
     /// liked songs there are. The same query as `playlists()`, asked for every kind.
     func libraryItems() async throws -> SpotifyLibraryContents {
+        do {
+            return try await everyKind()
+        } catch SpotifyImportError.failed(_) {
+            // Spotify refused the library asked for every kind: what the page itself asks for (its
+            // playlists), as the import read it before albums, artists and podcasts were added.
+            var contents = SpotifyLibraryContents()
+            contents.playlists = try await playlists()
+            return contents
+        }
+    }
+
+    private func everyKind() async throws -> SpotifyLibraryContents {
         var contents = SpotifyLibraryContents()
         var seen = Set<String>()
         var offset = 0
@@ -233,7 +248,13 @@ final class SpotifyWeb {
             if variables["flatten"] != nil { variables["flatten"] = true }
             // The library page may have asked for playlists only.
             if variables["filters"] != nil { variables["filters"] = [String]() }
-            let json = try await query(library, variables)
+            let json: Any
+            do {
+                json = try await query(library, variables)
+            } catch SpotifyImportError.failed(_) where offset > 0 {
+                // A later page refused: what was read is kept.
+                break
+            }
             SpotifyParse.libraryContents(json, into: &contents, seen: &seen)
             let items = SpotifyParse.libraryItemCount(json)
             offset += Self.page
@@ -320,16 +341,20 @@ final class SpotifyWeb {
                 try await Task.sleep(nanoseconds: UInt64(min(max(response.retryAfter ?? 2, 1), 15) * 1_000_000_000))
             case 200..<300:
                 guard let data = response.body.data(using: .utf8),
-                      let json = try? JSONSerialization.jsonObject(with: data) else { throw SpotifyImportError.unavailable }
-                if !J.array(J.value(json, "errors")).isEmpty, J.value(json, "data") == nil || J.value(json, "data") is NSNull {
-                    throw SpotifyImportError.unavailable
+                      let json = try? JSONSerialization.jsonObject(with: data) else {
+                    throw SpotifyImportError.failed("\(operation.name): unreadable answer")
+                }
+                let errors = J.array(J.value(json, "errors"))
+                if !errors.isEmpty, J.value(json, "data") == nil || J.value(json, "data") is NSNull {
+                    let message = J.string(J.value(errors, 0, "message")) ?? "error"
+                    throw SpotifyImportError.failed("\(operation.name): \(message.prefix(80))")
                 }
                 return json
             default:
-                throw SpotifyImportError.unavailable
+                throw SpotifyImportError.failed("\(operation.name): HTTP \(response.status)")
             }
         }
-        throw SpotifyImportError.unavailable
+        throw SpotifyImportError.failed("\(operation.name): HTTP 429")
     }
 }
 

@@ -1025,3 +1025,6 @@
 
 /* Spotify import summary */
 "Importato da Spotify" = "已从 Spotify 导入";
+
+/* Spotify error with the failing request */
+"Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify 没有正确响应（%@）。请稍后再试。";

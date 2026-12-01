@@ -1104,3 +1104,6 @@
 
 /* Spotify import summary */
 "Importato da Spotify" = "Imported from Spotify";
+
+/* Spotify error with the failing request */
+"Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify didn't answer correctly (%@). Try again later.";

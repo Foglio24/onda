@@ -112,7 +112,7 @@ final class SpotifySession: NSObject, ObservableObject {
     /// Opens the library and one playlist in the web player, noting its token and queries.
     private func capture() async throws -> SpotifyWeb {
         load(Self.library)
-        let libraryOperation: PathfinderOperation = try await waitFor(seconds: 30) { [self] () -> PathfinderOperation? in
+        let libraryOperation: PathfinderOperation = try await waitFor(seconds: 30, "libraryV3") { [self] () -> PathfinderOperation? in
             guard headers["authorization"] != nil else { return nil }
             return operations.values.first { Self.isLibrary($0.name) }
         }
@@ -121,7 +121,7 @@ final class SpotifySession: NSObject, ObservableObject {
         var playlistOperation: PathfinderOperation?
         if let first = try await reader.playlists().first, let id = first.uri.components(separatedBy: ":").last {
             load(Self.home + "playlist/" + id)
-            playlistOperation = try? await waitFor(seconds: 30) { [self] () -> PathfinderOperation? in
+            playlistOperation = try? await waitFor(seconds: 30, "fetchPlaylist") { [self] () -> PathfinderOperation? in
                 operations.values.filter { Self.isPlaylist($0.name) }.min { $0.name.count < $1.name.count }
             }
         }
@@ -134,7 +134,7 @@ final class SpotifySession: NSObject, ObservableObject {
     func learn(_ page: SpotifyPage) async throws -> PathfinderOperation {
         if let known = operations.values.first(where: { page.matches($0.name) }) { return known }
         load(page.address)
-        let found: PathfinderOperation = try await waitFor(seconds: 30) { [self] () -> PathfinderOperation? in
+        let found: PathfinderOperation = try await waitFor(seconds: 30, "\(page)") { [self] () -> PathfinderOperation? in
             operations.values.first { page.matches($0.name) }
         }
         // As after `capture`: a request sent while the page still loads is cancelled when it moves on.
@@ -161,8 +161,9 @@ final class SpotifySession: NSObject, ObservableObject {
         name.hasPrefix("fetchPlaylist") && !name.contains("Metadata")
     }
 
-    private func waitFor<T>(seconds: Double, _ found: () -> T?) async throws -> T {
-        guard let value = try await poll(seconds: seconds, found) else { throw SpotifyImportError.unavailable }
+    /// `what`: the query waited for, named in the error when the player never sent it.
+    private func waitFor<T>(seconds: Double, _ what: String, _ found: () -> T?) async throws -> T {
+        guard let value = try await poll(seconds: seconds, found) else { throw SpotifyImportError.failed("\(what): not sent by the player") }
         return value
     }
 
@@ -218,7 +219,7 @@ extension SpotifySession: SpotifyTransport {
             }
         }
         guard let reply = result as? [String: Any], let status = (reply["status"] as? NSNumber)?.intValue else {
-            throw SpotifyImportError.unavailable
+            throw SpotifyImportError.failed("no answer from the page")
         }
         return SpotifyHTTPResponse(status: status, retryAfter: (reply["retryAfter"] as? NSNumber)?.doubleValue,
                                    body: reply["body"] as? String ?? "")

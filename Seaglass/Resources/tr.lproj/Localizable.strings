@@ -1025,3 +1025,6 @@
 
 /* Spotify import summary */
 "Importato da Spotify" = "Spotify’dan içe aktarıldı";
+
+/* Spotify error with the failing request */
+"Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify doğru yanıt vermedi (%@). Daha sonra tekrar dene.";

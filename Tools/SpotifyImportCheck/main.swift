@@ -194,6 +194,24 @@ func libraryPage(total: Int, uris: [String]) -> String {
            "the library is read with every kind")
     expect(sentFilters?.isEmpty == true && transport.requests.count == 1, "no filter is sent, and one page of six is the end")
 
+    // Spotify refuses the library asked for every kind: the page's own query (its playlists) is read instead.
+    transport.requests = []
+    transport.answers = [SpotifyHTTPResponse(status: 400, retryAfter: nil, body: #"{"errors":[{"message":"bad filters"}]}"#),
+                         SpotifyHTTPResponse(status: 200, retryAfter: nil, body: libraryPage(total: 2, uris: ["spotify:playlist:X", "spotify:playlist:Y"]))]
+    let fallback = try? await everything.libraryItems()
+    let fallbackFilters = ((json(transport.requests.last?.body ?? "{}") as? [String: Any])?["variables"] as? [String: Any])?["filters"] as? [String]
+    expect(fallback?.playlists.count == 2 && fallback?.albums.isEmpty == true && fallbackFilters == ["Playlists"],
+           "when the whole library is refused, the playlists are read as the page asks for them")
+    // An error says which query failed and how.
+    transport.answers = [SpotifyHTTPResponse(status: 500, retryAfter: nil, body: ""), SpotifyHTTPResponse(status: 500, retryAfter: nil, body: "")]
+    var detail = ""
+    do { _ = try await everything.libraryItems() } catch { detail = error.localizedDescription }
+    expect(detail.contains("libraryV3") && detail.contains("HTTP 500"), "the error names the query and the answer (\(detail))")
+    transport.answers = [SpotifyHTTPResponse(status: 200, retryAfter: nil, body: #"{"errors":[{"message":"PersistedQueryNotFound"}],"data":null}"#)]
+    detail = ""
+    do { _ = try await reader.playlists() } catch { detail = error.localizedDescription }
+    expect(detail.contains("PersistedQueryNotFound"), "Spotify's own error message is shown (\(detail))")
+
     // The liked songs, with the query the player sends on its own page; pages shorter than asked.
     let likedOperation = PathfinderOperation(name: "fetchLibraryTracks", hash: "h3",
                                              url: "https://api-partner.spotify.com/pathfinder/v2/query", variables: ["limit": 50])
