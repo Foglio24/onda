@@ -671,10 +671,12 @@ struct TrackActionSheet: View {
 
 extension View {
     /// A page of the classic style's tabs: the system's tab bar hidden (the style has its own), and room
-    /// left at the bottom for it.
+    /// left at the bottom for it and the mini player. The room is a margin of the scrolling content, which
+    /// reaches every list and scroll view in the tab, the pages pushed in its navigation too; a padding of
+    /// the safe area stopped at the navigation, and a long playlist's last songs stayed under the player.
     func classicTabPage(reserving height: CGFloat) -> some View {
         toolbar(.hidden, for: .tabBar)
-            .safeAreaPadding(.bottom, height)
+            .contentMargins(.bottom, height, for: .scrollContent)
     }
 }
 

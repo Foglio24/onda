@@ -202,7 +202,9 @@ extension RootView {
 
     private var seaglassMacLayout: some View {
         macPages
-            .safeAreaPadding(.bottom, MacPlayerBar.height + 24)
+            // Room for the player bar floating over the pages, in every list and scroll view, the pages
+            // pushed in a section's navigation too (see `classicTabPage`).
+            .contentMargins(.bottom, MacPlayerBar.height + 24, for: .scrollContent)
             .padding(.leading, MacSidebar.width + 2 * MacSidebar.inset)
             // The pages' own wash (see `BrowseBackground`), under the sidebar too: it only changes from
             // top to bottom, so the window's and each page's line up where they meet.

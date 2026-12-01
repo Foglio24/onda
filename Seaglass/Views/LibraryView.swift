@@ -62,7 +62,7 @@ struct LibraryView: View {
             .navigationDestination(isPresented: $showDownloads) { DownloadsView() }
             .task {
                 if LaunchScene.opensDownloads { showDownloads = true }
-                if LaunchScene.opensPlaylistInLibrary { openedPlaylist = library.playlists.first?.id }
+                if LaunchScene.opensPlaylistInLibrary { openedPlaylist = LaunchScene.longPlaylistID ?? library.playlists.first?.id }
                 if let kind = LaunchScene.opensSmartCollection { openedCollection = kind }
                 if LaunchScene.opensRecap { showRecap = true }
                 if LaunchScene.opensMixOrder, let playlist = await LaunchScene.mixOrderPlaylist?.value {

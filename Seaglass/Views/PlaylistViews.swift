@@ -56,6 +56,7 @@ struct PlaylistDetailView: View {
     var body: some View {
         Group {
             if let playlist = library.playlist(playlistID) {
+              ScrollViewReader { proxy in
                 List {
                     header(playlist)
                         .listRowBackground(Color.clear)
@@ -128,6 +129,13 @@ struct PlaylistDetailView: View {
                         ToolbarItem(placement: .topBarTrailing) { toolbarMenu(playlist) }
                     }
                 }
+                .task {
+                    // CI (`LaunchScene.scrollsPlaylistToEnd`): as far down as the list goes.
+                    guard LaunchScene.scrollsPlaylistToEnd, let last = playlist.tracks.last else { return }
+                    try? await Task.sleep(for: .seconds(1.5))
+                    proxy.scrollTo(last.id, anchor: .top)
+                }
+              }
             } else {
                 ContentUnavailableView("Playlist eliminata", systemImage: "music.note.list")
             }

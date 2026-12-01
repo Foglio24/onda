@@ -41,7 +41,13 @@ enum LaunchScene {
 
     /// Library → the first playlist is opened at launch, pushed inside the library (CI's Mac check
     /// that the player bar stays over pages pushed there).
-    static var opensPlaylistInLibrary: Bool { scene == "library-playlist" }
+    static var opensPlaylistInLibrary: Bool { scene == "library-playlist" || scene == "library-playlist-end" }
+
+    /// `library-playlist-end`: a long playlist opened in the library and scrolled to its end, under the
+    /// mini player (CI's check that the last songs aren't covered by it).
+    static var scrollsPlaylistToEnd: Bool { scene == "library-playlist-end" }
+    /// The playlist that scene opens.
+    static var longPlaylistID: UUID?
 
     /// `smart:<recent | downloaded | forgottenFavourites>`: that smart collection opened in the library.
     static var opensSmartCollection: SmartCollectionKind? {
@@ -252,6 +258,14 @@ enum LaunchScene {
             PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
             PlayerController.shared.progress.currentTime = 66
             router.openPlayer()
+        case "library-playlist-end":
+            PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
+            let songs = (1...40).map { number in
+                Track(videoId: "DemoLong\(number)", title: "Song \(number)", artists: ["Seaglass Demo"],
+                      album: "Coastal Nights", duration: 180)
+            }
+            longPlaylistID = Library.shared.createPlaylist(named: "Long playlist · Demo", tracks: songs).id
+            select(.library)
         case "library-playlist":
             PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
             let playlist = Library.shared.createPlaylist(named: "Coastal Nights · Demo", tracks: previewTracks)

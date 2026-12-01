@@ -55,6 +55,7 @@ if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   shot browse-search en 5 search -theme.style seaglass
   shot browse-library en 5 library -theme.style seaglass
   shot browse-playlist en 6 library-playlist -theme.style seaglass
+  shot browse-playlist-end en 8 library-playlist-end -theme.style seaglass
   shot browse-playlist-light it 6 library-playlist -theme.style seaglass -theme.mode light
   xcrun simctl ui "$device" content_size accessibility-extra-extra-extra-large
   shot browse-playlist-large-text en 6 library-playlist -theme.style seaglass -theme.mode light
@@ -92,6 +93,7 @@ if [ "$kind" = "classic" ]; then
   shot classic-8-home-italian it 10 home -theme.style classic
   shot classic-9-browse en 5 search -theme.style classic
   shot classic-10-library-playlist en 6 library-playlist -theme.style classic
+  shot classic-10b-library-playlist-end en 8 library-playlist-end -theme.style classic
   shot classic-11-player en 6 player-demo -theme.style classic
   shot classic-12-player-below en 6 player-demo -SeaglassPanel below -theme.style classic
   shot classic-13-lyrics en 6 player-demo -SeaglassPanel lyrics -theme.style classic

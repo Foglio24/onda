@@ -96,6 +96,7 @@ if [ "${3:-}" = "classic" ]; then
   shot mac-classic-4-queue 8 player-demo -SeaglassPanel queue -theme.style classic -SeaglassWindowSize 1440x900
   shot mac-classic-5-search 14 "search:daft punk" -theme.style classic -theme.mode dark
   shot mac-classic-6-library 8 library-playlist -theme.style classic -theme.mode dark
+  shot mac-classic-6b-library-end 10 library-playlist-end -theme.style classic -theme.mode dark
   shot mac-classic-7-sidebar 6 sidebar-demo -theme.style classic
   shot mac-classic-8-settings 6 settings -theme.style classic
   shot mac-classic-9-home-light 16 home -theme.style classic -theme.mode light
@@ -110,6 +111,7 @@ if [ "${3:-}" = "browse" ]; then
   shot mac-browse-search 6 search -theme.style seaglass
   shot mac-browse-sidebar 6 sidebar-demo -theme.style seaglass
   shot mac-browse-playlist-small 8 library-playlist -theme.style seaglass -SeaglassWindowSize 960x640
+  shot mac-browse-playlist-end 10 library-playlist-end -theme.style seaglass -SeaglassWindowSize 960x640
   shot mac-browse-playlist-wide 8 library-playlist -theme.style seaglass -SeaglassWindowSize 1440x900 -theme.mode light
   shot mac-browse-player-regression 8 player-demo -theme.style seaglass
   # Dark, set by the app (the runner's Mac is light): the wash behind the sidebar and the pages.
