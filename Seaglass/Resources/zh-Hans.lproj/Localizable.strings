@@ -1025,3 +1025,6 @@
 
 /* Spotify error with the failing request */
 "Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify 没有正确响应（%@）。请稍后再试。";
+
+/* Spotify import summary: liked songs failed */
+"Brani che ti piacciono: %@" = "已点赞的歌曲：%@";

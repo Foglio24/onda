@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.39.2 (2026-12-01)
+
+### Fixed
+- **"Brani che ti piacciono" from Spotify ("likedSongs: not sent by the player")** (iPhone, iPad and Mac). Spotify's web player no longer reads the liked songs with the query Seaglass waited for. Seaglass now tries, in turn, the queries the liked songs' page really sends (only ones that read, never one that changes something) and keeps the first that answers with songs; the same for the playlists Spotify makes for you on its Home.
+- If the liked songs still can't be read, the import no longer stops: playlists, albums, artists and podcasts are brought in, and the summary says what went wrong with the liked songs (with the queries tried).
+
 ## 1.39.1 (2026-12-01)
 
 ### Changed

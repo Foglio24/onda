@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.39.1 (build 106) | `v1.39.1`, the repository's "Latest"; AltStore source at 1.39.1 / 106 | `main` |
+| iPhone, iPad, Mac | 1.39.2 (build 107) | `v1.39.2`, the repository's "Latest"; AltStore source at 1.39.2 / 107 | `main` |
 | Android | 0.4.3 (versionCode 8) | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.3 | `windows-v1.5.3` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -60,6 +60,10 @@ for the owner's Spotify developer app Client ID (official Web API, Premium, 5 us
 correttamente" (cause unknown: no Spotify account in CI). The library asked for every kind now falls
 back to the page's own query (playlists), and `SpotifyImportError.failed` names the request and the
 answer in the message: ask the owner for a screenshot of it if the import still fails.
+1.39.2: the owner's screenshot said "likedSongs: not sent by the player": the liked songs' page no
+longer sends `fetchLibraryTracks`. `SpotifySession.learn` now returns the read queries a page sent
+(ranked by name) and `SpotifyWeb` tries them until one answers with songs (or, for the Home, playlists);
+the message lists the queries tried. If it still fails, the next screenshot names them.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 

@@ -1025,3 +1025,6 @@
 
 /* Spotify error with the failing request */
 "Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify から正しい応答がありませんでした（%@）。しばらくしてからもう一度お試しください。";
+
+/* Spotify import summary: liked songs failed */
+"Brani che ti piacciono: %@" = "お気に入りの曲：%@";

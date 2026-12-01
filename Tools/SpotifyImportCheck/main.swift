@@ -131,6 +131,10 @@ expect(PathfinderOperation.parse(url: "https://x/pathfinder/v2/query", body: #"{
         return answers.isEmpty ? SpotifyHTTPResponse(status: 500, retryAfter: nil, body: "") : answers.removeFirst()
     }
 }
+@MainActor final class FakeLearner: SpotifyLearner {
+    var candidates: [PathfinderOperation] = []
+    func learn(_ page: SpotifyPage) async throws -> [PathfinderOperation] { candidates }
+}
 func text(_ value: Any) -> String { String(decoding: try! JSONSerialization.data(withJSONObject: value), as: UTF8.self) }
 func libraryPage(total: Int, uris: [String]) -> String {
     text(["data": ["me": ["libraryV3": ["totalCount": total, "items": uris.map { uri in
@@ -231,6 +235,35 @@ func libraryPage(total: Int, uris: [String]) -> String {
     do { _ = try await SpotifyWeb(transport: transport, headers: [:], library: library, playlist: nil).likedSongs() }
     catch SpotifyImportError.unavailable { unlearned = true } catch {}
     expect(unlearned, "without the player's query the liked songs can't be read")
+
+    // The player renamed its query: each one the liked songs' page sent is tried in turn. One that
+    // answers with something other than songs, or asks for another playlist, is passed over.
+    let learner = FakeLearner()
+    let url = "https://api-partner.spotify.com/pathfinder/v2/query"
+    learner.candidates = [
+        PathfinderOperation(name: "fetchPlaylist", hash: "p", url: url, variables: ["uri": "spotify:playlist:OTHER"]),
+        PathfinderOperation(name: "fetchLibraryShelves", hash: "s", url: url, variables: [:]),
+        PathfinderOperation(name: "fetchSavedTracksV2", hash: "t", url: url, variables: [:]),
+    ]
+    let renamed = SpotifyWeb(transport: transport, headers: [:], library: library, playlist: nil, learner: learner)
+    transport.requests = []
+    transport.answers = [SpotifyHTTPResponse(status: 200, retryAfter: nil, body: text(fullLibrary)),
+                         SpotifyHTTPResponse(status: 200, retryAfter: nil, body: likedSongs(0..<3, total: 3))]
+    let renamedContent = try? await renamed.likedSongs()
+    expect(renamedContent?.songs.count == 3 && renamedContent?.isComplete == true,
+           "the liked songs are read with whichever query of their page answers with songs")
+    expect(transport.requests.count == 2, "another playlist's query isn't even asked; the library's list is passed over")
+    transport.requests = []
+    transport.answers = [SpotifyHTTPResponse(status: 200, retryAfter: nil, body: likedSongs(0..<1, total: 1))]
+    _ = try? await renamed.likedSongs()
+    expect(transport.requests.first?.body?.contains("fetchSavedTracksV2") == true, "the query that worked is used again")
+    let none = FakeLearner()
+    none.candidates = [PathfinderOperation(name: "fetchLibraryShelves", hash: "s", url: url, variables: [:])]
+    var tried = ""
+    transport.answers = [SpotifyHTTPResponse(status: 200, retryAfter: nil, body: text(fullLibrary))]
+    do { _ = try await SpotifyWeb(transport: transport, headers: [:], library: library, playlist: nil, learner: none).likedSongs() }
+    catch { tried = error.localizedDescription }
+    expect(tried.contains("fetchLibraryShelves") && tried.contains("no songs"), "the error says what was tried and how it answered (\(tried))")
 
     let without = SpotifyWeb(transport: transport, headers: [:], library: library, playlist: nil)
     var missing = false

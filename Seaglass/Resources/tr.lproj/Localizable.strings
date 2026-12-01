@@ -1025,3 +1025,6 @@
 
 /* Spotify error with the failing request */
 "Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify doğru yanıt vermedi (%@). Daha sonra tekrar dene.";
+
+/* Spotify import summary: liked songs failed */
+"Brani che ti piacciono: %@" = "Beğenilen Şarkılar: %@";

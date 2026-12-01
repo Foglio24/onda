@@ -78,8 +78,11 @@ final class SpotifyAccountImport: ObservableObject {
             do {
                 let added = try await importLiked(keepInSync: keepInSync)
                 notes.append(String(localized: "Preferiti: \(added) brani aggiunti"))
+            } catch is CancellationError {
+                throw CancellationError()
             } catch {
-                return try stop(error)
+                // The rest is still brought in; the summary says what went wrong here.
+                notes.append(String(localized: "Brani che ti piacciono: \(error.localizedDescription)"))
             }
         }
 

@@ -94,7 +94,9 @@ enum SpotifyPage: Hashable {
 /// Learns a page's query by opening it in the player (SpotifySession); a check gives them directly.
 @MainActor
 protocol SpotifyLearner: AnyObject {
-    func learn(_ page: SpotifyPage) async throws -> PathfinderOperation
+    /// The queries the player sent once the page opened, the one with the page's known name first:
+    /// reads only, to try in turn (the player's names change; the answer tells which one it was).
+    func learn(_ page: SpotifyPage) async throws -> [PathfinderOperation]
 }
 
 enum SpotifyImportError: LocalizedError {
@@ -194,13 +196,30 @@ final class SpotifyWeb {
         self.learned = learned
     }
 
-    /// A page's query, learned the first time it is needed.
-    private func learnedOperation(for page: SpotifyPage) async throws -> PathfinderOperation {
-        if let known = learned[page] { return known }
+    /// A page's query: the one that worked before, else each one the player sent on the page, in turn,
+    /// until `read` gets an answer from it. A 401 (the token expired) stops at once.
+    private func usingPageQuery<T>(_ page: SpotifyPage, _ read: (PathfinderOperation) async throws -> T) async throws -> T {
+        if let known = learned[page] { return try await read(known) }
         guard let learner else { throw SpotifyImportError.unavailable }
-        let found = try await learner.learn(page)
-        learned[page] = found
-        return found
+        let candidates = try await learner.learn(page)
+        var lastError: Error = SpotifyImportError.failed("\(page): no query")
+        for candidate in candidates {
+            do {
+                let result = try await read(candidate)
+                learned[page] = candidate
+                return result
+            } catch SpotifyImportError.sessionExpired {
+                throw SpotifyImportError.sessionExpired
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                lastError = error
+            }
+        }
+        // What was tried and how the last one answered: enough to tell from a screenshot what to change.
+        var detail = "\(page): tried " + candidates.map(\.name).joined(separator: ", ")
+        if case .failed(let last)? = lastError as? SpotifyImportError { detail += " (\(last))" }
+        throw SpotifyImportError.failed(detail)
     }
 
     func playlists() async throws -> [SpotifyPlaylist] {
@@ -266,7 +285,14 @@ final class SpotifyWeb {
     /// "Brani che ti piacciono", newest first, as a playlist's content (its count included, so the
     /// sync can tell a whole reading).
     func likedSongs() async throws -> SpotifyPlaylistContent {
-        let operation = try await learnedOperation(for: .likedSongs)
+        try await usingPageQuery(.likedSongs) { try await likedSongs(using: $0) }
+    }
+
+    private func likedSongs(using operation: PathfinderOperation) async throws -> SpotifyPlaylistContent {
+        // A query for one playlist is the liked songs' only when it asks for them (their "collection").
+        if let uri = operation.variables["uri"] as? String, !uri.contains(":collection") {
+            throw SpotifyImportError.failed("\(operation.name): another playlist")
+        }
         var songs: [SpotifySong?] = []
         var total: Int?
         while true {
@@ -274,6 +300,10 @@ final class SpotifyWeb {
             variables["offset"] = songs.count
             variables["limit"] = Self.page
             let page = try SpotifyParse.likedPage(try await query(operation, variables))
+            // Rows that are none of them songs: another list (the library's, a page's shelves).
+            if songs.isEmpty, !page.songs.isEmpty, page.songs.allSatisfy({ $0 == nil }) {
+                throw SpotifyImportError.failed("\(operation.name): no songs")
+            }
             total = total ?? page.reportedTotal
             songs += page.songs
             // Spotify may give fewer than asked per page: the next one starts where this one ended.
@@ -285,8 +315,12 @@ final class SpotifyWeb {
     /// The playlists Spotify made for the user that its Home shows (Discover Weekly, Release Radar,
     /// the Daily Mix…), whether or not they are in the library.
     func homePlaylists() async throws -> [SpotifyPlaylist] {
-        let operation = try await learnedOperation(for: .home)
-        return SpotifyParse.madeForYou(try await query(operation, operation.variables))
+        try await usingPageQuery(.home) { operation in
+            let found = SpotifyParse.madeForYou(try await query(operation, operation.variables))
+            // Another of the page's queries (its header, its colours) answers without playlists.
+            guard !found.isEmpty else { throw SpotifyImportError.failed("\(operation.name): no playlists") }
+            return found
+        }
     }
 
     /// A playlist's songs, or the liked songs (`SpotifyLink.likedURI`).
@@ -432,7 +466,7 @@ enum SpotifyParse {
                 if tracks == nil, node["items"] is [Any], node["totalCount"] is NSNumber { tracks = node }
             }
         }
-        guard let tracks else { throw SpotifyImportError.unavailable }
+        guard let tracks else { throw SpotifyImportError.failed("no list of songs in the answer") }
         let songs = J.array(tracks["items"]).map { item in
             song(J.dict(J.value(item, "track", "data")) ?? J.dict(J.value(item, "itemV2", "data")) ?? J.dict(J.value(item, "item", "data")))
         }

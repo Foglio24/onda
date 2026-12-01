@@ -28,6 +28,9 @@ final class SpotifySession: NSObject, ObservableObject {
     private(set) lazy var webView: WKWebView = makeWebView()
     private var headers: [String: String] = [:]
     private var operations: [String: PathfinderOperation] = [:]
+    /// Every query the player sent since the session started, in order (`operations` keeps the last of
+    /// each name): what a page asked for once it opened (see `learn`). A few dozen per page.
+    private var noted: [PathfinderOperation] = []
 
     private static let dataStore = WKWebsiteDataStore(forIdentifier: storeID)
 
@@ -61,6 +64,7 @@ final class SpotifySession: NSObject, ObservableObject {
         showsLogin = false
         headers = [:]
         operations = [:]
+        noted = []
         webView.stopLoading()
         load("about:blank")
     }
@@ -78,6 +82,7 @@ final class SpotifySession: NSObject, ObservableObject {
     func connect(signIn: Bool = true, status: (String) -> Void) async throws -> SpotifyWeb {
         headers = [:]
         operations = [:]
+        noted = []
         showsLogin = false
         if await !isSignedIn() {
             guard signIn else { throw SpotifyImportError.cancelled }
@@ -130,16 +135,47 @@ final class SpotifySession: NSObject, ObservableObject {
         return SpotifyWeb(transport: self, headers: headers, library: libraryOperation, playlist: playlistOperation, learner: self)
     }
 
-    /// Opens a page of the player to learn its query (see `SpotifyPage`), unless the player already sent it.
-    func learn(_ page: SpotifyPage) async throws -> PathfinderOperation {
-        if let known = operations.values.first(where: { page.matches($0.name) }) { return known }
+    /// Opens a page of the player and returns the queries it sent (see `SpotifyLearner`): the one with
+    /// the page's known name first, then the others that read something like it (the player renames its
+    /// queries). Never a query that changes something: only reads are replayed.
+    func learn(_ page: SpotifyPage) async throws -> [PathfinderOperation] {
+        if let known = operations.values.first(where: { page.matches($0.name) }) { return [known] }
+        let start = noted.count
         load(page.address)
-        let found: PathfinderOperation = try await waitFor(seconds: 30, "\(page)") { [self] () -> PathfinderOperation? in
+        // The page's own query by its known name, or (renamed) whatever the page sent once it settled.
+        _ = try? await waitFor(seconds: 15, "\(page)") { [self] () -> PathfinderOperation? in
             operations.values.first { page.matches($0.name) }
         }
         // As after `capture`: a request sent while the page still loads is cancelled when it moves on.
         try await settle()
-        return found
+        var seen = Set<String>()
+        // Not the library's own query, which the sidebar sends again on every page.
+        let sent = noted[min(start, noted.count)...].reversed().filter {
+            seen.insert($0.name).inserted && Self.isRead($0.name) && !Self.isLibrary($0.name)
+        }
+        let candidates = sent.sorted { Self.rank($0.name, for: page) < Self.rank($1.name, for: page) }
+        guard !candidates.isEmpty else { throw SpotifyImportError.failed("\(page): not sent by the player") }
+        return Array(candidates.prefix(6))
+    }
+
+    /// A query that only reads: not one whose name says it adds, removes or changes something.
+    private static func isRead(_ name: String) -> Bool {
+        let lower = name.lowercased()
+        let writes = ["add", "remove", "delete", "save", "update", "edit", "create", "move", "set", "follow",
+                      "unfollow", "ban", "block", "mark", "rate", "report", "publish", "put", "post", "like", "unlike"]
+        return !writes.contains { lower.hasPrefix($0) }
+    }
+
+    /// The page's known name first, then names that say what it holds, then the rest.
+    private static func rank(_ name: String, for page: SpotifyPage) -> Int {
+        if page.matches(name) { return 0 }
+        let lower = name.lowercased()
+        let hints: [String]
+        switch page {
+        case .likedSongs: hints = ["track", "collection", "librar", "liked", "saved", "playlist"]
+        case .home: hints = ["home", "feed", "browse"]
+        }
+        return hints.contains { lower.contains($0) } ? 1 : 2
     }
 
     /// Waits (up to [seconds]) until the page has stopped loading for a second. Gives up quietly at the deadline.
@@ -194,6 +230,7 @@ final class SpotifySession: NSObject, ObservableObject {
         }
         if let operation = PathfinderOperation.parse(url: url, body: message["body"] as? String) {
             operations[operation.name] = operation
+            noted.append(operation)
         }
     }
 }
