@@ -87,7 +87,6 @@ struct HomeView: View {
             .refreshable {
                 // New "Scelti per te"; the daily mixes stay the day's.
                 quickPicks = await Recommendations.quickPicks(refresh: true)
-                await loadTopTracks()
             }
             .alert("Ops", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
                 Button("OK", role: .cancel) {}
