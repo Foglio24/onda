@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.39.3 (2026-12-09)
+
+### Fixed
+- **Spatial audio changed in Control Center now applies to Seaglass at once** (iPhone, iPad and Mac). Switching the AirPods' spatial audio between No, Fixed and Head Tracked in Control Center changed nothing until Seaglass's own switch (Settings › Audio spaziale) was turned off and on again. Seaglass now listens for the change and applies it to the song playing (and to the next one being mixed in), with a pause of a fraction of a second. With Seaglass's switch off, nothing is spatialized, whatever Control Center says.
+
 ## 1.39.2 (2026-12-01)
 
 ### Fixed

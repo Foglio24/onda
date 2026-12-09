@@ -31,11 +31,11 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-01
+## 2. State on 2026-12-09
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.39.2 (build 107) | `v1.39.2`, the repository's "Latest"; AltStore source at 1.39.2 / 107 | `main` |
+| iPhone, iPad, Mac | 1.39.3 (build 108) | `v1.39.3`, the repository's "Latest"; AltStore source at 1.39.3 / 108 | `main` |
 | Android | 0.4.3 (versionCode 8) | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.3 | `windows-v1.5.3` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -232,6 +232,11 @@ released as a new `windows-v` minor version.
   the paused song), the system share sheet and the Photos permission when saving the recap, and the
   first analysis of a large playlist on a real phone (one song at a time; a few seconds each).
 
+- **iOS 1.39.3's spatial audio from Control Center** (with AirPods): No, Fixed and Head Tracked should
+  apply at once. `PlayerController.refreshSpatialization` tells the items again (no formats for 150 ms,
+  then the app's) when `renderingModeChangeNotification` / `spatialPlaybackCapabilitiesChangedNotification`
+  arrive or the app becomes active with the route's rendering changed; announcements for 1.5 s after are
+  ignored (its own change triggers them). Fixed and Head Tracked look the same to the app (both spatial).
 - **iOS 1.39.0's Spotify reading with a real account.** The liked songs' query (`fetchLibraryTracks`,
   learned on /collection/tracks) and the Home's (`home`) have only been checked against answers shaped
   as the web player gave them when written (`Tools/SpotifyImportCheck`); the library with every kind

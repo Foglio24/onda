@@ -270,6 +270,12 @@ final class PlayerController: ObservableObject {
     private var pausedForHeadphones: Date?
     /// Where the sound went at the last route change (for when iOS doesn't say where it was).
     private var lastOutputs: [(kind: AVAudioSession.Port, name: String)] = []
+    /// The route's spatial audio when the players were last told (see `refreshSpatialization`).
+    private var spatialSignature = PlayerController.currentSpatialSignature
+    private var spatialRefresh: Task<Void, Never>?
+    /// Telling the players again changes the route's rendering for a moment, and the system announces
+    /// that too: what it announces until then is the app's own doing, not the listener's.
+    private var spatialQuietUntil = Date.distantPast
     /// AutoMix (see `prepareAutoMix`): the transition into the next song, planned while this one plays.
     private var autoMix: PlannedTransition?
     /// A live AutoMix transition planned by `SeguePolicy` (the next song played on a second player in
@@ -1208,9 +1214,58 @@ final class PlayerController: ObservableObject {
 
     // MARK: Settings hooks
 
-    /// Applies the "Audio spaziale" preference to the song that is playing.
+    /// Applies the "Audio spaziale" preference to the songs playing (and the next one, being mixed in).
     func applySpatialAudioPreference() {
-        player.currentItem?.allowedAudioSpatializationFormats = Self.spatializationFormats
+        spatialRefresh?.cancel()
+        setSpatialization(Self.spatializationFormats)
+        settleSpatialSignature()
+    }
+
+    /// Ignores the announcements of the change just made, then notes the route's spatial audio as it is.
+    private func settleSpatialSignature() {
+        spatialQuietUntil = .now.addingTimeInterval(1.5)
+        spatialRefresh = Task {
+            try? await Task.sleep(for: .milliseconds(1500))
+            guard !Task.isCancelled else { return }
+            self.spatialSignature = Self.currentSpatialSignature
+        }
+    }
+
+    private func setSpatialization(_ formats: AVAudioSpatializationFormats) {
+        for item in [player.currentItem, outgoingPlayer?.currentItem, armed?.player.currentItem].compactMap({ $0 }) {
+            item.allowedAudioSpatializationFormats = formats
+        }
+        segueSession?.setSpatial(formats)
+    }
+
+    /// What the route's spatial audio is now: its rendering (spatial or not) and each output's switch.
+    /// Fixed and head tracked are both spatial: the system follows the head itself.
+    private static var currentSpatialSignature: String {
+        let session = AVAudioSession.sharedInstance()
+        let outputs = session.currentRoute.outputs.map { $0.isSpatialAudioEnabled ? "1" : "0" }.joined()
+        return "\(session.renderingMode.rawValue)|\(outputs)"
+    }
+
+    /// The spatial audio was changed outside Seaglass (Control Center: Off, Fixed, Head tracked). A player
+    /// takes the change only when its songs are told again what they may spatialize, as the app's own
+    /// switch does: told nothing for a moment, then the app's choice. With the app's switch off nothing is
+    /// spatialized, whatever Control Center says.
+    private func refreshSpatialization() {
+        guard Date.now >= spatialQuietUntil else { return }
+        let signature = Self.currentSpatialSignature
+        guard signature != spatialSignature else { return }
+        spatialSignature = signature
+        let formats = Self.spatializationFormats
+        guard !formats.isEmpty, player.currentItem != nil else { return }
+        spatialRefresh?.cancel()
+        spatialQuietUntil = .now.addingTimeInterval(1.5)
+        setSpatialization([])
+        spatialRefresh = Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+            self.setSpatialization(Self.spatializationFormats)
+            self.settleSpatialSignature()
+        }
     }
 
     /// Applies the "Colori dinamici" preference to the player tint.
@@ -3360,6 +3415,20 @@ final class PlayerController: ObservableObject {
         NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)
             .receive(on: DispatchQueue.main)
             .sink { note in self.handleRouteChange(note) }
+            .store(in: &cancellables)
+
+        // Spatial audio switched in Control Center: the system says so, and the players are told again
+        // when the route's spatial audio is no longer what it was (see `refreshSpatialization`). Closing
+        // Control Center brings the app back: a change the system didn't announce is caught then.
+        NotificationCenter.default.publisher(for: AVAudioSession.spatialPlaybackCapabilitiesChangedNotification)
+            .merge(with: NotificationCenter.default.publisher(for: AVAudioSession.renderingModeChangeNotification))
+            .receive(on: DispatchQueue.main)
+            .debounce(for: .milliseconds(200), scheduler: DispatchQueue.main)
+            .sink { _ in self.refreshSpatialization() }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { _ in self.refreshSpatialization() }
             .store(in: &cancellables)
 
         // Reading thermalState enables its change notifications on iOS.
