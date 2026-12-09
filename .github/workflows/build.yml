@@ -27,7 +27,9 @@ jobs:
     if: ${{ !inputs.recognition_probe }}
     # The iPhone and iPad app. macOS 26 is needed for Xcode 27 and its iOS 27 SDK (NowPlaying framework).
     runs-on: macos-26
-    timeout-minutes: 45
+    # The checks, the build and the three sets of screenshots take about 47 minutes: at 45 the iPad's
+    # were cut off and the whole run reported as cancelled.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
