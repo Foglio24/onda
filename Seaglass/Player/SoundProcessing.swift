@@ -99,10 +99,11 @@ final class SoundParameters: @unchecked Sendable {
     private let lock = OSAllocatedUnfairLock(initialState: Snapshot())
 
     private init() {
-        let defaults = UserDefaults.standard
+        let loudness = UserDefaults.standard.bool(forKey: Preferences.loudnessCompensation)
+        let crossfeed = UserDefaults.standard.bool(forKey: Preferences.crossfeed)
         lock.withLock { state in
-            state.loudness = defaults.bool(forKey: Preferences.loudnessCompensation)
-            state.crossfeed = defaults.bool(forKey: Preferences.crossfeed)
+            state.loudness = loudness
+            state.crossfeed = crossfeed
         }
     }
 
