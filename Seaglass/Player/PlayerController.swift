@@ -231,6 +231,8 @@ final class PlayerController: ObservableObject {
     @Published private(set) var spatialStatus: SpatialStatus = .idle
     private var spatialTask: Task<Void, Never>?
     private var spatialNextTask: Task<Void, Never>?
+    /// The song `spatialTask` and `spatialStatus` are about.
+    private var spatialTrackID: String?
     /// Separates the current song for karaoke.
     private var karaokeTask: Task<Void, Never>?
     /// The song whose karaoke stems are playing right now.
@@ -761,6 +763,8 @@ final class PlayerController: ObservableObject {
         resolveUpcoming()
         PreparedPlayback.shared.offerUpcoming(index + 1 < queue.count ? queue[index + 1] : nil)
         prepareAutoMix()
+        // "Audio spaziale Seaglass" remixes the next songs before they come.
+        prepareNextSeaglassSpatial()
     }
 
     /// How many songs ahead a song known only by its title and artist is looked up.
@@ -1263,9 +1267,16 @@ final class PlayerController: ObservableObject {
 
     /// The song playing to its five-channel file: at once when made before, else made now (separated
     /// as the karaoke does, then remixed) while the song plays as it is, then taken over at the same
-    /// point. Then the next song's is made, so it starts in five channels. Only in the foreground, as
-    /// the karaoke: in the background only files already made are used.
+    /// point (the one switch heard: the songs after it are made ahead, `prepareNextSeaglassSpatial`,
+    /// and start from their files). Only in the foreground, as the karaoke: in the background only
+    /// files already made are used.
     private func startSeaglassSpatial() {
+        // Another song: the last one's preparation and its badge don't carry over.
+        if spatialTrackID != current?.id {
+            spatialTrackID = current?.id
+            spatialTask?.cancel()
+            spatialStatus = isPlayingSpatial ? .active : .idle
+        }
         let width = Preferences.seaglassSpatialWidthValue
         guard wantsSeaglassSpatial, playWhenReady, let track = current, let videoId = track.videoId,
               !track.isPodcastEpisode, !track.isLocal,
@@ -1282,12 +1293,11 @@ final class PlayerController: ObservableObject {
               EnergyPolicy.current.allowsKaraoke || StemSeparator.cachedStems(for: videoId) != nil else { return }
         spatialTask?.cancel()
         spatialStatus = .preparing(0)
-        var wanted = [videoId]
-        if index + 1 < queue.count, let nextId = queue[index + 1].videoId { wanted.append(nextId) }
-        StemSeparator.focus(on: wanted)
+        focusSpatialSeparation()
         spatialTask = Task {
             do {
-                let file = try await Self.seaglassSpatialFile(for: track, videoId: videoId, width: width) { value in
+                let file = try await Self.seaglassSpatialFile(for: track, videoId: videoId, width: width,
+                                                              skipsDolby: Self.spatialSkipsDolby) { value in
                     Task { @MainActor in
                         let controller = PlayerController.shared
                         if case .preparing = controller.spatialStatus, controller.current?.id == track.id {
@@ -1299,10 +1309,35 @@ final class PlayerController: ObservableObject {
                 self.playSeaglassSpatial(file, track: track)
                 self.prepareNextSeaglassSpatial()
             } catch {
-                guard !Task.isCancelled else { return }
-                self.spatialStatus = .failed(error.localizedDescription)
+                guard !Task.isCancelled, self.current?.id == track.id else { return }
+                self.spatialStatus = error is SpatialSkip ? .idle : .failed(error.localizedDescription)
             }
         }
+    }
+
+    /// A song not remixed on purpose: YouTube has it in Dolby, a multichannel mix of its own.
+    private struct SpatialSkip: Error {}
+
+    /// Songs YouTube has in Dolby play in Dolby: at Massima, with "Dolby quando disponibile".
+    private static var spatialSkipsDolby: Bool {
+        Preferences.prefersDolby && Preferences.streamingQuality == .max
+    }
+
+    /// How many songs ahead are remixed while one plays (in the foreground only, as the karaoke):
+    /// each starts in five channels, and a few still do after the screen is locked.
+    private static let spatialAhead = 2
+
+    /// The song playing and the next few are the ones the separation keeps working on.
+    private func focusSpatialSeparation() {
+        let upcoming = queue.dropFirst(index + 1).prefix(Self.spatialAhead).map(\.videoId)
+        StemSeparator.focus(on: ([current?.videoId] + upcoming).compactMap { $0 })
+    }
+
+    /// The song's five-channel file, when Seaglass's remix applies and was made before: the song
+    /// starts from it, rather than from its stream and moving to it a moment later.
+    private func readySpatialFile(for track: Track) -> URL? {
+        guard wantsSeaglassSpatial, let videoId = track.videoId, !track.isPodcastEpisode, !track.isLocal else { return nil }
+        return SpatialRenderer.cachedFile(for: videoId, width: Preferences.seaglassSpatialWidthValue, in: Storage.spatial)
     }
 
     private func playSeaglassSpatial(_ file: URL, track: Track) {
@@ -1315,18 +1350,27 @@ final class PlayerController: ObservableObject {
         spatialStatus = .active
     }
 
-    /// The next song's five-channel file, made while this one plays (foreground only).
+    /// The next songs' five-channel files (`spatialAhead` of them, in queue order), made while this
+    /// one plays, so they start in five channels with no switch. Asked for again whenever the queue
+    /// changes; a song already made or being made isn't made twice.
     private func prepareNextSeaglassSpatial() {
         spatialNextTask?.cancel()
-        guard wantsSeaglassSpatial, !Self.isInBackground, index + 1 < queue.count else { return }
-        let next = queue[index + 1]
-        let width = Preferences.seaglassSpatialWidthValue
-        guard let videoId = next.videoId, !next.isPodcastEpisode, !next.isLocal,
-              SpatialRenderer.cachedFile(for: videoId, width: width, in: Storage.spatial) == nil,
+        guard wantsSeaglassSpatial, !Self.isInBackground, StemSeparator.isAvailable,
               EnergyPolicy.current.allowsKaraoke else { return }
-        StemSeparator.focus(on: [current?.videoId, videoId].compactMap { $0 })
+        let width = Preferences.seaglassSpatialWidthValue
+        let upcoming = queue.dropFirst(index + 1).prefix(Self.spatialAhead).filter { track in
+            guard let videoId = track.videoId, !track.isPodcastEpisode, !track.isLocal else { return false }
+            return SpatialRenderer.cachedFile(for: videoId, width: width, in: Storage.spatial) == nil
+        }
+        guard !upcoming.isEmpty else { return }
+        focusSpatialSeparation()
+        let skipsDolby = Self.spatialSkipsDolby
         spatialNextTask = Task {
-            _ = try? await Self.seaglassSpatialFile(for: next, videoId: videoId, width: width) { _ in }
+            for track in upcoming {
+                guard !Task.isCancelled, let videoId = track.videoId else { return }
+                _ = try? await Self.seaglassSpatialFile(for: track, videoId: videoId, width: width,
+                                                        skipsDolby: skipsDolby) { _ in }
+            }
         }
     }
 
@@ -1345,9 +1389,14 @@ final class PlayerController: ObservableObject {
 
     /// A song's five-channel file: made before, or separated (the karaoke's stems, cached too) and
     /// remixed now. `progress` goes from 0 to 1.
-    nonisolated private static func seaglassSpatialFile(for track: Track, videoId: String, width: Float,
+    nonisolated private static func seaglassSpatialFile(for track: Track, videoId: String, width: Float, skipsDolby: Bool,
                                                          progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         if let cached = SpatialRenderer.cachedFile(for: videoId, width: width, in: Storage.spatial) { return cached }
+        // At Massima with "Dolby quando disponibile" (`skipsDolby`), a song YouTube has in Dolby plays
+        // that instead.
+        if skipsDolby, (try? await StreamResolver.shared.stream(for: videoId, quality: .max))?.format == .dolby {
+            throw SpatialSkip()
+        }
         let stems: StemFiles
         if let cachedStems = StemSeparator.cachedStems(for: videoId) {
             stems = cachedStems
@@ -1360,9 +1409,8 @@ final class PlayerController: ObservableObject {
         }
         try Task.checkCancellation()
         let destination = SpatialRenderer.file(for: videoId, width: width, in: Storage.spatial)
-        try await Task.detached(priority: .utility) {
-            try SpatialRenderer.render(vocals: stems.vocals, instrumental: stems.instrumental, to: destination, width: width)
-        }.value
+        try await SpatialRenderer.renderOnce(vocals: stems.vocals, instrumental: stems.instrumental,
+                                             to: destination, width: width)
         progress(1)
         SpatialRenderer.trimCache(in: Storage.spatial)
         return destination
@@ -1547,6 +1595,14 @@ final class PlayerController: ObservableObject {
                         self.extendQueueIfNeeded()
                     }
                 }
+                // "Audio spaziale Seaglass": a song remixed before (while the last one played) starts
+                // from its five-channel file, not from a stream it would leave a moment later.
+                if let spatial = self.readySpatialFile(for: playable) {
+                    self.startupMetrics.resolved(generation, source: .localFile)
+                    self.streamInfo = SpatialRenderer.label
+                    self.start(url: spatial, track: playable)
+                    return
+                }
                 // A player prepared while the song was on screen or next in the queue already
                 // has audio buffered: play that one (not during a crossfade, which has its own).
                 if !crossfading, let videoId = playable.videoId,
@@ -1681,8 +1737,7 @@ final class PlayerController: ObservableObject {
             return (file, "\(kind.isEmpty ? "Audio" : kind) · offline")
         }
         // "Audio spaziale Seaglass": the song's five-channel file, when made before.
-        if wantsSeaglassSpatial, let videoId = track.videoId, !track.isPodcastEpisode,
-           let spatial = SpatialRenderer.cachedFile(for: videoId, width: Preferences.seaglassSpatialWidthValue, in: Storage.spatial) {
+        if let spatial = readySpatialFile(for: track) {
             return (spatial, SpatialRenderer.label)
         }
         if let local = Storage.localAudio(for: track) {

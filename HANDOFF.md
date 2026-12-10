@@ -69,7 +69,9 @@ real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Aud
 remixes a song on five channels (C, L, R, Ls, Rs) from the karaoke's stems (`Player/SpatialUpmix.swift`:
 `SpatialUpmixer` the DSP, `SpatialRenderer` the AAC 5.0 files in `Storage.spatial`, 600 MB LRU) and
 plays the file in place of the stream (`PlayerController.startSeaglassSpatial`, like the karaoke's
-`switchItem`); iOS's spatial audio renders the channels. AutoMix waits while it is on (it mixes the usual
+`switchItem`); iOS's spatial audio renders the channels. Only the first song switches mid-song: the
+next `spatialAhead` (2) are made ahead (`prepareNextSeaglassSpatial`, also from `offerUpcoming`) and
+start from their file (`readySpatialFile`, checked before `PreparedPlayback` and Opus). AutoMix waits while it is on (it mixes the usual
 files). **Loudness dinamica** (equal-loudness shelves following `outputVolume`, iPhone/iPad only) and
 **Crossfeed per cuffie** (bs2b, headphones without system spatial rendering) are `Player/SoundProcessing.swift`,
 run in `EqualizerTap` after the equalizer; `Player/SoundSettings.swift` feeds them volume and route.

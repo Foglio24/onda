@@ -193,6 +193,28 @@ enum SpatialRenderer {
         try FileManager.default.moveItem(at: temporary, to: destination)
     }
 
+    /// `render`, off the caller's thread, once per file: a song asked for twice at the same time (as
+    /// the next song, then as the one playing) is written once, and both wait for it.
+    static func renderOnce(vocals: URL, instrumental: URL, to destination: URL, width: Float) async throws {
+        try await Renders.shared.render(vocals: vocals, instrumental: instrumental, to: destination, width: width)
+    }
+
+    private actor Renders {
+        static let shared = Renders()
+        private var running: [URL: Task<Void, Error>] = [:]
+
+        func render(vocals: URL, instrumental: URL, to destination: URL, width: Float) async throws {
+            if FileManager.default.fileExists(atPath: destination.path) { return }
+            if let task = running[destination] { return try await task.value }
+            let task = Task.detached(priority: .utility) {
+                try SpatialRenderer.render(vocals: vocals, instrumental: instrumental, to: destination, width: width)
+            }
+            running[destination] = task
+            defer { running[destination] = nil }
+            try await task.value
+        }
+    }
+
     /// Keeps the folder under `cacheLimit`, the files least recently played going first.
     static func trimCache(in folder: URL, limit: Int64 = cacheLimit) {
         let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]

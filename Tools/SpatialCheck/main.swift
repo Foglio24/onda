@@ -141,6 +141,31 @@ do {
            "a five-channel file is told from the others by its folder")
     SpatialRenderer.trimCache(in: folder, limit: 0)
     expect(!FileManager.default.fileExists(atPath: destination.path), "the cache lets the oldest files go beyond its limit")
+
+    // Asked for twice at once (as the next song, then as the one playing): written once, both wait for it.
+    final class Outcome: @unchecked Sendable {
+        let lock = NSLock()
+        var failures = 0
+    }
+    let outcome = Outcome()
+    let group = DispatchGroup()
+    for _ in 0..<2 {
+        group.enter()
+        Task.detached {
+            do {
+                try await SpatialRenderer.renderOnce(vocals: vocalsURL, instrumental: musicURL, to: destination, width: 0.7)
+            } catch {
+                outcome.lock.lock()
+                outcome.failures += 1
+                outcome.lock.unlock()
+            }
+            group.leave()
+        }
+    }
+    group.wait()
+    let leftovers = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasPrefix(".") }
+    expect(outcome.failures == 0 && FileManager.default.fileExists(atPath: destination.path) && leftovers.isEmpty,
+           "a remix asked for twice at once is made once (\(outcome.failures) failed, \(leftovers.count) left over)")
 } catch {
     expect(false, "the five-channel file is made: \(error)")
 }
