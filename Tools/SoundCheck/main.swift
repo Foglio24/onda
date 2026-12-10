@@ -166,7 +166,12 @@ func filtered(_ signal: [Double], _ sections: [Biquad]) -> [Double] {
     var memory = [Double](repeating: 0, count: sections.count * 2)
     return signal.map { sample in
         var y = sample
-        for (index, section) in sections.enumerated() { y = section.run(y, &memory[index * 2], &memory[index * 2 + 1]) }
+        for (index, section) in sections.enumerated() {
+            var z1 = memory[index * 2], z2 = memory[index * 2 + 1]
+            y = section.run(y, &z1, &z2)
+            memory[index * 2] = z1
+            memory[index * 2 + 1] = z2
+        }
         return y
     }
 }
