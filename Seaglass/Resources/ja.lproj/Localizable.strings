@@ -1028,3 +1028,14 @@
 
 /* Spotify import summary: liked songs failed */
 "Brani che ti piacciono: %@" = "お気に入りの曲：%@";
+
+/* Seaglass spatial audio, loudness, crossfeed */
+"Audio spaziale Seaglass" = "Seaglass空間オーディオ";
+"Ampiezza" = "広がり";
+"Loudness dinamica" = "ダイナミックラウドネス";
+"Crossfeed per cuffie" = "ヘッドフォン用クロスフィード";
+"Suono" = "サウンド";
+"Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio." = "Seaglass空間オーディオは、各曲を5つのチャンネル（ボーカルは中央、楽器は前方、残響は後方）にリミックスし、対応するヘッドフォンでiOSの空間オーディオに送ります。各曲は初回に数秒で準備され、その間は元のまま再生されます。その間AutoMixは停止します。ドルビーアトモスではありません。曲はステレオで、ここで空間に広げています。";
+"Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "ダイナミックラウドネスは、音量が小さいときに低音と高音を補い、大きな音量で聴いたときに近づけます。ヘッドフォン用クロスフィードは、スピーカーで聴くときのように各チャンネルを少し反対側の耳にも送ります。楽器が片側だけで鳴る録音でも疲れにくくなります。";
+"Spazio Seaglass" = "Seaglass空間";
+"Spazio Seaglass %@" = "Seaglass空間 %@";

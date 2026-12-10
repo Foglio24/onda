@@ -31,11 +31,11 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-09
+## 2. State on 2026-12-10
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.39.3 (build 108) | `v1.39.3`, the repository's "Latest"; AltStore source at 1.39.3 / 108 | `main` |
+| iPhone, iPad, Mac | 1.40.0 (build 109) | `v1.40.0`, the repository's "Latest"; AltStore source at 1.40.0 / 109 | `main` |
 | Android | 0.4.3 (versionCode 8) | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.3 | `windows-v1.5.3` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -64,6 +64,16 @@ answer in the message: ask the owner for a screenshot of it if the import still 
 longer sends `fetchLibraryTracks`. `SpotifySession.learn` now returns the read queries a page sent
 (ranked by name) and `SpotifyWeb` tries them until one answers with songs (or, for the Home, playlists);
 the message lists the queries tried. If it still fails, the next screenshot names them.
+1.40.0 (the owner asked for "a Dolby Atmos made by you", then for anything that improves the sound):
+real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Audio spaziale Seaglass**
+remixes a song on five channels (C, L, R, Ls, Rs) from the karaoke's stems (`Player/SpatialUpmix.swift`:
+`SpatialUpmixer` the DSP, `SpatialRenderer` the AAC 5.0 files in `Storage.spatial`, 600 MB LRU) and
+plays the file in place of the stream (`PlayerController.startSeaglassSpatial`, like the karaoke's
+`switchItem`); iOS's spatial audio renders the channels. AutoMix waits while it is on (it mixes the usual
+files). **Loudness dinamica** (equal-loudness shelves following `outputVolume`, iPhone/iPad only) and
+**Crossfeed per cuffie** (bs2b, headphones without system spatial rendering) are `Player/SoundProcessing.swift`,
+run in `EqualizerTap` after the equalizer; `Player/SoundSettings.swift` feeds them volume and route.
+Checks: `Tools/SoundCheck`, `Tools/SpatialCheck` (which renders a real AAC 5.0 file on the runner).
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 
@@ -223,6 +233,13 @@ released as a new `windows-v` minor version.
 
 ## 6. Not verified yet
 
+- **iOS 1.40.0's sound features on a device.** CI checks the DSP and writes a five-channel AAC file on
+  macOS; nobody has heard them yet. To try with AirPods: Audio spaziale Seaglass on, a song played for
+  the first time (badge "Spazio Seaglass n%", then "Spazio Seaglass · 5.0" as the format), whether iOS
+  really spatializes the five channels (the AirPods' Control Center tile should say multichannel /
+  spatial), the voice in front and the ambience behind, the switch back when the AirPods are taken
+  off, and Ampiezza changes (a new file per width). Loudness dinamica: bass coming up as the volume
+  goes down. Crossfeed: only with headphones, off with Spatial Audio on.
 - **iOS 1.37.0's four features on a real iPhone, iPad and Mac.** CI checks their logic (AutoMixDemoCheck,
   MixOrderCheck, SmartCollectionsCheck, MonthlyRecapCheck) and runs them in the Mac app
   (`Tools/FeatureScenes/run.sh`: the AutoMix demo over a playing queue, "Ordina per il mix" on a playlist

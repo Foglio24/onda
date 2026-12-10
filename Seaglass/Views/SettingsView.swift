@@ -215,6 +215,10 @@ private struct AudioSettingsView: View {
     @AppStorage(Preferences.spatialAudio) private var spatialAudio = true
     @AppStorage(Preferences.normalizeVolume) private var normalizeVolume = true
     @AppStorage(Preferences.playerVolumeBar) private var playerVolumeBar = true
+    @AppStorage(Preferences.seaglassSpatial) private var seaglassSpatial = false
+    @AppStorage(Preferences.seaglassSpatialWidth) private var spatialWidth = 0.7
+    @AppStorage(Preferences.loudnessCompensation) private var loudness = false
+    @AppStorage(Preferences.crossfeed) private var crossfeed = false
 
     var body: some View {
         Form {
@@ -264,6 +268,8 @@ private struct AudioSettingsView: View {
                 Text("Volume uniforme porta tutti i brani allo stesso livello.")
             }
 
+            soundSection
+
             Section {
                 Toggle(isOn: $preferDolby) {
                     Label("Dolby quando disponibile", systemImage: "hifispeaker.2")
@@ -280,6 +286,48 @@ private struct AudioSettingsView: View {
         .settingsPage("Audio")
         .onChange(of: spatialAudio) { _, _ in player.applySpatialAudioPreference() }
         .onChange(of: normalizeVolume) { _, _ in player.applyAudioEffectsPreference() }
+        .onChange(of: seaglassSpatial) { _, _ in player.updateSeaglassSpatial() }
+        .onChange(of: spatialWidth) { _, _ in player.updateSeaglassSpatial() }
+        .onChange(of: loudness) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: crossfeed) { _, _ in SoundSettings.shared.settingsChanged() }
+    }
+
+    /// Seaglass's own sound: its five-channel remix, Loudness dinamica and the crossfeed.
+    private var soundSection: some View {
+        Section {
+            Toggle(isOn: $seaglassSpatial) {
+                Label("Audio spaziale Seaglass", systemImage: "person.wave.2")
+            }
+            .disabled(!spatialAudio)
+            if seaglassSpatial && spatialAudio {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Ampiezza")
+                    Slider(value: $spatialWidth, in: 0.2...1, step: 0.1) {
+                        Text("Ampiezza")
+                    } minimumValueLabel: {
+                        Image(systemName: "person")
+                    } maximumValueLabel: {
+                        Image(systemName: "person.wave.2")
+                    }
+                }
+            }
+            // The device's volume, which it follows, is an iPhone's and an iPad's.
+            if !ProcessInfo.processInfo.isMacCatalystApp {
+                Toggle(isOn: $loudness) {
+                    Label("Loudness dinamica", systemImage: "ear")
+                }
+            }
+            Toggle(isOn: $crossfeed) {
+                Label("Crossfeed per cuffie", systemImage: "headphones")
+            }
+        } header: {
+            Text("Suono")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio.")
+                Text("Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo.")
+            }
+        }
     }
 }
 

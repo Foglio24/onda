@@ -62,6 +62,8 @@ jobs:
           bash Tools/PlaylistImportCheck/run.sh
           bash Tools/SpotifyImportCheck/run.sh
           bash Tools/SpotifyHistoryCheck/run.sh
+          bash Tools/SoundCheck/run.sh
+          bash Tools/SpatialCheck/run.sh
           bash Tools/ScrobbleCheck/run.sh
           bash Tools/UpdateCheck/run.sh
           bash Tools/RecognitionCheck/run.sh

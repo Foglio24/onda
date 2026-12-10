@@ -870,6 +870,15 @@ struct NowPlayingView: View {
             }
             if player.karaokeMode != .off, !isEpisode {
                 karaokeBadge
+            } else if case .preparing(let value) = player.spatialStatus {
+                // "Audio spaziale Seaglass" remixing the song: it plays as it is meanwhile.
+                badge {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.mini).tint(.white)
+                        Text("Spazio Seaglass \(value.formatted(.percent.precision(.fractionLength(0))))")
+                            .monospacedDigit()
+                    }
+                }
             } else if spatialAudio {
                 badge { Label("Audio spaziale", systemImage: "headphones") }
             }

@@ -145,6 +145,17 @@ enum Preferences {
     static let cellularQuality = "audio.quality.cellular"
     static let downloadQuality = "audio.quality.download"
     static let spatialAudio = "audio.spatial"
+    /// "Audio spaziale Seaglass": songs remixed on five channels for the system's spatial audio (see
+    /// `SpatialRenderer`), and how wide (0...1).
+    static let seaglassSpatial = "audio.seaglassSpatial"
+    static let seaglassSpatialWidth = "audio.seaglassSpatialWidth"
+    static var seaglassSpatialEnabled: Bool { UserDefaults.standard.bool(forKey: seaglassSpatial) }
+    static var seaglassSpatialWidthValue: Float {
+        Float(UserDefaults.standard.object(forKey: seaglassSpatialWidth) as? Double ?? 0.7)
+    }
+    /// "Loudness dinamica" and "Crossfeed per cuffie" (see `SoundProcessor`).
+    static let loudnessCompensation = "audio.loudnessCompensation"
+    static let crossfeed = "audio.crossfeed"
     /// The volume bar under the player's controls (iPhone and iPad; a Mac always has its own).
     static let playerVolumeBar = "player.volumeBar"
     static let equalizerOn = "audio.equalizer.on"

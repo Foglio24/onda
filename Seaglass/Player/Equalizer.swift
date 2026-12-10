@@ -248,12 +248,14 @@ final class StemVolume: @unchecked Sendable {
 }
 
 /// An audio processing tap on a track of an AVPlayerItem: AutoMix's live transition first
-/// (`SegueStage`, the song's lanes at its own time), then the equalizer (`EqualizerProcessor`), then,
+/// (`SegueStage`, the song's lanes at its own time), then the equalizer (`EqualizerProcessor`), then
+/// Loudness dinamica and the crossfeed (`SoundProcessor`), then,
 /// on songs AutoMix may hand over from, the rendered mix's handover fade (`HandoverFader`), and on
 /// the karaoke's stems their volume (`StemVolume`).
 enum EqualizerTap {
     private final class Context {
         let equalizer = EqualizerProcessor(parameters: .shared)
+        let sound = SoundProcessor(parameters: .shared)
         let fader: HandoverFader?
         let segue: SegueStage?
         let volume: StemVolume?
@@ -279,6 +281,7 @@ enum EqualizerTap {
             prepare: { tap, _, format in
                 let context = Unmanaged<Context>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
                 context.equalizer.prepare(format: format.pointee)
+                context.sound.prepare(format: format.pointee)
                 let description = format.pointee
                 context.segue?.prepare(sampleRate: description.mSampleRate, channels: Int(description.mChannelsPerFrame),
                                        isFloat: description.mFormatFlags & kAudioFormatFlagIsFloat != 0 && description.mBitsPerChannel == 32)
@@ -297,6 +300,7 @@ enum EqualizerTap {
                                   duration: range.duration.isNumeric ? range.duration.seconds : 0)
                 }
                 context.equalizer.process(list, frames: count)
+                context.sound.process(list, frames: count)
                 if let fader = context.fader, context.equalizer.isFloat, range.start.isNumeric {
                     fader.process(list, frames: count, time: range.start.seconds,
                                   sampleRate: context.equalizer.sampleRate, fade: &context.fade)
@@ -325,7 +329,8 @@ enum AudioEffects {
     /// whenever there is one; returned when it went in (not on Dolby, left to play as it does).
     static func mix(for item: AVPlayerItem, gain: Float, fades: Bool = false,
                     segue: SegueStage? = nil) async -> (mix: AVAudioMix?, fader: HandoverFader?, segue: SegueStage?) {
-        let equalizer = EqualizerParameters.shared.isOn
+        // Loudness dinamica and the crossfeed run in the equalizer's processing.
+        let equalizer = EqualizerParameters.shared.isOn || SoundParameters.shared.needsProcessing
         guard gain < 0.999 || equalizer || fades || segue != nil,
               let tracks = try? await item.asset.loadTracks(withMediaType: .audio), !tracks.isEmpty else { return (nil, nil, nil) }
         var dolby = false

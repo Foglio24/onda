@@ -129,6 +129,25 @@ struct Biquad: Equatable, Sendable {
                       a1: -2 * cosw / a0, a2: (1 - alpha) / a0)
     }
 
+    /// A second-order low-pass (Butterworth with the default `q`): nothing above `frequency`.
+    static func lowPass(frequency: Double, q: Double = 0.707_1, sampleRate: Double) -> Biquad {
+        let w = 2 * Double.pi * min(frequency, sampleRate * 0.45) / sampleRate
+        let cosw = cos(w)
+        let alpha = sin(w) / (2 * q)
+        let a0 = 1 + alpha
+        return Biquad(b0: (1 - cosw) / 2 / a0, b1: (1 - cosw) / a0, b2: (1 - cosw) / 2 / a0,
+                      a1: -2 * cosw / a0, a2: (1 - alpha) / a0)
+    }
+
+    /// Runs one sample through the section, its memory in `z1` and `z2` (transposed direct form II).
+    @inline(__always)
+    func run(_ x: Double, _ z1: inout Double, _ z2: inout Double) -> Double {
+        let y = b0 * x + z1
+        z1 = b1 * x - a1 * y + z2
+        z2 = b2 * x - a2 * y
+        return y
+    }
+
     /// The section's gain in decibels at a frequency.
     func response(at frequency: Double, sampleRate: Double) -> Double {
         let w = 2 * Double.pi * frequency / sampleRate

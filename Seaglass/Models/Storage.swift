@@ -83,6 +83,9 @@ enum Storage {
     /// Vocals / instrumental stems made by the karaoke model, kept for replays.
     static let stems: URL = makeDirectory(
         caches.appending(path: "KaraokeStems", directoryHint: .isDirectory))
+    /// The songs remixed on five channels for "Audio spaziale Seaglass" (see `SpatialRenderer`).
+    static let spatial: URL = makeDirectory(
+        caches.appending(path: "SpatialMixes", directoryHint: .isDirectory))
     /// The covers read from the user's own songs (see `LocalMusic`); the songs themselves stay where they are.
     static let localCovers: URL = makeDirectory(support.appending(path: "LocalCovers", directoryHint: .isDirectory))
     /// Copies the app decoded of the user's own songs that AVPlayer wouldn't open (see `LocalPlayable`); the

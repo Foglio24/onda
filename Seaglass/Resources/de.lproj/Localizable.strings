@@ -1028,3 +1028,14 @@
 
 /* Spotify import summary: liked songs failed */
 "Brani che ti piacciono: %@" = "Lieblingssongs: %@";
+
+/* Seaglass spatial audio, loudness, crossfeed */
+"Audio spaziale Seaglass" = "Seaglass 3D-Audio";
+"Ampiezza" = "Breite";
+"Loudness dinamica" = "Dynamische Loudness";
+"Crossfeed per cuffie" = "Crossfeed für Kopfhörer";
+"Suono" = "Klang";
+"Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio." = "Seaglass 3D-Audio mischt jeden Song auf fünf Kanäle neu (die Stimme in der Mitte, die Instrumente vorne, der Raum hinten) für das 3D-Audio von iOS, mit Kopfhörern, die es unterstützen. Jeder Song wird beim ersten Mal in ein paar Sekunden vorbereitet, während er unverändert spielt; solange pausiert AutoMix. Es ist kein Dolby Atmos: Die Songs sind stereo und werden hier räumlich geöffnet.";
+"Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "Dynamische Loudness hebt Bässe und Höhen bei leiser Lautstärke an, so wie das Ohr sie bei hoher Lautstärke hört. Crossfeed für Kopfhörer bringt etwas von jedem Kanal ans andere Ohr, wie bei Lautsprechern: weniger Ermüdung bei Aufnahmen, in denen ein Instrument nur auf einer Seite spielt.";
+"Spazio Seaglass" = "Seaglass Raum";
+"Spazio Seaglass %@" = "Seaglass Raum %@";

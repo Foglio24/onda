@@ -1028,3 +1028,14 @@
 
 /* Spotify import summary: liked songs failed */
 "Brani che ti piacciono: %@" = "已点赞的歌曲：%@";
+
+/* Seaglass spatial audio, loudness, crossfeed */
+"Audio spaziale Seaglass" = "Seaglass 空间音频";
+"Ampiezza" = "宽度";
+"Loudness dinamica" = "动态响度补偿";
+"Crossfeed per cuffie" = "耳机交叉馈送";
+"Suono" = "声音";
+"Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio." = "Seaglass 空间音频会把每首歌重新混成五个声道（人声在中间，乐器在前方，环境声在后方），供 iOS 空间音频使用，需要支持空间音频的耳机。每首歌第一次播放时会用几秒钟准备，期间按原样播放；准备时 AutoMix 会暂停。这不是杜比全景声：歌曲本身是立体声，这里是把它们在空间中展开。";
+"Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "动态响度补偿会在音量较低时增强低音和高音，让耳朵听到的效果接近大音量时。耳机交叉馈送会把每个声道的一点声音送到另一只耳朵，就像用音箱听一样：遇到某件乐器只在一侧发声的唱片时，不容易疲劳。";
+"Spazio Seaglass" = "Seaglass 空间";
+"Spazio Seaglass %@" = "Seaglass 空间 %@";
