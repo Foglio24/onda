@@ -1118,3 +1118,18 @@
 "Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "Dynamic Loudness lifts the bass and treble when the volume is low, as the ear hears them at a high volume. Headphone crossfeed brings a little of each channel to the other ear, as from speakers: less fatigue with records where an instrument plays on one side only.";
 "Spazio Seaglass" = "Seaglass Space";
 "Spazio Seaglass %@" = "Seaglass Space %@";
+
+/* Headphone correction, treble restoration, night mode */
+"Correzione cuffie" = "Headphone correction";
+"Modello cuffie" = "Headphone model";
+"Nessuna cuffia collegata" = "No headphones connected";
+"Non riconosciute" = "Not recognized";
+"Restauro alti" = "Treble restoration";
+"Modalità notte" = "Night mode";
+"Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi." = "Headphone correction makes your headphone model sound neutral, using the measurements published by AutoEq. Treble restoration recreates the highs that 128 kbps streaming cuts above 16 kHz, only when they’re missing. Night mode brings quiet and loud passages closer together, so you can listen at a low volume without being startled.";
+"Cuffie collegate" = "Connected headphones";
+"Collega le cuffie per scegliere il modello." = "Connect your headphones to choose the model.";
+"Riconosci dal nome" = "Recognize from name";
+"Nome non riconosciuto" = "Name not recognized";
+"Nessuna correzione" = "No correction";
+"Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "The curves come from AutoEq and the measurements it reports (oratory1990, Rtings and others): they bring each model towards the response most listeners prefer. The choice applies to these headphones and is remembered.";

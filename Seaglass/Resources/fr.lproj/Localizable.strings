@@ -1039,3 +1039,18 @@
 "Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "Loudness dynamique renforce les basses et les aigus quand le volume est bas, comme l’oreille les entend à volume élevé. Crossfeed pour casque envoie un peu de chaque canal dans l’autre oreille, comme avec des enceintes : moins de fatigue avec les disques où un instrument joue d’un seul côté.";
 "Spazio Seaglass" = "Espace Seaglass";
 "Spazio Seaglass %@" = "Espace Seaglass %@";
+
+/* Headphone correction, treble restoration, night mode */
+"Correzione cuffie" = "Correction du casque";
+"Modello cuffie" = "Modèle de casque";
+"Nessuna cuffia collegata" = "Aucun casque connecté";
+"Non riconosciute" = "Non reconnu";
+"Restauro alti" = "Restauration des aigus";
+"Modalità notte" = "Mode nuit";
+"Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi." = "Correction du casque rend neutre le son de ton modèle de casque, grâce aux mesures publiées par AutoEq. Restauration des aigus recrée les aigus que le streaming à 128 kbit/s coupe au-dessus de 16 kHz, seulement quand ils manquent. Mode nuit rapproche les passages doux et les passages forts, pour écouter à faible volume sans sursauter.";
+"Cuffie collegate" = "Casque connecté";
+"Collega le cuffie per scegliere il modello." = "Connecte ton casque pour choisir le modèle.";
+"Riconosci dal nome" = "Reconnaître d’après le nom";
+"Nome non riconosciuto" = "Nom non reconnu";
+"Nessuna correzione" = "Aucune correction";
+"Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "Les courbes viennent d’AutoEq et des mesures qu’il rapporte (oratory1990, Rtings et d’autres) : elles amènent chaque modèle vers la réponse que la plupart des auditeurs préfèrent. Le choix vaut pour ce casque et est mémorisé.";

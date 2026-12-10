@@ -1039,3 +1039,18 @@
 "Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "Dinamik Loudness, ses düşükken bası ve tizi güçlendirir; kulağın yüksek seste duyduğu gibi. Kulaklık için crossfeed, hoparlörlerde olduğu gibi her kanaldan biraz diğer kulağa verir: bir enstrümanın yalnızca bir yandan çaldığı kayıtlarda daha az yorgunluk.";
 "Spazio Seaglass" = "Seaglass Uzay";
 "Spazio Seaglass %@" = "Seaglass Uzay %@";
+
+/* Headphone correction, treble restoration, night mode */
+"Correzione cuffie" = "Kulaklık düzeltmesi";
+"Modello cuffie" = "Kulaklık modeli";
+"Nessuna cuffia collegata" = "Bağlı kulaklık yok";
+"Non riconosciute" = "Tanınmadı";
+"Restauro alti" = "Tiz onarımı";
+"Modalità notte" = "Gece modu";
+"Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi." = "Kulaklık düzeltmesi, AutoEq’in yayımladığı ölçümlerle kulaklık modelinin sesini nötr hâle getirir. Tiz onarımı, 128 kbps yayının 16 kHz üzerinde kestiği tizleri yalnızca eksik olduklarında yeniden oluşturur. Gece modu, sessiz ve yüksek bölümleri birbirine yaklaştırır; böylece düşük seste irkilmeden dinleyebilirsin.";
+"Cuffie collegate" = "Bağlı kulaklık";
+"Collega le cuffie per scegliere il modello." = "Modeli seçmek için kulaklığını bağla.";
+"Riconosci dal nome" = "Addan tanı";
+"Nome non riconosciuto" = "Ad tanınmadı";
+"Nessuna correzione" = "Düzeltme yok";
+"Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "Eğriler AutoEq’ten ve onun aktardığı ölçümlerden (oratory1990, Rtings ve diğerleri) gelir: her modeli dinleyicilerin çoğunun tercih ettiği tepkiye yaklaştırır. Seçim bu kulaklık için geçerlidir ve hatırlanır.";

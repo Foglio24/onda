@@ -70,6 +70,123 @@ struct Crossfeed {
     }
 }
 
+/// "Modalità notte": the quiet passages come up and the loud ones down, so a film-like song or a
+/// dynamic record can be heard at a low volume without the loud parts startling. A compressor on the
+/// level of all channels together (so the image doesn't shift): over -30 dBFS the level rises a
+/// quarter as fast (4:1, with an 8 dB soft knee), and the whole is raised 10 dB. It reacts within a few
+/// milliseconds and lets go over a quarter of a second; the peaks it can't catch in time are rounded
+/// by `softClip`.
+struct NightCompressor {
+    static let threshold = -30.0, ratio = 4.0, knee = 8.0, makeup = 10.0
+
+    private let attack: Double, release: Double, fall: Double
+    private var power = 0.0
+    /// The gain reduction now, in decibels (0 or less).
+    private(set) var reduction = 0.0
+
+    init(sampleRate: Double) {
+        attack = exp(-1 / (0.003 * sampleRate))
+        release = exp(-1 / (0.25 * sampleRate))
+        fall = exp(-1 / (0.02 * sampleRate))
+    }
+
+    mutating func reset() {
+        power = 0
+        reduction = 0
+    }
+
+    /// The static curve: how much a level (dBFS, as a sine's RMS) is turned down, in decibels.
+    static func reduction(at level: Double) -> Double {
+        let over = level - threshold
+        if 2 * over < -knee { return 0 }
+        if 2 * abs(over) <= knee { return (1 / ratio - 1) * (over + knee / 2) * (over + knee / 2) / (2 * knee) }
+        return (1 / ratio - 1) * over
+    }
+
+    /// The gain for one frame, from its loudest channel's square.
+    @inline(__always)
+    mutating func gain(peakSquare: Double) -> Double {
+        // Rises at once, falls over 20 ms: a sudden loud passage is seen in time.
+        power = peakSquare > power ? peakSquare : fall * power + (1 - fall) * peakSquare
+        // A sine's peak power is 3 dB over its RMS level, which the curve is drawn for.
+        let target = Self.reduction(at: 10 * log10(power + 1e-12) - 3)
+        let coefficient = target < reduction ? attack : release
+        reduction = coefficient * reduction + (1 - coefficient) * target
+        return pow(10, (reduction + Self.makeup) / 20)
+    }
+}
+
+/// "Restauro alti": an AAC stream at 128 kbps (YouTube's usual one) has nothing above about 16 kHz,
+/// cut by the encoder; the air and shine of cymbals and voices go with it. When the octave above
+/// 18.5 kHz is empty while the one under it isn't, that cut is there: the top octave is made again from
+/// the one below (8-10.5 kHz, rectified, which doubles its frequencies, then kept above 16 kHz) and
+/// added at about 9 dB under the 10-15 kHz band, following its level. Streams with their whole band
+/// (Opus, AAC 256) are left as they are. Detection and level move over a second, per channel group.
+struct TrebleRestorer {
+    /// Filters per channel: the source band (2), the new octave (3), the band under the cut (4) and
+    /// the octave over it (4).
+    static let sectionCount = 13
+    /// -9 dB and -32 dB as power ratios (literals, so the audio thread never runs an initializer).
+    private static let relative = 0.125_892_541, cutRatio = 0.000_630_957_344
+
+    private let slow: Double, fadeTime: Double
+    private var middle = 0.0, made = 0.0, top = 0.0
+    /// How much of the new octave goes in (0...1), and its level against the source.
+    private(set) var amount = 0.0
+    private(set) var level = 0.0
+
+    /// Below 40 kHz there is no octave to restore.
+    static func isAvailable(sampleRate: Double) -> Bool { sampleRate >= 40_000 }
+
+    init(sampleRate: Double) {
+        slow = 0.3 * sampleRate
+        fadeTime = 1.0 * sampleRate
+    }
+
+    /// Writes the `sectionCount` filters into `sections`: the source band (0-1), the new octave
+    /// (2-4), the band under the cut (5-8) and the octave over it (9-12).
+    static func design(sampleRate: Double, into sections: UnsafeMutablePointer<Biquad>) {
+        func hp(_ frequency: Double) -> Biquad { .highPass(frequency: frequency, sampleRate: sampleRate) }
+        func lp(_ frequency: Double) -> Biquad { .lowPass(frequency: frequency, sampleRate: sampleRate) }
+        sections[0] = hp(8_000)
+        sections[1] = lp(10_500)
+        sections[2] = hp(16_000)
+        sections[3] = hp(16_000)
+        sections[4] = lp(19_500)
+        sections[5] = hp(10_000)
+        sections[6] = hp(10_000)
+        sections[7] = lp(15_000)
+        sections[8] = lp(15_000)
+        for index in 9...12 { sections[index] = hp(18_500) }
+    }
+
+    mutating func reset() {
+        middle = 0
+        made = 0
+        top = 0
+        amount = 0
+        level = 0
+    }
+
+    /// After a block: its mean squares (the band under the cut, the new octave, the octave over the
+    /// cut) over `frames` frames move the detection and the level on.
+    mutating func update(middle blockMiddle: Double, made blockMade: Double, top blockTop: Double, frames: Int) {
+        guard frames > 0 else { return }
+        let k = exp(-Double(frames) / slow)
+        middle = k * middle + (1 - k) * blockMiddle
+        made = k * made + (1 - k) * blockMade
+        top = k * top + (1 - k) * blockTop
+        // Silence or a song without treble says nothing about a cut: the last verdict holds.
+        if middle > 1e-9 {
+            let missing = top < middle * Self.cutRatio ? 1.0 : 0.0
+            let f = exp(-Double(frames) / fadeTime)
+            amount = f * amount + (1 - f) * missing
+        }
+        let wanted = made > 1e-14 ? min(4, (middle * Self.relative / made).squareRoot()) : 0
+        level = k * level + (1 - k) * wanted
+    }
+}
+
 /// Keeps a sample within full scale: untouched up to 0.9, then bent smoothly towards 1, so a peak
 /// the crossfeed or a lift pushes over is rounded instead of cut.
 @inline(__always)
@@ -80,8 +197,8 @@ func softClip(_ x: Float) -> Float {
     return x < 0 ? -bent : bent
 }
 
-/// What the audio taps read for Loudness dinamica and the crossfeed: written on the main thread, read
-/// on the audio thread without waiting (see `SoundProcessor`).
+/// What the audio taps read for Seaglass's own sound (see `SoundProcessor`): written on the main
+/// thread, read on the audio thread without waiting.
 final class SoundParameters: @unchecked Sendable {
     struct Snapshot: Sendable, Equatable {
         var loudness = false
@@ -89,9 +206,17 @@ final class SoundParameters: @unchecked Sendable {
         var crossfeed = false
         /// Headphones without the system's spatial audio (which places the sound itself).
         var plainHeadphones = false
+        var nightMode = false
+        var restoreTreble = false
+        var headphoneCorrection = false
+        /// The connected headphones' correction (`flat` with none, or none recognized).
+        var correction = HeadphoneCurve.flat
 
         var crossfeedActive: Bool { crossfeed && plainHeadphones }
         var loudnessActive: Bool { loudness && LoudnessCompensation.attenuation(volume: volume) >= 0.5 }
+        var correctionActive: Bool { headphoneCorrection && correction.count > 0 }
+        /// Switched on in Settings, whatever the route: a song then gets the processing.
+        var anySwitchedOn: Bool { loudness || crossfeed || nightMode || restoreTreble || headphoneCorrection }
     }
 
     static let shared = SoundParameters()
@@ -99,17 +224,27 @@ final class SoundParameters: @unchecked Sendable {
     private let lock = OSAllocatedUnfairLock(initialState: Snapshot())
 
     private init() {
-        let loudness = UserDefaults.standard.bool(forKey: Preferences.loudnessCompensation)
-        let crossfeed = UserDefaults.standard.bool(forKey: Preferences.crossfeed)
+        let defaults = Self.switches()
         lock.withLock { state in
-            state.loudness = loudness
-            state.crossfeed = crossfeed
+            state.loudness = defaults.loudness
+            state.crossfeed = defaults.crossfeed
+            state.nightMode = defaults.nightMode
+            state.restoreTreble = defaults.restoreTreble
+            state.headphoneCorrection = defaults.headphoneCorrection
         }
+    }
+
+    /// The switches as Settings saved them.
+    static func switches() -> (loudness: Bool, crossfeed: Bool, nightMode: Bool, restoreTreble: Bool, headphoneCorrection: Bool) {
+        let defaults = UserDefaults.standard
+        return (defaults.bool(forKey: Preferences.loudnessCompensation), defaults.bool(forKey: Preferences.crossfeed),
+                defaults.bool(forKey: Preferences.nightMode), defaults.bool(forKey: Preferences.restoreTreble),
+                defaults.bool(forKey: Preferences.headphoneCorrection))
     }
 
     /// Whether a song needs the audio processing for them (switched on; the volume and the route may
     /// change while it plays).
-    var needsProcessing: Bool { lock.withLock { $0.loudness || $0.crossfeed } }
+    var needsProcessing: Bool { lock.withLock { $0.anySwitchedOn } }
 
     func update(_ change: (inout Snapshot) -> Void) {
         lock.withLock { change(&$0) }
@@ -120,28 +255,65 @@ final class SoundParameters: @unchecked Sendable {
     }
 }
 
-/// Runs Loudness dinamica and the crossfeed on one track's audio, after the equalizer, inside the
-/// player's audio processing: nothing here waits or allocates while audio flows.
+/// Runs Seaglass's own sound on one track's audio, after the equalizer, inside the player's audio
+/// processing: "Restauro alti", "Modalità notte", Loudness dinamica, "Correzione cuffie" and the
+/// crossfeed, in that order (what the song lacks first, then its dynamics, then the tone for the
+/// volume and the headphones, then where the sound sits). Nothing here waits or allocates while audio
+/// flows: all memory is made in `init`.
 final class SoundProcessor {
     private static let maxChannels = 8
+    /// Frames handled at once by the stages that look at all channels together.
+    private static let blockLength = 4_096
     private let parameters: SoundParameters
     private var snapshot = SoundParameters.Snapshot()
-    private var bass = Biquad.identity, treble = Biquad.identity
-    private var preamp: Double = 1
-    /// Two values of filter memory per shelf and channel.
-    private let memory = UnsafeMutablePointer<Double>.allocate(capacity: 8 * 4)
-    private var crossfeed = Crossfeed(sampleRate: 44_100)
     private var sampleRate = 44_100.0
     private var isFloat = false
+
+    // Loudness dinamica: two shelves; two values of filter memory per shelf and channel.
+    private var bass = Biquad.identity, treble = Biquad.identity
+    private var preamp: Double = 1
+    private let memory = UnsafeMutablePointer<Double>.allocate(capacity: 8 * 4)
     private var designedVolume: Float = -1
+
+    // Correzione cuffie: up to 16 sections, the same on every channel.
+    private let correctionSections = UnsafeMutablePointer<Biquad>.allocate(capacity: HeadphoneCurve.capacity)
+    private let correctionMemory = UnsafeMutablePointer<Double>.allocate(capacity: 8 * HeadphoneCurve.capacity * 2)
+    private var correctionCount = 0
+    private var correctionGain: Double = 1
+    private var designedCorrection = HeadphoneCurve.flat
+
+    // Modalità notte: one gain per frame, worked out over all channels first.
+    private var night = NightCompressor(sampleRate: 44_100)
+    private let frameGains = UnsafeMutablePointer<Double>.allocate(capacity: 4_096)
+
+    // Restauro alti: the filters' memory per channel, and the new octave's level, ramped per block.
+    private var restorer = TrebleRestorer(sampleRate: 44_100)
+    private let restorerSections = UnsafeMutablePointer<Biquad>.allocate(capacity: TrebleRestorer.sectionCount)
+    private let restorerMemory = UnsafeMutablePointer<Double>.allocate(capacity: 8 * TrebleRestorer.sectionCount * 2)
+    private var restoreApplied = 0.0
+
+    private var crossfeed = Crossfeed(sampleRate: 44_100)
 
     init(parameters: SoundParameters) {
         self.parameters = parameters
         memory.initialize(repeating: 0, count: Self.maxChannels * 4)
+        correctionSections.initialize(repeating: .identity, count: HeadphoneCurve.capacity)
+        correctionMemory.initialize(repeating: 0, count: Self.maxChannels * HeadphoneCurve.capacity * 2)
+        frameGains.initialize(repeating: 1, count: Self.blockLength)
+        restorerSections.initialize(repeating: .identity, count: TrebleRestorer.sectionCount)
+        restorerMemory.initialize(repeating: 0, count: Self.maxChannels * TrebleRestorer.sectionCount * 2)
     }
 
-    deinit { memory.deallocate() }
+    deinit {
+        memory.deallocate()
+        correctionSections.deallocate()
+        correctionMemory.deallocate()
+        frameGains.deallocate()
+        restorerSections.deallocate()
+        restorerMemory.deallocate()
+    }
 
+    /// Called before audio flows (not on the audio thread's hot path): the filters for the format.
     func prepare(format: AudioStreamBasicDescription) {
         isFloat = format.mFormatID == kAudioFormatLinearPCM
             && format.mFormatFlags & kAudioFormatFlagIsFloat != 0 && format.mBitsPerChannel == 32
@@ -149,6 +321,14 @@ final class SoundProcessor {
         crossfeed = Crossfeed(sampleRate: sampleRate)
         designedVolume = -1
         memory.update(repeating: 0, count: Self.maxChannels * 4)
+        designedCorrection = .flat
+        correctionCount = 0
+        correctionMemory.update(repeating: 0, count: Self.maxChannels * HeadphoneCurve.capacity * 2)
+        night = NightCompressor(sampleRate: sampleRate)
+        restorer = TrebleRestorer(sampleRate: sampleRate)
+        TrebleRestorer.design(sampleRate: sampleRate, into: restorerSections)
+        restorerMemory.update(repeating: 0, count: Self.maxChannels * TrebleRestorer.sectionCount * 2)
+        restoreApplied = 0
     }
 
     func process(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
@@ -156,14 +336,51 @@ final class SoundProcessor {
         if let current = parameters.snapshotIfAvailable() {
             if current.crossfeedActive && !snapshot.crossfeedActive { crossfeed.reset() }
             if current.loudnessActive && !snapshot.loudnessActive { memory.update(repeating: 0, count: Self.maxChannels * 4) }
+            if current.nightMode && !snapshot.nightMode { night.reset() }
+            if current.restoreTreble && !snapshot.restoreTreble {
+                restorer.reset()
+                restoreApplied = 0
+                restorerMemory.update(repeating: 0, count: Self.maxChannels * TrebleRestorer.sectionCount * 2)
+            }
             snapshot = current
         }
+        let restoring = snapshot.restoreTreble && TrebleRestorer.isAvailable(sampleRate: sampleRate)
+        if restoring { restoreTreble(buffers, frames: frames) }
+        if snapshot.nightMode { compress(buffers, frames: frames) }
         if snapshot.loudnessActive {
             if snapshot.volume != designedVolume { design(volume: snapshot.volume) }
             lift(buffers, frames: frames)
         }
-        if snapshot.crossfeedActive { applyCrossfeed(buffers, frames: frames) }
+        if snapshot.correctionActive {
+            if snapshot.correction != designedCorrection { design(correction: snapshot.correction) }
+            correct(buffers, frames: frames)
+        }
+        if snapshot.crossfeedActive {
+            applyCrossfeed(buffers, frames: frames)
+        } else if restoring || snapshot.nightMode || snapshot.correctionActive {
+            limit(buffers, frames: frames)
+        }
     }
+
+    // MARK: Per-channel helpers
+
+    /// Calls `body` once per channel with its samples, the step between them and how many there are.
+    @inline(__always)
+    private func forEachChannel(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int,
+                                _ body: (_ channel: Int, _ data: UnsafeMutablePointer<Float>, _ stride: Int, _ count: Int) -> Void) {
+        var channel = 0
+        for buffer in buffers {
+            guard let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
+            let interleaved = max(1, Int(buffer.mNumberChannels))
+            let count = min(frames, Int(buffer.mDataByteSize) / (MemoryLayout<Float>.size * interleaved))
+            for offset in 0..<interleaved where channel < Self.maxChannels {
+                body(channel, data + offset, interleaved, count)
+                channel += 1
+            }
+        }
+    }
+
+    // MARK: Loudness dinamica
 
     private func design(volume: Float) {
         designedVolume = volume
@@ -174,28 +391,136 @@ final class SoundProcessor {
     }
 
     private func lift(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
-        var channel = 0
-        for buffer in buffers {
-            guard let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
-            let interleaved = max(1, Int(buffer.mNumberChannels))
-            let count = min(frames, Int(buffer.mDataByteSize) / (MemoryLayout<Float>.size * interleaved))
-            for offset in 0..<interleaved where channel < Self.maxChannels {
-                let state = memory + channel * 4
-                var bassZ1 = state[0], bassZ2 = state[1], trebleZ1 = state[2], trebleZ2 = state[3]
+        let bass = bass, treble = treble, preamp = preamp, memory = memory
+        forEachChannel(buffers, frames: frames) { channel, data, stride, count in
+            let state = memory + channel * 4
+            var bassZ1 = state[0], bassZ2 = state[1], trebleZ1 = state[2], trebleZ2 = state[3]
+            var index = 0
+            while index < count {
+                var y = Double(data[index * stride]) * preamp
+                y = bass.run(y, &bassZ1, &bassZ2)
+                y = treble.run(y, &trebleZ1, &trebleZ2)
+                data[index * stride] = Float(y)
+                index += 1
+            }
+            state[0] = bassZ1
+            state[1] = bassZ2
+            state[2] = trebleZ1
+            state[3] = trebleZ2
+        }
+    }
+
+    // MARK: Correzione cuffie
+
+    private func design(correction curve: HeadphoneCurve) {
+        designedCorrection = curve
+        correctionCount = min(curve.count, HeadphoneCurve.capacity)
+        for index in 0..<correctionCount { correctionSections[index] = curve.biquad(index, sampleRate: sampleRate) }
+        correctionGain = pow(10, Double(curve.preamp) / 20)
+        correctionMemory.update(repeating: 0, count: Self.maxChannels * HeadphoneCurve.capacity * 2)
+    }
+
+    private func correct(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
+        let sections = correctionSections, sectionCount = correctionCount, gain = correctionGain, memory = correctionMemory
+        forEachChannel(buffers, frames: frames) { channel, data, stride, count in
+            let state = memory + channel * HeadphoneCurve.capacity * 2
+            var index = 0
+            while index < count {
+                var y = Double(data[index * stride]) * gain
+                var section = 0
+                while section < sectionCount {
+                    y = sections[section].run(y, &state[section * 2], &state[section * 2 + 1])
+                    section += 1
+                }
+                data[index * stride] = Float(y)
+                index += 1
+            }
+        }
+    }
+
+    // MARK: Modalità notte
+
+    private func compress(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
+        var start = 0
+        while start < frames {
+            let length = min(Self.blockLength, frames - start)
+            // The loudest channel of each frame sets that frame's gain.
+            for index in 0..<length { frameGains[index] = 0 }
+            let gains = frameGains
+            forEachChannel(buffers, frames: frames) { _, data, stride, count in
                 var index = 0
-                while index < count {
-                    let position = index * interleaved + offset
-                    var y = Double(data[position]) * preamp
-                    y = bass.run(y, &bassZ1, &bassZ2)
-                    y = treble.run(y, &trebleZ1, &trebleZ2)
-                    data[position] = Float(y)
+                while index < length, start + index < count {
+                    let sample = Double(data[(start + index) * stride])
+                    gains[index] = max(gains[index], sample * sample)
                     index += 1
                 }
-                state[0] = bassZ1
-                state[1] = bassZ2
-                state[2] = trebleZ1
-                state[3] = trebleZ2
-                channel += 1
+            }
+            for index in 0..<length { frameGains[index] = night.gain(peakSquare: frameGains[index]) }
+            forEachChannel(buffers, frames: frames) { _, data, stride, count in
+                var index = 0
+                while index < length, start + index < count {
+                    data[(start + index) * stride] = Float(Double(data[(start + index) * stride]) * gains[index])
+                    index += 1
+                }
+            }
+            start += length
+        }
+    }
+
+    // MARK: Restauro alti
+
+    private func restoreTreble(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
+        // This block's level and amount are those worked out from the blocks before it, ramped from
+        // where the last block ended, so nothing steps.
+        let target = restorer.amount * restorer.level
+        let from = restoreApplied
+        let sections = restorerSections, memory = restorerMemory
+        var middleSum = 0.0, madeSum = 0.0, topSum = 0.0, channels = 0
+        forEachChannel(buffers, frames: frames) { channel, data, stride, count in
+            let state = memory + channel * TrebleRestorer.sectionCount * 2
+            let step = count > 0 ? (target - from) / Double(count) : 0
+            var mix = from
+            var index = 0
+            while index < count {
+                let x = Double(data[index * stride])
+                // The band under the cut and the octave over it, for the detection.
+                var middle = sections[5].run(x, &state[10], &state[11])
+                middle = sections[6].run(middle, &state[12], &state[13])
+                middle = sections[7].run(middle, &state[14], &state[15])
+                middle = sections[8].run(middle, &state[16], &state[17])
+                var top = sections[9].run(x, &state[18], &state[19])
+                top = sections[10].run(top, &state[20], &state[21])
+                top = sections[11].run(top, &state[22], &state[23])
+                top = sections[12].run(top, &state[24], &state[25])
+                // 8-10.5 kHz, rectified (its frequencies doubled), kept from 16 to 19.5 kHz.
+                var source = sections[0].run(x, &state[0], &state[1])
+                source = sections[1].run(source, &state[2], &state[3])
+                var made = sections[2].run(abs(source), &state[4], &state[5])
+                made = sections[3].run(made, &state[6], &state[7])
+                made = sections[4].run(made, &state[8], &state[9])
+                middleSum += middle * middle
+                madeSum += made * made
+                topSum += top * top
+                mix += step
+                data[index * stride] = Float(x + mix * made)
+                index += 1
+            }
+            channels += 1
+        }
+        restoreApplied = target
+        let samples = Double(max(1, frames * max(1, channels)))
+        restorer.update(middle: middleSum / samples, made: madeSum / samples, top: topSum / samples, frames: frames)
+    }
+
+    // MARK: Output
+
+    /// Rounds what the stages above pushed over full scale.
+    private func limit(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
+        forEachChannel(buffers, frames: frames) { _, data, stride, count in
+            var index = 0
+            while index < count {
+                data[index * stride] = softClip(data[index * stride])
+                index += 1
             }
         }
     }
@@ -223,6 +548,8 @@ final class SoundProcessor {
                 right[index] = softClip(Float(r))
                 index += 1
             }
+        } else {
+            limit(buffers, frames: frames)
         }
     }
 }

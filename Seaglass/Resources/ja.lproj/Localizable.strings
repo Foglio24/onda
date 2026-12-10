@@ -1039,3 +1039,18 @@
 "Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "ダイナミックラウドネスは、音量が小さいときに低音と高音を補い、大きな音量で聴いたときに近づけます。ヘッドフォン用クロスフィードは、スピーカーで聴くときのように各チャンネルを少し反対側の耳にも送ります。楽器が片側だけで鳴る録音でも疲れにくくなります。";
 "Spazio Seaglass" = "Seaglass空間";
 "Spazio Seaglass %@" = "Seaglass空間 %@";
+
+/* Headphone correction, treble restoration, night mode */
+"Correzione cuffie" = "ヘッドフォン補正";
+"Modello cuffie" = "ヘッドフォンのモデル";
+"Nessuna cuffia collegata" = "ヘッドフォンが接続されていません";
+"Non riconosciute" = "認識されていません";
+"Restauro alti" = "高音域の復元";
+"Modalità notte" = "ナイトモード";
+"Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi." = "ヘッドフォン補正は、AutoEqが公開している測定データを使って、お使いのヘッドフォンの音をニュートラルにします。高音域の復元は、128 kbpsのストリーミングで16 kHz以上がカットされている場合にだけ、その高音を再現します。ナイトモードは静かな部分と大きな部分の差を縮め、小さな音量でも驚かずに聴けるようにします。";
+"Cuffie collegate" = "接続中のヘッドフォン";
+"Collega le cuffie per scegliere il modello." = "モデルを選ぶにはヘッドフォンを接続してください。";
+"Riconosci dal nome" = "名前から認識";
+"Nome non riconosciuto" = "名前を認識できません";
+"Nessuna correzione" = "補正なし";
+"Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "カーブはAutoEqと、そこに掲載されている測定（oratory1990、Rtingsなど）に基づいています。各モデルを多くのリスナーが好む特性に近づけます。選択はこのヘッドフォンに適用され、記憶されます。";

@@ -204,6 +204,67 @@ private struct SettingsListStyle: ViewModifier {
 
 // MARK: Audio
 
+/// "Modello cuffie": which model the headphones in use are, for "Correzione cuffie". Remembered for
+/// each pair; "Riconosci dal nome" leaves it to their Bluetooth name.
+private struct HeadphoneModelView: View {
+    @ObservedObject private var sound = SoundSettings.shared
+
+    var body: some View {
+        Form {
+            Section {
+                if let headphones = sound.headphones {
+                    LabeledContent("Cuffie collegate") { Text(verbatim: headphones.name) }
+                } else {
+                    Text("Collega le cuffie per scegliere il modello.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Section {
+                row(HeadphoneChoice.automatic) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Riconosci dal nome")
+                        if let recognized = sound.recognized {
+                            Text(verbatim: recognized.name).font(.caption).foregroundStyle(.secondary)
+                        } else if sound.headphones != nil {
+                            Text("Nome non riconosciuto").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                row(HeadphoneChoice.noCorrection) { Text("Nessuna correzione") }
+            } footer: {
+                Text("Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata.")
+            }
+            ForEach(HeadphoneProfile.brands, id: \.self) { brand in
+                Section {
+                    ForEach(HeadphoneProfile.all.filter { $0.brand == brand }) { profile in
+                        row(profile.id) { Text(verbatim: profile.model) }
+                    }
+                } header: {
+                    Text(verbatim: brand)
+                }
+            }
+        }
+        .disabled(sound.headphones == nil)
+        .settingsPage("Modello cuffie")
+    }
+
+    private func row<Content: View>(_ choice: String, @ViewBuilder label: () -> Content) -> some View {
+        Button {
+            sound.choose(choice)
+        } label: {
+            HStack {
+                label()
+                Spacer()
+                if sound.headphones != nil, sound.choice == choice {
+                    Image(systemName: "checkmark").foregroundStyle(.tint)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 private struct AudioSettingsView: View {
     @EnvironmentObject private var player: PlayerController
     @ObservedObject private var equalizer = Equalizer.shared
@@ -219,6 +280,10 @@ private struct AudioSettingsView: View {
     @AppStorage(Preferences.seaglassSpatialWidth) private var spatialWidth = 0.7
     @AppStorage(Preferences.loudnessCompensation) private var loudness = false
     @AppStorage(Preferences.crossfeed) private var crossfeed = false
+    @AppStorage(Preferences.headphoneCorrection) private var headphoneCorrection = false
+    @AppStorage(Preferences.nightMode) private var nightMode = false
+    @AppStorage(Preferences.restoreTreble) private var restoreTreble = false
+    @ObservedObject private var sound = SoundSettings.shared
 
     var body: some View {
         Form {
@@ -290,6 +355,9 @@ private struct AudioSettingsView: View {
         .onChange(of: spatialWidth) { _, _ in player.updateSeaglassSpatial() }
         .onChange(of: loudness) { _, _ in SoundSettings.shared.settingsChanged() }
         .onChange(of: crossfeed) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: headphoneCorrection) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: nightMode) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: restoreTreble) { _, _ in SoundSettings.shared.settingsChanged() }
     }
 
     /// Seaglass's own sound: its five-channel remix, Loudness dinamica and the crossfeed.
@@ -320,12 +388,35 @@ private struct AudioSettingsView: View {
             Toggle(isOn: $crossfeed) {
                 Label("Crossfeed per cuffie", systemImage: "headphones")
             }
+            Toggle(isOn: $headphoneCorrection) {
+                Label("Correzione cuffie", systemImage: "slider.vertical.3")
+            }
+            if headphoneCorrection {
+                NavigationLink { HeadphoneModelView() } label: {
+                    LabeledContent("Modello cuffie") {
+                        if let profile = sound.profile {
+                            Text(verbatim: profile.name)
+                        } else if sound.headphones == nil {
+                            Text("Nessuna cuffia collegata")
+                        } else {
+                            Text("Non riconosciute")
+                        }
+                    }
+                }
+            }
+            Toggle(isOn: $restoreTreble) {
+                Label("Restauro alti", systemImage: "sparkles")
+            }
+            Toggle(isOn: $nightMode) {
+                Label("Modalità notte", systemImage: "moon.zzz")
+            }
         } header: {
             Text("Suono")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio.")
                 Text("Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo.")
+                Text("Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi.")
             }
         }
     }

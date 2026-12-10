@@ -35,6 +35,15 @@ work by others, which keeps its own licence or terms.
 - **Licence:** MIT, code and weights. Copyright (c) 2024 Institute of Computational Perception, JKU
   Linz, Austria.
 
+### AutoEq (headphone correction curves)
+- **What:** the parametric equalizer settings of "Correzione cuffie" for 53 headphone models, written
+  into `Seaglass/Player/HeadphoneProfiles.swift` by `Tools/headphone_profiles.py` from AutoEq's
+  pre-computed results (each model's `ParametricEQ.txt`; the numbers are not changed).
+- **Source:** https://github.com/jaakkopasanen/AutoEq (`results/`).
+- **Measurements:** by oratory1990, Rtings and Kuulokenurkka, as AutoEq credits them;
+  each model in the file names whose measurement its curve comes from.
+- **Licence:** MIT. Copyright (c) 2018-2022 Jaakko Pasanen.
+
 ## Included in the Android app
 All under the Apache License 2.0:
 - [Jetpack Compose, AndroidX and Media3](https://developer.android.com/jetpack) (Google): the interface, the player and its notification.

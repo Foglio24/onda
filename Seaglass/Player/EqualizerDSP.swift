@@ -119,6 +119,30 @@ struct Biquad: Equatable, Sendable {
                       a2: ((a + 1) + (a - 1) * cosw - root) / a0)
     }
 
+    /// A shelf with its steepness given as a Q, as headphone correction curves give it (0.707 is the
+    /// same shelf as above).
+    static func shelf(high: Bool, frequency: Double, gain: Double, q: Double, sampleRate: Double) -> Biquad {
+        guard gain != 0 else { return .identity }
+        let a = pow(10, gain / 40)
+        let w = 2 * Double.pi * min(frequency, sampleRate * 0.45) / sampleRate
+        let cosw = cos(w)
+        let root = 2 * sqrt(a) * sin(w) / (2 * max(q, 0.05))
+        if high {
+            let a0 = (a + 1) - (a - 1) * cosw + root
+            return Biquad(b0: a * ((a + 1) + (a - 1) * cosw + root) / a0,
+                          b1: -2 * a * ((a - 1) + (a + 1) * cosw) / a0,
+                          b2: a * ((a + 1) + (a - 1) * cosw - root) / a0,
+                          a1: 2 * ((a - 1) - (a + 1) * cosw) / a0,
+                          a2: ((a + 1) - (a - 1) * cosw - root) / a0)
+        }
+        let a0 = (a + 1) + (a - 1) * cosw + root
+        return Biquad(b0: a * ((a + 1) - (a - 1) * cosw + root) / a0,
+                      b1: 2 * a * ((a - 1) - (a + 1) * cosw) / a0,
+                      b2: a * ((a + 1) - (a - 1) * cosw - root) / a0,
+                      a1: -2 * ((a - 1) + (a + 1) * cosw) / a0,
+                      a2: ((a + 1) + (a - 1) * cosw - root) / a0)
+    }
+
     /// A second-order high-pass (Butterworth with the default `q`): nothing below `frequency`.
     static func highPass(frequency: Double, q: Double = 0.707_1, sampleRate: Double) -> Biquad {
         let w = 2 * Double.pi * min(frequency, sampleRate * 0.45) / sampleRate

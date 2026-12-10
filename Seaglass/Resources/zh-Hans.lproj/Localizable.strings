@@ -1039,3 +1039,18 @@
 "Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "动态响度补偿会在音量较低时增强低音和高音，让耳朵听到的效果接近大音量时。耳机交叉馈送会把每个声道的一点声音送到另一只耳朵，就像用音箱听一样：遇到某件乐器只在一侧发声的唱片时，不容易疲劳。";
 "Spazio Seaglass" = "Seaglass 空间";
 "Spazio Seaglass %@" = "Seaglass 空间 %@";
+
+/* Headphone correction, treble restoration, night mode */
+"Correzione cuffie" = "耳机校正";
+"Modello cuffie" = "耳机型号";
+"Nessuna cuffia collegata" = "未连接耳机";
+"Non riconosciute" = "未识别";
+"Restauro alti" = "高音修复";
+"Modalità notte" = "夜间模式";
+"Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi." = "耳机校正会根据 AutoEq 发布的测量数据，让你的耳机型号声音更中性。高音修复只在高音缺失时，重建 128 kbps 流媒体在 16 kHz 以上截掉的高音。夜间模式会拉近轻柔和响亮段落的音量差，让你在低音量下聆听也不会被吓到。";
+"Cuffie collegate" = "已连接的耳机";
+"Collega le cuffie per scegliere il modello." = "连接耳机以选择型号。";
+"Riconosci dal nome" = "按名称识别";
+"Nome non riconosciuto" = "无法识别名称";
+"Nessuna correzione" = "不校正";
+"Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "这些曲线来自 AutoEq 及其收录的测量数据（oratory1990、Rtings 等）：它们会把每个型号调向大多数听众偏好的频响。此选择仅适用于这副耳机，并会被记住。";

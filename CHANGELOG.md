@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.41.0 (2026-12-11)
+
+### Added
+- **Correzione cuffie** (iPhone, iPad and Mac; Settings › Audio › Suono). Every pair of headphones colours the sound its own way; Seaglass now evens it out with the curve that brings your model to the Harman target (the response most listeners prefer in blind tests). 53 models are known: AirPods (2, 3, 4, 4 with noise cancellation, Pro, Pro 2, Max), EarPods, Beats, Sony, Bose, Samsung Galaxy Buds, Google Pixel Buds, Sennheiser, Jabra, JBL and Audio-Technica. The curves are [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s, from published measurements (oratory1990, Rtings, Kuulokenurkka). Bluetooth headphones are recognized by their name (AirPods Pro are taken for AirPods Pro 2, AirPods for AirPods 4); in **Modello cuffie** you can pick the model or no correction, and the choice is remembered for that pair. The curve lowers the level first, so it never clips.
+- **Restauro alti** (iPhone, iPad and Mac). AAC at 128 kbps, the stream most songs play from, has nothing above about 16 kHz: the air of cymbals and voices goes with it. When Seaglass hears that cut (the octave above 18.5 kHz empty while the one under it isn't), it makes the top octave again from the one below, at about 9 dB under it, following its level. Streams with their whole band (Opus, AAC 256) and songs without treble are left as they are.
+- **Modalità notte** (iPhone, iPad and Mac): the quiet passages come up and the loud ones down (a compressor over all the channels together: above -30 dBFS the level rises a quarter as fast, and the whole is raised 10 dB), so you can listen at a low volume without the loud parts startling. Peaks it can't catch in time are rounded, never clipped.
+
 ## 1.40.0 (2026-12-10)
 
 ### Added

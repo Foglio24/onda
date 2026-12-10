@@ -6,6 +6,9 @@ import Foundation
 enum Preferences {
     static let loudnessCompensation = "check.loudness"
     static let crossfeed = "check.crossfeed"
+    static let nightMode = "check.nightMode"
+    static let restoreTreble = "check.restoreTreble"
+    static let headphoneCorrection = "check.headphoneCorrection"
 }
 
 var failures = 0

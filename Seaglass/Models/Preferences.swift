@@ -156,6 +156,13 @@ enum Preferences {
     /// "Loudness dinamica" and "Crossfeed per cuffie" (see `SoundProcessor`).
     static let loudnessCompensation = "audio.loudnessCompensation"
     static let crossfeed = "audio.crossfeed"
+    /// "Modalità notte", "Restauro alti" and "Correzione cuffie" (see `SoundProcessor`).
+    static let nightMode = "audio.nightMode"
+    static let restoreTreble = "audio.restoreTreble"
+    static let headphoneCorrection = "audio.headphoneCorrection"
+    /// The model chosen for each pair of headphones, by the route's port id: a `HeadphoneProfile` id,
+    /// or `HeadphoneChoice.noCorrection`. Headphones not in it are recognized by name.
+    static let headphoneModels = "audio.headphoneModels"
     /// The volume bar under the player's controls (iPhone and iPad; a Mac always has its own).
     static let playerVolumeBar = "player.volumeBar"
     static let equalizerOn = "audio.equalizer.on"

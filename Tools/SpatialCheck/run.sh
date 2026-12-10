@@ -7,5 +7,5 @@ cd "$(dirname "$0")/../.."
 binary="$(mktemp "${TMPDIR:-/tmp}/seaglass-spatial-check.XXXXXX")"
 trap 'rm -f "$binary"' EXIT
 swiftc -O -target "$(uname -m)-apple-macosx14.0" Seaglass/Player/EqualizerDSP.swift Seaglass/Player/SoundProcessing.swift \
-  Seaglass/Player/SpatialUpmix.swift Tools/SpatialCheck/main.swift -o "$binary"
+  Seaglass/Player/HeadphoneCorrection.swift Seaglass/Player/HeadphoneProfiles.swift Seaglass/Player/SpatialUpmix.swift Tools/SpatialCheck/main.swift -o "$binary"
 "$binary"
