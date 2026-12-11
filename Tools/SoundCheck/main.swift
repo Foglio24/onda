@@ -298,9 +298,9 @@ let notCars = ["AirPods Pro di Luca", "JBL Synchros E50BT", "LE_WH-1000XM5", "Ga
 let missedCars = carNames.filter { !CarNames.matches($0) }, mistakenCars = notCars.filter { CarNames.matches($0) }
 expect(missedCars.isEmpty, "a car's Bluetooth is recognized by its name (missed: \(missedCars))")
 expect(mistakenCars.isEmpty, "headphones and speakers aren't taken for a car (taken: \(mistakenCars))")
-expect(CarSeat.standard(region: "IT") == .left && CarSeat.standard(region: "US") == .left && CarSeat.standard(region: nil) == .left
-       && CarSeat.standard(region: "GB") == .right && CarSeat.standard(region: "jp") == .right,
-       "the driver sits on the left in Italy and on the right in the UK and Japan")
+let seats: [CarSeat] = ["IT", "US", nil, "GB", "jp"].map { CarSeat.standard(region: $0) }
+expect(seats == [CarSeat.left, CarSeat.left, CarSeat.left, CarSeat.right, CarSeat.right],
+       "the driver sits on the left in Italy and on the right in the UK and Japan (\(seats))")
 
 var inCar = SoundParameters.Snapshot()
 inCar.carMode = true
@@ -313,14 +313,22 @@ let delayFrames = Int((CarSeat.delay * rate).rounded())
 /// Noise under the soft clip's knee, the same every run.
 func noise(count: Int, amplitude: Double = 0.3) -> [Double] {
     var seed: UInt32 = 987_654_321
-    return (0..<count).map { _ in
+    var samples: [Double] = []
+    for _ in 0..<count {
         seed = seed &* 1_664_525 &+ 1_013_904_223
-        return (Double(seed) / Double(UInt32.max) * 2 - 1) * amplitude
+        let unit: Double = Double(seed) / Double(UInt32.max)
+        samples.append((unit * 2 - 1) * amplitude)
     }
+    return samples
 }
 /// The largest gap between the output and the input `delay` frames earlier, 1 dB lower, over the second half.
 func misalignment(_ output: [Double], _ input: [Double], delay: Int) -> Double {
-    (input.count / 2..<input.count).map { abs(output[$0] - headroom * Double(Float(input[$0 - delay]))) }.max() ?? 1
+    var largest = 0.0
+    for index in input.count / 2..<input.count {
+        let expected: Double = headroom * Double(Float(input[index - delay]))
+        largest = max(largest, abs(output[index] - expected))
+    }
+    return largest
 }
 let carNoise = noise(count: 22_050)
 let leftSeat = processedPair(carNoise, inCar)
@@ -338,30 +346,39 @@ expect(misalignment(unaligned.left, carNoise, delay: 0) < 1e-5 && misalignment(u
        "for every seat neither side is delayed")
 
 let carTone = sine(1_000, 0.3, count: 44_100)
-let naturalStep = (1..<carTone.count).map { abs(carTone[$0] - carTone[$0 - 1]) }.max() ?? 0
-func largestStep(_ pair: (left: [Double], right: [Double])) -> Double {
-    (1..<pair.left.count).map { max(abs(pair.left[$0] - pair.left[$0 - 1]), abs(pair.right[$0] - pair.right[$0 - 1])) }.max() ?? 1
+/// The largest change from one sample to the next: a click is a jump far over a tone's own.
+func largestStep(_ samples: [Double]) -> Double {
+    var largest = 0.0
+    for index in 1..<samples.count { largest = max(largest, abs(samples[index] - samples[index - 1])) }
+    return largest
 }
+func largestStep(_ pair: (left: [Double], right: [Double])) -> Double {
+    max(largestStep(pair.left), largestStep(pair.right))
+}
+let naturalStep = largestStep(carTone)
 let moved = processedPair(carTone, inCar, block: 512, then: rightSeat, at: 22_016)
 expect(largestStep(moved) < naturalStep * 1.2, "moving to the other seat doesn't click (largest step \(largestStep(moved)), the tone's own \(naturalStep))")
 var parked = inCar
 parked.inCar = false
 let leaving = processedPair(carTone, inCar, block: 512, then: parked, at: 22_016)
-let leftAlone = (33_075..<carTone.count).allSatisfy {
-    leaving.left[$0] == Double(Float(carTone[$0])) && leaving.right[$0] == Double(Float(carTone[$0]))
+var leftAlone = true
+for index in 33_075..<carTone.count {
+    let original = Double(Float(carTone[index]))
+    if leaving.left[index] != original || leaving.right[index] != original { leftAlone = false }
 }
 expect(largestStep(leaving) < naturalStep * 1.2 && leftAlone,
        "out of the car the delay and the headroom fade away without a click (largest step \(largestStep(leaving))), then the sound is left as it is")
 expect(processed(carTone, parked) == carTone.map { Double(Float($0)) }, "switched on but out of the car, nothing changes")
 
 let fullScale = sine(1_000, 1, count: 22_050)
-let carPeak = processed(fullScale, everySeat)[11_025...].map(abs).max() ?? 0
+let carPeak: Double = processed(fullScale, everySeat)[11_025...].map { abs($0) }.max() ?? 0
 expect(abs(carPeak - headroom) < 0.001, "a full-scale song keeps 1 dB under full scale for the car's Bluetooth (peak \(carPeak))")
 
 var loudCar = everySeat
 loudCar.loudness = true
 loudCar.volume = 0.2
-let deepInCar = level(processed(sine(40, 0.3, count: 44_100), loudCar), from: 22_050) - level(sine(40, 0.3, count: 44_100), from: 22_050)
+let deepTone = sine(40, 0.3, count: 44_100)
+let deepInCar: Double = level(processed(deepTone, loudCar), from: 22_050) - level(deepTone, from: 22_050)
 expect(abs(deepInCar + 1) < 0.05, "in the car Loudness dinamica stays off, the car's knob sets the level (40 Hz: \(deepInCar) dB)")
 
 var roadOn = everySeat
@@ -373,7 +390,8 @@ for (input, expected) in [(-50.0, -43.0), (-40.0, -33.0), (-10.0, -13.0), (-6.0,
 }
 var nightInCar = roadOn
 nightInCar.nightMode = true
-let nightQuiet = level(processed(sine(1_000, pow(10, -50.0 / 20) * 2.0.squareRoot(), count: 88_200), nightInCar), from: 66_150)
+let quietAmplitude: Double = pow(10, -50.0 / 20) * 2.0.squareRoot()
+let nightQuiet: Double = level(processed(sine(1_000, quietAmplitude, count: 88_200), nightInCar), from: 66_150)
 expect(abs(nightQuiet + 41) < 0.5, "with Modalità notte on too, the night's stronger curve applies (-50 dB comes out at \(nightQuiet))")
 
 print(failures == 0 ? "SoundCheck: all checks passed" : "SoundCheck: \(failures) failed")
