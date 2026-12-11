@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.43.0",
+          "buildVersion": "112",
+          "date": "2026-12-11T11:12:05Z",
+          "localizedDescription": "Added\n- I tuoi preset in the equalizer (iPhone, iPad and Mac). Salva come preset keeps the curve you're listening to under a name, as many as you like (one for the car, one for the AirPods, one for podcasts…). Pick one to play it; dragging a point while it plays changes it, and the change is saved by itself. Swipe left on one (or touch and hold it) to rename or delete it; deleting the one playing keeps its sound, as \"Personalizzato\". They're kept on the device. Android keeps one curve of your own for now.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.43.0/Seaglass.ipa",
+          "size": 48779025,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.42.0",
           "buildVersion": "111",
           "date": "2026-12-11T10:21:05Z",
@@ -442,6 +451,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.43.0",
+      "identifier": "release-1.43.0",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-11T11:12:05Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.43.0",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.42.0",
       "identifier": "release-1.42.0",
