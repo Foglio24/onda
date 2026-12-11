@@ -20,36 +20,97 @@ final class Equalizer: ObservableObject {
         }
     }
     @Published private(set) var preset: EqualizerPreset
-    /// The six band gains in decibels: the preset's, or the user's own with `custom`.
+    /// The six band gains in decibels: the preset's, the user's own with `custom`, or a saved one's.
     @Published private(set) var gains: [Float]
     /// The user's own curve, kept when another preset is picked.
     @Published private(set) var customGains: [Float]
+    /// The curves the user saved under a name ("I tuoi preset"), in the order they were made.
+    @Published private(set) var userPresets: [UserEqualizerPreset]
+    /// The saved curve playing, if any (it then stands for `preset`): dragging a point changes it.
+    @Published private(set) var userPresetID: String?
+
+    /// The saved curve playing, if any.
+    var userPreset: UserEqualizerPreset? {
+        userPresetID.flatMap { id in userPresets.first { $0.id == id } }
+    }
+
+    /// What the curve playing is called: the preset's name, or the one the user gave it.
+    var title: String { userPreset?.name ?? preset.title }
 
     private init() {
         let saved = Self.saved
         isOn = saved.isOn
         preset = saved.preset
         customGains = saved.custom
+        userPresets = saved.userPresets
+        userPresetID = saved.userPresetID
         gains = saved.gains
     }
 
     func select(_ preset: EqualizerPreset) {
+        userPresetID = nil
         self.preset = preset
         gains = preset.gains ?? customGains
         if !isOn { isOn = true }
         save()
     }
 
-    /// Dragging a point of the curve makes it the user's own.
+    func select(userPreset id: String) {
+        guard let chosen = userPresets.first(where: { $0.id == id }) else { return }
+        userPresetID = chosen.id
+        gains = chosen.gains
+        if !isOn { isOn = true }
+        save()
+    }
+
+    /// Dragging a point of the curve changes the saved curve playing, or else makes the curve the
+    /// user's own ("Personalizzato").
     func setGain(_ value: Float, band: Int) {
         guard gains.indices.contains(band) else { return }
         let rounded = (max(-EqualizerBands.limit, min(EqualizerBands.limit, value)) * 2).rounded() / 2
-        guard rounded != gains[band] || preset != .custom else { return }
-        if preset != .custom { customGains = gains }
-        customGains[band] = rounded
-        preset = .custom
-        gains = customGains
+        if let index = userPresets.firstIndex(where: { $0.id == userPresetID }) {
+            guard rounded != gains[band] else { return }
+            userPresets[index].gains[band] = rounded
+            gains = userPresets[index].gains
+        } else {
+            guard rounded != gains[band] || preset != .custom else { return }
+            if preset != .custom { customGains = gains }
+            customGains[band] = rounded
+            preset = .custom
+            gains = customGains
+        }
         if !isOn { isOn = true }
+        save()
+    }
+
+    /// Saves the curve playing under `name`, as a preset of the user's, and makes it the one playing.
+    func saveCurve(as name: String) {
+        guard let name = UserEqualizerPreset.cleaned(name) else { return }
+        let created = UserEqualizerPreset(name: name, gains: gains)
+        userPresets.append(created)
+        userPresetID = created.id
+        if !isOn { isOn = true }
+        save()
+    }
+
+    func rename(userPreset id: String, to name: String) {
+        guard let name = UserEqualizerPreset.cleaned(name),
+              let index = userPresets.firstIndex(where: { $0.id == id }) else { return }
+        userPresets[index].name = name
+        save()
+    }
+
+    /// Deletes a saved curve (only ever because the user asked). If it was playing, the same curve
+    /// goes on as "Personalizzato", so the sound doesn't change.
+    func delete(userPreset id: String) {
+        guard let index = userPresets.firstIndex(where: { $0.id == id }) else { return }
+        let removed = userPresets.remove(at: index)
+        if userPresetID == id {
+            userPresetID = nil
+            customGains = removed.gains
+            preset = .custom
+            gains = customGains
+        }
         save()
     }
 
@@ -58,16 +119,24 @@ final class Equalizer: ObservableObject {
         defaults.set(isOn, forKey: Preferences.equalizerOn)
         defaults.set(preset.rawValue, forKey: Preferences.equalizerPreset)
         defaults.set(customGains, forKey: Preferences.equalizerCustom)
+        // Written only when it encodes, so a failure never wipes the saved curves.
+        if let data = UserEqualizerPreset.encode(userPresets) { defaults.set(data, forKey: Preferences.equalizerUserPresets) }
+        defaults.set(userPresetID, forKey: Preferences.equalizerUserPreset)
         EqualizerParameters.shared.set(isOn: isOn, gains: gains)
     }
 
     /// The settings as saved, read before the equalizer screen is ever opened.
-    nonisolated static var saved: (isOn: Bool, preset: EqualizerPreset, custom: [Float], gains: [Float]) {
+    nonisolated static var saved: (isOn: Bool, preset: EqualizerPreset, custom: [Float], userPresets: [UserEqualizerPreset],
+                                   userPresetID: String?, gains: [Float]) {
         let defaults = UserDefaults.standard
         let preset = defaults.string(forKey: Preferences.equalizerPreset).flatMap(EqualizerPreset.init) ?? .flat
         var custom = (defaults.array(forKey: Preferences.equalizerCustom) as? [NSNumber])?.map(\.floatValue) ?? []
         if custom.count != EqualizerBands.count { custom = Array(repeating: 0, count: EqualizerBands.count) }
-        return (defaults.bool(forKey: Preferences.equalizerOn), preset, custom, preset.gains ?? custom)
+        let userPresets = UserEqualizerPreset.decode(defaults.data(forKey: Preferences.equalizerUserPresets))
+        // A saved curve that is no longer there (deleted on another version) falls back to the preset.
+        let chosen = defaults.string(forKey: Preferences.equalizerUserPreset).flatMap { id in userPresets.first { $0.id == id } }
+        return (defaults.bool(forKey: Preferences.equalizerOn), preset, custom, userPresets, chosen?.id,
+                chosen?.gains ?? preset.gains ?? custom)
     }
 }
 

@@ -176,6 +176,9 @@ enum Preferences {
     static let equalizerOn = "audio.equalizer.on"
     static let equalizerPreset = "audio.equalizer.preset"
     static let equalizerCustom = "audio.equalizer.custom"
+    /// The curves saved under a name (`UserEqualizerPreset`, as JSON), and the id of the one playing.
+    static let equalizerUserPresets = "audio.equalizer.userPresets"
+    static let equalizerUserPreset = "audio.equalizer.userPreset"
     static let preferDolby = "audio.preferDolby"
     static let downloadFormats = "download.formats"
     /// AutoMix's live transitions (two players in step, see `SegueSession`); off, the rendered mixes.

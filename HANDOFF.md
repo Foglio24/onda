@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.42.0 (build 111) | `v1.42.0`, the repository's "Latest"; AltStore source at 1.42.0 / 111 | `main` |
+| iPhone, iPad, Mac | 1.43.0 (build 112) | `v1.43.0`, the repository's "Latest"; AltStore source at 1.43.0 / 112 | `main` |
 | Android | 0.4.3 (versionCode 8) | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.3 | `windows-v1.5.3` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -91,6 +91,12 @@ brands only as whole words); a car is never headphones, switch or not. In `Sound
 (`CarSeat`, a 1.4 ms delay of the nearer side, crossfaded), `Compressor.road`, 1 dB of headroom (ramped);
 Loudness off in the car; `PlayerController.wantsSeaglassSpatial` is false while it applies. Checked in
 `Tools/SoundCheck`. The Bluetooth codec itself is iOS's choice: don't promise more.
+1.43.0 (the owner asked for several custom equalizer presets): **I tuoi preset**. `UserEqualizerPreset`
+(`Player/EqualizerDSP.swift`) is kept as JSON in `Preferences.equalizerUserPresets`, read leniently (an odd
+entry is dropped or made flat, the rest kept; checked in `Tools/EqualizerCheck`), with the one playing in
+`Preferences.equalizerUserPreset`; `Equalizer` selects, saves, renames and deletes them, and dragging a point
+edits the one playing. Device-only (not in `SyncedPreferences`), iOS only: Android's equalizer still has one
+custom curve.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 
@@ -257,6 +263,9 @@ released as a new `windows-v` minor version.
   spatial), the voice in front and the ambience behind, the switch back when the AirPods are taken
   off, and Ampiezza changes (a new file per width). Loudness dinamica: bass coming up as the volume
   goes down. Crossfeed: only with headphones, off with Spatial Audio on.
+- **iOS 1.43.0's saved equalizer presets on a device.** EqualizerCheck checks how they're stored and read
+  back. To try: save, rename (the alert's text field), delete by swiping, editing the one playing, and that
+  they're still there after the app is closed.
 - **iOS 1.42.0's Modalità auto in a real car.** CI checks the names, the seat delay (exact, and no click
   when it changes or goes), the road's levels and the headroom. To try: the `portName` real head units give
   (add the ones `CarNames` misses), that CarPlay wired and wireless both report `.carAudio`, the voice moving

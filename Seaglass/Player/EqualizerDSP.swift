@@ -78,6 +78,85 @@ enum EqualizerPreset: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// A curve the user saved under a name ("I tuoi preset"), kept as JSON in the preferences. Dragging a
+/// point while it plays changes it, and it stays saved; only the user deletes it.
+struct UserEqualizerPreset: Encodable, Identifiable, Equatable, Sendable {
+    let id: String
+    var name: String
+    var gains: [Float]
+
+    static let maxNameLength = 40
+
+    init(id: String = UUID().uuidString, name: String, gains: [Float]) {
+        self.id = id
+        self.name = Self.cleaned(name) ?? ""
+        self.gains = Self.cleaned(gains)
+    }
+
+    /// The name as typed, without spaces around it and at most 40 characters; nil when nothing is left.
+    static func cleaned(_ name: String) -> String? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : String(trimmed.prefix(maxNameLength))
+    }
+
+    /// Six gains within the equalizer's range, in half decibels, whatever was stored.
+    static func cleaned(_ gains: [Float]) -> [Float] {
+        (0..<EqualizerBands.count).map { band in
+            let gain = band < gains.count && gains[band].isFinite ? gains[band] : 0
+            return (max(-EqualizerBands.limit, min(EqualizerBands.limit, gain)) * 2).rounded() / 2
+        }
+    }
+
+    /// The presets as stored. An entry that can't be read (no id or name, an id seen before) is left
+    /// out and the others kept; data that isn't a list gives none, never a crash.
+    static func decode(_ data: Data?) -> [UserEqualizerPreset] {
+        guard let data, let entries = try? JSONDecoder().decode([Lenient].self, from: data) else { return [] }
+        var seen = Set<String>()
+        return entries.compactMap { entry in
+            guard let stored = entry.stored, let id = stored.id, !id.isEmpty, let name = stored.name.flatMap({ cleaned($0) }),
+                  seen.insert(id).inserted else { return nil }
+            return UserEqualizerPreset(id: id, name: name, gains: stored.gains ?? [])
+        }
+    }
+
+    static func encode(_ presets: [UserEqualizerPreset]) -> Data? {
+        try? JSONEncoder().encode(presets)
+    }
+
+    /// The name offered for a new preset: "Il mio preset 1", 2, … the first one not taken.
+    static func suggestedName(after presets: [UserEqualizerPreset]) -> String {
+        let taken = Set(presets.map(\.name))
+        var number = 1
+        while taken.contains(String(localized: "Il mio preset \(number)")) { number += 1 }
+        return String(localized: "Il mio preset \(number)")
+    }
+
+    /// Each field read on its own: a gains list gone wrong leaves the preset flat, not lost.
+    private struct Stored: Decodable {
+        let id: String?
+        let name: String?
+        let gains: [Float]?
+
+        enum CodingKeys: String, CodingKey { case id, name, gains }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try? container.decode(String.self, forKey: .id)
+            name = try? container.decode(String.self, forKey: .name)
+            gains = try? container.decode([Float].self, forKey: .gains)
+        }
+    }
+
+    /// One entry of the list, nil when it can't be read, so it doesn't lose the others.
+    private struct Lenient: Decodable {
+        let stored: Stored?
+
+        init(from decoder: Decoder) throws {
+            stored = try? Stored(from: decoder)
+        }
+    }
+}
+
 /// One second-order filter section, from Robert Bristow-Johnson's "Audio EQ Cookbook",
 /// normalized so that a0 = 1.
 struct Biquad: Equatable, Sendable {

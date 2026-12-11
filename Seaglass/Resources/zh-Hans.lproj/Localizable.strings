@@ -1070,3 +1070,11 @@
 "Rumore della strada" = "路噪补偿";
 "Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "以比夜间模式更柔和的方式拉近轻柔和响亮段落的音量差，让轻柔段落在行车噪音中依然清晰可闻。开启夜间模式时，以夜间模式为准。";
 "Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "车载模式会在车内（通过 CarPlay 或蓝牙）自动开启：为驾驶者把人声放回中央，让轻柔段落保持清晰，并留出少许余量，避免蓝牙失真。在车内，动态响度补偿和 Seaglass 空间音频保持关闭。";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "存储为预设";
+"Rinomina preset" = "重新命名预设";
+"I tuoi preset" = "你的预设";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "拖动一个点来修改此预设：更改会自动存储。";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "在预设上向左轻扫，即可重新命名或删除。";
+"Il mio preset %lld" = "我的预设 %lld";

@@ -368,7 +368,7 @@ private struct AudioSettingsView: View {
                 }
                 NavigationLink { EqualizerView() } label: {
                     LabeledContent {
-                        Text(equalizer.isOn ? equalizer.preset.title : String(localized: "Disattivato"))
+                        Text(equalizer.isOn ? equalizer.title : String(localized: "Disattivato"))
                     } label: {
                         Label("Equalizzatore", systemImage: "slider.vertical.3")
                     }

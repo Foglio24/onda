@@ -1070,3 +1070,11 @@
 "Rumore della strada" = "Yol gürültüsü";
 "Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "Sessiz bölümleri yüksek bölümlere Gece modundan daha yumuşak biçimde yaklaştırır; böylece yolculuğun gürültüsünde de duyulurlar. Gece modu açıksa o geçerli olur.";
 "Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "Araç modu araçta CarPlay ya da Bluetooth ile kendiliğinden açılır: sesi sürücü için ortalar, sessiz bölümleri duyulur tutar ve Bluetooth bozulmasına karşı biraz pay bırakır. Araçta Dinamik Loudness ve Seaglass Uzamsal Ses kapalı kalır.";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "Ön ayar olarak kaydet";
+"Rinomina preset" = "Ön ayarı yeniden adlandır";
+"I tuoi preset" = "Ön ayarların";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "Bu ön ayarı değiştirmek için bir noktayı sürükle: değişiklikler kendiliğinden kaydedilir.";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "Yeniden adlandırmak ya da silmek için bir ön ayarı sola kaydır.";
+"Il mio preset %lld" = "Ön ayarım %lld";

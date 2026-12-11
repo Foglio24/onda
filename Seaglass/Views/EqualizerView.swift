@@ -1,9 +1,13 @@
 import SwiftUI
 
-/// Settings → Audio → Equalizzatore, also in the player's ··· menu: Spotify's presets, and a curve
-/// whose six points can be dragged to make your own.
+/// Settings → Audio → Equalizzatore, also in the player's ··· menu: Spotify's presets, a curve whose
+/// six points can be dragged to make your own, and your own curves saved under a name.
 struct EqualizerView: View {
     @ObservedObject private var equalizer = Equalizer.shared
+    /// The alert asking for a name: for the curve playing (`renamingID` nil) or to rename a saved one.
+    @State private var isNaming = false
+    @State private var renamingID: String?
+    @State private var name = ""
 
     private var presets: [EqualizerPreset] {
         // "Personalizzato" once there is a curve of your own to go back to.
@@ -29,30 +33,66 @@ struct EqualizerView: View {
                 .environment(\.layoutDirection, .leftToRight)
                 .frame(height: 230)
                 .listRowInsets(EdgeInsets(top: 12, leading: 8, bottom: 8, trailing: 8))
+                Button {
+                    renamingID = nil
+                    name = UserEqualizerPreset.suggestedName(after: equalizer.userPresets)
+                    isNaming = true
+                } label: {
+                    Label("Salva come preset", systemImage: "plus.circle")
+                }
             } header: {
-                Text(equalizer.preset.title)
+                Text(verbatim: equalizer.title)
             } footer: {
-                Text("Trascina un punto in su o in giù per creare il tuo equalizzatore.")
+                if equalizer.userPreset == nil {
+                    Text("Trascina un punto in su o in giù per creare il tuo equalizzatore.")
+                } else {
+                    Text("Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole.")
+                }
+            }
+
+            if !equalizer.userPresets.isEmpty {
+                Section {
+                    ForEach(equalizer.userPresets) { preset in
+                        row(preset.name, isSelected: preset.id == equalizer.userPresetID) {
+                            equalizer.select(userPreset: preset.id)
+                        }
+                        .swipeActions {
+                            Button(role: .destructive) {
+                                equalizer.delete(userPreset: preset.id)
+                            } label: {
+                                Label("Elimina", systemImage: "trash")
+                            }
+                            Button {
+                                startRenaming(preset)
+                            } label: {
+                                Label("Rinomina", systemImage: "pencil")
+                            }
+                        }
+                        .contextMenu {
+                            Button {
+                                startRenaming(preset)
+                            } label: {
+                                Label("Rinomina", systemImage: "pencil")
+                            }
+                            Button(role: .destructive) {
+                                equalizer.delete(userPreset: preset.id)
+                            } label: {
+                                Label("Elimina", systemImage: "trash")
+                            }
+                        }
+                    }
+                } header: {
+                    Text("I tuoi preset")
+                } footer: {
+                    Text("Scorri a sinistra su un preset per rinominarlo o eliminarlo.")
+                }
             }
 
             Section("Preset") {
                 ForEach(presets) { preset in
-                    Button {
+                    row(preset.title, isSelected: equalizer.userPresetID == nil && preset == equalizer.preset) {
                         equalizer.select(preset)
-                    } label: {
-                        HStack {
-                            Text(preset.title)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            if preset == equalizer.preset {
-                                Image(systemName: "checkmark")
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(.tint)
-                            }
-                        }
-                        .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -60,6 +100,47 @@ struct EqualizerView: View {
         .background { BrowseBackground() }
         .navigationTitle("Equalizzatore")
         .navigationBarTitleDisplayMode(.inline)
+        .alert(namingTitle, isPresented: $isNaming) {
+            TextField("Nome", text: $name)
+            Button("Annulla", role: .cancel) {}
+            Button("Salva") {
+                if let renamingID {
+                    equalizer.rename(userPreset: renamingID, to: name)
+                } else {
+                    equalizer.saveCurve(as: name)
+                }
+            }
+            .disabled(UserEqualizerPreset.cleaned(name) == nil)
+        }
+    }
+
+    private var namingTitle: LocalizedStringKey {
+        renamingID == nil ? "Salva come preset" : "Rinomina preset"
+    }
+
+    private func startRenaming(_ preset: UserEqualizerPreset) {
+        renamingID = preset.id
+        name = preset.name
+        isNaming = true
+    }
+
+    /// A preset to pick, with a checkmark on the one playing. `title` is shown as it is (a preset's
+    /// translated name, or the one the user typed).
+    private func row(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(verbatim: title)
+                    .foregroundStyle(.primary)
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.tint)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 

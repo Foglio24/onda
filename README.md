@@ -48,7 +48,7 @@ Your choice is about the listening experience: more control over transitions, te
 AutoMix and the playlist Mix are **beta features**: they work, but they are still being tuned and some transitions may not sound right yet. They are marked *Beta* in the apps and on the account page.
 
 - **Adjustable audio quality** for Wi-Fi, mobile data and downloads. Maximum quality can use Opus; Dolby Digital Plus or AAC may be used when available. The actual format depends on the song and device conditions.
-- **Equaliser and volume normalisation** let you tailor your listening experience.
+- **Equaliser and volume normalisation** let you tailor your listening experience: Spotify's presets, and as many curves of your own as you like, saved under a name.
 - **Seaglass's own sound** (iPhone, iPad and Mac): a five-channel remix of each song for spatial audio (not Dolby Atmos: the songs are stereo), correction curves for more than 50 headphone models (from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s published measurements), restoration of the highs a 128 kbps stream cuts, a night mode that evens out loud and quiet passages, a car mode (the voice centred for the driver, quiet passages kept above road noise), loudness compensation at low volume and crossfeed for headphones.
 - **Tempo fader** (iPhone, iPad and Mac), as in a DJ app: songs up to 15% faster or slower (or 8, 25 or 50%), with their BPM, and a key lock to keep voices at their pitch or let it move with the tempo as on a turntable.
 

@@ -1070,3 +1070,11 @@
 "Rumore della strada" = "Шум дороги";
 "Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "Сближает тихие и громкие фрагменты, мягче, чем ночной режим, чтобы тихие оставались слышны сквозь шум поездки. Если включён ночной режим, действует он.";
 "Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "Режим авто включается сам в машине, через CarPlay или Bluetooth: ставит голос в центр для водителя, сохраняет слышимость тихих фрагментов и оставляет небольшой запас против искажений Bluetooth. В машине динамическая тонкомпенсация и пространственное аудио Seaglass остаются выключенными.";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "Сохранить как пресет";
+"Rinomina preset" = "Переименовать пресет";
+"I tuoi preset" = "Ваши пресеты";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "Перетащите точку, чтобы изменить этот пресет: изменения сохраняются автоматически.";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "Смахните пресет влево, чтобы переименовать или удалить его.";
+"Il mio preset %lld" = "Мой пресет %lld";

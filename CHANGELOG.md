@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.43.0 (2026-12-11)
+
+### Added
+- **I tuoi preset** in the equalizer (iPhone, iPad and Mac). **Salva come preset** keeps the curve you're listening to under a name, as many as you like (one for the car, one for the AirPods, one for podcasts…). Pick one to play it; dragging a point while it plays changes it, and the change is saved by itself. Swipe left on one (or touch and hold it) to rename or delete it; deleting the one playing keeps its sound, as "Personalizzato". They're kept on the device. Android keeps one curve of your own for now.
+
 ## 1.42.0 (2026-12-11)
 
 ### Added

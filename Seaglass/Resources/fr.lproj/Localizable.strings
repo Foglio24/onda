@@ -1070,3 +1070,11 @@
 "Rumore della strada" = "Bruit de la route";
 "Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "Rapproche les passages doux des passages forts, plus délicatement que le Mode nuit, pour qu’ils restent audibles malgré le bruit du trajet. Si le Mode nuit est activé, c’est lui qui s’applique.";
 "Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "Le Mode voiture s’active tout seul en voiture, avec CarPlay ou en Bluetooth : il centre la voix pour le conducteur, garde les passages doux audibles et laisse un peu de marge contre la distorsion du Bluetooth. En voiture, Loudness dynamique et Audio spatial Seaglass restent désactivés.";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "Enregistrer comme préréglage";
+"Rinomina preset" = "Renommer le préréglage";
+"I tuoi preset" = "Tes préréglages";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "Fais glisser un point pour modifier ce préréglage : les modifications sont enregistrées automatiquement.";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "Balaie un préréglage vers la gauche pour le renommer ou le supprimer.";
+"Il mio preset %lld" = "Mon préréglage %lld";

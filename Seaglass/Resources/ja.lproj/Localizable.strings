@@ -1070,3 +1070,11 @@
 "Rumore della strada" = "ロードノイズ補正";
 "Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "ナイトモードよりも穏やかに静かな部分と大きな部分の差を縮め、走行中の騒音の中でも静かな部分が聞こえるようにします。ナイトモードがオンのときはそちらが適用されます。";
 "Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "カーモードは車内（CarPlayまたはBluetooth）で自動的にオンになります。運転する人に合わせて声を中央に定位させ、静かな部分を聞こえやすく保ち、Bluetoothでの歪みに備えて少し余裕を残します。車内ではダイナミックラウドネスとSeaglass空間オーディオはオフのままです。";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "プリセットとして保存";
+"Rinomina preset" = "プリセット名を変更";
+"I tuoi preset" = "マイプリセット";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "ポイントをドラッグしてこのプリセットを変更できます。変更は自動的に保存されます。";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "プリセットを左にスワイプすると、名前の変更や削除ができます。";
+"Il mio preset %lld" = "マイプリセット %lld";

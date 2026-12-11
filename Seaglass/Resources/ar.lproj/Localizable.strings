@@ -1070,3 +1070,11 @@
 "Rumore della strada" = "ضجيج الطريق";
 "Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "يقرّب المقاطع الهادئة من الصاخبة بلطف أكبر من الوضع الليلي، لتبقى مسموعة فوق ضجيج الرحلة. عند تشغيل الوضع الليلي، يُطبَّق هو.";
 "Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "يعمل وضع السيارة تلقائيًا داخل السيارة، عبر CarPlay أو البلوتوث: يضع الصوت في المنتصف بالنسبة إلى السائق، ويُبقي المقاطع الهادئة مسموعة، ويترك هامشًا صغيرًا ضد تشوّه البلوتوث. داخل السيارة يبقى تعويض الجهارة الديناميكي والصوت المكاني من Seaglass متوقفين.";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "حفظ كإعداد مسبق";
+"Rinomina preset" = "إعادة تسمية الإعداد المسبق";
+"I tuoi preset" = "إعداداتك المسبقة";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "اسحب نقطة لتعديل هذا الإعداد المسبق: تُحفظ التغييرات تلقائيًا.";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "اسحب إعدادًا مسبقًا إلى اليسار لإعادة تسميته أو حذفه.";
+"Il mio preset %lld" = "إعدادي المسبق %lld";
