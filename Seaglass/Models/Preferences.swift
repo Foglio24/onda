@@ -163,6 +163,14 @@ enum Preferences {
     /// The model chosen for each pair of headphones, by the route's port id: a `HeadphoneProfile` id,
     /// or `HeadphoneChoice.noCorrection`. Headphones not in it are recognized by name.
     static let headphoneModels = "audio.headphoneModels"
+    /// "Modalità auto" (see `SoundProcessor`): the switch, the driver's seat (a `CarSeat`; unset, the
+    /// region's side) and "Rumore della strada" (on unless switched off).
+    static let carMode = "audio.carMode"
+    static let carSeat = "audio.carSeat"
+    static let roadNoise = "audio.roadNoise"
+    /// The Bluetooth devices said to be a car or not, by the route's port id (true or false). Devices
+    /// not in it are recognized by name (`CarNames`).
+    static let carDevices = "audio.carDevices"
     /// The volume bar under the player's controls (iPhone and iPad; a Mac always has its own).
     static let playerVolumeBar = "player.volumeBar"
     static let equalizerOn = "audio.equalizer.on"

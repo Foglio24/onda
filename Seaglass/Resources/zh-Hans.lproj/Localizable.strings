@@ -1054,3 +1054,19 @@
 "Nome non riconosciuto" = "无法识别名称";
 "Nessuna correzione" = "不校正";
 "Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "这些曲线来自 AutoEq 及其收录的测量数据（oratory1990、Rtings 等）：它们会把每个型号调向大多数听众偏好的频响。此选择仅适用于这副耳机，并会被记住。";
+
+/* Car mode */
+"Modalità auto" = "车载模式";
+"Auto collegata" = "已连接的汽车";
+"Nessuna auto collegata" = "未连接汽车";
+"Dispositivo collegato" = "已连接的设备";
+"È un'auto" = "这是汽车";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "Seaglass 会通过 CarPlay 或蓝牙名称识别汽车。如果识别有误，请在这里更正：你的选择会为这台设备记住。";
+"Posto di guida" = "驾驶座";
+"Guida a sinistra" = "左舵";
+"Guida a destra" = "右舵";
+"Tutti i posti" = "所有座位";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "驾驶者离自己一侧的扬声器更近，人声听起来像是从车门传出：Seaglass 会让这一侧晚一毫秒多一点发声，让人声回到仪表台中央。如果是后排乘客在听，请选择“所有座位”。";
+"Rumore della strada" = "路噪补偿";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "以比夜间模式更柔和的方式拉近轻柔和响亮段落的音量差，让轻柔段落在行车噪音中依然清晰可闻。开启夜间模式时，以夜间模式为准。";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "车载模式会在车内（通过 CarPlay 或蓝牙）自动开启：为驾驶者把人声放回中央，让轻柔段落保持清晰，并留出少许余量，避免蓝牙失真。在车内，动态响度补偿和 Seaglass 空间音频保持关闭。";

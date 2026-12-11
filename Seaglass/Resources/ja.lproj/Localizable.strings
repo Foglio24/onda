@@ -1054,3 +1054,19 @@
 "Nome non riconosciuto" = "名前を認識できません";
 "Nessuna correzione" = "補正なし";
 "Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "カーブはAutoEqと、そこに掲載されている測定（oratory1990、Rtingsなど）に基づいています。各モデルを多くのリスナーが好む特性に近づけます。選択はこのヘッドフォンに適用され、記憶されます。";
+
+/* Car mode */
+"Modalità auto" = "カーモード";
+"Auto collegata" = "接続中の車";
+"Nessuna auto collegata" = "車が接続されていません";
+"Dispositivo collegato" = "接続中のデバイス";
+"È un'auto" = "車として扱う";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "SeaglassはCarPlayまたはBluetoothの名前から車を認識します。間違っている場合はここで修正してください。選択はこのデバイスごとに記憶されます。";
+"Posto di guida" = "運転席";
+"Guida a sinistra" = "左ハンドル";
+"Guida a destra" = "右ハンドル";
+"Tutti i posti" = "すべての座席";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "運転する人は自分の側のスピーカーに近いため、声がドアから聞こえるように感じます。Seaglassはその側を1000分の1秒少し遅らせて鳴らし、声をダッシュボードの中央に戻します。後部座席で聴く場合は「すべての座席」を選んでください。";
+"Rumore della strada" = "ロードノイズ補正";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "ナイトモードよりも穏やかに静かな部分と大きな部分の差を縮め、走行中の騒音の中でも静かな部分が聞こえるようにします。ナイトモードがオンのときはそちらが適用されます。";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "カーモードは車内（CarPlayまたはBluetooth）で自動的にオンになります。運転する人に合わせて声を中央に定位させ、静かな部分を聞こえやすく保ち、Bluetoothでの歪みに備えて少し余裕を残します。車内ではダイナミックラウドネスとSeaglass空間オーディオはオフのままです。";

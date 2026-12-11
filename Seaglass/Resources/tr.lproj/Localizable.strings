@@ -1054,3 +1054,19 @@
 "Nome non riconosciuto" = "Ad tanınmadı";
 "Nessuna correzione" = "Düzeltme yok";
 "Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "Eğriler AutoEq’ten ve onun aktardığı ölçümlerden (oratory1990, Rtings ve diğerleri) gelir: her modeli dinleyicilerin çoğunun tercih ettiği tepkiye yaklaştırır. Seçim bu kulaklık için geçerlidir ve hatırlanır.";
+
+/* Car mode */
+"Modalità auto" = "Araç modu";
+"Auto collegata" = "Bağlı araç";
+"Nessuna auto collegata" = "Bağlı araç yok";
+"Dispositivo collegato" = "Bağlı cihaz";
+"È un'auto" = "Bu bir araç";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "Seaglass aracı CarPlay’den veya Bluetooth adından tanır. Yanılırsa burada düzelt: seçimin bu cihaz için hatırlanır.";
+"Posto di guida" = "Sürücü koltuğu";
+"Guida a sinistra" = "Soldan direksiyon";
+"Guida a destra" = "Sağdan direksiyon";
+"Tutti i posti" = "Tüm koltuklar";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "Sürücü kendi tarafındaki hoparlörlere daha yakındır ve ses kapıdan geliyormuş gibi duyulur: Seaglass bu hoparlörleri saniyenin binde birinden biraz daha geç çaldırır, böylece ses torpidonun ortasına geri döner. Arkada oturanlar için Tüm koltuklar’ı seç.";
+"Rumore della strada" = "Yol gürültüsü";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "Sessiz bölümleri yüksek bölümlere Gece modundan daha yumuşak biçimde yaklaştırır; böylece yolculuğun gürültüsünde de duyulurlar. Gece modu açıksa o geçerli olur.";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "Araç modu araçta CarPlay ya da Bluetooth ile kendiliğinden açılır: sesi sürücü için ortalar, sessiz bölümleri duyulur tutar ve Bluetooth bozulmasına karşı biraz pay bırakır. Araçta Dinamik Loudness ve Seaglass Uzamsal Ses kapalı kalır.";

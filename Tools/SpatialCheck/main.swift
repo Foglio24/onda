@@ -9,6 +9,9 @@ enum Preferences {
     static let nightMode = "check.nightMode"
     static let restoreTreble = "check.restoreTreble"
     static let headphoneCorrection = "check.headphoneCorrection"
+    static let carMode = "check.carMode"
+    static let carSeat = "check.carSeat"
+    static let roadNoise = "check.roadNoise"
 }
 
 var failures = 0

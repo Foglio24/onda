@@ -1054,3 +1054,19 @@
 "Nome non riconosciuto" = "لم يتم التعرّف على الاسم";
 "Nessuna correzione" = "بلا تصحيح";
 "Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "تأتي المنحنيات من AutoEq ومن القياسات التي ينقلها (oratory1990 وRtings وغيرهما): وهي تقرّب كل طراز من الاستجابة التي يفضّلها معظم المستمعين. ينطبق الاختيار على هذه السماعات ويُحفَظ.";
+
+/* Car mode */
+"Modalità auto" = "وضع السيارة";
+"Auto collegata" = "السيارة المتصلة";
+"Nessuna auto collegata" = "لا توجد سيارة متصلة";
+"Dispositivo collegato" = "الجهاز المتصل";
+"È un'auto" = "إنها سيارة";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "يتعرّف Seaglass على السيارة من CarPlay أو من اسم البلوتوث. إذا أخطأ، صحّح ذلك هنا: يُحفظ اختيارك لهذا الجهاز.";
+"Posto di guida" = "مقعد السائق";
+"Guida a sinistra" = "المقود على اليسار";
+"Guida a destra" = "المقود على اليمين";
+"Tutti i posti" = "كل المقاعد";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "يكون السائق أقرب إلى مكبّرات الصوت في جهته، فيبدو الصوت كأنه يخرج من الباب: يجعلها Seaglass تعمل بعد أكثر بقليل من جزء من الألف من الثانية، فيعود الصوت إلى وسط لوحة القيادة. لمن يجلس في الخلف، اختر كل المقاعد.";
+"Rumore della strada" = "ضجيج الطريق";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "يقرّب المقاطع الهادئة من الصاخبة بلطف أكبر من الوضع الليلي، لتبقى مسموعة فوق ضجيج الرحلة. عند تشغيل الوضع الليلي، يُطبَّق هو.";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "يعمل وضع السيارة تلقائيًا داخل السيارة، عبر CarPlay أو البلوتوث: يضع الصوت في المنتصف بالنسبة إلى السائق، ويُبقي المقاطع الهادئة مسموعة، ويترك هامشًا صغيرًا ضد تشوّه البلوتوث. داخل السيارة يبقى تعويض الجهارة الديناميكي والصوت المكاني من Seaglass متوقفين.";

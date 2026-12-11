@@ -1054,3 +1054,19 @@
 "Nome non riconosciuto" = "Название не распознано";
 "Nessuna correzione" = "Без коррекции";
 "Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "Кривые взяты из AutoEq и приведённых там измерений (oratory1990, Rtings и др.): они приближают каждую модель к звучанию, которое предпочитает большинство слушателей. Выбор относится к этим наушникам и запоминается.";
+
+/* Car mode */
+"Modalità auto" = "Режим авто";
+"Auto collegata" = "Подключённый автомобиль";
+"Nessuna auto collegata" = "Автомобиль не подключён";
+"Dispositivo collegato" = "Подключённое устройство";
+"È un'auto" = "Это автомобиль";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "Seaglass узнаёт автомобиль по CarPlay или по имени Bluetooth. Если он ошибся, исправьте это здесь: выбор запомнится для этого устройства.";
+"Posto di guida" = "Место водителя";
+"Guida a sinistra" = "Левый руль";
+"Guida a destra" = "Правый руль";
+"Tutti i posti" = "Все места";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "Водитель сидит ближе к динамикам своей стороны, и голос словно звучит из двери: Seaglass задерживает их чуть больше чем на тысячную долю секунды, и голос возвращается в центр приборной панели. Для пассажиров сзади выберите «Все места».";
+"Rumore della strada" = "Шум дороги";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "Сближает тихие и громкие фрагменты, мягче, чем ночной режим, чтобы тихие оставались слышны сквозь шум поездки. Если включён ночной режим, действует он.";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "Режим авто включается сам в машине, через CarPlay или Bluetooth: ставит голос в центр для водителя, сохраняет слышимость тихих фрагментов и оставляет небольшой запас против искажений Bluetooth. В машине динамическая тонкомпенсация и пространственное аудио Seaglass остаются выключенными.";

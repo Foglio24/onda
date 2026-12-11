@@ -1054,3 +1054,19 @@
 "Nome non riconosciuto" = "Nom non reconnu";
 "Nessuna correzione" = "Aucune correction";
 "Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "Les courbes viennent d’AutoEq et des mesures qu’il rapporte (oratory1990, Rtings et d’autres) : elles amènent chaque modèle vers la réponse que la plupart des auditeurs préfèrent. Le choix vaut pour ce casque et est mémorisé.";
+
+/* Car mode */
+"Modalità auto" = "Mode voiture";
+"Auto collegata" = "Voiture connectée";
+"Nessuna auto collegata" = "Aucune voiture connectée";
+"Dispositivo collegato" = "Appareil connecté";
+"È un'auto" = "C’est une voiture";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "Seaglass reconnaît la voiture grâce à CarPlay ou au nom Bluetooth. S’il se trompe, corrige-le ici : ton choix est mémorisé pour cet appareil.";
+"Posto di guida" = "Place du conducteur";
+"Guida a sinistra" = "Volant à gauche";
+"Guida a destra" = "Volant à droite";
+"Tutti i posti" = "Toutes les places";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "Le conducteur est plus près des haut-parleurs de son côté, et la voix semble sortir de la portière : Seaglass les fait jouer un peu plus d’un millième de seconde plus tard, pour ramener la voix au centre du tableau de bord. Pour les passagers à l’arrière, choisis Toutes les places.";
+"Rumore della strada" = "Bruit de la route";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "Rapproche les passages doux des passages forts, plus délicatement que le Mode nuit, pour qu’ils restent audibles malgré le bruit du trajet. Si le Mode nuit est activé, c’est lui qui s’applique.";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "Le Mode voiture s’active tout seul en voiture, avec CarPlay ou en Bluetooth : il centre la voix pour le conducteur, garde les passages doux audibles et laisse un peu de marge contre la distorsion du Bluetooth. En voiture, Loudness dynamique et Audio spatial Seaglass restent désactivés.";

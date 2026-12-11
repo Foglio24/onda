@@ -1236,9 +1236,11 @@ final class PlayerController: ObservableObject {
 
     /// Seaglass's five-channel remix applies: switched on, with the app's spatial audio on (without it
     /// the system would fold the five channels back into two), karaoke off, and an output that renders
-    /// spatial audio (AirPods and other headphones that do, some speakers).
+    /// spatial audio (AirPods and other headphones that do, some speakers), but not in the car with
+    /// "Modalità auto", which places the sound for the driver's seat instead.
     var wantsSeaglassSpatial: Bool {
         Preferences.seaglassSpatialEnabled && Preferences.spatialAudioEnabled && karaokeMode == .off && Self.routeIsSpatial
+            && !SoundSettings.carModeActive
     }
 
     static var routeIsSpatial: Bool {

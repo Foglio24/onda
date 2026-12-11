@@ -70,23 +70,35 @@ struct Crossfeed {
     }
 }
 
-/// "Modalità notte": the quiet passages come up and the loud ones down, so a film-like song or a
-/// dynamic record can be heard at a low volume without the loud parts startling. A compressor on the
-/// level of all channels together (so the image doesn't shift): over -30 dBFS the level rises a
-/// quarter as fast (4:1, with an 8 dB soft knee), and the whole is raised 10 dB. It reacts within a few
-/// milliseconds and lets go over a quarter of a second; the peaks it can't catch in time are rounded
-/// by `softClip`.
-struct NightCompressor {
-    static let threshold = -30.0, ratio = 4.0, knee = 8.0, makeup = 10.0
+/// A compressor on the level of all channels together (so the image doesn't shift): over a threshold
+/// the level rises slower, with a soft knee, and the whole is raised. It reacts within a few
+/// milliseconds; the peaks it can't catch in time are rounded by `softClip`.
+struct Compressor {
+    /// Over `threshold` (dBFS, as a sine's RMS) the level rises `1/ratio` as fast, with a knee `knee`
+    /// dB wide; the whole is raised `makeup` dB, and a reduction is let go over `release` seconds.
+    struct Curve: Sendable {
+        let threshold: Double, ratio: Double, knee: Double, makeup: Double, release: Double
+    }
 
+    /// "Modalità notte": the quiet passages come up and the loud ones down, so a film-like song or a
+    /// dynamic record can be heard at a low volume without the loud parts startling. 4:1 over -30 dBFS,
+    /// raised 10 dB, let go over a quarter of a second.
+    static let night = Curve(threshold: -30, ratio: 4, knee: 8, makeup: 10, release: 0.25)
+    /// "Rumore della strada" in "Modalità auto": gentler, so the quiet passages stay over the noise of
+    /// the road without the music sounding squeezed. 2:1 over -30 dBFS, raised 8 dB, let go more slowly
+    /// (0.4 s) so it doesn't pump.
+    static let road = Curve(threshold: -30, ratio: 2, knee: 10, makeup: 8, release: 0.4)
+
+    let curve: Curve
     private let attack: Double, release: Double, fall: Double
     private var power = 0.0
     /// The gain reduction now, in decibels (0 or less).
     private(set) var reduction = 0.0
 
-    init(sampleRate: Double) {
+    init(_ curve: Curve, sampleRate: Double) {
+        self.curve = curve
         attack = exp(-1 / (0.003 * sampleRate))
-        release = exp(-1 / (0.25 * sampleRate))
+        release = exp(-1 / (curve.release * sampleRate))
         fall = exp(-1 / (0.02 * sampleRate))
     }
 
@@ -96,11 +108,11 @@ struct NightCompressor {
     }
 
     /// The static curve: how much a level (dBFS, as a sine's RMS) is turned down, in decibels.
-    static func reduction(at level: Double) -> Double {
-        let over = level - threshold
+    func reduction(at level: Double) -> Double {
+        let over = level - curve.threshold, knee = curve.knee, slope = 1 / curve.ratio - 1
         if 2 * over < -knee { return 0 }
-        if 2 * abs(over) <= knee { return (1 / ratio - 1) * (over + knee / 2) * (over + knee / 2) / (2 * knee) }
-        return (1 / ratio - 1) * over
+        if 2 * abs(over) <= knee { return slope * (over + knee / 2) * (over + knee / 2) / (2 * knee) }
+        return slope * over
     }
 
     /// The gain for one frame, from its loudest channel's square.
@@ -109,10 +121,10 @@ struct NightCompressor {
         // Rises at once, falls over 20 ms: a sudden loud passage is seen in time.
         power = peakSquare > power ? peakSquare : fall * power + (1 - fall) * peakSquare
         // A sine's peak power is 3 dB over its RMS level, which the curve is drawn for.
-        let target = Self.reduction(at: 10 * log10(power + 1e-12) - 3)
+        let target = reduction(at: 10 * log10(power + 1e-12) - 3)
         let coefficient = target < reduction ? attack : release
         reduction = coefficient * reduction + (1 - coefficient) * target
-        return pow(10, (reduction + Self.makeup) / 20)
+        return pow(10, (reduction + curve.makeup) / 20)
     }
 }
 
@@ -211,35 +223,55 @@ final class SoundParameters: @unchecked Sendable {
         var headphoneCorrection = false
         /// The connected headphones' correction (`flat` with none, or none recognized).
         var correction = HeadphoneCurve.flat
+        /// "Modalità auto", switched on; it applies while `inCar`.
+        var carMode = false
+        /// Playing in a car: CarPlay, or a Bluetooth device taken for one.
+        var inCar = false
+        var carSeat = CarSeat.left
+        var roadNoise = true
 
         var crossfeedActive: Bool { crossfeed && plainHeadphones }
-        var loudnessActive: Bool { loudness && LoudnessCompensation.attenuation(volume: volume) >= 0.5 }
+        /// Not in the car: the car's own volume knob sets the level there, which the device doesn't know.
+        var loudnessActive: Bool { loudness && !carActive && LoudnessCompensation.attenuation(volume: volume) >= 0.5 }
         var correctionActive: Bool { headphoneCorrection && correction.count > 0 }
+        var carActive: Bool { carMode && inCar }
+        /// "Rumore della strada"; "Modalità notte", stronger, takes its place when both are on.
+        var roadNoiseActive: Bool { carActive && roadNoise && !nightMode }
         /// Switched on in Settings, whatever the route: a song then gets the processing.
-        var anySwitchedOn: Bool { loudness || crossfeed || nightMode || restoreTreble || headphoneCorrection }
+        var anySwitchedOn: Bool { loudness || crossfeed || nightMode || restoreTreble || headphoneCorrection || carMode }
+
+        /// The switches of `saved`, the rest (route, volume, correction) kept.
+        mutating func takeSwitches(from saved: Snapshot) {
+            loudness = saved.loudness
+            crossfeed = saved.crossfeed
+            nightMode = saved.nightMode
+            restoreTreble = saved.restoreTreble
+            headphoneCorrection = saved.headphoneCorrection
+            carMode = saved.carMode
+            carSeat = saved.carSeat
+            roadNoise = saved.roadNoise
+        }
     }
 
     static let shared = SoundParameters()
 
-    private let lock = OSAllocatedUnfairLock(initialState: Snapshot())
+    private let lock = OSAllocatedUnfairLock(initialState: SoundParameters.saved())
 
-    private init() {
-        let defaults = Self.switches()
-        lock.withLock { state in
-            state.loudness = defaults.loudness
-            state.crossfeed = defaults.crossfeed
-            state.nightMode = defaults.nightMode
-            state.restoreTreble = defaults.restoreTreble
-            state.headphoneCorrection = defaults.headphoneCorrection
-        }
-    }
+    private init() {}
 
-    /// The switches as Settings saved them.
-    static func switches() -> (loudness: Bool, crossfeed: Bool, nightMode: Bool, restoreTreble: Bool, headphoneCorrection: Bool) {
+    /// The switches as Settings saved them (read before taking the lock, which the audio thread wants).
+    static func saved() -> Snapshot {
         let defaults = UserDefaults.standard
-        return (defaults.bool(forKey: Preferences.loudnessCompensation), defaults.bool(forKey: Preferences.crossfeed),
-                defaults.bool(forKey: Preferences.nightMode), defaults.bool(forKey: Preferences.restoreTreble),
-                defaults.bool(forKey: Preferences.headphoneCorrection))
+        var state = Snapshot()
+        state.loudness = defaults.bool(forKey: Preferences.loudnessCompensation)
+        state.crossfeed = defaults.bool(forKey: Preferences.crossfeed)
+        state.nightMode = defaults.bool(forKey: Preferences.nightMode)
+        state.restoreTreble = defaults.bool(forKey: Preferences.restoreTreble)
+        state.headphoneCorrection = defaults.bool(forKey: Preferences.headphoneCorrection)
+        state.carMode = defaults.bool(forKey: Preferences.carMode)
+        state.carSeat = (defaults.object(forKey: Preferences.carSeat) as? Int).flatMap(CarSeat.init(rawValue:)) ?? .standard
+        state.roadNoise = defaults.object(forKey: Preferences.roadNoise) as? Bool ?? true
+        return state
     }
 
     /// Whether a song needs the audio processing for them (switched on; the volume and the route may
@@ -256,14 +288,21 @@ final class SoundParameters: @unchecked Sendable {
 }
 
 /// Runs Seaglass's own sound on one track's audio, after the equalizer, inside the player's audio
-/// processing: "Restauro alti", "Modalità notte", Loudness dinamica, "Correzione cuffie" and the
-/// crossfeed, in that order (what the song lacks first, then its dynamics, then the tone for the
-/// volume and the headphones, then where the sound sits). Nothing here waits or allocates while audio
-/// flows: all memory is made in `init`.
+/// processing: "Restauro alti", "Modalità notte" (or the road's compression in "Modalità auto"),
+/// Loudness dinamica, "Correzione cuffie", then where the sound sits (the crossfeed on headphones, the
+/// driver's seat in the car), in that order: what the song lacks first, then its dynamics, then the
+/// tone for the volume and the headphones. Nothing here waits or allocates while audio flows: all
+/// memory is made in `init`.
 final class SoundProcessor {
     private static let maxChannels = 8
     /// Frames handled at once by the stages that look at all channels together.
     private static let blockLength = 4_096
+    /// "Modalità auto" leaves 1 dB under full scale (as a literal, so the audio thread runs no
+    /// initializer): the car's Bluetooth compresses the sound again, and a loud master's peaks would
+    /// distort when the car decodes it.
+    private static let headroom: Float = 0.891_250_938
+    /// The car's alignment: room for the delay at any sample rate (0.0014 s is 269 frames at 192 kHz).
+    private static let delayCapacity = 512
     private let parameters: SoundParameters
     private var snapshot = SoundParameters.Snapshot()
     private var sampleRate = 44_100.0
@@ -282,9 +321,21 @@ final class SoundProcessor {
     private var correctionGain: Double = 1
     private var designedCorrection = HeadphoneCurve.flat
 
-    // Modalità notte: one gain per frame, worked out over all channels first.
-    private var night = NightCompressor(sampleRate: 44_100)
+    // Modalità notte and the road's compression: one gain per frame, worked out over all channels first.
+    private var night = Compressor(Compressor.night, sampleRate: 44_100)
+    private var road = Compressor(Compressor.road, sampleRate: 44_100)
     private let frameGains = UnsafeMutablePointer<Double>.allocate(capacity: 4_096)
+
+    // Posto di guida: a delay line per channel; a change of delay crossfades between the two readings.
+    private let delayLine = UnsafeMutablePointer<Float>.allocate(capacity: 2 * 512)
+    private var delayWrite = 0
+    private var seatDelay = 0
+    private var delays = (0, 0), previousDelays = (0, 0)
+    private var delayFade = 1.0, delayFadeStep = 1.0
+    private var alignmentIdle = true
+    /// The car's headroom as applied at the end of the last block: it ramps in and out, so the car mode
+    /// coming or going doesn't step the level.
+    private var headroomGain: Float = 1
 
     // Restauro alti: the filters' memory per channel, and the new octave's level, ramped per block.
     private var restorer = TrebleRestorer(sampleRate: 44_100)
@@ -302,6 +353,7 @@ final class SoundProcessor {
         frameGains.initialize(repeating: 1, count: Self.blockLength)
         restorerSections.initialize(repeating: .identity, count: TrebleRestorer.sectionCount)
         restorerMemory.initialize(repeating: 0, count: Self.maxChannels * TrebleRestorer.sectionCount * 2)
+        delayLine.initialize(repeating: 0, count: 2 * Self.delayCapacity)
     }
 
     deinit {
@@ -311,6 +363,7 @@ final class SoundProcessor {
         frameGains.deallocate()
         restorerSections.deallocate()
         restorerMemory.deallocate()
+        delayLine.deallocate()
     }
 
     /// Called before audio flows (not on the audio thread's hot path): the filters for the format.
@@ -324,7 +377,12 @@ final class SoundProcessor {
         designedCorrection = .flat
         correctionCount = 0
         correctionMemory.update(repeating: 0, count: Self.maxChannels * HeadphoneCurve.capacity * 2)
-        night = NightCompressor(sampleRate: sampleRate)
+        night = Compressor(Compressor.night, sampleRate: sampleRate)
+        road = Compressor(Compressor.road, sampleRate: sampleRate)
+        seatDelay = min(Self.delayCapacity - 1, Int((CarSeat.delay * sampleRate).rounded()))
+        delayFadeStep = 1 / (0.05 * sampleRate)
+        resetAlignment()
+        headroomGain = 1
         restorer = TrebleRestorer(sampleRate: sampleRate)
         TrebleRestorer.design(sampleRate: sampleRate, into: restorerSections)
         restorerMemory.update(repeating: 0, count: Self.maxChannels * TrebleRestorer.sectionCount * 2)
@@ -337,6 +395,7 @@ final class SoundProcessor {
             if current.crossfeedActive && !snapshot.crossfeedActive { crossfeed.reset() }
             if current.loudnessActive && !snapshot.loudnessActive { memory.update(repeating: 0, count: Self.maxChannels * 4) }
             if current.nightMode && !snapshot.nightMode { night.reset() }
+            if current.roadNoiseActive && !snapshot.roadNoiseActive { road.reset() }
             if current.restoreTreble && !snapshot.restoreTreble {
                 restorer.reset()
                 restoreApplied = 0
@@ -346,7 +405,12 @@ final class SoundProcessor {
         }
         let restoring = snapshot.restoreTreble && TrebleRestorer.isAvailable(sampleRate: sampleRate)
         if restoring { restoreTreble(buffers, frames: frames) }
-        if snapshot.nightMode { compress(buffers, frames: frames) }
+        let car = snapshot.carActive
+        if snapshot.nightMode {
+            compress(buffers, frames: frames, road: false)
+        } else if snapshot.roadNoiseActive {
+            compress(buffers, frames: frames, road: true)
+        }
         if snapshot.loudnessActive {
             if snapshot.volume != designedVolume { design(volume: snapshot.volume) }
             lift(buffers, frames: frames)
@@ -355,8 +419,16 @@ final class SoundProcessor {
             if snapshot.correction != designedCorrection { design(correction: snapshot.correction) }
             correct(buffers, frames: frames)
         }
+        // Out of the car (or with every seat chosen) the delay fades out before it stops.
+        let seat = car ? snapshot.carSeat : .all
+        if seat != .all || !alignmentIdle { align(buffers, frames: frames, seat: seat) }
+        let headroom: Float = car ? Self.headroom : 1
         if snapshot.crossfeedActive {
             applyCrossfeed(buffers, frames: frames)
+            headroomGain = 1
+        } else if car || headroomGain != 1 {
+            limit(buffers, frames: frames, from: headroomGain, to: headroom)
+            headroomGain = headroom
         } else if restoring || snapshot.nightMode || snapshot.correctionActive {
             limit(buffers, frames: frames)
         }
@@ -438,9 +510,9 @@ final class SoundProcessor {
         }
     }
 
-    // MARK: Modalità notte
+    // MARK: Modalità notte, Rumore della strada
 
-    private func compress(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
+    private func compress(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int, road isRoad: Bool) {
         var start = 0
         while start < frames {
             let length = min(Self.blockLength, frames - start)
@@ -455,7 +527,11 @@ final class SoundProcessor {
                     index += 1
                 }
             }
-            for index in 0..<length { frameGains[index] = night.gain(peakSquare: frameGains[index]) }
+            if isRoad {
+                for index in 0..<length { frameGains[index] = road.gain(peakSquare: frameGains[index]) }
+            } else {
+                for index in 0..<length { frameGains[index] = night.gain(peakSquare: frameGains[index]) }
+            }
             forEachChannel(buffers, frames: frames) { _, data, stride, count in
                 var index = 0
                 while index < length, start + index < count {
@@ -512,14 +588,76 @@ final class SoundProcessor {
         restorer.update(middle: middleSum / samples, made: madeSum / samples, top: topSum / samples, frames: frames)
     }
 
-    // MARK: Output
+    // MARK: Posto di guida
 
-    /// Rounds what the stages above pushed over full scale.
-    private func limit(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int) {
-        forEachChannel(buffers, frames: frames) { _, data, stride, count in
+    /// Delays the side nearer the driver by `seatDelay` (see `CarSeat.delay`), so both sides reach them
+    /// together. A change (another seat, the car mode coming or going) crossfades over 50 ms from the
+    /// old delay to the new one, so it doesn't click. Two channels only.
+    private func align(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int, seat: CarSeat) {
+        var channels = 0
+        for buffer in buffers { channels += Int(buffer.mNumberChannels) }
+        // A five-channel remix or a mono episode has no left and right to line up.
+        guard channels == 2 else {
+            resetAlignment()
+            return
+        }
+        let wanted = seat == .left ? (seatDelay, 0) : seat == .right ? (0, seatDelay) : (0, 0)
+        if wanted != delays {
+            // Coming back after a pause: what the line holds is old, so it starts from silence.
+            if alignmentIdle { delayLine.update(repeating: 0, count: 2 * Self.delayCapacity) }
+            previousDelays = delays
+            delays = wanted
+            delayFade = 0
+            alignmentIdle = false
+        }
+        let line = delayLine, mask = Self.delayCapacity - 1, start = delayWrite
+        let now = delays, before = previousDelays, fadeStart = delayFade, step = delayFadeStep
+        var done = 0
+        forEachChannel(buffers, frames: frames) { channel, data, stride, count in
+            guard channel < 2 else { return }
+            let samples = line + channel * Self.delayCapacity
+            let delay = channel == 0 ? now.0 : now.1, oldDelay = channel == 0 ? before.0 : before.1
+            var write = start, fade = fadeStart
             var index = 0
             while index < count {
-                data[index * stride] = softClip(data[index * stride])
+                samples[write] = data[index * stride]
+                let current = samples[(write - delay) & mask]
+                if fade < 1 {
+                    let old = samples[(write - oldDelay) & mask]
+                    data[index * stride] = old + (current - old) * Float(fade)
+                    fade = min(1, fade + step)
+                } else {
+                    data[index * stride] = current
+                }
+                write = (write + 1) & mask
+                index += 1
+            }
+            done = max(done, count)
+        }
+        delayWrite = (start + done) & mask
+        delayFade = min(1, fadeStart + Double(done) * step)
+        if delayFade >= 1 && delays == (0, 0) { alignmentIdle = true }
+    }
+
+    private func resetAlignment() {
+        delays = (0, 0)
+        previousDelays = (0, 0)
+        delayFade = 1
+        alignmentIdle = true
+    }
+
+    // MARK: Output
+
+    /// Rounds what the stages above pushed over full scale, after a gain ramped from `from` to `to`
+    /// over the block (the car's headroom).
+    private func limit(_ buffers: UnsafeMutableAudioBufferListPointer, frames: Int, from: Float = 1, to: Float = 1) {
+        forEachChannel(buffers, frames: frames) { _, data, stride, count in
+            let step = count > 0 ? (to - from) / Float(count) : 0
+            var gain = from
+            var index = 0
+            while index < count {
+                gain += step
+                data[index * stride] = softClip(data[index * stride] * gain)
                 index += 1
             }
         }

@@ -265,6 +265,49 @@ private struct HeadphoneModelView: View {
     }
 }
 
+/// "Modalità auto": the car connected (and whether a Bluetooth device is one), the driver's seat and
+/// the road's compression.
+private struct CarModeView: View {
+    @ObservedObject private var sound = SoundSettings.shared
+    @AppStorage(Preferences.carSeat) private var seat = CarSeat.standard.rawValue
+    @AppStorage(Preferences.roadNoise) private var roadNoise = true
+
+    var body: some View {
+        Form {
+            Section {
+                if let car = sound.car, car.isCarPlay {
+                    LabeledContent("Auto collegata") { Text(verbatim: car.name) }
+                } else if let device = sound.bluetooth {
+                    LabeledContent("Dispositivo collegato") { Text(verbatim: device.name) }
+                    Toggle("È un'auto", isOn: Binding(get: { sound.car != nil }, set: { sound.setIsCar($0) }))
+                } else {
+                    Text("Nessuna auto collegata")
+                        .foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text("Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo.")
+            }
+            Section {
+                Picker("Posto di guida", selection: $seat) {
+                    Text("Guida a sinistra").tag(CarSeat.left.rawValue)
+                    Text("Guida a destra").tag(CarSeat.right.rawValue)
+                    Text("Tutti i posti").tag(CarSeat.all.rawValue)
+                }
+            } footer: {
+                Text("Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti.")
+            }
+            Section {
+                Toggle("Rumore della strada", isOn: $roadNoise)
+            } footer: {
+                Text("Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella.")
+            }
+        }
+        .settingsPage("Modalità auto")
+        .onChange(of: seat) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: roadNoise) { _, _ in SoundSettings.shared.settingsChanged() }
+    }
+}
+
 private struct AudioSettingsView: View {
     @EnvironmentObject private var player: PlayerController
     @ObservedObject private var equalizer = Equalizer.shared
@@ -283,6 +326,7 @@ private struct AudioSettingsView: View {
     @AppStorage(Preferences.headphoneCorrection) private var headphoneCorrection = false
     @AppStorage(Preferences.nightMode) private var nightMode = false
     @AppStorage(Preferences.restoreTreble) private var restoreTreble = false
+    @AppStorage(Preferences.carMode) private var carMode = false
     @ObservedObject private var sound = SoundSettings.shared
 
     var body: some View {
@@ -358,9 +402,11 @@ private struct AudioSettingsView: View {
         .onChange(of: headphoneCorrection) { _, _ in SoundSettings.shared.settingsChanged() }
         .onChange(of: nightMode) { _, _ in SoundSettings.shared.settingsChanged() }
         .onChange(of: restoreTreble) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: carMode) { _, _ in SoundSettings.shared.settingsChanged() }
     }
 
-    /// Seaglass's own sound: its five-channel remix, Loudness dinamica and the crossfeed.
+    /// Seaglass's own sound: its five-channel remix, Loudness dinamica, the crossfeed, the headphone
+    /// correction, the treble restoration, the night and the car modes.
     private var soundSection: some View {
         Section {
             Toggle(isOn: $seaglassSpatial) {
@@ -410,6 +456,20 @@ private struct AudioSettingsView: View {
             Toggle(isOn: $nightMode) {
                 Label("Modalità notte", systemImage: "moon.zzz")
             }
+            Toggle(isOn: $carMode) {
+                Label("Modalità auto", systemImage: "car")
+            }
+            if carMode {
+                NavigationLink { CarModeView() } label: {
+                    LabeledContent("Auto collegata") {
+                        if let car = sound.car {
+                            Text(verbatim: car.name)
+                        } else {
+                            Text("Nessuna auto collegata")
+                        }
+                    }
+                }
+            }
         } header: {
             Text("Suono")
         } footer: {
@@ -417,6 +477,7 @@ private struct AudioSettingsView: View {
                 Text("Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio.")
                 Text("Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo.")
                 Text("Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi.")
+                Text("Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti.")
             }
         }
     }

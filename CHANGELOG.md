@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.42.0 (2026-12-11)
+
+### Added
+- **Modalità auto** (iPhone, iPad and Mac; Settings › Audio › Suono). Switched on, it comes on by itself in the car: with CarPlay (wired or wireless), or with a Bluetooth device recognized as a car by its name ("Uconnect", "Audi MMI", "VW BT", "BMW 12345", "My Car", …). On the **Modalità auto** page you can say whether the device connected is a car, and the choice is remembered for it. In the car:
+  - **Posto di guida**: the driver sits closer to the speakers on their side, so a voice seems to come from the door. The nearer side plays 1.4 ms later, as a car sound processor's time alignment does, and the voice comes back to the middle of the dashboard. Left-hand drive, right-hand drive (the default where traffic keeps left) or all seats (no alignment). A change crossfades over 50 ms, without a click.
+  - **Rumore della strada**: a gentler compressor than Modalità notte (2:1 above -30 dBFS, raised 8 dB, let go over 0.4 s) keeps quiet passages above the noise of the drive. With Modalità notte on, the night's curve applies instead.
+  - 1 dB of headroom: iOS compresses the sound again for the car's Bluetooth, and a loud master's peaks would distort when the car decodes it.
+  - Loudness dinamica and Audio spaziale Seaglass stay off: the car's own knob sets the level, which the device doesn't know, and the car plays two channels. iOS chooses the Bluetooth codec (AAC, or SBC when the car has no AAC); no app can change it.
+
+### Fixed
+- A car's Bluetooth was taken for headphones: the crossfeed could run in the car. A device recognized as a car is no longer headphones (no crossfeed, no headphone correction), whether Modalità auto is on or not.
+
 ## 1.41.0 (2026-12-11)
 
 ### Added

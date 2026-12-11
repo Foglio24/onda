@@ -10,6 +10,9 @@ enum Preferences {
     static let nightMode = "check.nightMode"
     static let restoreTreble = "check.restoreTreble"
     static let headphoneCorrection = "check.headphoneCorrection"
+    static let carMode = "check.carMode"
+    static let carSeat = "check.carSeat"
+    static let roadNoise = "check.roadNoise"
 }
 
 var failures = 0
@@ -136,6 +139,13 @@ processorChecks()
 /// The signal on both channels (one buffer each), through a fresh processor in blocks as the player
 /// hands them over; the left channel comes back.
 func processed(_ signal: [Double], _ snapshot: SoundParameters.Snapshot, block: Int = 4_096) -> [Double] {
+    processedPair(signal, snapshot, block: block).left
+}
+
+/// As `processed`, both channels back; from frame `switchFrame` on (a block's start), the processing
+/// reads `later` instead, as when a setting or the route changes while a song plays.
+func processedPair(_ signal: [Double], _ snapshot: SoundParameters.Snapshot, block: Int = 4_096,
+                   then later: SoundParameters.Snapshot? = nil, at switchFrame: Int = 0) -> (left: [Double], right: [Double]) {
     let parameters = SoundParameters.shared
     parameters.update { $0 = snapshot }
     let processor = SoundProcessor(parameters: parameters)
@@ -145,10 +155,12 @@ func processed(_ signal: [Double], _ snapshot: SoundParameters.Snapshot, block: 
     let list = AudioBufferList.allocate(maximumBuffers: 2)
     let left = UnsafeMutablePointer<Float>.allocate(capacity: block), right = UnsafeMutablePointer<Float>.allocate(capacity: block)
     defer { free(list.unsafeMutablePointer); left.deallocate(); right.deallocate() }
-    var output: [Double] = []
+    var output: [Double] = [], outputRight: [Double] = []
     output.reserveCapacity(signal.count)
+    outputRight.reserveCapacity(signal.count)
     var start = 0
     while start < signal.count {
+        if let later, start == switchFrame { parameters.update { $0 = later } }
         let count = min(block, signal.count - start)
         for index in 0..<count {
             left[index] = Float(signal[start + index])
@@ -157,10 +169,13 @@ func processed(_ signal: [Double], _ snapshot: SoundParameters.Snapshot, block: 
         list[0] = AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(count * 4), mData: left)
         list[1] = AudioBuffer(mNumberChannels: 1, mDataByteSize: UInt32(count * 4), mData: right)
         processor.process(list, frames: count)
-        for index in 0..<count { output.append(Double(left[index])) }
+        for index in 0..<count {
+            output.append(Double(left[index]))
+            outputRight.append(Double(right[index]))
+        }
         start += count
     }
-    return output
+    return (output, outputRight)
 }
 func filtered(_ signal: [Double], _ sections: [Biquad]) -> [Double] {
     var memory = [Double](repeating: 0, count: sections.count * 2)
@@ -273,6 +288,93 @@ expect(level(untouched, from: 110_250) < level(fullBand, from: 110_250) - 60, "a
 let lone = sine(1_000, 0.5, count: 132_300)
 let loneAdded = zip(processed(lone, restoreOn), lone).map { $0 - $1 }
 expect(level(loneAdded, from: 110_250) < -80, "a song without treble gets none made up")
+
+// MARK: Modalità auto
+
+let carNames = ["Uconnect 5170", "UConnect5170", "Audi MMI 3815", "VW BT 1234", "BMW 12345", "My Car", "MB Bluetooth",
+                "CAR MULTIMEDIA", "SYNC", "Citroën", "ŠKODA", "Peugeot 208", "Tesla Model Y", "Opel IntelliLink"]
+let notCars = ["AirPods Pro di Luca", "JBL Synchros E50BT", "LE_WH-1000XM5", "Galaxy Buds2 Pro (A1B2)", "Bose SoundLink Mini",
+               "Carlo's AirPods", "Scarlett 2i2 USB", "Pixel Buds Pro 2", "Cuffie"]
+let missedCars = carNames.filter { !CarNames.matches($0) }, mistakenCars = notCars.filter { CarNames.matches($0) }
+expect(missedCars.isEmpty, "a car's Bluetooth is recognized by its name (missed: \(missedCars))")
+expect(mistakenCars.isEmpty, "headphones and speakers aren't taken for a car (taken: \(mistakenCars))")
+expect(CarSeat.standard(region: "IT") == .left && CarSeat.standard(region: "US") == .left && CarSeat.standard(region: nil) == .left
+       && CarSeat.standard(region: "GB") == .right && CarSeat.standard(region: "jp") == .right,
+       "the driver sits on the left in Italy and on the right in the UK and Japan")
+
+var inCar = SoundParameters.Snapshot()
+inCar.carMode = true
+inCar.inCar = true
+inCar.carSeat = .left
+inCar.roadNoise = false
+let headroom = pow(10.0, -1.0 / 20)
+let delayFrames = Int((CarSeat.delay * rate).rounded())
+
+/// Noise under the soft clip's knee, the same every run.
+func noise(count: Int, amplitude: Double = 0.3) -> [Double] {
+    var seed: UInt32 = 987_654_321
+    return (0..<count).map { _ in
+        seed = seed &* 1_664_525 &+ 1_013_904_223
+        return (Double(seed) / Double(UInt32.max) * 2 - 1) * amplitude
+    }
+}
+/// The largest gap between the output and the input `delay` frames earlier, 1 dB lower, over the second half.
+func misalignment(_ output: [Double], _ input: [Double], delay: Int) -> Double {
+    (input.count / 2..<input.count).map { abs(output[$0] - headroom * Double(Float(input[$0 - delay]))) }.max() ?? 1
+}
+let carNoise = noise(count: 22_050)
+let leftSeat = processedPair(carNoise, inCar)
+expect(misalignment(leftSeat.left, carNoise, delay: delayFrames) < 1e-5 && misalignment(leftSeat.right, carNoise, delay: 0) < 1e-5,
+       "driving on the left, the left side plays \(delayFrames) frames (1.4 ms) later; both sides 1 dB lower")
+var rightSeat = inCar
+rightSeat.carSeat = .right
+let rightSide = processedPair(carNoise, rightSeat)
+expect(misalignment(rightSide.right, carNoise, delay: delayFrames) < 1e-5 && misalignment(rightSide.left, carNoise, delay: 0) < 1e-5,
+       "driving on the right, the right side does")
+var everySeat = inCar
+everySeat.carSeat = .all
+let unaligned = processedPair(carNoise, everySeat)
+expect(misalignment(unaligned.left, carNoise, delay: 0) < 1e-5 && misalignment(unaligned.right, carNoise, delay: 0) < 1e-5,
+       "for every seat neither side is delayed")
+
+let carTone = sine(1_000, 0.3, count: 44_100)
+let naturalStep = (1..<carTone.count).map { abs(carTone[$0] - carTone[$0 - 1]) }.max() ?? 0
+func largestStep(_ pair: (left: [Double], right: [Double])) -> Double {
+    (1..<pair.left.count).map { max(abs(pair.left[$0] - pair.left[$0 - 1]), abs(pair.right[$0] - pair.right[$0 - 1])) }.max() ?? 1
+}
+let moved = processedPair(carTone, inCar, block: 512, then: rightSeat, at: 22_016)
+expect(largestStep(moved) < naturalStep * 1.2, "moving to the other seat doesn't click (largest step \(largestStep(moved)), the tone's own \(naturalStep))")
+var parked = inCar
+parked.inCar = false
+let leaving = processedPair(carTone, inCar, block: 512, then: parked, at: 22_016)
+let leftAlone = (33_075..<carTone.count).allSatisfy {
+    leaving.left[$0] == Double(Float(carTone[$0])) && leaving.right[$0] == Double(Float(carTone[$0]))
+}
+expect(largestStep(leaving) < naturalStep * 1.2 && leftAlone,
+       "out of the car the delay and the headroom fade away without a click (largest step \(largestStep(leaving))), then the sound is left as it is")
+expect(processed(carTone, parked) == carTone.map { Double(Float($0)) }, "switched on but out of the car, nothing changes")
+
+let fullScale = sine(1_000, 1, count: 22_050)
+let carPeak = processed(fullScale, everySeat)[11_025...].map(abs).max() ?? 0
+expect(abs(carPeak - headroom) < 0.001, "a full-scale song keeps 1 dB under full scale for the car's Bluetooth (peak \(carPeak))")
+
+var loudCar = everySeat
+loudCar.loudness = true
+loudCar.volume = 0.2
+let deepInCar = level(processed(sine(40, 0.3, count: 44_100), loudCar), from: 22_050) - level(sine(40, 0.3, count: 44_100), from: 22_050)
+expect(abs(deepInCar + 1) < 0.05, "in the car Loudness dinamica stays off, the car's knob sets the level (40 Hz: \(deepInCar) dB)")
+
+var roadOn = everySeat
+roadOn.roadNoise = true
+for (input, expected) in [(-50.0, -43.0), (-40.0, -33.0), (-10.0, -13.0), (-6.0, -11.0)] {
+    let tone = sine(1_000, pow(10, input / 20) * 2.0.squareRoot(), count: 88_200)
+    let out = level(processed(tone, roadOn), from: 66_150)
+    expect(abs(out - expected) < 0.5, "with the road's noise, at \(Int(input)) dB a song comes out at \(out) dB (about \(Int(expected)), 1 dB of it headroom)")
+}
+var nightInCar = roadOn
+nightInCar.nightMode = true
+let nightQuiet = level(processed(sine(1_000, pow(10, -50.0 / 20) * 2.0.squareRoot(), count: 88_200), nightInCar), from: 66_150)
+expect(abs(nightQuiet + 41) < 0.5, "with Modalità notte on too, the night's stronger curve applies (-50 dB comes out at \(nightQuiet))")
 
 print(failures == 0 ? "SoundCheck: all checks passed" : "SoundCheck: \(failures) failed")
 exit(failures == 0 ? 0 : 1)
