@@ -36,8 +36,8 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.43.1 (build 113) | `v1.43.1`, the repository's "Latest"; AltStore source at 1.43.1 / 113 | `main` |
-| Android | 0.4.4 (versionCode 9) | `android-v0.4.4` | `main`, `android/` |
-| Windows | 1.5.3 | `windows-v1.5.3` (not Latest) | branch **`windows`**, `windows/` |
+| Android | 0.4.4 (versionCode 9) on `main`, **not released**: waits for the release key (below) | `android-v0.4.3` | `main`, `android/` |
+| Windows | 1.5.4 | `windows-v1.5.4` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
@@ -107,12 +107,20 @@ the logo there, not in the files. It follows Spotify's style (one flat round bad
 mark: don't move it towards Spotify's three arcs in a green circle, which are their trademark. The website moved
 from purple to the same near-black. GitHub's social preview can't be set through the API: the owner uploads
 `docs/images/social-preview.jpg` in the repository's Settings › Social preview.
+Android 0.4.4 (the new icon) is on `main` but not published: `android.yml`'s release needs the
+`ANDROID_SIGNING_KEY` secret or APKs signed with the release key in `android-builds/0.4.4/` (as 0.4.3 was), and
+on 2026-12-15 neither was there, so the dispatch stopped at "Use the APKs signed with the release key
+elsewhere", as it should. When the owner adds one of them, dispatch `android.yml` on `main` with release=true.
+Windows 1.5.4 has the new icons, and only them (`windows/app/src/main/resources`, rendered from main's
+`Tools/Brand/make.py`): main wasn't merged into `windows` for it, because that merge conflicts in README.md,
+SECURITY.md, HANDOFF.md and site/index.html. This session couldn't change the repository's settings either: the
+description should name Windows and the homepage should be the website.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 
-**Waiting on the owner, not on code:** the GitHub secret `TICKETMASTER_API_KEY` (read by
+**Waiting on the owner, not on code:** the Android release key (see 0.4.4 above); the GitHub secret `TICKETMASTER_API_KEY` (read by
 `.github/workflows/account.yml`). Without it the account service can't fetch concerts, so the
 "events near you" card under the classic-style player stays empty. Don't put a key in the
 repository; remind the owner if events come up.
