@@ -27,7 +27,8 @@ iPad and Mac app keep the library in sync. It comes in two apps:
 
 Other folders:
 
-- `Tools/` holds the iOS checks (one folder each, run with `bash Tools/<Name>/run.sh`) and the
+- `Tools/` holds the iOS checks (one folder each, run with `bash Tools/<Name>/run.sh`), the logo
+  (`python3 Tools/Brand/make.py` draws it and writes every icon and banner) and the
   release, localization and download-count scripts.
 - `.github/workflows/` holds CI: `build.yml` (iOS), `android.yml`, the AltStore source and the
   download counter.

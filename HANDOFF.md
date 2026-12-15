@@ -31,12 +31,12 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-11
+## 2. State on 2026-12-15
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.43.0 (build 112) | `v1.43.0`, the repository's "Latest"; AltStore source at 1.43.0 / 112 | `main` |
-| Android | 0.4.3 (versionCode 8) | `android-v0.4.3` | `main`, `android/` |
+| iPhone, iPad, Mac | 1.43.1 (build 113) | `v1.43.1`, the repository's "Latest"; AltStore source at 1.43.1 / 113 | `main` |
+| Android | 0.4.4 (versionCode 9) | `android-v0.4.4` | `main`, `android/` |
 | Windows | 1.5.3 | `windows-v1.5.3` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
@@ -97,6 +97,16 @@ entry is dropped or made flat, the rest kept; checked in `Tools/EqualizerCheck`)
 `Preferences.equalizerUserPreset`; `Equalizer` selects, saves, renames and deletes them, and dragging a point
 edits the one playing. Device-only (not in `SyncedPreferences`), iOS only: Android's equalizer still has one
 custom curve.
+1.43.1 and Android 0.4.4 (the owner asked for a logo "more like a music app, very intuitive, very like
+Spotify", and the websites and GitHub to match): **a new logo**, a dark note with a wave for a flag on a round
+badge (coral, pink #ff4f99, violet) over #121212. `python3 Tools/Brand/make.py` draws it (Chromium through
+`Tools/Brand/render.cjs`) and writes every copy: AppIcon.png and the Mac sizes, Android's foreground PNGs, themed
+icon and notification vectors, the website's and account page's icons, `docs/images/seaglass-banner.jpg`
+(README, AltStore header), `site/assets/social.jpg`, and `windows/.../resources` when run on `windows`. Change
+the logo there, not in the files. It follows Spotify's style (one flat round badge with one dark shape), not its
+mark: don't move it towards Spotify's three arcs in a green circle, which are their trademark. The website moved
+from purple to the same near-black. GitHub's social preview can't be set through the API: the owner uploads
+`docs/images/social-preview.jpg` in the repository's Settings › Social preview.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 

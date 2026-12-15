@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The note alone, for Android's themed icons. Made by Tools/Brand/make.py: change it there. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M55.45,62.82 A11.75,8.86 -24 1,1 33.99,72.38 A11.75,8.86 -24 1,1 55.45,62.82 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M66.98,41.01 A3.81,3.81 0 1,1 74.6,41.01 A3.81,3.81 0 1,1 66.98,41.01 Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7.63" android:strokeLineJoin="round"
+        android:pathData="M52.24,65.64 L52.24,35.65 C59.04,31.53 63.16,44.1 70.79,41.01" />
+</vector>

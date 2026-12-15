@@ -1,5 +1,10 @@
 # Changelog (Android)
 
+## 0.4.4 (2026-12-15)
+
+### Changed
+- **A new icon**, as on the iPhone: a dark music note, its flag a wave, on a round badge in Seaglass's colours over near-black. With themed icons on (Android 13 and later), the launcher shows the note in the system's colours. The playback notification uses the same note.
+
 ## 0.4.3 (2026-11-11)
 
 ### Changed

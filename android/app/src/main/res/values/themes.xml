@@ -7,5 +7,5 @@
         <item name="android:windowLightStatusBar">false</item>
     </style>
     <color name="background">#FF0B0B10</color>
-    <color name="icon_background">#FF180025</color>
+    <color name="icon_background">#FF121212</color>
 </resources>

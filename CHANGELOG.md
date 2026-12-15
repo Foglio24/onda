@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.43.1 (2026-12-15)
+
+### Changed
+- **A new icon.** A dark music note, its flag a wave, on a round badge in Seaglass's colours (coral, pink and violet) over near-black: one flat shape, easy to spot on the Home Screen, in the Dock and in AltStore, and still a note at the smallest sizes. On the Mac too. The website, the account page, the README and the AltStore source have the same new look.
+
 ## 1.43.0 (2026-12-11)
 
 ### Added
