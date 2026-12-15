@@ -1,5 +1,10 @@
 # Seaglass for Windows changelog
 
+## 1.5.4 (2026-12-15)
+
+### Changed
+- **A new icon**, as on the iPhone, the Mac and Android: a dark music note, its flag a wave, on a round badge in Seaglass's colours. It shows on the window, the taskbar, the notification area, the desktop shortcut and the installer.
+
 ## 1.5.3 (2026-11-17)
 
 ### Fixed
