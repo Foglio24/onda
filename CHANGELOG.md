@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.44.0 (2026-12-18)
+
+### Added
+- **Onda, a third look** (iPhone, iPad and Mac; Settings › Aspetto › Stile dell'interfaccia), beside Seaglass and Classico. It has Classico's layout (Home, Cerca and La tua libreria along the bottom with the mini player above them, the profile menu, the filter pills; on the Mac the library, the page and the queue side by side, with the player bar along the bottom) in Seaglass's pink, on a softer near-black, or on white in the light mode (Settings › Aspetto › Modalità: automatica, chiara or scura, as for Classico). Covers and cards have rounder corners, and the queue has AutoMix back at the top: its switch and what the next mix will do, in a card outlined in AutoMix's own coral-pink-violet gradient. As in Classico, the theme's colour is fixed (pink). Switching back to Seaglass or Classico keeps everything as it was; an older version opened after it shows Seaglass. Android has no interface styles.
+
 ## 1.43.1 (2026-12-15)
 
 ### Changed

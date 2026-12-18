@@ -31,11 +31,11 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-15
+## 2. State on 2026-12-18
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.43.1 (build 113) | `v1.43.1`, the repository's "Latest"; AltStore source at 1.43.1 / 113 | `main` |
+| iPhone, iPad, Mac | 1.44.0 (build 114) | `v1.44.0`, the repository's "Latest"; AltStore source at 1.44.0 / 114 | `main` |
 | Android | 0.4.4 (versionCode 9) on `main`, **not released**: waits for the release key (below) | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.4 | `windows-v1.5.4` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -115,6 +115,16 @@ Windows 1.5.4 has the new icons, and only them (`windows/app/src/main/resources`
 `Tools/Brand/make.py`): main wasn't merged into `windows` for it, because that merge conflicts in README.md,
 SECURITY.md, HANDOFF.md and site/index.html. This session couldn't change the repository's settings either: the
 description should name Windows and the homepage should be the website.
+1.44.0 (the owner saw a redesign as mockups on a Design canvas, "Seaglass Nero", and asked for it as a third
+look, with a light mode too): **Onda** (`InterfaceStyle.onda`, stored as "onda" under `theme.style`). It reuses
+Classico's flat layout: every layout check is `style.isFlat`, never `== .classic`, except where Onda keeps
+Seaglass's way on purpose (the player's heart rather than Classico's plus, the pink liked-songs tile). Colours come
+from `FlatPalette` (`.classic`, `.onda`); `ClassicPalette`'s statics read the active one, so a view that uses them
+must also read `\.interfaceStyle` from its environment, or it isn't drawn again when the style moves from one flat
+style to the other. Corners: `coverRadius`, `radius(flat:seaglass:)` and `flatRadius`. The theme's colour is
+fixed in both flat styles (green, pink), which also spares every view from following the accent picker. Onda adds
+the AutoMix card at the top of the queue (`QueueView.ondaAutoMixCard`, `AutoMixGradient`). Screenshots:
+`ui-preview.yml` with kind `onda` (iPhone and Mac, dark and light).
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 

@@ -688,12 +688,15 @@ struct NowPlayingView: View {
                     classicQueueAction("Riproduzione casuale", symbol: "shuffle", on: player.shuffleEnabled)
                 }
                 .buttonStyle(.plain)
-                // AutoMix on or off, beside shuffle and the timer: green while on.
-                Button { setAutoMix(!autoMixOn) } label: {
-                    classicQueueAction("AutoMix", symbol: "waveform.path", on: autoMixOn)
+                // AutoMix on or off, beside shuffle and the timer: green while on. Onda has its own
+                // AutoMix card at the top of the queue instead (see `QueueView`).
+                if style != .onda {
+                    Button { setAutoMix(!autoMixOn) } label: {
+                        classicQueueAction("AutoMix", symbol: "waveform.path", on: autoMixOn)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(autoMixOn ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(autoMixOn ? .isSelected : [])
                 Menu {
                     sleepTimerOptions
                 } label: {
