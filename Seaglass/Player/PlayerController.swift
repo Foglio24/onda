@@ -387,6 +387,8 @@ final class PlayerController: ObservableObject {
         self.source = source
         failuresInARow = 0
         loadCurrent()
+        // Modalità serata puts a new queue's coming songs in a DJ's order (when it is set to).
+        PartySession.shared.queueStarted()
         if startRadio {
             let generation = requests.queueGeneration
             if tracks[start].videoId == nil {
@@ -755,6 +757,37 @@ final class PlayerController: ObservableObject {
     func moveUpcoming(fromOffsets source: IndexSet, toOffset destination: Int) {
         queue.move(fromOffsets: IndexSet(source.map { $0 + index + 1 }), toOffset: destination + index + 1)
         offerUpcoming()
+    }
+
+    // MARK: Modalità serata's order
+
+    /// Where the songs Modalità serata may put in order start: after the next song (its transition may
+    /// already be planned or rendered, and moving it would drop that) and after the songs added to the
+    /// queue ("Riproduci dopo", "Aggiungi in coda"), which stay where the listener put them.
+    private var partyStart: Int { index + 1 + max(1, queuedAhead) }
+
+    /// The coming songs Modalità serata may put in order (at most `limit`), with the song before them;
+    /// nil when there are fewer than two.
+    func partyStretch(limit: Int) -> (start: Int, tracks: [Track], before: Track)? {
+        guard current != nil else { return nil }
+        let start = partyStart
+        let end = min(queue.count, start + limit)
+        guard end - start >= 2, queue.indices.contains(start - 1) else { return nil }
+        return (start, Array(queue[start..<end]), queue[start - 1])
+    }
+
+    /// Puts the songs from `start` in `order` (their places in the stretch), unless the queue changed
+    /// meanwhile (the songs there aren't `expected` any more, or the next song moved into them): then
+    /// nothing moves. Returns whether it did.
+    @discardableResult
+    func reorderUpcoming(from start: Int, expected: [String], order: [Int]) -> Bool {
+        let end = start + expected.count
+        guard start >= partyStart, end <= queue.count, queue[start..<end].map(\.id) == expected,
+              order.count == expected.count, Set(order) == Set(expected.indices) else { return false }
+        let stretch = Array(queue[start..<end])
+        queue.replaceSubrange(start..<end, with: order.map { stretch[$0] })
+        offerUpcoming()
+        return true
     }
 
     /// Tells `PreparedPlayback` which song comes next, so "next" can start it at once, and AutoMix,
@@ -1869,7 +1902,7 @@ final class PlayerController: ObservableObject {
     private func audioMix(for item: AVPlayerItem, track: Track) async -> (mix: AVAudioMix?, gain: Float, fader: HandoverFader?, segue: SegueStage?) {
         let gain = await volumeGain(for: track)
         // With AutoMix, a stage for its live transitions out of this song (idle until one is armed).
-        let stage = mixesTransitions && !track.isPodcastEpisode && Preferences.liveMixEnabled ? SegueStage() : nil
+        let stage = mixesTransitions && !track.isPodcastEpisode && liveMixActive ? SegueStage() : nil
         let effects = await AudioEffects.mix(for: item, gain: gain, segue: stage)
         // The gain the item really plays with: none without an audio mix (its tracks couldn't be read).
         // AutoMix makes its mix at this gain, so that it takes over at the level that is heard.
@@ -2345,6 +2378,8 @@ final class PlayerController: ObservableObject {
     /// The transitions that play: the setting, with a crossfade instead of AutoMix where AutoMix
     /// needs Premium and there is none.
     private var transitionSetting: SongTransition {
+        // Modalità serata is AutoMix pushed further: on, the transitions are AutoMix's whatever the setting.
+        if partyActive { return .autoMix }
         let setting = Preferences.songTransitionSetting
         return setting == .autoMix && !AccountService.shared.unlocks(.autoMix) ? .crossfade : setting
     }
@@ -2355,6 +2390,13 @@ final class PlayerController: ObservableObject {
     private var mixesTransitions: Bool {
         (transitionSetting == .autoMix || playlistMix != nil) && songTempo == 0
     }
+
+    /// Modalità serata applies: turned on, and AutoMix unlocked (it is AutoMix pushed further).
+    var partyActive: Bool { UserDefaults.standard.bool(forKey: PartyMode.onKey) && AccountService.shared.unlocks(.autoMix) }
+
+    /// AutoMix's live transitions: the setting, or always while Modalità serata is on (its moments are
+    /// the live mix's).
+    private var liveMixActive: Bool { Preferences.liveMixEnabled || partyActive }
 
     /// Seconds of plain crossfade at the end of a song: the setting's with "Dissolvenza incrociata";
     /// with AutoMix, a short one while no plan is ready.
@@ -2519,7 +2561,7 @@ final class PlayerController: ObservableObject {
                 if let mix = self.mixItem, mix.item === self.player.currentItem {
                     earliest = max(earliest, mix.join + SegueRender.lead + 2)
                 }
-                let request = SegueRequest(outgoing: SegueSong(outgoing, voices: outgoingVocals),
+                var request = SegueRequest(outgoing: SegueSong(outgoing, voices: outgoingVocals),
                                            incoming: SegueSong(incoming, voices: incomingVocals),
                                            earliestExit: earliest,
                                            harmonic: Preferences.autoMixHarmonic,
@@ -2527,9 +2569,17 @@ final class PlayerController: ObservableObject {
                                            outgoingRate: speed, tuning: tuning, families: Preferences.autoMixStyle.families,
                                            bassHandover: Preferences.mixLabBass, echoes: Preferences.mixLabEcho,
                                            fadeOnBeat: Preferences.mixLabBeatFade, byEnergy: Preferences.mixLabEnergy)
-                let decision = await Task.detached(priority: .userInitiated) { SeguePolicy.decide(request) }.value
+                // Modalità serata: planned for the evening's moment (its lengths, shapes and levels). Off,
+                // the request stays exactly as Settings › AutoMix has it.
+                var partyLine = ""
+                if self.partyActive {
+                    let phase = PartyMode.phase(PartyMode.Settings.read())
+                    phase.apply(to: &request)
+                    partyLine = "\nSerata: \(phase.rawValue)"
+                }
+                let decision = await Task.detached(priority: .userInitiated) { [request] in SeguePolicy.decide(request) }.value
                 guard !Task.isCancelled, self.requests.isCurrentLoad(generation), self.autoMixPair == pair else { return }
-                let why = decision.why.isEmpty ? "" : "\n" + decision.why
+                let why = (decision.why.isEmpty ? "" : "\n" + decision.why) + partyLine
                 if LaunchScene.isActive {
                     print("segue: beats from the model: \(outgoing.modelBeats?.count ?? -1) and \(incoming.modelBeats?.count ?? -1)")
                     print("segue: \(decision.level.rawValue) \(decision.plan.map { "\($0.shape.rawValue) \(Self.describe($0))" } ?? "")\(why)")
@@ -2825,7 +2875,7 @@ final class PlayerController: ObservableObject {
     /// The stage in the playing song's audio processing, when a live mix can play out of it (AutoMix
     /// set up when the song started, not karaoke).
     private func segueStage(for track: Track) -> SegueStage? {
-        guard Preferences.liveMixEnabled, current?.id == track.id, karaokeMode == .off, !isPlayingStems,
+        guard liveMixActive, current?.id == track.id, karaokeMode == .off, !isPlayingStems,
               let itemEffects, itemEffects.item === player.currentItem else { return nil }
         return itemEffects.segue
     }

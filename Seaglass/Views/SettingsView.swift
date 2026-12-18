@@ -539,6 +539,7 @@ private struct PlaybackSettingsView: View {
     @AppStorage(Preferences.autoMixHarmonicKey) private var harmonic = true
     @AppStorage(Preferences.autoMixKeepAlbumKey) private var keepAlbum = true
     @AppStorage(Preferences.skipMixKey) private var skipMix: SkipMix = .cut
+    @AppStorage(PartyMode.onKey) private var partyOn = false
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
 
@@ -655,6 +656,21 @@ private struct PlaybackSettingsView: View {
                 .onChange(of: tempoBend) { _, _ in player.applyTransitionPreference() }
                 .onChange(of: harmonic) { _, _ in player.applyTransitionPreference() }
                 .onChange(of: keepAlbum) { _, _ in player.applyTransitionPreference() }
+            }
+
+            // Its own section, whatever Transizioni says: on, it plays AutoMix's transitions by itself.
+            Section {
+                NavigationLink {
+                    PartyModeView().settingsPage("Modalità serata")
+                } label: {
+                    HStack(spacing: 8) {
+                        Label("Modalità serata", systemImage: "party.popper")
+                        BetaBadge()
+                        Spacer(minLength: 8)
+                        Text(partyOn && account.unlocks(.autoMix) ? PartyMode.phase(PartyMode.Settings.read()).title : String(localized: "Spenta"))
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
 
             if shownTransition.wrappedValue != .off {

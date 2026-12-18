@@ -85,6 +85,24 @@ actor AutoMixLibrary {
         return analysis
     }
 
+    /// An analysis kept from an earlier listen of a song (its download, or a cached file since
+    /// removed: kept as "<videoId>" or "<videoId>__<format>"), read without any audio; nil when there
+    /// is none of this version.
+    func savedAnalysis(videoId: String) -> TrackAnalysis? {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: Self.directory.path)) ?? []
+        let candidates = names.filter {
+            $0.hasSuffix(".json") && !$0.hasSuffix(".vocals.json") && ($0 == "\(videoId).json" || $0.hasPrefix("\(videoId)__"))
+        }
+        for name in candidates.sorted() {
+            if let known = recent[String(name.dropLast(5))] { return known }
+            guard let data = try? Data(contentsOf: Self.directory.appending(path: name)),
+                  let analysis = try? JSONDecoder().decode(TrackAnalysis.self, from: data),
+                  analysis.version == TrackAnalysis.currentVersion else { continue }
+            return analysis
+        }
+        return nil
+    }
+
     /// The voices of a part of a song's file (its start or its end, see `VocalDetector`), measured
     /// now unless they were before; nil when they can't be (no model, energy saving, cancelled).
     /// Cancelling the caller stops the measuring.

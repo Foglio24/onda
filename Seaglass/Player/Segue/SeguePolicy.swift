@@ -536,6 +536,9 @@ struct SegueRequest {
     var echoes = true
     var fadeOnBeat = false
     var byEnergy = false
+    /// Modalità serata's moment (see `PartyPhase`): its lengths, shapes and order of levels. Nil
+    /// (AutoMix as it is) leaves every choice as it always was.
+    var party: PartyPhase?
 }
 
 /// Writes the transition between two songs: candidates are generated, rejected by the guards (a
@@ -549,8 +552,9 @@ enum SeguePolicy {
 
     /// The beat-matched shape for a window of `bars`, as the policy picks it (for Tools/SegueCheck).
     static func lockedShapeForCheck(bars: Int, rings: Bool, energyRise: Double?, overlapRisk: Bool = false, eq: Bool = true,
-                                    exitTime: Double = 100) -> SegueShape {
-        Run.lockedShape(exitTime: exitTime, entryTime: 10, bars: bars, overlapRisk: overlapRisk, eq: eq, rings: rings, energyRise: energyRise)
+                                    exitTime: Double = 100, party: PartyPhase? = nil) -> SegueShape {
+        Run.lockedShape(exitTime: exitTime, entryTime: 10, bars: bars, overlapRisk: overlapRisk, eq: eq, rings: rings, energyRise: energyRise,
+                        party: party)
     }
 
     /// Whether `plan` would let a song's stop be heard around the mix (see `Run.heardPause`; for
@@ -651,7 +655,7 @@ enum SeguePolicy {
                 return SegueDecision(level: .normal, plan: nil,
                                      attempts: SegueLevel.allCases.filter { $0 != .normal }.map { SegueAttempt(level: $0, cause: .albumContinuity) })
             }
-            for level in SegueLevel.allCases where level != .normal {
+            for level in r.party?.levels ?? SegueLevel.allCases where level != .normal {
                 if let families = r.families, let family = level.family, !families.contains(family) {
                     attempts.append(SegueAttempt(level: level, cause: .disabled, detail: "style"))
                     continue
@@ -968,7 +972,7 @@ enum SeguePolicy {
                             let rise = r.byEnergy ? energyRise(exitBar: exit.bar, bars: bars, entryBar: entry.bar, barsB: barsB) : nil
                             let shape = Self.lockedShape(exitTime: sa.start, entryTime: sb.start, bars: bars, overlapRisk: voiceRisk(sa, sb),
                                                          eq: r.eq, rings: rings(after: sa.end), bassHandover: r.bassHandover,
-                                                         echoes: r.echoes, energyRise: rise)
+                                                         echoes: r.echoes, energyRise: rise, party: r.party)
                             let swap = swapShare(exit: sa, entry: sb, bars: bars, rate: rate)
                             let match = loudnessMatch(exit: sa.start, entry: sb.start, length: sa.length, span: sb.length)
                             let lanes = equalised(compiler.locked(shape, swap: swap, beatShare: 1 / Double(bars * 4), matchA: match.a, matchB: match.b))
@@ -1036,9 +1040,17 @@ enum SeguePolicy {
         /// bass swap of levels); the echo needs room after the window for its repeats.
         static func lockedShape(exitTime: Double, entryTime: Double, bars: Int, overlapRisk: Bool, eq: Bool = true,
                                 rings: Bool = false, bassHandover: Bool = true, echoes: Bool = true,
-                                energyRise: Double? = nil) -> SegueShape {
+                                energyRise: Double? = nil, party: PartyPhase? = nil) -> SegueShape {
             if overlapRisk && bars <= 4 { return .cutOnBeat }
             let hash = Int((exitTime * 1000).rounded()) &* 31 &+ Int((entryTime * 1000).rounded())
+            // Modalità serata: the moment's shapes (with the equaliser, which it always asks for).
+            if let party, eq {
+                let shapes = party.lockedShapes(bars: bars, rings: echoes && rings)
+                if let rise = energyRise, let shape = party.energyShapes(rise: rise).first(where: { shapes.contains($0) }) {
+                    return shape
+                }
+                return shapes[abs(hash) % shapes.count]
+            }
             var shapes: [SegueShape] = bars >= 8 ? [.bassSwap, .threeBand, .filterOpen, .riseOut] : [.bassSwap, .filterOpen]
             // A short window without the equaliser: the level swap, never picked by chance for the
             // downbeat crossing, which is for voices that would meet.
@@ -1096,7 +1108,10 @@ enum SeguePolicy {
                         // What the music asks for first, then a choice from the pair itself.
                         let variant = abs(Int(exit.time * 10) &+ Int(entry.time * 10))
                         var choices: [SegueShape] = r.eq ? [.sweepOut, .evenFade] : [.evenFade]
-                        if r.eq, r.echoes, a.fromModel || a.analysis.isGridLocked, rings(after: exit.time + length) { choices.append(.echoOut) }
+                        let echo = r.eq && r.echoes && (a.fromModel || a.analysis.isGridLocked) && rings(after: exit.time + length)
+                        if echo { choices.append(.echoOut) }
+                        // Modalità serata: the moment's fades.
+                        if let party = r.party, r.eq { choices = party.filteredShapes(echo: echo) }
                         let shape: SegueShape = voiceOut > 0.3 ? .quickOut : (voiceIn > 0.3 ? .lateOut : choices[variant % choices.count])
                         let match = loudnessMatch(exit: exit.time, entry: entry.time, length: length, span: length)
                         let lanes = equalised(compiler.filtered(shape, matchA: match.a, matchB: match.b))

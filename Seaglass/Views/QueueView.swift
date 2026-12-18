@@ -9,6 +9,8 @@ struct QueueView: View {
     @Environment(\.playerTextScale) private var playerTextScale
     @Environment(\.interfaceStyle) private var style
     @AppStorage(Preferences.songTransition) private var transition: SongTransition = Preferences.songTransitionSetting
+    /// Modalità serata on: AutoMix makes the transitions whatever the setting (see `PartyMode`).
+    @AppStorage(PartyMode.onKey) private var partyOn = false
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
     /// Classic queue always shows drag handles (as the common streaming apps); Seaglass keeps
@@ -25,6 +27,15 @@ struct QueueView: View {
 
             if classic && !macSidePanel {
                 classicNowPlayingRow
+            }
+            // Classico has no AutoMix card in its queue: Modalità serata's row on its own, while AutoMix is on.
+            if style == .classic && autoMix.wrappedValue {
+                PartyModeRow(secondary: ClassicPalette.secondaryText)
+                    .foregroundStyle(ClassicPalette.primaryText)
+                    .padding(.horizontal, 4)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
             }
             // Onda puts AutoMix back in the flat queue, in its own gradient (Classico has none, as the
             // common streaming apps' queue).
@@ -181,6 +192,10 @@ struct QueueView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if autoMix.wrappedValue {
+                Divider().opacity(0.4)
+                PartyModeRow(font: controlFont)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -223,6 +238,11 @@ struct QueueView: View {
                     .foregroundStyle(ClassicPalette.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if on {
+                PartyModeRow(secondary: ClassicPalette.secondaryText)
+                    .foregroundStyle(ClassicPalette.primaryText)
+                    .padding(.top, 2)
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -245,14 +265,17 @@ struct QueueView: View {
 
     /// AutoMix on or off, as in Apple Music's queue (off means no transitions). Where it needs
     /// Premium and there is none, it shows off and turning it on explains Premium.
+    /// Modalità serata on counts as AutoMix on (it is AutoMix pushed further); turning AutoMix off turns
+    /// the evening off too.
     private var autoMix: Binding<Bool> {
         Binding {
-            transition == .autoMix && account.unlocks(.autoMix)
+            (transition == .autoMix || partyOn) && account.unlocks(.autoMix)
         } set: { isOn in
             if isOn, !account.unlocks(.autoMix) {
                 paywall = .autoMix
                 return
             }
+            if !isOn, partyOn { PartySession.shared.setOn(false) }
             transition = isOn ? .autoMix : .off
             player.applyTransitionPreference()
         }

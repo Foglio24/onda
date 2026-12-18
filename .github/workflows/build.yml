@@ -85,6 +85,7 @@ jobs:
           bash Tools/AutoMixLevels/run.sh
           bash Tools/AutoMixDemoCheck/run.sh
           bash Tools/MixOrderCheck/run.sh
+          bash Tools/PartyModeCheck/run.sh
           bash Tools/SmartCollectionsCheck/run.sh
           bash Tools/MonthlyRecapCheck/run.sh
 

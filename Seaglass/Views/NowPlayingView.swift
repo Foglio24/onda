@@ -37,6 +37,8 @@ struct NowPlayingView: View {
     @AppStorage(Preferences.lyricsTranslate) private var translateLyrics = false
     @AppStorage(Preferences.lyricsInPlayer) private var lyricsInPlayer = false
     @AppStorage(Preferences.songTransition) private var transition: SongTransition = Preferences.songTransitionSetting
+    /// Modalità serata on: AutoMix makes the transitions whatever the setting (see `PartyMode`).
+    @AppStorage(PartyMode.onKey) private var partyOn = false
     /// Premium explained from the classic queue's sheet (a sheet can't show the player's own).
     @State private var queuePaywall: PremiumFeature?
     /// A drag down is under way (the card follows it).
@@ -716,9 +718,9 @@ struct NowPlayingView: View {
         .premiumPaywall($queuePaywall)
     }
 
-    /// AutoMix is on (and unlocked, where it needs Premium).
+    /// AutoMix is on (and unlocked, where it needs Premium): Modalità serata counts as AutoMix on.
     private var autoMixOn: Bool {
-        transition == .autoMix && account.unlocks(.autoMix)
+        (transition == .autoMix || partyOn) && account.unlocks(.autoMix)
     }
 
     /// Turns AutoMix on or off (off means no transitions, as the queue of Seaglass's style); without
@@ -728,6 +730,8 @@ struct NowPlayingView: View {
             queuePaywall = .autoMix
             return
         }
+        // AutoMix off turns Modalità serata off too (it is AutoMix pushed further).
+        if !isOn, partyOn { PartySession.shared.setOn(false) }
         transition = isOn ? .autoMix : .off
         player.applyTransitionPreference()
     }
