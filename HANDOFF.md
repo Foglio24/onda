@@ -136,7 +136,12 @@ guards and plays through the same renderer. On, it forces AutoMix and its live m
 settings (`transitionSetting`, `liveMixActive`); turning AutoMix off in the queue or the player turns it off.
 The arc (`PartyMode`, keys `party.*`, device-only, not synced) and the queue's order (`PartyOrder`, greedy on
 `MixOrder.cost` and the evening's energy target) are pure and checked by `Tools/PartyModeCheck`, which also
-renders every moment's mix and every shape for steps, clicks and loudness jumps (owner's rule 2).
+renders every moment's mix and every shape for steps, clicks and loudness jumps (owner's rule 2). No moment
+picks the filtered `echoOut`: PartyModeCheck found that over a fade of a few seconds its repeats still ring
+when `SegueRender` is back on the next song's own samples (tail difference about 1e-3), so the player refuses
+the render (`tailDifference < 1e-4`) and makes the earlier way's mix. That is so in AutoMix without the
+evening too (it can pick `echoOut` among its filtered fades): a rendered mix is lost, never a jump. Fixing it
+means `SegueRender` waiting for the echo before handing back, an engine change left for the owner to ask for.
 `PartySession` reads the analyses (`AutoMixLibrary.savedAnalysis` reads one kept from an earlier listen without
 the audio), never the network, and never moves the next song or the songs added with Riproduci dopo
 (`PlayerController.partyStretch`, `reorderUpcoming`). Android doesn't have it (said in the changelog).

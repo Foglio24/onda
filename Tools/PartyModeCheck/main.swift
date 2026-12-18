@@ -162,8 +162,9 @@ expect([SegueShape.bassSwap, .threeBand].contains(SeguePolicy.lockedShapeForChec
        "Aperitivo, whatever the energy: the bass passed gently")
 expect(SeguePolicy.lockedShapeForCheck(bars: 4, rings: true, energyRise: nil, overlapRisk: true, party: .warmUp) == .cutOnBeat,
        "voices that would meet in a short window still cross on the downbeat, in every moment")
-expect(PartyPhase.peak.filteredShapes(echo: true).first == .echoOut && PartyPhase.warmUp.filteredShapes(echo: true) == [.evenFade, .sweepOut],
-       "the filtered fades: Picco throws into the echo first, Aperitivo fades evenly")
+let throwsLate = PartyPhase.allCases.contains { $0.filteredShapes.contains(.echoOut) }
+expect(!throwsLate && PartyPhase.warmUp.filteredShapes == [.evenFade, .sweepOut] && PartyPhase.peak.filteredShapes.first == .sweepOut,
+       "the filtered fades: Picco sweeps out first, Aperitivo fades evenly, and no moment throws a short fade into the echo (its repeats would outlast it)")
 
 // MARK: Each moment's plan
 
@@ -308,7 +309,7 @@ for bars in [32, 16, 8, 4] {
         checkRender(plan, outgoing: songA, incoming: songB, "\(shape.rawValue) over \(bars) bars")
     }
 }
-let filteredChoices = Set(PartyPhase.allCases.flatMap { $0.filteredShapes(echo: true) })
+let filteredChoices = Set(PartyPhase.allCases.flatMap { $0.filteredShapes })
 for length in [4.0, 14.0] {
     for shape in filteredChoices.sorted(by: { $0.rawValue < $1.rawValue }) {
         let lanes = compiler.filtered(shape, matchA: 1, matchB: 1)

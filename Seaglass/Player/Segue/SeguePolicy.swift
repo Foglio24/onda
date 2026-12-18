@@ -1111,7 +1111,7 @@ enum SeguePolicy {
                         let echo = r.eq && r.echoes && (a.fromModel || a.analysis.isGridLocked) && rings(after: exit.time + length)
                         if echo { choices.append(.echoOut) }
                         // Modalità serata: the moment's fades.
-                        if let party = r.party, r.eq { choices = party.filteredShapes(echo: echo) }
+                        if let party = r.party, r.eq { choices = party.filteredShapes }
                         let shape: SegueShape = voiceOut > 0.3 ? .quickOut : (voiceIn > 0.3 ? .lateOut : choices[variant % choices.count])
                         let match = loudnessMatch(exit: exit.time, entry: entry.time, length: length, span: length)
                         let lanes = equalised(compiler.filtered(shape, matchA: match.a, matchB: match.b))

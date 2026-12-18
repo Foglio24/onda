@@ -90,12 +90,15 @@ enum PartyPhase: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 
     /// The filtered fades to choose from (when the beats can't be matched), before the voices' own
-    /// choice (`quickOut`, `lateOut`) which always wins. `echo`: an echo out is possible.
-    func filteredShapes(echo: Bool) -> [SegueShape] {
+    /// choice (`quickOut`, `lateOut`) which always wins. AutoMix's echo out (`echoOut`) isn't one of
+    /// them: it throws the song into the echo late in the fade, and over a fade of a few seconds the
+    /// repeats still ring when the next song is back on its own samples, so `SegueRender`'s end isn't
+    /// exact and the player refuses the mix (it makes the earlier way's instead). The beat-matched echo
+    /// (`echoTail`) throws it halfway through a longer window, and it has rung out by then.
+    var filteredShapes: [SegueShape] {
         switch self {
         case .warmUp: return [.evenFade, .sweepOut]
-        case .floor: return echo ? [.sweepOut, .evenFade, .echoOut] : [.sweepOut, .evenFade]
-        case .peak: return echo ? [.echoOut, .sweepOut] : [.sweepOut]
+        case .floor, .peak: return [.sweepOut, .evenFade]
         }
     }
 
