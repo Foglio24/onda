@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.44.0 (build 114) | `v1.44.0`, the repository's "Latest"; AltStore source at 1.44.0 / 114 | `main` |
+| iPhone, iPad, Mac | 1.45.0 (build 115) | `v1.45.0`, the repository's "Latest"; AltStore source at 1.45.0 / 115 | `main` |
 | Android | 0.4.4 (versionCode 9) on `main`, **not released**: waits for the release key (below) | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.4 | `windows-v1.5.4` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -125,6 +125,21 @@ style to the other. Corners: `coverRadius`, `radius(flat:seaglass:)` and `flatRa
 fixed in both flat styles (green, pink), which also spares every view from following the accent picker. Onda adds
 the AutoMix card at the top of the queue (`QueueView.ondaAutoMixCard`, `AutoMixGradient`). Screenshots:
 `ui-preview.yml` with kind `onda` (iPhone and Mac, dark and light).
+1.45.0: **Modalità serata** (the owner asked for a DJ's evening on top of AutoMix, "without breaking the
+current AutoMix", as something switched on separately). It is kept apart on purpose: everything is behind
+`PlayerController.partyActive` (the `party.on` key and AutoMix unlocked) or `SegueRequest.party`; with no
+moment in the request `SeguePolicy` decides exactly as before (`Tools/SegueCheck` and the others still pass
+unchanged), and `SegueRender`, `SegueStage`, `SegueSession` and the deck code weren't touched. A moment
+(`PartyPhase` in `Player/Segue/SegueParty.swift`) only picks the length, the speed change, which levels come
+first (at the peak `hard` before `filtered`) and which shapes are chosen from; every plan still passes the same
+guards and plays through the same renderer. On, it forces AutoMix and its live mix without changing the stored
+settings (`transitionSetting`, `liveMixActive`); turning AutoMix off in the queue or the player turns it off.
+The arc (`PartyMode`, keys `party.*`, device-only, not synced) and the queue's order (`PartyOrder`, greedy on
+`MixOrder.cost` and the evening's energy target) are pure and checked by `Tools/PartyModeCheck`, which also
+renders every moment's mix and every shape for steps, clicks and loudness jumps (owner's rule 2).
+`PartySession` reads the analyses (`AutoMixLibrary.savedAnalysis` reads one kept from an earlier listen without
+the audio), never the network, and never moves the next song or the songs added with Riproduci dopo
+(`PlayerController.partyStretch`, `reorderUpcoming`). Android doesn't have it (said in the changelog).
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 
@@ -284,6 +299,11 @@ released as a new `windows-v` minor version.
 
 ## 6. Not verified yet
 
+- **iOS 1.45.0's Modalità serata on a device.** CI checks the moments' plans, renders them and every shape a
+  moment can choose (exact ends, no speed step, no click, no loudness jump) and the queue's order; nobody has
+  heard an evening yet. To try: the three moments by hand on the same playlist (Aperitivo long and soft,
+  Picco short with cuts on the downbeat between far tempos), "Riordina ora" with downloaded songs (the next
+  song must not move), and that turning it off gives back today's AutoMix.
 - **iOS 1.40.0's sound features on a device.** CI checks the DSP and writes a five-channel AAC file on
   macOS; nobody has heard them yet. To try with AirPods: Audio spaziale Seaglass on, a song played for
   the first time (badge "Spazio Seaglass n%", then "Spazio Seaglass · 5.0" as the format), whether iOS

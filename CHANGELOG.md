@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.45.0 (2026-12-18)
+
+### Added
+- **Modalità serata** (iPhone, iPad and Mac; in the queue under AutoMix, and in Settings › Riproduzione), in beta: AutoMix pushed further, as a DJ builds a whole evening. It is separate from AutoMix and off by default; turned off, AutoMix plans and plays exactly as before. Turned on, the transitions are AutoMix's live mixes whatever Transizioni says, planned for the evening's moment:
+  - **Aperitivo**: long, smooth mixes, up to 32 bars where the beat holds, the bass passed gently (a bass swap or the three bands one by one).
+  - **Pista**: beat-matched mixes of 8 to 16 bars; a bass swap, a filter opening or an echo, chosen by how the energy moves from one song into the next.
+  - **Picco**: short, decisive mixes of 4 to 8 bars, with filters opening, echoes out and crossings on the downbeat; two songs too far apart in tempo to lock are cut on the downbeat rather than faded.
+  - **Segui la serata** moves through the three over the hours chosen (1 to 4): Aperitivo for the first 30 %, Pista to 75 %, then Picco until it is turned off. Or pick the moment yourself.
+  - **Riordina la coda** puts the coming songs in a DJ's order: close tempos, keys next to each other on the Camelot wheel, and the energy rising in waves with the evening. The next song (its mix may already be prepared) and the songs added with Riproduci dopo stay where they are, and so do songs not analysed yet: songs are known from their downloads, your own songs, the streams in the cache and the songs already heard; nothing is downloaded to order the queue.
+  - Every mix still goes through AutoMix's guards (voices, pauses, loudness) and its renderer: Modalità serata only changes which lengths, shapes and levels are tried first, never how a mix is played. Tools/PartyModeCheck renders each moment's mixes and every shape a moment can choose, and checks that they start and end on the songs' own samples, with no step in speed, no click and no jump in loudness.
+  - Android doesn't have Modalità serata yet.
+
 ## 1.44.0 (2026-12-18)
 
 ### Added
