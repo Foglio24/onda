@@ -172,6 +172,9 @@ shot 15-song-info-italian it 14 "info:MPREb_ePmUY37w4pZ"
 shot 15b-tempo en 15 "player:K0HSD_i2DvA" -SeaglassPanel tempo -playback.tempo 0.045
 # The lyrics with the karaoke beside them, as Apple Music's Sing.
 shot 15c-sing en 8 player-demo -SeaglassPanel lyrics
+# The lyrics' preview under the cover (Settings › Testi › Anteprima nel player): its space has one
+# height, so the cover keeps its size line after line. Classico and Onda are at the end.
+shot 15d-player-lyrics en 8 player-demo -lyrics.inPlayer YES
 
 # The player card stopped half way between the mini player and the full screen.
 xcrun simctl launch --terminate-running-process "$device" com.onda.player \
@@ -195,5 +198,9 @@ shot 23-settings-german de 5 settings
 # Mix demo's playlists.)
 shot 2-search en 12 "search:daft punk"
 shot 3-artist en 10 "artist:UCRr1xG_2WIDs18a6cIiCxeA"
+
+# The lyrics' preview in the other two styles (last, so no other shot follows a style change).
+shot 15e-player-lyrics-classic en 8 player-demo -lyrics.inPlayer YES -theme.style classic
+shot 15f-player-lyrics-onda en 8 player-demo -lyrics.inPlayer YES -theme.style onda -theme.mode dark
 
 xcrun simctl shutdown "$device" || true

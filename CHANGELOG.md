@@ -12,6 +12,9 @@
   - Every mix still goes through AutoMix's guards (voices, pauses, loudness) and its renderer: Modalità serata only changes which lengths, shapes and levels are tried first, never how a mix is played. Tools/PartyModeCheck renders each moment's mixes and every shape a moment can choose, and checks that they start and end on the songs' own samples, with no step in speed, no click and no jump in loudness.
   - Android doesn't have Modalità serata yet.
 
+### Fixed
+- **The cover no longer changes size with the lyrics under it** (Settings › Testi › Anteprima nel player, iPhone and iPad). The lines took the room they needed, so the cover shrank and grew at every line, between songs and while the lyrics loaded, which made it jump and glitch. Now the lines have one space of their own, kept even while there are no lyrics to show, and a long line gets a smaller font instead (the next line makes way when it has to).
+
 ## 1.44.0 (2026-12-18)
 
 ### Added

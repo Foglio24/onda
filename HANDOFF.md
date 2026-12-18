@@ -142,6 +142,10 @@ the audio), never the network, and never moves the next song or the songs added 
 (`PlayerController.partyStretch`, `reorderUpcoming`). Android doesn't have it (said in the changelog).
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
+Also in 1.45.0: the lyrics' preview under the player's cover (`NowPlayingView.playerLyricLines`) has one fixed
+height (`lyricLinesHeight`, scaled with the text size), kept empty when there is nothing to show, and
+`PlayerLyricLines` picks the largest font that fits (`ViewThatFits`). The owner saw the cover resize, and
+glitch, at every line: keep the cover's size independent of the lines. Screenshots `15d`–`15f` show it.
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 

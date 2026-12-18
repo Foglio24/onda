@@ -36,6 +36,9 @@ struct NowPlayingView: View {
     @State private var showClassicQueue = false
     @AppStorage(Preferences.lyricsTranslate) private var translateLyrics = false
     @AppStorage(Preferences.lyricsInPlayer) private var lyricsInPlayer = false
+    /// The lyrics' preview's height under the cover: two lines of a sung line in the middle size of
+    /// `PlayerLyricLines` and the next one, growing with the text size.
+    @ScaledMetric(relativeTo: .title3) private var lyricLinesHeight: CGFloat = 68
     @AppStorage(Preferences.songTransition) private var transition: SongTransition = Preferences.songTransitionSetting
     /// Modalità serata on: AutoMix makes the transitions whatever the setting (see `PartyMode`).
     @AppStorage(PartyMode.onKey) private var partyOn = false
@@ -253,15 +256,23 @@ struct NowPlayingView: View {
     }
 
     /// The line being sung and the next, under the cover, when Settings › Testi › Anteprima nel player
-    /// is on (a tap opens the lyrics). Nothing for an episode, or a song without synced lyrics.
+    /// is on (a tap opens the lyrics). Its space has one height whatever the lines, and stays (empty)
+    /// for an episode, a song without synced lyrics or lyrics still loading: the cover above keeps its
+    /// size, and a long line gets a smaller font instead. The lines used to take the room they needed,
+    /// so the cover shrank and grew at every line and from one song to the next, which glitched.
     @ViewBuilder private var playerLyricLines: some View {
-        if lyricsInPlayer, !isEpisode, !Self.isMac {
+        if lyricsInPlayer, !Self.isMac {
             let lyrics = LaunchScene.playerPreviewLyrics.map { LyricsState.synced($0) } ?? player.lyrics
-            if case .synced(let lines) = lyrics {
-                PlayerLyricLines(lines: lines)
-                    .contentShape(.rect)
-                    .onTapGesture { withAnimation { panel = .lyrics } }
+            Group {
+                if !isEpisode, case .synced(let lines) = lyrics {
+                    PlayerLyricLines(lines: lines)
+                        .contentShape(.rect)
+                        .onTapGesture { withAnimation { panel = .lyrics } }
+                } else {
+                    Color.clear
+                }
             }
+            .frame(height: lyricLinesHeight)
         }
     }
 
@@ -1433,7 +1444,9 @@ private struct CoverPulse: ViewModifier {
 }
 
 /// The line being sung under the player's cover, and the next one dimmer (its own view: it ticks with
-/// the song, the player around it doesn't).
+/// the song, the player around it doesn't). It fills the space it is given, which doesn't change: the
+/// largest of its sizes that fits is shown, so a line long enough to need two lines gets a smaller
+/// font (and, longer still, the next line makes way) rather than more room.
 private struct PlayerLyricLines: View {
     let lines: [LyricLine]
     @EnvironmentObject private var progress: PlaybackProgress
@@ -1441,20 +1454,39 @@ private struct PlayerLyricLines: View {
     var body: some View {
         let current = lines.lastIndex(where: { $0.time <= progress.currentTime + 0.25 })
         let shown = current ?? 0
-        let next = lines.indices.contains(shown + 1) ? lines[shown + 1] : nil
+        let sung = lines.indices.contains(shown) && !lines[shown].text.isEmpty ? lines[shown].text : "♪"
+        let next = lines.indices.contains(shown + 1) ? (lines[shown + 1].text.isEmpty ? "♪" : lines[shown + 1].text) : nil
+        let opacity = current == nil ? 0.5 : 1.0
+        ViewThatFits(in: .vertical) {
+            pair(sung, next: next, opacity: opacity, font: .title3.weight(.bold), nextFont: .subheadline.weight(.semibold))
+            pair(sung, next: next, opacity: opacity, font: .headline.weight(.bold), nextFont: .footnote.weight(.semibold))
+            pair(sung, next: nil, opacity: opacity, font: .subheadline.weight(.bold), nextFont: .footnote)
+            Text(sung)
+                .font(.subheadline.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .foregroundStyle(Color.primary.opacity(opacity))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .animation(.easeInOut(duration: 0.25), value: current)
+    }
+
+    /// The sung line (at most two lines) and the next one (one line), in these fonts.
+    private func pair(_ sung: String, next: String?, opacity: Double, font: Font, nextFont: Font) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(lines.indices.contains(shown) && !lines[shown].text.isEmpty ? lines[shown].text : "♪")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(Color.primary.opacity(current == nil ? 0.5 : 1))
+            Text(sung)
+                .font(font)
+                .lineLimit(2)
+                .foregroundStyle(Color.primary.opacity(opacity))
             if let next {
-                Text(next.text.isEmpty ? "♪" : next.text)
-                    .font(.subheadline.weight(.semibold))
+                Text(next)
+                    .font(nextFont)
+                    .lineLimit(1)
                     .foregroundStyle(Color.primary.opacity(0.5))
             }
         }
-        .lineLimit(2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeInOut(duration: 0.25), value: current)
     }
 }
 
