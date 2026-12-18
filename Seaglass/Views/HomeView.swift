@@ -68,7 +68,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if style == .classic {
+                if style.isFlat {
                     classicSections
                 } else if Self.isMac {
                     macSections
@@ -77,9 +77,9 @@ struct HomeView: View {
                 }
             }
             .background { BrowseBackground() }
-            .navigationTitle(style == .classic ? "" : String(localized: "Home"))
+            .navigationTitle(style.isFlat ? "" : String(localized: "Home"))
             .navigationBarTitleDisplayMode(.inline)
-            .modifier(ClassicHomeHeader(enabled: style == .classic, filter: $homeFilter))
+            .modifier(ClassicHomeHeader(enabled: style.isFlat, filter: $homeFilter))
             // Once a day, and as soon as there is a first song to go on.
             .task(id: "\(Recommendations.today)|\(library.history.isEmpty)") {
                 quickPicks = await Recommendations.quickPicks(refresh: false)
@@ -133,7 +133,7 @@ struct HomeView: View {
         }
     }
 
-    private var classicPhone: Bool { style == .classic && !Self.isMac }
+    private var classicPhone: Bool { style.isFlat && !Self.isMac }
 
     private var phoneSections: some View {
         VStack(alignment: .leading, spacing: 30) {
@@ -393,7 +393,7 @@ struct HomeView: View {
     /// A page opened from a tile grows out of it (and shrinks back into it), in Seaglass's style; the
     /// classic style keeps the plain push.
     @ViewBuilder private func zooming<Page: View>(_ page: Page, from shortcut: HomeShortcut) -> some View {
-        if style == .classic {
+        if style.isFlat {
             page
         } else {
             page.navigationTransition(.zoom(sourceID: shortcut.id, in: zoom))
@@ -401,7 +401,7 @@ struct HomeView: View {
     }
 
     @ViewBuilder private func zoomSource<Label: View>(_ label: Label, _ shortcut: HomeShortcut) -> some View {
-        if style == .classic {
+        if style.isFlat {
             label
         } else {
             label.matchedTransitionSource(id: shortcut.id, in: zoom)
@@ -446,7 +446,7 @@ struct HomeView: View {
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect(cornerRadius: 18))
-                    .modifier(MoodTileLook(tint: mood.tint, classic: style == .classic))
+                    .modifier(MoodTileLook(tint: mood.tint, classic: style.isFlat))
                 }
                 .buttonStyle(.plain)
             }

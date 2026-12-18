@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: "Screenshots to take (iphone, ipad, classic, browse, browse-ipad)"
+        description: "Screenshots to take (iphone, ipad, classic, onda, browse, browse-ipad)"
         default: browse
       mac:
         description: "Also the Mac screenshots"
@@ -122,7 +122,7 @@ jobs:
           codesign --force --sign - --timestamp=none "$app"
       - name: Take the screenshots
         env:
-          PREVIEW_KIND: ${{ startsWith(inputs.kind || 'browse', 'browse') && 'browse' || 'classic' }}
+          PREVIEW_KIND: ${{ inputs.kind == 'onda' && 'onda' || (startsWith(inputs.kind || 'browse', 'browse') && 'browse' || 'classic') }}
         run: bash Tools/Screenshots/mac.sh build-mac/Build/Products/Debug-maccatalyst/Seaglass.app preview-mac "$PREVIEW_KIND"
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}

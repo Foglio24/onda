@@ -15,7 +15,7 @@ struct QueueView: View {
     /// reorder behind the list's edit affordance so swipe/play aren't fighting the handles.
     @State private var editMode: EditMode = .inactive
 
-    private var classic: Bool { style == .classic }
+    private var classic: Bool { style.isFlat }
 
     var body: some View {
         List {
@@ -25,6 +25,13 @@ struct QueueView: View {
 
             if classic && !macSidePanel {
                 classicNowPlayingRow
+            }
+            // Onda puts AutoMix back in the flat queue, in its own gradient (Classico has none, as the
+            // common streaming apps' queue).
+            if style == .onda {
+                ondaAutoMixCard
+            }
+            if classic && !macSidePanel {
                 classicSectionHeader
             } else if !classic {
                 seaglassSectionHeader
@@ -88,7 +95,7 @@ struct QueueView: View {
     @ViewBuilder private var classicNowPlayingRow: some View {
         if let track = player.current {
             HStack(spacing: 12) {
-                ArtworkView(track: track, size: 48, cornerRadius: 4)
+                ArtworkView(track: track, size: 48, cornerRadius: style.flatRadius(4))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(track.title)
                         .font(.body.weight(.semibold))
@@ -190,6 +197,44 @@ struct QueueView: View {
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+    }
+
+    /// Onda's AutoMix card: the switch and what the next mix will do, on a card a step lighter than the
+    /// page, in a thin border of AutoMix's gradient (faint while AutoMix is off).
+    private var ondaAutoMixCard: some View {
+        let on = autoMix.wrappedValue
+        return VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: autoMix) {
+                HStack(spacing: 8) {
+                    Image(systemName: "waveform.path")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(AutoMixGradient.linear)
+                    Text("AutoMix")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ClassicPalette.primaryText)
+                    BetaBadge()
+                    if !account.unlocks(.autoMix) { PremiumLock() }
+                }
+            }
+            .tint(ClassicPalette.accent)
+            if on, let note = player.autoMixNote {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(ClassicPalette.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(ClassicPalette.surface, in: .rect(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(AutoMixGradient.linear, lineWidth: 1.5)
+                .opacity(on ? 1 : 0.35)
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
     }
 
     private var textScale: CGFloat { min(playerTextScale, 1.4) }

@@ -17,7 +17,7 @@ struct SettingsView: View {
     @State private var showEqualizer = false
     @State private var showAccount = false
 
-    private var classic: Bool { interfaceStyle == .classic }
+    private var classic: Bool { interfaceStyle.isFlat }
 
     var body: some View {
         NavigationStack {
@@ -47,7 +47,7 @@ struct SettingsView: View {
                 Section {
                     NavigationLink { AppearanceSettingsView() } label: {
                         SettingsRow("Aspetto", symbol: "paintbrush.fill", tint: .blue,
-                                    value: interfaceStyle == .classic ? interfaceStyle.title : accent.title)
+                                    value: interfaceStyle.isFlat ? interfaceStyle.title : accent.title)
                     }
                     Button {
                         // On a Mac an app's language is in System Settings › General › Language & Region.
@@ -130,20 +130,20 @@ struct SettingsRow: View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.callout.weight(.semibold))
-                .foregroundStyle(interfaceStyle == .classic ? ClassicPalette.accent : Color.primary)
+                .foregroundStyle(interfaceStyle.isFlat ? ClassicPalette.accent : Color.primary)
                 .frame(width: 30, height: 30)
                 .background(
-                    interfaceStyle == .classic
+                    interfaceStyle.isFlat
                         ? AnyShapeStyle(ClassicPalette.elevated)
                         : AnyShapeStyle(tint.opacity(0.15)),
                     in: .rect(cornerRadius: 7)
                 )
             Text(title)
-                .foregroundStyle(interfaceStyle == .classic ? ClassicPalette.primaryText : Color.primary)
+                .foregroundStyle(interfaceStyle.isFlat ? ClassicPalette.primaryText : Color.primary)
             Spacer(minLength: 8)
             if let value {
                 Text(value)
-                    .foregroundStyle(interfaceStyle == .classic ? ClassicPalette.secondaryText : Color.secondary)
+                    .foregroundStyle(interfaceStyle.isFlat ? ClassicPalette.secondaryText : Color.secondary)
                     .lineLimit(1)
             }
         }
@@ -172,7 +172,7 @@ private struct SettingsPageChrome: ViewModifier {
     @Environment(\.interfaceStyle) private var interfaceStyle
 
     func body(content: Content) -> some View {
-        let classic = interfaceStyle == .classic
+        let classic = interfaceStyle.isFlat
         content
             .scrollContentBackground(.hidden)
             .background {
@@ -795,7 +795,10 @@ private struct AppearanceSettingsView: View {
             } header: {
                 Text("Stile dell'interfaccia")
             } footer: {
-                Text("Classico è piatto, in verde, come le app di streaming più diffuse: sull'iPhone con Home, Cerca e La tua libreria e il mini player; sul Mac con la barra laterale e il player in basso.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Classico è piatto, in verde, come le app di streaming più diffuse: sull'iPhone con Home, Cerca e La tua libreria e il mini player; sul Mac con la barra laterale e il player in basso.")
+                    Text("Onda ha la stessa disposizione di Classico, in rosa, con angoli più morbidi e l'AutoMix messo in risalto nella coda.")
+                }
             }
             Section {
                 Picker(selection: $mode) {
@@ -839,8 +842,9 @@ private struct AppearanceSettingsView: View {
                 Text("Colore del tema")
             } footer: {
                 if style == .classic { Text("Nello stile Classico il colore è il verde.") }
+                if style == .onda { Text("Nello stile Onda il colore è il rosa.") }
             }
-            .disabled(style == .classic)
+            .disabled(style.isFlat)
 
             Section {
                 Toggle(isOn: $dynamicColors) {

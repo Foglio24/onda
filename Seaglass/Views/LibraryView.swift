@@ -42,7 +42,7 @@ struct LibraryView: View {
     }
 
     /// The classic style, on the iPhone, the iPad and the Mac alike.
-    private var classicPhone: Bool { style == .classic }
+    private var classicPhone: Bool { style.isFlat }
 
     var body: some View {
         NavigationStack {
@@ -56,7 +56,7 @@ struct LibraryView: View {
             }
             .scrollContentBackground(.hidden)
             .background { BrowseBackground() }
-            .navigationTitle(classicPhone ? "" : (style == .classic ? String(localized: "La tua libreria") : String(localized: "Libreria")))
+            .navigationTitle(classicPhone ? "" : (style.isFlat ? String(localized: "La tua libreria") : String(localized: "Libreria")))
             .navigationBarTitleDisplayMode(classicPhone ? .inline : .large)
             // Opened directly only by the CI screenshots (see `LaunchScene`).
             .navigationDestination(isPresented: $showDownloads) { DownloadsView() }

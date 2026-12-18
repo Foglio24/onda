@@ -37,7 +37,7 @@ struct SearchView: View {
 
     private static let recentLimit = 20
     /// The classic style, on the iPhone, the iPad and the Mac alike.
-    private var classicPhone: Bool { style == .classic }
+    private var classicPhone: Bool { style.isFlat }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -132,7 +132,7 @@ struct SearchView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
-            .background(ClassicPalette.field, in: .rect(cornerRadius: 8))
+            .background(ClassicPalette.field, in: .rect(cornerRadius: style == .onda ? 12 : 8))
             .environment(\.colorScheme, .light)
             if showsRecent || !query.isEmpty {
                 Button("Annulla") {
@@ -423,7 +423,7 @@ struct SearchView: View {
         } header: {
             Text("Sfoglia tutto")
         } footer: {
-            if style != .classic {
+            if !style.isFlat {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Cerca su YouTube Music").font(.subheadline.weight(.semibold))
                     Text("Scegli un brano: parte una radio di canzoni simili.").font(.footnote)
@@ -700,7 +700,7 @@ private struct BrowseTileView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if style == .classic {
+            if style.isFlat {
                 tile.tint
             } else {
                 LinearGradient(colors: [tile.tint, tile.tint.opacity(0.65)],
@@ -720,7 +720,7 @@ private struct BrowseTileView: View {
                 .lineLimit(2)
                 .padding(12)
         }
-        .frame(height: style == .classic ? 96 : tileHeight)
+        .frame(height: style.isFlat ? 96 : tileHeight)
         .clipShape(.rect(cornerRadius: style.coverRadius(20)))
         .contentShape(.rect(cornerRadius: style.coverRadius(20)))
     }

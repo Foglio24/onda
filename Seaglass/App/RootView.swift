@@ -110,7 +110,7 @@ extension RootView {
     @ViewBuilder fileprivate var tabs: some View {
         if Self.isMac {
             macTabs
-        } else if style == .classic {
+        } else if style.isFlat {
             ClassicTabs(selection: $selection)
         } else {
             phoneTabs
@@ -151,7 +151,7 @@ extension RootView {
     /// under it. The classic style has its own (see `classicMacLayout`). The sidebar is the app's
     /// own: the system's (TabView, NavigationSplitView) is opaque in an iPad app on a Mac.
     @ViewBuilder private var macTabs: some View {
-        if style == .classic { classicMacLayout } else { seaglassMacLayout }
+        if style.isFlat { classicMacLayout } else { seaglassMacLayout }
     }
 
     /// The classic style on a Mac, as the common streaming apps' desktop: three resizable panels
@@ -168,7 +168,7 @@ extension RootView {
                     macPages
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(ClassicPalette.panel)
-                        .clipShape(.rect(cornerRadius: 8))
+                        .clipShape(.rect(cornerRadius: style == .onda ? 12 : 8))
                     if router.showMacQueuePanel {
                         ClassicMacResizeHandle(width: $classicQueueWidth,
                                               minWidth: 240, maxWidth: min(480, available * 0.45),
@@ -273,6 +273,7 @@ extension RootView {
 /// Drag handle between classic Mac panels. Dragging changes `width` (the panel on the leading
 /// side when `expandsLeading` is true; the trailing panel otherwise).
 private struct ClassicMacResizeHandle: View {
+    @Environment(\.interfaceStyle) private var style
     @Binding var width: Double
     let minWidth: CGFloat
     let maxWidth: CGFloat
@@ -307,6 +308,7 @@ private struct ClassicMacResizeHandle: View {
 
 /// The classic Mac right panel: queue and now-playing, as the common streaming apps' desktop.
 private struct MacClassicQueuePanel: View {
+    @Environment(\.interfaceStyle) private var style
     let width: Double
     let onClose: () -> Void
     @EnvironmentObject private var player: PlayerController
@@ -374,7 +376,7 @@ private struct MacClassicQueuePanel: View {
         }
         .frame(width: width)
         .frame(maxHeight: .infinity)
-        .background(ClassicPalette.panel, in: .rect(cornerRadius: 8))
+        .background(ClassicPalette.panel, in: .rect(cornerRadius: style == .onda ? 12 : 8))
         .foregroundStyle(ClassicPalette.primaryText)
     }
 }
@@ -384,6 +386,7 @@ private struct MacClassicQueuePanel: View {
 /// the second is the library: Brani che ti piacciono, Cronologia, Download and Podcast as square
 /// tiles, then the playlists with their covers, each with what it is under its name.
 private struct MacClassicSidebar: View {
+    @Environment(\.interfaceStyle) private var style
     @Binding var selection: MacSection
     var width: Double = 280
     @EnvironmentObject private var library: Library
@@ -422,7 +425,7 @@ private struct MacClassicSidebar: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(ClassicPalette.panel, in: .rect(cornerRadius: 8))
+            .background(ClassicPalette.panel, in: .rect(cornerRadius: style == .onda ? 12 : 8))
 
             VStack(alignment: .leading, spacing: 0) {
                 Button { selection = .library } label: {
@@ -487,7 +490,7 @@ private struct MacClassicSidebar: View {
                 .scrollIndicators(.never)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(ClassicPalette.panel, in: .rect(cornerRadius: 8))
+            .background(ClassicPalette.panel, in: .rect(cornerRadius: style == .onda ? 12 : 8))
         }
         .frame(width: width)
         .foregroundStyle(ClassicPalette.primaryText)
@@ -536,6 +539,7 @@ private struct MacClassicSidebar: View {
 
 /// A line of the classic library on a Mac: a lighter fill while open or under the pointer.
 private struct MacClassicLibraryRow<Artwork: View>: View {
+    @Environment(\.interfaceStyle) private var style
     let selected: Bool
     let title: LocalizedStringKey
     var verbatim: String?
@@ -592,7 +596,7 @@ private struct MacSidebar: View {
     @AppStorage("mac.sidebar.libraryOpen") private var libraryOpen = true
     @AppStorage("mac.sidebar.playlistsOpen") private var playlistsOpen = true
 
-    private var classic: Bool { style == .classic }
+    private var classic: Bool { style.isFlat }
     private var tint: Color { classic ? ClassicPalette.accent : accent.color }
 
     var body: some View {
@@ -620,7 +624,7 @@ private struct MacSidebar: View {
                                     selection = .playlist(playlist.id)
                                 } icon: {
                                     PlaylistArtwork(playlist: playlist, size: classic ? 40 : 44,
-                                                    cornerRadius: classic ? 4 : 8)
+                                                    cornerRadius: style.radius(flat: 4, seaglass: 8))
                                         .accessibilityHidden(true)
                                 } title: {
                                     Text(verbatim: playlist.name)
@@ -687,6 +691,7 @@ private struct MacSidebar: View {
 
 /// Glass in Seaglass's style; flat in the classic one (dark grey, or light grey in the light mode).
 private struct MacSidebarChrome: ViewModifier {
+    @Environment(\.interfaceStyle) private var style
     let classic: Bool
     let accent: Color
 
@@ -707,6 +712,7 @@ private struct MacSidebarChrome: ViewModifier {
 
 /// A line of the Mac's sidebar: lit while its page is open, a lighter fill under the pointer.
 private struct MacSidebarRow<Icon: View, Title: View>: View {
+    @Environment(\.interfaceStyle) private var style
     let selected: Bool
     let accent: Color
     var classic = false
@@ -782,6 +788,7 @@ extension View {
 /// The classic style on an iPhone and an iPad: Home, Cerca and La tua libreria in the style's own bar along
 /// the bottom, the mini player above it, the settings behind the profile button (see `InterfaceStyle`).
 private struct ClassicTabs: View {
+    @Environment(\.interfaceStyle) private var style
     @EnvironmentObject private var player: PlayerController
     @EnvironmentObject private var router: AppRouter
     @Binding var selection: AppTab

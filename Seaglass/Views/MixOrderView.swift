@@ -187,7 +187,7 @@ struct MixOrderView: View {
         _model = StateObject(wrappedValue: MixOrderModel(playlist: playlist))
     }
 
-    private var classic: Bool { style == .classic }
+    private var classic: Bool { style.isFlat }
     private var tint: Color { classic ? ClassicPalette.accent : accent.color }
     private var secondary: Color { classic ? ClassicPalette.secondaryText : .secondary }
 
@@ -307,7 +307,7 @@ struct MixOrderView: View {
                 .foregroundStyle(secondary)
                 .monospacedDigit()
                 .frame(minWidth: 22)
-            ArtworkView(track: song.track, size: 44, cornerRadius: classic ? 4 : 8)
+            ArtworkView(track: song.track, size: 44, cornerRadius: style.radius(flat: 4, seaglass: 8))
             VStack(alignment: .leading, spacing: 3) {
                 Text(song.track.title)
                     .font(.subheadline.weight(.semibold))

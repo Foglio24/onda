@@ -24,7 +24,7 @@ struct NowPlayingView: View {
     @Environment(\.colorScheme) private var appScheme
 
     /// The classic style in the light mode: the player is light too, the cover's colour fading to white.
-    private var lightPlayer: Bool { style == .classic && appScheme == .light }
+    private var lightPlayer: Bool { style.isFlat && appScheme == .light }
 
     private enum Panel { case artwork, lyrics, queue }
 
@@ -115,7 +115,7 @@ struct NowPlayingView: View {
                 switch open {
                 case "tempo": showTempo = true
                 case "below": break // the classic player, scrolled to what's under it
-                case "queue": if style == .classic && !Self.isMac { showClassicQueue = true } else { panel = .queue }
+                case "queue": if style.isFlat && !Self.isMac { showClassicQueue = true } else { panel = .queue }
                 default: panel = .lyrics
                 }
             }
@@ -145,7 +145,7 @@ struct NowPlayingView: View {
     /// The player as on an iPhone: the cover (or, with them open, the lyrics or the queue) above
     /// the controls.
     @ViewBuilder private var stackedLayout: some View {
-        if style == .classic {
+        if style.isFlat {
             classicStackedLayout
         } else {
             seaglassStackedLayout
@@ -440,7 +440,7 @@ struct NowPlayingView: View {
             .onEnded { value in
                 guard draggingDown else {
                     // In the classic player a drag up scrolls to the lyrics and the next songs.
-                    guard style != .classic || Self.isMac else { return }
+                    guard !style.isFlat || Self.isMac else { return }
                     let up = -value.translation.height
                     if up > abs(value.translation.width), up > 60 || value.predictedEndTranslation.height < -200,
                        let track = player.current {
@@ -477,7 +477,7 @@ struct NowPlayingView: View {
     // MARK: Pieces
 
     @ViewBuilder private var background: some View {
-        if style == .classic {
+        if style.isFlat {
             // From the cover's colour at the top down to the page's black, with nothing blurred behind.
             ZStack {
                 ClassicPalette.background
@@ -773,7 +773,7 @@ struct NowPlayingView: View {
     }
 
     private var artwork: some View {
-        InteractiveArtwork(track: player.current, isPlaying: player.isPlaying, tiltsWithFinger: style != .classic || Self.isMac) {
+        InteractiveArtwork(track: player.current, isPlaying: player.isPlaying, tiltsWithFinger: !style.isFlat || Self.isMac) {
             // Double tap likes the song (never un-likes it, like a double tap on a photo).
             if let track = player.current, !track.isPodcastEpisode, !library.isLiked(track) { library.toggleLike(track) }
         }
@@ -850,7 +850,7 @@ struct NowPlayingView: View {
         } label: {
             Image(systemName: style == .classic ? (isLiked ? "checkmark.circle.fill" : "plus.circle") : (isLiked ? "heart.fill" : "heart"))
                 .font(.title2)
-                .foregroundStyle(isLiked ? (style == .classic ? ClassicPalette.accent : Color.pink) : Color.primary)
+                .foregroundStyle(isLiked ? (style.isFlat ? ClassicPalette.accent : Color.pink) : Color.primary)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 40, height: 44)
         }
@@ -971,7 +971,7 @@ struct NowPlayingView: View {
         Button { player.togglePlayPause() } label: {
             ZStack {
                 if player.isLoading {
-                    ProgressView().controlSize(.large).tint(style == .classic ? Color(uiColor: .systemBackground) : .white)
+                    ProgressView().controlSize(.large).tint(style.isFlat ? Color(uiColor: .systemBackground) : .white)
                 } else {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 44))
@@ -979,7 +979,7 @@ struct NowPlayingView: View {
                 }
             }
             .frame(width: 76, height: 76)
-            .modifier(PlayButtonLook(classic: style == .classic))
+            .modifier(PlayButtonLook(classic: style.isFlat))
         }
     }
 
@@ -1008,7 +1008,7 @@ struct NowPlayingView: View {
 
     /// Shuffle or repeat: on, a light disc behind it (Seaglass) or green with a dot under it (classic).
     @ViewBuilder private func toggleLook(_ symbol: String, on: Bool) -> some View {
-        if style == .classic {
+        if style.isFlat {
             VStack(spacing: 2) {
                 Image(systemName: symbol)
                     .font(.title3)
@@ -1228,11 +1228,11 @@ struct NowPlayingView: View {
                         Image(systemName: "ellipsis")
                             .font(.body.weight(.semibold))
                             .frame(width: 32, height: 32)
-                            .modifier(MacPlayerChrome(classic: style == .classic, shape: .circle))
+                            .modifier(MacPlayerChrome(classic: style.isFlat, shape: .circle))
                     }
                     .buttonStyle(.plain)
                 }
-                PlayerScrubber(classic: style == .classic)
+                PlayerScrubber(classic: style.isFlat)
                 badges
                 controls
                 errorLabel
@@ -1257,7 +1257,7 @@ struct NowPlayingView: View {
         HStack(spacing: 2) { content() }
             .padding(.horizontal, 6)
             .frame(height: 46)
-            .modifier(MacPlayerChrome(classic: style == .classic, shape: .capsule))
+            .modifier(MacPlayerChrome(classic: style.isFlat, shape: .capsule))
             .buttonStyle(.plain)
     }
 
@@ -1507,6 +1507,7 @@ private struct ClassicLyricsPeek: View {
 /// Where the sound goes, under the classic player's controls: the output button and, beside it in
 /// green, the name of the headphones or speaker it plays on (nothing when it's the iPhone's own).
 private struct ClassicOutputLabel: View {
+    @Environment(\.interfaceStyle) private var style
     @State private var name: String? = ClassicOutputLabel.currentName()
     @Environment(\.colorScheme) private var colorScheme
 

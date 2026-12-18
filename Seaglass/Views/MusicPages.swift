@@ -344,7 +344,7 @@ struct AlbumView: View {
 
     private func content(_ page: AlbumPage) -> some View {
         // The classic style lays the title, the artist and the details out on the left, under the cover.
-        let classic = style == .classic
+        let classic = style.isFlat
         return VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: classic ? .leading : .center, spacing: 10) {
                 CachedImage(url: page.artworkURL, pixels: 720) { Rectangle().fill(.quaternary) }

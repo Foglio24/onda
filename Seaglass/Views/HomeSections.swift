@@ -45,7 +45,7 @@ struct ShortcutTile<Artwork: View>: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        if style == .classic { classic } else { seaglass }
+        if style.isFlat { classic } else { seaglass }
     }
 
     /// Flat and grey, the cover against the left edge, the name in bold: the common streaming apps' shortcut.
@@ -110,7 +110,7 @@ struct ResumeCard: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        if style == .classic {
+        if style.isFlat {
             // Flat square cover card with the song under it, as "Continua ad ascoltare".
             Button(action: action) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -186,11 +186,11 @@ struct DailyMixCard: View {
     }
 
     var body: some View {
-        let size: CGFloat = style == .classic ? 152 : 150
-        VStack(alignment: .leading, spacing: style == .classic ? 8 : 6) {
-            PlaylistArtwork(playlist: cover, size: size, cornerRadius: style == .classic ? 4 : 18)
+        let size: CGFloat = style.isFlat ? 152 : 150
+        VStack(alignment: .leading, spacing: style.isFlat ? 8 : 6) {
+            PlaylistArtwork(playlist: cover, size: size, cornerRadius: style.radius(flat: 4, seaglass: 18))
                 .overlay(alignment: .bottomLeading) {
-                    if style != .classic {
+                    if !style.isFlat {
                         Text("Mix \(mix.number)")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.white)
@@ -209,7 +209,7 @@ struct DailyMixCard: View {
                             .background(Color.black.opacity(0.35), in: .circle)
                     }
                 }
-            if style == .classic {
+            if style.isFlat {
                 Text("Mix \(mix.number) · \(mix.artist)")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(ClassicPalette.primaryText)

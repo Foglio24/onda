@@ -16,7 +16,7 @@ struct BrowseBackground: View {
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
     var body: some View {
-        if style == .classic {
+        if style.isFlat {
             AmbientBackground()
         } else {
             SeaglassBackdrop(tint: accent.color, dark: scheme == .dark, plain: reduceTransparency)
@@ -63,7 +63,7 @@ struct BrowsePanel: ViewModifier {
     }
 
     @ViewBuilder func body(content: Content) -> some View {
-        if style == .classic {
+        if style.isFlat {
             content
         } else {
             let shape = RoundedRectangle(cornerRadius: featured ? 28 : 22, style: .continuous)
@@ -108,7 +108,7 @@ struct BrowsePressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed && style != .classic
+        let pressed = configuration.isPressed && !style.isFlat
         configuration.label
             .scaleEffect(pressed && !reduceMotion ? 0.965 : 1)
             .opacity(pressed ? 0.88 : 1)
@@ -130,7 +130,7 @@ struct BrowseAppear: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        let still = shown || reduceMotion || style == .classic
+        let still = shown || reduceMotion || style.isFlat
         content
             .opacity(still ? 1 : 0)
             .offset(y: still ? 0 : 16)

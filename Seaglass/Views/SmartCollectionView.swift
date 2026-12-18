@@ -137,7 +137,7 @@ struct SmartCollectionView: View {
                         player.play(shown, startAt: position, source: kind.title)
                     }
                     .listRowBackground(Color.clear)
-                    .listRowSeparator(style == .classic ? .hidden : .automatic)
+                    .listRowSeparator(style.isFlat ? .hidden : .automatic)
                 }
             }
         }

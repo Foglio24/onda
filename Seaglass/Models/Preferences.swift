@@ -25,9 +25,9 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     }
 
     var color: Color {
-        // The classic style is in green, whatever the theme's colour (read here, so every view that tints
-        // with the theme's colour follows it).
-        if UserDefaults.standard.string(forKey: Preferences.interfaceStyle) == InterfaceStyle.classic.rawValue {
+        // The flat styles have their own colour, whatever the theme's (Classico green, Onda pink), read
+        // here so every view that tints with the theme's colour follows it.
+        if InterfaceStyle.current.isFlat {
             return ClassicPalette.accent
         }
         switch self {
@@ -203,7 +203,7 @@ enum Preferences {
     /// The last time Opus couldn't play from the start and AAC played instead, and why.
     static let lastOpusFallback = "diagnostics.lastOpusFallback"
     static let accent = "theme.accent"
-    /// The interface style (see `InterfaceStyle`): "seaglass" or "classic".
+    /// The interface style (see `InterfaceStyle`): "seaglass", "classic" or "onda" (older versions, which know only the first two, read "onda" as "seaglass").
     static let interfaceStyle = "theme.style"
     /// Light, dark, or as the device (see `AppearanceMode`).
     static let appearanceMode = "theme.mode"

@@ -544,7 +544,7 @@ private struct DownloadSummarySurface: ViewModifier {
     @Environment(\.interfaceStyle) private var style
 
     @ViewBuilder func body(content: Content) -> some View {
-        if style == .classic {
+        if style.isFlat {
             content.padding(14).styledSurface(in: .rect(cornerRadius: 22))
         } else {
             content.modifier(BrowsePanel(featured: true))

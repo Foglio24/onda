@@ -88,7 +88,7 @@ struct AmbientBackground: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        if style == .classic {
+        if style.isFlat {
             // Plain, as the common streaming apps' pages: a wash of the cover's colour showed as a band
             // under the pinned header, in the light mode above all. On a Mac, the page's panel.
             (ProcessInfo.processInfo.isMacCatalystApp ? ClassicPalette.panel : ClassicPalette.background)
@@ -262,7 +262,7 @@ struct TrackRow: View {
             if showsMenu {
                 // Classic phone: bottom sheet. Classic Mac / Seaglass: a menu (right-click still uses
                 // the context menu too), as the common streaming apps' desktop.
-                if style == .classic && !ProcessInfo.processInfo.isMacCatalystApp {
+                if style.isFlat && !ProcessInfo.processInfo.isMacCatalystApp {
                     Button { router.trackActions = track } label: {
                         Image(systemName: "ellipsis")
                             .font(.body.weight(.semibold))
@@ -277,7 +277,7 @@ struct TrackRow: View {
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(style == .classic ? ClassicPalette.secondaryText : Color.secondary)
+                            .foregroundStyle(style.isFlat ? ClassicPalette.secondaryText : Color.secondary)
                             .frame(width: 34, height: 44)
                             .contentShape(.rect)
                     }
@@ -307,7 +307,7 @@ struct TrackRow: View {
     private var trailing: some View {
         HStack(spacing: 8) {
             DownloadIndicator(state: downloads.state(of: track))
-            if style != .classic, let duration = track.duration {
+            if !style.isFlat, let duration = track.duration {
                 Text(duration.formattedTime)
                     .font(textScale == 1 ? .caption.monospacedDigit() : .system(size: 12 * textScale).monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -325,13 +325,13 @@ struct TrackCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ArtworkView(track: track, size: size, cornerRadius: style == .classic ? 4 : 14)
+            ArtworkView(track: track, size: size, cornerRadius: style.radius(flat: 4, seaglass: 14))
             Text(track.title)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
             Text(track.artist)
                 .font(.caption)
-                .foregroundStyle(style == .classic ? ClassicPalette.secondaryText : Color.secondary)
+                .foregroundStyle(style.isFlat ? ClassicPalette.secondaryText : Color.secondary)
                 .lineLimit(1)
         }
         .frame(width: size, alignment: .leading)
@@ -372,7 +372,7 @@ struct PlayShuffleButtons: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        if style == .classic { classic } else { seaglass }
+        if style.isFlat { classic } else { seaglass }
     }
 
     /// As in the common streaming apps: shuffle as an icon and play as a big green circle.

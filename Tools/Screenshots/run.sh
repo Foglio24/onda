@@ -2,7 +2,7 @@
 # Opens Seaglass on an iPhone simulator at each main screen (see Seaglass/App/LaunchScene.swift) and saves
 # a screenshot of each, so the UI can be checked without a device. In English (the README shows
 # them), with two in Italian. With "ipad", a 13-inch iPad Pro instead (its player also as in landscape).
-# Usage: bash Tools/Screenshots/run.sh <Seaglass.app built for the simulator> <output folder> [iphone|ipad]
+# Usage: bash Tools/Screenshots/run.sh <Seaglass.app built for the simulator> <output folder> [iphone|ipad|classic|onda|browse]
 set -uo pipefail
 app="$1"
 out="$2"
@@ -102,6 +102,25 @@ if [ "$kind" = "classic" ]; then
   shot classic-16-library-light en 6 library-playlist -theme.style classic -theme.mode light
   shot classic-17-search-light en 5 search -theme.style classic -theme.mode light
   shot classic-18-queue en 7 player-demo -SeaglassPanel queue -theme.style classic
+  xcrun simctl shutdown "$device" || true
+  exit 0
+fi
+
+# The Onda interface style (Settings › Aspetto › Onda): Classico's pages in its own colours, dark and light.
+if [ "$kind" = "onda" ]; then
+  shot onda-1-home en 14 home -theme.style onda -theme.mode dark
+  shot onda-2-search en 12 "search:daft punk" -theme.style onda -theme.mode dark
+  shot onda-3-library en 6 library -theme.style onda -theme.mode dark
+  shot onda-4-player en 6 player-demo -theme.style onda -theme.mode dark
+  shot onda-5-queue en 7 player-demo -SeaglassPanel queue -theme.style onda -theme.mode dark
+  shot onda-6-lyrics en 6 player-demo -SeaglassPanel lyrics -theme.style onda -theme.mode dark
+  shot onda-7-library-playlist en 6 library-playlist -theme.style onda -theme.mode dark
+  shot onda-8-profile en 5 profile -theme.style onda -theme.mode dark
+  shot onda-9-settings en 5 settings -theme.style onda -theme.mode dark
+  shot onda-10-home-light en 10 home -theme.style onda -theme.mode light
+  shot onda-11-library-light en 6 library-playlist -theme.style onda -theme.mode light
+  shot onda-12-search-light en 5 search -theme.style onda -theme.mode light
+  shot onda-13-queue-light en 7 player-demo -SeaglassPanel queue -theme.style onda -theme.mode light
   xcrun simctl shutdown "$device" || true
   exit 0
 fi

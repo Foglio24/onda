@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Opens Seaglass for Mac at a few screens (see Seaglass/App/LaunchScene.swift) and saves a picture
 # of its window each time, as run.sh does on the simulators. In English, in dark mode.
-# Usage: bash Tools/Screenshots/mac.sh <Seaglass.app built for Mac> <output folder> [classic]
+# Usage: bash Tools/Screenshots/mac.sh <Seaglass.app built for Mac> <output folder> [classic|onda|browse]
 set -uo pipefail
 app="$1"
 out="$2"
@@ -101,6 +101,19 @@ if [ "${3:-}" = "classic" ]; then
   shot mac-classic-8-settings 6 settings -theme.style classic
   shot mac-classic-9-home-light 16 home -theme.style classic -theme.mode light
   shot mac-classic-10-library-light 8 library-playlist -theme.style classic -theme.mode light
+  pkill -x Seaglass 2>/dev/null
+  exit 0
+fi
+
+# The Onda interface style only: Classico's panels in Onda's colours, dark and light.
+if [ "${3:-}" = "onda" ]; then
+  shot mac-onda-1-home 16 home -theme.style onda -theme.mode dark
+  shot mac-onda-2-player 8 player-demo -theme.style onda -theme.mode dark -SeaglassWindowSize 1440x900
+  shot mac-onda-3-queue 8 player-demo -SeaglassPanel queue -theme.style onda -theme.mode dark -SeaglassWindowSize 1440x900
+  shot mac-onda-4-library 8 library-playlist -theme.style onda -theme.mode dark
+  shot mac-onda-5-settings 6 settings -theme.style onda -theme.mode dark
+  shot mac-onda-6-home-light 16 home -theme.style onda -theme.mode light
+  shot mac-onda-7-library-light 8 library-playlist -theme.style onda -theme.mode light
   pkill -x Seaglass 2>/dev/null
   exit 0
 fi

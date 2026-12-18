@@ -259,7 +259,7 @@ struct MonthlyRecapView: View {
         LaunchScene.recapPreviewEvents ?? (SpotifyHistory.shared.events + ListeningLog.shared.events)
     }
 
-    private var tint: Color { style == .classic ? ClassicPalette.accent : accent.color }
+    private var tint: Color { style.isFlat ? ClassicPalette.accent : accent.color }
 
     private var recap: MonthlyRecap {
         let titles = Self.titles()
@@ -337,7 +337,7 @@ struct MonthlyRecapView: View {
                 .frame(maxWidth: .infinity)
             }
             .background {
-                if style == .classic { ClassicPalette.background.ignoresSafeArea() } else { BrowseBackground() }
+                if style.isFlat { ClassicPalette.background.ignoresSafeArea() } else { BrowseBackground() }
             }
             .navigationTitle("Riepilogo del mese")
             .navigationBarTitleDisplayMode(.inline)

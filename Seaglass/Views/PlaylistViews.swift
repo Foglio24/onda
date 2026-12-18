@@ -105,7 +105,7 @@ struct PlaylistDetailView: View {
                         .allowsHitTesting(!isEditing)
                         .listRowBackground(Color.clear)
                         // No lines between the songs in the classic style.
-                        .listRowSeparator(style == .classic ? .hidden : .automatic)
+                        .listRowSeparator(style.isFlat ? .hidden : .automatic)
                     }
                     .onDelete { library.removeTracks(atOffsets: $0, from: playlistID) }
                     .onMove { library.moveTracks(fromOffsets: $0, toOffset: $1, in: playlistID) }
@@ -232,7 +232,7 @@ struct PlaylistDetailView: View {
     }
 
     @ViewBuilder private func header(_ playlist: Playlist) -> some View {
-        if style == .classic {
+        if style.isFlat {
             classicHeader(playlist)
         } else {
             VStack(alignment: .leading, spacing: 16) {

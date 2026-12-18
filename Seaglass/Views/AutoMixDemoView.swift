@@ -88,7 +88,7 @@ struct AutoMixDemoView: View {
     @EnvironmentObject private var account: AccountService
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
-    private var tint: Color { style == .classic ? ClassicPalette.accent : accent.color }
+    private var tint: Color { style.isFlat ? ClassicPalette.accent : accent.color }
 
     var body: some View {
         NavigationStack {
@@ -134,7 +134,7 @@ struct AutoMixDemoView: View {
                 .animation(.smooth(duration: 0.3), value: model.phase)
             }
             .background {
-                if style == .classic { ClassicPalette.background.ignoresSafeArea() } else { BrowseBackground() }
+                if style.isFlat { ClassicPalette.background.ignoresSafeArea() } else { BrowseBackground() }
             }
             .navigationTitle("Prova AutoMix")
             .navigationBarTitleDisplayMode(.inline)
@@ -149,8 +149,8 @@ struct AutoMixDemoView: View {
         .onDisappear { model.close() }
     }
 
-    private var primary: Color { style == .classic ? ClassicPalette.primaryText : .primary }
-    private var secondary: Color { style == .classic ? ClassicPalette.secondaryText : .secondary }
+    private var primary: Color { style.isFlat ? ClassicPalette.primaryText : .primary }
+    private var secondary: Color { style.isFlat ? ClassicPalette.secondaryText : .secondary }
 
     // MARK: The two songs
 
@@ -259,7 +259,7 @@ struct AutoMixDemoView: View {
     @ViewBuilder
     private func playButton(playing: Bool, title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         let symbol = playing ? "stop.fill" : "play.fill"
-        if style == .classic {
+        if style.isFlat {
             Button(action: action) {
                 Image(systemName: symbol)
                     .font(.title3)
@@ -342,7 +342,7 @@ struct AutoMixDemoCard: View {
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
     var body: some View {
-        let classic = style == .classic
+        let classic = style.isFlat
         Button { AppRouter.shared.showAutoMixDemo = true } label: {
             HStack(spacing: 14) {
                 Image(systemName: "wand.and.rays")
