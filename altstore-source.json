@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.45.0",
+          "buildVersion": "115",
+          "date": "2026-12-18T18:28:20Z",
+          "localizedDescription": "Added\n- Modalità serata (iPhone, iPad and Mac; in the queue under AutoMix, and in Settings › Riproduzione), in beta: AutoMix pushed further, as a DJ builds a whole evening. It is separate from AutoMix and off by default; turned off, AutoMix plans and plays exactly as before. Turned on, the transitions are AutoMix's live mixes whatever Transizioni says, planned for the evening's moment:\n  - Aperitivo: long, smooth mixes, up to 32 bars where the beat holds, the bass passed gently (a bass swap or the three bands one by one).\n  - Pista: beat-matched mixes of 8 to 16 bars; a bass swap, a filter opening or an echo, chosen by how the energy moves from one song into the next.\n  - Picco: short, decisive mixes of 4 to 8 bars, with filters opening, echoes out and crossings on the downbeat; two songs too far apart in tempo to lock are cut on the downbeat rather than faded.\n  - Segui la serata moves through the three over the hours chosen (1 to 4): Aperitivo for the first 30 %, Pista to 75 %, then Picco until it is turned off. Or pick the moment yourself.\n  - Riordina la coda puts the coming songs in a DJ's order: close tempos, keys next to each other on the Camelot wheel, and the energy rising in waves with the evening. The next song (its mix may already be prepared) and the songs added with Riproduci dopo stay where they are, and so do songs not analysed yet: songs are known from their downloads, your own songs, the streams in the cache and the songs already heard; nothing is downloaded to order the queue.\n  - Every mix still goes through AutoMix's guards (voices, pauses, loudness) and its renderer: Modalità serata only changes which lengths, shapes and levels are tried first, never how a mix is played. Tools/PartyModeCheck renders each moment's mixes and every shape a moment can choose, and checks that they start and end on the songs' own samples, with no step in speed, no click and no jump in loudness.\n  - Android doesn't have Modalità serata yet.\n\nFixed\n- The cover no longer changes size with the lyrics under it (Settings › Testi › Anteprima nel player, iPhone and iPad). The lines took the room they needed, so the cover shrank and grew at every line, between songs and while the lyrics loaded, which made it jump and glitch. Now the lines have one space of their own, kept even while there are no lyrics to show, and a long line gets a smaller font instead (the next line makes way when it has to).",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.45.0/Seaglass.ipa",
+          "size": 47697528,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.44.0",
           "buildVersion": "114",
           "date": "2026-12-18T11:56:04Z",
@@ -469,6 +478,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.45.0",
+      "identifier": "release-1.45.0",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-18T18:28:20Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.45.0",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.44.0",
       "identifier": "release-1.44.0",
