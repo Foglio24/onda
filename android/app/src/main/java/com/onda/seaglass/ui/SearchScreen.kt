@@ -2,6 +2,7 @@ package com.onda.seaglass.ui
 
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +28,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.InnerTube
-import com.onda.seaglass.data.Prefs
+import com.onda.seaglass.data.RecentSearches
 import com.onda.seaglass.model.CatalogResults
 import com.onda.seaglass.model.MusicItem
 import com.onda.seaglass.model.Track
@@ -66,12 +66,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-/** The search and its results, kept while moving between tabs. */
+/**
+ * The search and its results, kept while moving between tabs. As on the iPhone it searches as the text is
+ * typed, once the typing pauses, and keeps the results before on screen until the new ones come; only a
+ * search sent with the keyboard's key (or a result picked) goes into "Ricerche recenti".
+ */
 object SearchModel {
-    data class Results(val songs: List<Track>, val catalog: CatalogResults, val playlists: List<MusicItem>)
+    data class Results(val query: String, val songs: List<Track>, val catalog: CatalogResults, val playlists: List<MusicItem>)
+
+    /** Long enough not to search at every key, short enough to feel immediate (the iPhone waits 200 ms). */
+    private const val TYPING_PAUSE_MS = 250L
 
     val text = MutableStateFlow("")
     val results = MutableStateFlow<Results?>(null)
@@ -80,22 +88,45 @@ object SearchModel {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
 
+    /** The text as typed: searched once the typing pauses, not remembered. */
+    fun type(value: String) {
+        text.value = value
+        run(value, pause = TYPING_PAUSE_MS)
+    }
+
+    /** The keyboard's search key, or "Riprova": searched now and remembered. */
     fun search(query: String) {
-        val trimmed = query.trim()
         text.value = query
-        if (trimmed.isEmpty()) return
-        Prefs.addRecentSearch(trimmed)
+        RecentSearches.remember(query)
+        run(query, pause = 0)
+    }
+
+    private fun run(query: String, pause: Long) {
+        val trimmed = query.trim()
         job?.cancel()
+        if (trimmed.isEmpty()) {
+            results.value = null
+            loading.value = false
+            error.value = null
+            return
+        }
+        // This very text is already on screen: nothing to fetch (the search key after typing, say).
+        if (results.value?.query == trimmed && error.value == null) {
+            loading.value = false
+            return
+        }
         loading.value = true
-        error.value = null
         job = scope.launch {
+            if (pause > 0) delay(pause)
             // Songs, the catalog (artists, albums) and playlists at the same time; only songs must work.
             val songs = async { runCatching { InnerTube.searchSongs(trimmed) } }
             val catalog = async { runCatching { InnerTube.searchCatalog(trimmed) }.getOrDefault(CatalogResults()) }
             val playlists = async { runCatching { InnerTube.searchPlaylists(trimmed) }.getOrDefault(emptyList()) }
             val found = songs.await()
-            found.onSuccess { results.value = Results(it, catalog.await(), playlists.await()) }
-                .onFailure { error.value = it.message ?: tr("Ricerca non riuscita") }
+            found.onSuccess {
+                results.value = Results(trimmed, it, catalog.await(), playlists.await())
+                error.value = null
+            }.onFailure { error.value = it.message ?: tr("Ricerca non riuscita") }
             loading.value = false
         }
     }
@@ -115,7 +146,7 @@ fun SearchScreen() {
     val results by SearchModel.results.collectAsStateWithLifecycle()
     val loading by SearchModel.loading.collectAsStateWithLifecycle()
     val error by SearchModel.error.collectAsStateWithLifecycle()
-    val recent by Prefs.recentSearches.collectAsStateWithLifecycle()
+    val recent by RecentSearches.entries.collectAsStateWithLifecycle()
     var allSongs by remember(results) { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -136,35 +167,27 @@ fun SearchScreen() {
                 SearchModel.search(text)
             }
             if (flat) {
-                FlatSearchField(text, onChange = { SearchModel.text.value = it }, onSearch = onSearch, onCancel = {
+                FlatSearchField(text, onChange = SearchModel::type, onSearch = onSearch, onCancel = {
                     SearchModel.clear()
                     focus.clearFocus()
                 })
             } else {
-                SearchField(text, onChange = { SearchModel.text.value = it }, onSearch = onSearch, onClear = SearchModel::clear)
+                SearchField(text, onChange = SearchModel::type, onSearch = onSearch, onClear = SearchModel::clear)
             }
         }
         val shown = results
         when {
-            loading -> item { Loading() }
-            error != null -> item { Message(tr("Ricerca non riuscita"), error, action = tr("Riprova")) { SearchModel.search(text) } }
-            shown == null -> {
+            text.isBlank() -> {
                 if (recent.isEmpty()) {
                     item { Message(tr("Cerca su YouTube Music"), tr("Scegli un brano: parte una radio di canzoni simili.")) }
                 } else {
-                    item { SectionHeader(tr("Ricerche recenti"), action = tr("Svuota")) { Prefs.clearRecentSearches() } }
-                    items(recent.distinct(), key = { "recent$it" }) { query ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { SearchModel.search(query) }.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Icons.Rounded.History, null, tint = Secondary)
-                            Spacer(Modifier.width(14.dp))
-                            Text(query, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
+                    item { SectionHeader(tr("Ricerche recenti"), action = tr("Svuota")) { RecentSearches.clear() } }
+                    items(recent, key = { "recent" + it.id }) { entry -> RecentSearchRow(entry) }
                 }
             }
+            error != null && !loading -> item { Message(tr("Ricerca non riuscita"), error, action = tr("Riprova")) { SearchModel.search(text) } }
+            // The first results on their way; later ones replace the results before when they come.
+            shown == null -> item { Loading() }
             else -> {
                 val catalog = shown.catalog
                 // The artist the search names comes first, as YouTube's top result.
@@ -176,7 +199,10 @@ fun SearchScreen() {
                     item { SectionHeader(tr("Brani")) }
                     val songs = if (allSongs) shown.songs else shown.songs.take(5)
                     itemsIndexed(songs, key = { index, track -> "song$index" + track.videoId }) { _, track ->
-                        TrackRow(track, onClick = { PlayerController.playRadio(track) })
+                        TrackRow(track, onClick = {
+                            RecentSearches.remember(track)
+                            PlayerController.playRadio(track)
+                        })
                     }
                     if (!allSongs && shown.songs.size > 5) {
                         item {
@@ -187,10 +213,10 @@ fun SearchScreen() {
                     }
                 }
                 val artists = catalog.artists.filter { it.id != top?.id }
-                if (artists.isNotEmpty()) item { ItemShelf(tr("Artisti"), artists, cardWidth = 120.dp) }
-                if (catalog.albums.isNotEmpty()) item { ItemShelf(tr("Album"), catalog.albums.filter { it.id != top?.id }) }
+                if (artists.isNotEmpty()) item { ItemShelf(tr("Artisti"), artists, cardWidth = 120.dp, onOpen = RecentSearches::remember) }
+                if (catalog.albums.isNotEmpty()) item { ItemShelf(tr("Album"), catalog.albums.filter { it.id != top?.id }, onOpen = RecentSearches::remember) }
                 val playlists = (catalog.playlists + shown.playlists).distinctBy { it.id }.filter { it.id != top?.id }
-                if (playlists.isNotEmpty()) item { ItemShelf(tr("Playlist"), playlists) }
+                if (playlists.isNotEmpty()) item { ItemShelf(tr("Playlist"), playlists, onOpen = RecentSearches::remember) }
                 if (shown.songs.isEmpty() && catalog.isEmpty) item { Message(tr("Nessun brano trovato.")) }
                 item { Spacer(Modifier.height(8.dp)) }
             }
@@ -266,6 +292,60 @@ private fun SearchField(text: String, onChange: (String) -> Unit, onSearch: () -
     }
 }
 
+/**
+ * One entry of "Ricerche recenti", as on the iPhone: the cover (round for an artist) or, for a search sent, a
+ * magnifying glass, beside the title. A song plays its radio, a page opens, a search is searched again; the ×
+ * removes it.
+ */
+@Composable
+private fun RecentSearchRow(entry: RecentSearches.Entry) {
+    val app = LocalApp.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable {
+                val track = entry.track
+                val route = entry.item?.route()
+                when {
+                    track != null -> {
+                        RecentSearches.remember(entry)
+                        PlayerController.playRadio(track)
+                    }
+                    route != null -> {
+                        RecentSearches.remember(entry)
+                        app.open(route)
+                    }
+                    else -> SearchModel.type(entry.title)
+                }
+            }
+            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (entry.kind == RecentSearches.Kind.QUERY) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(Secondary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Search, null, tint = Secondary)
+            }
+        } else {
+            val round = entry.kind == RecentSearches.Kind.ARTIST
+            Artwork(
+                entry.artworkUrl, Modifier.size(48.dp), if (round) CircleShape else RoundedCornerShape(coverCorner(6.dp)),
+                if (round) Icons.Rounded.Person else Icons.Rounded.MusicNote,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(entry.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val subtitle = when {
+                entry.subtitle.isEmpty() -> null
+                entry.kind == RecentSearches.Kind.SONG -> tr("Brano · %@", entry.subtitle)
+                else -> entry.subtitle
+            }
+            if (subtitle != null) Text(subtitle, color = Secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        IconButton(onClick = { RecentSearches.remove(entry) }) { Icon(Icons.Rounded.Close, tr("Rimuovi"), tint = Secondary) }
+    }
+}
+
 /** YouTube Music's top result, large: an artist (round), an album or a playlist. */
 @Composable
 private fun TopResult(item: MusicItem) {
@@ -275,7 +355,10 @@ private fun TopResult(item: MusicItem) {
         Modifier
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .fillMaxWidth()
-            .clickable { item.route()?.let(app::open) ?: item.track?.let(PlayerController::playRadio) },
+            .clickable {
+                RecentSearches.remember(item)
+                item.route()?.let(app::open) ?: item.track?.let(PlayerController::playRadio)
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(

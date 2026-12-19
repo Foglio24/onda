@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.46.3 (2026-12-19)
+
+### Changed
+- **Onda reaches the lyrics, the karaoke and the tempo** (iPhone, iPad and Mac):
+  - **The lyrics** sit on Onda's deep sea, tinted by the cover from the top, with the player's waves at the bottom, in the light mode too. The line being sung is written in the wave's colours (aqua, blue, violet), its translation too; the header carries the little wave.
+  - **The karaoke**: the voice's slider beside the lyrics fills with the wave's colours, and the "Preparazione del karaoke" card is Onda's round floating card, its ring and its waves in the same colours. The karaoke and tempo buttons, when on, are discs of the wave's colours.
+  - **Tempo**: the panel has Onda's sea behind it and round cards; the BPM is written in the wave's colours, the fader lights its travel from 0 to the handle in those colours and its handle is on them, and the key lock and the dot at 0 light up in aqua.
+
+### Fixed
+- In Classico and Onda, the player's cover had a dark band on each side: its shadow was cut along two straight lines by the page's margins. It now fades out evenly.
+- In Classico and Onda, the search's section titles (Ricerche recenti, Brani, Artista, Sfoglia tutto…) stayed pinned at the top on a see-through band as you scrolled, with the songs showing through behind them. They now scroll away with their songs, as in the common streaming apps.
+
+### Elsewhere
+- Android (0.8.0, not yet released) imports playlists from Spotify, Apple Music and files, as on the iPhone.
+
 ## 1.46.2 (2026-12-19)
 
 ### Changed

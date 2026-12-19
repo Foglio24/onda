@@ -8,6 +8,7 @@ struct SingControl: View {
     @EnvironmentObject private var player: PlayerController
     @ObservedObject private var account = AccountService.shared
     @Binding var paywall: PremiumFeature?
+    @Environment(\.interfaceStyle) private var style
     /// The voice's level when the drag began.
     @State private var dragStart: Double?
 
@@ -26,9 +27,9 @@ struct SingControl: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             Capsule().fill(Color.white.opacity(0.14))
-            // The voice that's left, from the bottom.
+            // The voice that's left, from the bottom: white, or in Onda the wave's colours rising.
             Capsule()
-                .fill(Color.white.opacity(player.karaokeMode == .off ? 0.35 : 0.9))
+                .fill(voiceFill)
                 .frame(height: max(Self.width, Self.height * level))
             icon
                 .frame(width: Self.width, height: Self.width)
@@ -65,16 +66,30 @@ struct SingControl: View {
         }
     }
 
+    private var onda: Bool { style == .onda }
+
+    private var voiceFill: AnyShapeStyle {
+        if onda, player.karaokeMode != .off {
+            return AnyShapeStyle(LinearGradient(colors: OndaColors.wave, startPoint: .bottom, endPoint: .top))
+        }
+        return AnyShapeStyle(Color.white.opacity(player.karaokeMode == .off ? 0.35 : 0.9))
+    }
+
+    /// The symbol's colour over the fill: dark on white, white on Onda's colours.
+    private var iconColor: Color {
+        player.karaokeMode == .off || onda ? .white : Color.black.opacity(0.75)
+    }
+
     @ViewBuilder private var icon: some View {
         switch player.karaokeStatus {
         case .preparing:
-            ProgressView().controlSize(.small).tint(player.karaokeMode == .off ? .white : .black)
+            ProgressView().controlSize(.small).tint(player.karaokeMode == .off || onda ? .white : .black)
         case .failed:
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         case .ready, .idle:
             Image(systemName: player.karaokeMode == .vocalsOnly ? "music.mic" : "mic.and.signal.meter.fill")
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(player.karaokeMode == .off ? Color.white : Color.black.opacity(0.75))
+                .foregroundStyle(iconColor)
         }
     }
 
@@ -127,6 +142,12 @@ struct SingControl: View {
 /// says the rest.
 struct KaraokePreparingCard: View {
     @EnvironmentObject private var player: PlayerController
+    @Environment(\.interfaceStyle) private var style
+
+    /// The waves' colours: Seaglass's pink and violet, or Onda's wave.
+    private var colors: [Color] { style == .onda ? OndaColors.wave : [.pink, .purple] }
+    /// The ring's colours, round its circle (the first again at the end, so it closes without a seam).
+    private var ringColors: [Color] { style == .onda ? OndaColors.wave + [OndaColors.aqua] : [.pink, .purple, .orange, .pink] }
 
     var body: some View {
         Group {
@@ -145,7 +166,7 @@ struct KaraokePreparingCard: View {
 
     private func card(value: Double, remaining: TimeInterval?) -> some View {
         HStack(spacing: 14) {
-            ProgressRing(value: value)
+            ProgressRing(value: value, colors: ringColors)
                 .frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Preparazione del karaoke")
@@ -156,7 +177,7 @@ struct KaraokePreparingCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 HStack(spacing: 8) {
-                    VoiceWaves(progress: value)
+                    VoiceWaves(progress: value, colors: colors)
                         .frame(height: 14)
                     Text(Self.detail(value, remaining: remaining))
                         .font(.caption2.weight(.semibold))
@@ -179,8 +200,11 @@ struct KaraokePreparingCard: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .styledSurface(in: .rect(cornerRadius: 24))
-        .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+        .background {
+            // Onda's floating card: its pebble, very round, with its own soft shadow.
+            if style == .onda { OndaPebble(shape: RoundedRectangle(cornerRadius: 26, style: .continuous)) }
+        }
+        .modifier(SeaglassCardSurface(on: style != .onda))
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)
     }
@@ -194,9 +218,25 @@ struct KaraokePreparingCard: View {
         return text
     }
 
+    /// The card's surface outside Onda: Seaglass's glass (or Classico's flat card) and a shadow.
+    private struct SeaglassCardSurface: ViewModifier {
+        let on: Bool
+
+        func body(content: Content) -> some View {
+            if on {
+                content
+                    .styledSurface(in: .rect(cornerRadius: 24))
+                    .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+            } else {
+                content
+            }
+        }
+    }
+
     /// The share done as a ring around a breathing microphone.
     private struct ProgressRing: View {
         let value: Double
+        let colors: [Color]
 
         var body: some View {
             TimelineView(.animation) { context in
@@ -206,7 +246,7 @@ struct KaraokePreparingCard: View {
                     Circle().stroke(Color.primary.opacity(0.15), lineWidth: 4)
                     Circle()
                         .trim(from: 0, to: CGFloat(max(0.04, min(1, value))))
-                        .stroke(AngularGradient(colors: [.pink, .purple, .orange, .pink], center: .center),
+                        .stroke(AngularGradient(colors: colors, center: .center),
                                 style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .animation(.smooth(duration: 0.5), value: value)
@@ -222,6 +262,7 @@ struct KaraokePreparingCard: View {
     /// from left to right as the voice is drawn apart from the music.
     private struct VoiceWaves: View {
         let progress: Double
+        let colors: [Color]
         private static let count = 22
 
         var body: some View {
@@ -233,7 +274,7 @@ struct KaraokePreparingCard: View {
                         let height = 0.3 + 0.7 * abs(sin(t * 3.1 + x * 0.55) * cos(t * 1.7 + x * 0.23))
                         Capsule()
                             .fill(Double(index) / Double(Self.count) < progress
-                                  ? AnyShapeStyle(LinearGradient(colors: [.pink, .purple], startPoint: .bottom, endPoint: .top))
+                                  ? AnyShapeStyle(LinearGradient(colors: colors, startPoint: .bottom, endPoint: .top))
                                   : AnyShapeStyle(Color.primary.opacity(0.2)))
                             .frame(width: 3)
                             .scaleEffect(x: 1, y: CGFloat(height), anchor: .center)

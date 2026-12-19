@@ -41,6 +41,11 @@ object ListeningLog {
     private var skipRequested = false
     /** When playback last started (elapsed real time), while it plays. */
     private var playingSince: Long? = null
+    /** The song of the open play, for Last.fm, and whether it has been scrobbled. */
+    private var current: Track? = null
+    private var scrobbled = false
+    /** One wake-up per play, when it reaches Last.fm's mark; none while Last.fm isn't connected. */
+    private var scrobbleJob: Job? = null
 
     fun init(context: Context) {
         file = File(context.filesDir, "listening.json")
@@ -54,21 +59,30 @@ object ListeningLog {
     fun start(track: Track, resuming: Boolean) {
         close()
         if (track.videoId.isEmpty()) return
+        current = track
+        LastFM.nowPlaying(track)
         val last = _events.value.lastOrNull()
         if (resuming && last != null && last.videoId == track.videoId && System.currentTimeMillis() - last.date < 12 * 3_600_000L) {
             isOpen = true
+            // A play taken up again that had passed the mark was scrobbled then.
+            scrobbled = scrobbleMark(last.length ?: track.duration)?.let { last.listened >= it } ?: true
+            scheduleScrobble()
             return
         }
         val event = ListenEvent(track.videoId, track.primaryArtist, System.currentTimeMillis(), 0.0, track.duration, false, track.title)
         _events.value = (_events.value + event).takeLast(LIMIT)
         isOpen = true
+        scrobbled = false
+        scheduleScrobble()
         changed()
     }
 
     /** Playback started or stopped: the time since it started goes to the song playing. */
     fun playing(isPlaying: Boolean) {
         flush()
+        checkScrobble()
         playingSince = if (isPlaying) SystemClock.elapsedRealtime() else null
+        scheduleScrobble()
     }
 
     /** "Next" was pressed: the song counts as skipped if it played less than 30 seconds. */
@@ -79,6 +93,9 @@ object ListeningLog {
     /** Closes the song that was playing, deciding whether it was skipped. */
     fun close() {
         flush()
+        checkScrobble()
+        scrobbleJob?.cancel()
+        current = null
         val skip = skipRequested
         skipRequested = false
         if (!isOpen) return
@@ -111,6 +128,36 @@ object ListeningLog {
         val last = _events.value.lastOrNull() ?: return
         if (!isOpen) return
         replaceLast(last.copy(listened = last.listened + (now - since) / 1000.0))
+    }
+
+    /** Last.fm's rule: half the song or 4 minutes, whichever comes first; songs of 30 seconds or less never count. */
+    fun scrobbleMark(length: Double?): Double? = length?.takeIf { it > 30 }?.let { minOf(it / 2, 240.0) }
+
+    /** The open play has reached Last.fm's mark: it goes to Last.fm, once. */
+    private fun checkScrobble() {
+        val track = current ?: return
+        if (scrobbled || !isOpen) return
+        val last = _events.value.lastOrNull()?.takeIf { it.videoId == track.videoId } ?: return
+        val mark = scrobbleMark(last.length ?: track.duration) ?: return
+        if (last.listened >= mark) {
+            scrobbled = true
+            LastFM.scrobble(track, last.date)
+        }
+    }
+
+    /** While it plays, wakes once when the play will reach the mark (the time is counted at start and stop). */
+    private fun scheduleScrobble() {
+        scrobbleJob?.cancel()
+        val track = current ?: return
+        if (scrobbled || playingSince == null || !isOpen || !LastFM.canScrobble) return
+        val last = _events.value.lastOrNull()?.takeIf { it.videoId == track.videoId } ?: return
+        val mark = scrobbleMark(last.length ?: track.duration) ?: return
+        val wait = ((mark - last.listened).coerceAtLeast(0.0) * 1000).toLong() + 500
+        scrobbleJob = scope.launch {
+            delay(wait)
+            flush()
+            checkScrobble()
+        }
     }
 
     private fun replaceLast(event: ListenEvent) {

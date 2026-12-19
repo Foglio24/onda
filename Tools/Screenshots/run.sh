@@ -127,6 +127,10 @@ if [ "$kind" = "onda" ]; then
   shot onda-15-browse en 5 search -theme.style onda -theme.mode dark
   shot onda-16-history en 6 history -theme.style onda -theme.mode dark
   shot onda-17-history-light it 12 history -theme.style onda -theme.mode light
+  # The tempo panel on Onda's sea, and the lyrics with the karaoke beside them.
+  shot onda-18-tempo en 10 player-demo -SeaglassPanel tempo -playback.tempo 0.045 -theme.style onda -theme.mode dark
+  shot onda-19-tempo-light en 10 player-demo -SeaglassPanel tempo -playback.tempo 0.045 -theme.style onda -theme.mode light
+  shot onda-20-lyrics-light en 6 player-demo -SeaglassPanel lyrics -theme.style onda -theme.mode light
   xcrun simctl shutdown "$device" || true
   exit 0
 fi

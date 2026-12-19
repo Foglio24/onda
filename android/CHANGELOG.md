@@ -1,5 +1,14 @@
 # Changelog (Android)
 
+## 0.8.0 (2026-12-19)
+
+### Added
+- **Results as you type**, as on the iPhone: the search starts by itself once you pause, and the results before stay on screen until the new ones come. The search key still searches at once.
+- **Ricerche recenti with covers**: what you picked from the results (a song, an artist, an album, a playlist) is kept with its cover, round for an artist, beside the searches you sent. A song plays its radio, a page opens, a search runs again; the × beside each one removes it. Up to 20, kept only on this phone. The searches saved by earlier versions are kept.
+- **Last.fm** (Settings › Last.fm), as on the iPhone: with your own free API key and shared secret, connect your account on Last.fm's page in the browser (coming back to the app finishes the connection). Each song goes to Last.fm as "now playing", and is scrobbled after half of it or 4 minutes; scrobbles that can't go now wait and go later, 50 at a time. The secret and the session are encrypted with the phone's Keystore.
+- **Importa playlist from Spotify, Apple Music and files**, as on the iPhone: paste the link of a public playlist or album of Spotify, Apple Music, YouTube or YouTube Music. For Spotify playlists over 100 songs, import Exportify's CSV or Playlist1.json from your Spotify account data (a file with several playlists asks which one). Each song is looked up on YouTube Music with the iPhone's rules, so a live or a cover isn't taken for the original. The summary shows what's in the playlist and what to check, with alternatives to choose from. YouTube links stay free; Spotify, Apple Music and files are Premium, as on the iPhone.
+- **Informazioni sul brano**, in every song's ··· menu: the artist, the album, the release date (or when the video went up), the length, the plays on YouTube, the label and ℗, the credits (composers, producers, musicians…, in the app's language), the description of videos that aren't in the catalogue, the download's size and how loud YouTube measures the song and what "Volume uniforme" does with it; "Apri in YouTube Music" and "Condividi".
+
 ## 0.7.0 (2026-12-19)
 
 ### Added

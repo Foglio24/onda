@@ -323,7 +323,8 @@ struct FlatListHeader: View {
     }
 
     var body: some View {
-        if style == .onda {
+        switch style {
+        case .onda:
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.title3.weight(.heavy))
@@ -332,9 +333,64 @@ struct FlatListHeader: View {
                 OndaTitleWave(width: 26)
             }
             .padding(.top, 6)
-        } else {
+        case .classic:
+            // A row of the list (see `FlatSection`), so it carries the header's look itself.
+            Text(title)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(ClassicPalette.primaryText)
+                .textCase(nil)
+                .padding(.top, 6)
+        case .seaglass:
             Text(title)
         }
+    }
+}
+
+/// A section of a plain list whose title scrolls away with it in the flat styles, as in the common
+/// streaming apps. A plain list pins each section's header at the top on a see-through band while its
+/// rows pass beneath, so the rows showed through behind the title as the list scrolled; there the title
+/// is the section's first row instead. Seaglass keeps the system's header.
+struct FlatSection<Content: View, Footer: View>: View {
+    private let title: LocalizedStringKey?
+    private let content: Content
+    private let footer: Footer
+    @Environment(\.interfaceStyle) private var style
+
+    init(_ title: LocalizedStringKey?, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        self.title = title
+        self.content = content()
+        self.footer = footer()
+    }
+
+    var body: some View {
+        if style.isFlat {
+            Section {
+                if let title {
+                    FlatListHeader(title)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                content
+            } footer: {
+                footer
+            }
+        } else {
+            Section {
+                content
+            } header: {
+                if let title { FlatListHeader(title) }
+            } footer: {
+                footer
+            }
+        }
+    }
+}
+
+extension FlatSection where Footer == EmptyView {
+    init(_ title: LocalizedStringKey?, @ViewBuilder content: () -> Content) {
+        self.init(title, content: content, footer: { EmptyView() })
     }
 }
 

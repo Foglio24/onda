@@ -209,16 +209,14 @@ struct SearchView: View {
     @ViewBuilder private var resultSections: some View {
         let layout = SearchLayout(query: query, songs: results, catalog: catalog)
         if let artist = layout.namedArtist {
-            Section {
+            FlatSection("Artista") {
                 Button { open(artist) } label: { MusicItemRow(item: artist) }
                     .buttonStyle(.plain)
                     .listRowBackground(Color.clear)
-            } header: {
-                FlatListHeader("Artista")
             }
         }
         if !localResults.isEmpty {
-            Section {
+            FlatSection("Sul dispositivo") {
                 ForEach(Array(localResults.prefix(Self.localPreview).enumerated()), id: \.element.id) { position, track in
                     TrackRow(track: track) {
                         remember(RecentSearch(track: track))
@@ -226,13 +224,11 @@ struct SearchView: View {
                     }
                     .listRowBackground(Color.clear)
                 }
-            } header: {
-                FlatListHeader("Sul dispositivo")
             }
         }
         if !layout.songs.isEmpty {
             let shown = showAllSongs ? layout.songs : Array(layout.songs.prefix(Self.songsPreview))
-            Section {
+            FlatSection(catalog.isEmpty ? nil : "Brani") {
                 ForEach(shown) { track in
                     TrackRow(track: track) {
                         remember(RecentSearch(track: track))
@@ -249,8 +245,6 @@ struct SearchView: View {
                     }
                     .listRowBackground(Color.clear)
                 }
-            } header: {
-                if !catalog.isEmpty { FlatListHeader("Brani") }
             }
         }
         if !layout.playlists.isEmpty {
@@ -270,7 +264,7 @@ struct SearchView: View {
     /// A horizontal row of cards. Buttons that push the page, not links: links inside a list row's
     /// scroll view didn't always open.
     private func cardSection(_ title: LocalizedStringKey, items: [MusicItem], size: CGFloat) -> some View {
-        Section {
+        FlatSection(title) {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(items) { item in
@@ -284,8 +278,6 @@ struct SearchView: View {
             .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-        } header: {
-            FlatListHeader(title)
         }
     }
 
@@ -313,12 +305,10 @@ struct SearchView: View {
     @ViewBuilder private var recentSection: some View {
         let entries = recent
         if !entries.isEmpty {
-            Section {
+            FlatSection("Ricerche recenti") {
                 ForEach(entries) { entry in
                     recentRow(entry)
                 }
-            } header: {
-                FlatListHeader("Ricerche recenti")
             }
         }
     }
@@ -443,7 +433,7 @@ struct SearchView: View {
 
     /// The classic style's "browse all": genres and moods as coloured tiles, two by two; one searches it.
     private var browseSection: some View {
-        Section {
+        FlatSection("Sfoglia tutto") {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 ForEach(BrowseTile.all) { tile in
                     Button {
@@ -459,8 +449,6 @@ struct SearchView: View {
             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 16, trailing: 0))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-        } header: {
-            FlatListHeader("Sfoglia tutto")
         } footer: {
             if !style.isFlat {
                 VStack(alignment: .leading, spacing: 4) {

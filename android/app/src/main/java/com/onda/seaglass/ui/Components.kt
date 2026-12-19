@@ -194,9 +194,9 @@ fun ScreenTitle(title: String, modifier: Modifier = Modifier, trailing: @Composa
     }
 }
 
-/** A card of a shelf: an album, a playlist, an artist (round) or a song. */
+/** A card of a shelf: an album, a playlist, an artist (round) or a song. [onOpen] runs first (the search remembers it). */
 @Composable
-fun ItemCard(item: MusicItem, modifier: Modifier = Modifier, width: Dp = 150.dp) {
+fun ItemCard(item: MusicItem, modifier: Modifier = Modifier, width: Dp = 150.dp, onOpen: (MusicItem) -> Unit = {}) {
     val app = LocalApp.current
     val round = item.kind == MusicItem.Kind.ARTIST
     Column(
@@ -204,6 +204,7 @@ fun ItemCard(item: MusicItem, modifier: Modifier = Modifier, width: Dp = 150.dp)
             .width(width)
             .clip(RoundedCornerShape(12.dp))
             .clickable {
+                onOpen(item)
                 val route = item.route()
                 if (route != null) app.open(route) else item.track?.let(PlayerController::playRadio)
             },
@@ -224,11 +225,11 @@ fun ItemCard(item: MusicItem, modifier: Modifier = Modifier, width: Dp = 150.dp)
 }
 
 @Composable
-fun ItemShelf(title: String, items: List<MusicItem>, cardWidth: Dp = 150.dp) {
+fun ItemShelf(title: String, items: List<MusicItem>, cardWidth: Dp = 150.dp, onOpen: (MusicItem) -> Unit = {}) {
     Column {
         SectionHeader(title)
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(items.distinctBy { it.kind.name + it.id }, key = { it.kind.name + it.id }) { ItemCard(it, width = cardWidth) }
+            items(items.distinctBy { it.kind.name + it.id }, key = { it.kind.name + it.id }) { ItemCard(it, width = cardWidth, onOpen = onOpen) }
         }
     }
 }

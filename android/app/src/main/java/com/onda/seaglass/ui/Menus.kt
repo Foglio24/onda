@@ -1,5 +1,6 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -121,6 +122,7 @@ fun TrackMenu(
             }
             MenuItem(Icons.Rounded.Person, tr("Vai all'artista"), act { onArtist(track) })
             track.albumId?.let { albumId -> MenuItem(Icons.Rounded.Album, tr("Vai all'album"), act { app.open("album/$albumId") }) }
+            MenuItem(Icons.Rounded.Info, tr("Informazioni sul brano"), act { SongInfo.open(app, track) })
             MenuItem(Icons.Rounded.Share, tr("Condividi"), act { onShare(track) })
             if (playlistId != null && playlistIndex != null) {
                 MenuItem(Icons.Rounded.Delete, tr("Rimuovi"), act { Library.removeTrack(playlistIndex, playlistId) }, Destructive)

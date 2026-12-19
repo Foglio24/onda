@@ -24,7 +24,8 @@ struct NowPlayingView: View {
     @Environment(\.colorScheme) private var appScheme
 
     /// The classic style in the light mode: the player is light too, the cover's colour fading to white.
-    private var lightPlayer: Bool { style.isFlat && appScheme == .light }
+    /// Not for Onda's lyrics, which sit on its deep sea whatever the mode (see `background`).
+    private var lightPlayer: Bool { style.isFlat && appScheme == .light && !(style == .onda && panel == .lyrics) }
 
     private enum Panel { case artwork, lyrics, queue }
 
@@ -53,6 +54,8 @@ struct NowPlayingView: View {
     @State private var paywall: PremiumFeature?
 
     private static let isMac = ProcessInfo.processInfo.isMacCatalystApp
+    /// The player's margin on the left and right.
+    private static let sideMargin: CGFloat = 24
 
     var body: some View {
         GeometryReader { geometry in
@@ -63,7 +66,7 @@ struct NowPlayingView: View {
                 .frame(width: size.width, height: size.height)
                 .scaleEffect(min(1, geometry.size.width / max(size.width, 1)), anchor: .topLeading)
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, Self.sideMargin)
         .padding(.bottom, 8)
         // The karaoke being prepared, on top of whatever page of the player shows.
         .overlay(alignment: .top) {
@@ -107,6 +110,7 @@ struct NowPlayingView: View {
                     }
             }
             .appEnvironment()
+            .modifier(OndaSheetBackground(onda: style == .onda))
             .presentationDetents([.medium, .large])
         }
         .premiumPaywall($paywall)
@@ -219,6 +223,7 @@ struct NowPlayingView: View {
                         // Never wider than the screen, whatever a card holds (a wide photo once made the
                         // whole page wider, cutting off its right side).
                         .frame(width: geometry.size.width)
+                        .padding(.horizontal, Self.sideMargin)
                     }
                     .scrollIndicators(.hidden)
                     .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
@@ -250,6 +255,10 @@ struct NowPlayingView: View {
                     }
                     // The CI screenshots can open it scrolled to the cards under the player.
                     .defaultScrollAnchor(LaunchScene.playerPanel == "below" ? .bottom : .top)
+                    // As wide as the screen, with the margins inside the page: a scroll view clips what it
+                    // holds, and so does the fade's mask, and inside the player's margins they cut the
+                    // cover's shadow along two straight lines, a dark band on each side of the cover.
+                    .padding(.horizontal, -Self.sideMargin)
                 }
             }
         }
@@ -327,12 +336,13 @@ struct NowPlayingView: View {
             Spacer(minLength: 8)
             VStack(spacing: 2) {
                 Text(title)
-                    .font(.subheadline.weight(.bold))
+                    .font(style == .onda ? .subheadline.weight(.heavy) : .subheadline.weight(.bold))
                     .lineLimit(1)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(Color.primary.opacity(0.75))
                     .lineLimit(1)
+                if style == .onda { OndaTitleWave(width: 22).padding(.top, 2) }
             }
             Spacer(minLength: 8)
             // As wide as the chevron, so the two lines stay centred.
@@ -497,7 +507,13 @@ struct NowPlayingView: View {
             // From the cover's colour at the top down to the page's black, with nothing blurred behind.
             ZStack {
                 ClassicPalette.background
-                if panel == .lyrics {
+                if panel == .lyrics, style == .onda {
+                    // Onda's deep sea, tinted by the cover from the top: the line being sung, in the
+                    // wave's colours, reads on it whatever the cover's colour.
+                    LinearGradient(colors: [player.artworkColor.mix(with: OndaColors.ink, by: 0.45),
+                                            player.artworkColor.mix(with: OndaColors.ink, by: 0.82), OndaColors.ink],
+                                   startPoint: .top, endPoint: .bottom)
+                } else if panel == .lyrics {
                     // The lyrics sit on the cover's colour itself.
                     player.artworkColor.mix(with: .black, by: 0.2)
                 } else if lightPlayer {
@@ -1152,7 +1168,7 @@ struct NowPlayingView: View {
                 }
             }
             .frame(width: 44, height: 44)
-            .background(Color.primary.opacity(player.songTempo == 0 ? 0 : 0.2), in: .circle)
+            .modifier(PlayerButtonOn(on: player.songTempo != 0, onda: style == .onda))
             .overlay(alignment: .topTrailing) {
                 if !account.unlocks(.tempo) { PremiumLock().offset(x: -2, y: 4) }
             }
@@ -1201,7 +1217,7 @@ struct NowPlayingView: View {
             Image(systemName: player.karaokeMode == .off ? "music.mic" : player.karaokeMode.symbol)
                 .font(.title3)
                 .frame(width: 44, height: 44)
-                .background(Color.primary.opacity(player.karaokeMode == .off ? 0 : 0.2), in: .circle)
+                .modifier(PlayerButtonOn(on: player.karaokeMode != .off, onda: style == .onda))
         }
         .buttonStyle(.plain)
     }
@@ -1674,6 +1690,23 @@ private struct PlayButtonLook: ViewModifier {
                 .background(Circle().fill(Color.primary).padding(4))
         } else {
             content.glassEffect(.regular.interactive(), in: .circle)
+        }
+    }
+}
+
+/// A button of the player that is on (the tempo changed, the karaoke on): a faint disc behind it, or
+/// in Onda a disc of the wave's colours with the symbol white, as the queue's buttons that are on.
+private struct PlayerButtonOn: ViewModifier {
+    let on: Bool
+    let onda: Bool
+
+    func body(content: Content) -> some View {
+        if onda, on {
+            content
+                .foregroundStyle(.white)
+                .background(OndaColors.diagonal, in: .circle)
+        } else {
+            content.background(Color.primary.opacity(on ? 0.2 : 0), in: .circle)
         }
     }
 }
