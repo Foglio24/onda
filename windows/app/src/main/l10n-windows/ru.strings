@@ -163,3 +163,9 @@
 
 /* Windows 1.7.0: Settings › Suono (the iPhone's footer names Loudness dinamica, which Windows hasn't). */
 "Porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "Подаёт немного каждого канала в другое ухо, как от колонок: меньше усталости на записях, где инструмент звучит только с одной стороны.";
+
+/* Windows 1.8.0: the monthly recap's buttons. */
+"Copia immagine" = "Скопировать изображение";
+"Immagine copiata." = "Изображение скопировано.";
+"Immagine salvata." = "Изображение сохранено.";
+"Impossibile salvare l'immagine." = "Не удалось сохранить изображение.";

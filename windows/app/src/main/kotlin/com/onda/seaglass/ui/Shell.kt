@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
@@ -93,6 +94,9 @@ import com.onda.seaglass.ui.pages.HistoryPage
 import com.onda.seaglass.ui.pages.HomePage
 import com.onda.seaglass.ui.pages.LikedPage
 import com.onda.seaglass.ui.pages.LocalSongsPage
+import com.onda.seaglass.ui.pages.MonthlyRecapPage
+import com.onda.seaglass.ui.pages.SmartCollection
+import com.onda.seaglass.ui.pages.SmartCollectionPage
 import com.onda.seaglass.ui.pages.NameDialog
 import com.onda.seaglass.ui.pages.PlaylistPageView
 import com.onda.seaglass.ui.pages.PlaylistsPage
@@ -365,6 +369,8 @@ private fun MainPanel() {
                 Route.Downloads -> DownloadsPage()
                 Route.History -> HistoryPage()
                 Route.LocalSongs -> LocalSongsPage()
+                is Route.Smart -> SmartCollectionPage(route.key)
+                Route.Recap -> MonthlyRecapPage()
                 is Route.Artist -> ArtistPageView(route)
                 is Route.Album -> AlbumPageView(route.id)
                 is Route.RemotePlaylist -> RemotePlaylistPageView(route)
@@ -397,6 +403,7 @@ private fun LibraryPanel(collapsed: Boolean) {
     val history by Library.history.collectAsState()
     val downloads by Downloads.items.collectAsState()
     val local by LocalMusic.songs.collectAsState()
+    val events by com.onda.seaglass.data.ListeningLog.events.collectAsState()
     val state by Player.state.collectAsState()
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
@@ -414,6 +421,13 @@ private fun LibraryPanel(collapsed: Boolean) {
             add(LibraryEntry("local", tr("I tuoi brani"), tr("%lld brani", local.size), Route.LocalSongs, icon = Icons.Rounded.Folder,
                 tile = Brush.linearGradient(listOf(Color(0xFF3A3A44), Color(0xFF6B6B78)))))
         }
+        // The smart collections and the recap, as the iPhone's library has them.
+        SmartCollection.entries.forEach { kind ->
+            add(LibraryEntry("smart:${kind.key}", kind.title, tr("%lld brani", kind.tracks(liked, history, events).size), Route.Smart(kind.key), icon = kind.icon,
+                tile = Brush.linearGradient(listOf(mixBlack(kind.tint, 0.35f), kind.tint))))
+        }
+        add(LibraryEntry("recap", tr("Riepilogo del mese"), tr("Scheda da salvare o condividere"), Route.Recap, icon = Icons.Rounded.BarChart,
+            tile = Brush.linearGradient(listOf(Color(0xFF8A3A00), Color(0xFFFF9500)))))
         playlists.forEach { playlist ->
             add(LibraryEntry("playlist:${playlist.id}", playlist.name, tr("Playlist · %lld brani", playlist.tracks.size), Route.Playlist(playlist.id),
                 artwork = playlist.tracks.firstOrNull()?.resized(120), icon = Icons.AutoMirrored.Rounded.QueueMusic))

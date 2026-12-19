@@ -194,6 +194,7 @@ object Player {
 
     fun pause() {
         engine.pause()
+        com.onda.seaglass.data.ListeningLog.paused()
         _state.value = _state.value.copy(isPlaying = false)
         _position.value = engine.position
         stopTicker()
@@ -213,6 +214,7 @@ object Player {
     /** Next: the following song now (cutting a crossfade short). */
     fun next() {
         val current = _state.value
+        com.onda.seaglass.data.ListeningLog.noteSkip()
         if (skipWithMix()) return
         val target = current.index + 1
         when {
@@ -683,6 +685,7 @@ object Player {
 
     private fun onEnded() {
         stopTicker()
+        com.onda.seaglass.data.ListeningLog.paused()
         _state.value = _state.value.copy(isPlaying = false)
         _position.value = _state.value.duration
         if (_state.value.sleepAtEnd) {
@@ -716,6 +719,8 @@ object Player {
     private fun listening(position: Double) {
         val track = _state.value.current ?: return
         if (track.videoId != listeningTo) {
+            // The first song since launch is the restored queue's: its play goes on in the log.
+            com.onda.seaglass.data.ListeningLog.start(track, resuming = listeningTo == null)
             listeningTo = track.videoId
             listened = 0.0
             startedAt = System.currentTimeMillis()
@@ -723,7 +728,10 @@ object Player {
             com.onda.seaglass.data.LastFM.nowPlaying(track)
         }
         val step = position - _position.value
-        if (_state.value.isPlaying && step > 0 && step < 1.5) listened += step
+        if (_state.value.isPlaying && step > 0 && step < 1.5) {
+            listened += step
+            com.onda.seaglass.data.ListeningLog.listened(step)
+        }
         val length = _state.value.duration
         if (!scrobbled && length > 30 && listened >= minOf(length / 2, 240.0)) {
             scrobbled = true
@@ -765,6 +773,10 @@ object Player {
     }
 
     fun shutdown() {
+        runCatching {
+            com.onda.seaglass.data.ListeningLog.close()
+            com.onda.seaglass.data.ListeningLog.save()
+        }
         engine.close()
     }
 }

@@ -1,5 +1,19 @@
 # Seaglass for Windows changelog
 
+## 1.8.0 (2026-12-19)
+
+### Added
+- **The listening log**, as on the iPhone and Android: Seaglass for Windows now notes on this computer which songs you play, for how long, and which ones you skip in their first 30 seconds. It keeps the last 3000 plays, in `listening.json` in the app's data folder, in the format the other apps use. Removing a song from Cronologia removes its plays too, and "Cancella cronologia" clears the log.
+- **Smart collections** in the library, lists that update by themselves:
+  - **Ascoltati di recente** shows the last 50 songs you started.
+  - **Preferiti che ascolti poco** shows the favourites you have listened to for 30 seconds or more at most once since the log began.
+  Each one says its rule at the top.
+- **Riepilogo del mese**, in the library: your month in a card shaped like a phone story. It shows the minutes, the listens, the top artists, the song of the month and the artists you heard for the first time, for any month the log covers. "Salva immagine…" saves it as a 1080 × 1920 PNG, and "Copia immagine" puts it on the clipboard to paste into a chat. Nothing leaves the computer until you do one of those.
+
+### Differences from the iPhone
+- The iPhone's "Scaricati" smart collection is the library's own "Scaricati" here, as it already was.
+- The card is saved or copied, not shared: Windows has no share menu for apps like this one. The recap can't add Spotify's streaming history yet, and the log doesn't count the plays made before this version.
+
 ## 1.7.0 (2026-12-19)
 
 ### Added

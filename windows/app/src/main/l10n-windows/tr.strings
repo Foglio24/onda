@@ -163,3 +163,9 @@
 
 /* Windows 1.7.0: Settings › Suono (the iPhone's footer names Loudness dinamica, which Windows hasn't). */
 "Porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "Hoparlörlerde olduğu gibi her kanaldan biraz diğer kulağa verir: bir enstrümanın yalnızca bir yandan çaldığı kayıtlarda daha az yorgunluk.";
+
+/* Windows 1.8.0: the monthly recap's buttons. */
+"Copia immagine" = "Görseli kopyala";
+"Immagine copiata." = "Görsel kopyalandı.";
+"Immagine salvata." = "Görsel kaydedildi.";
+"Impossibile salvare l'immagine." = "Görsel kaydedilemedi.";
