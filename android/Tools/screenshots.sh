@@ -9,8 +9,13 @@ mkdir -p "$out"
 
 adb install -r -g "$apk"
 # The emulator's own apps (the launcher) can stall on CI's software GPU: their "isn't responding"
-# dialogs would cover the screenshots. Seaglass's own ANRs and crashes are still saved below.
+# dialogs would cover the screenshots. Seaglass's crashes are still saved below.
 adb shell settings put global hide_error_dialogs 1
+# On that GPU Seaglass's first frames after a launch take longer than the 5 s input deadline (the
+# GPU compiles its shaders), and with the dialogs hidden the system closes it for not responding:
+# the screenshots then show the launcher. The emulator is a userdebug build, which skips that
+# deadline for the app being debugged, so mark Seaglass as that app (it doesn't wait for a debugger).
+adb shell am set-debug-app --persistent "$pkg"
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
 sleep 5
 adb shell settings put global window_animation_scale 0
@@ -107,7 +112,9 @@ sleep 3
 adb exec-out screencap -p > "$out/12-notification.png"
 adb shell cmd statusbar collapse
 
-# What went wrong, if anything: the app's ANR and crash reports, and the log.
+# What went wrong, if anything: the app's ANR and crash reports, and the log. ANRs come from the other
+# apps only, since Seaglass is marked as being debugged; a stalled Seaglass shows in the screenshots.
+adb shell am clear-debug-app
 adb shell dumpsys dropbox --print data_app_anr > "$out/anr.txt" 2>&1 || true
 adb shell dumpsys dropbox --print data_app_crash > "$out/crash.txt" 2>&1 || true
 adb logcat -d -b main,system,crash '*:I' > "$out/logcat.txt" || true
