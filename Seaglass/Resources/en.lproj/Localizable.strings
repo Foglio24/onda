@@ -46,8 +46,6 @@
 "%@ · fermo a %@" = "%@ · stopped at %@";
 "Riprendi %@" = "Resume %@";
 "Accesso rapido" = "Quick access";
-"Riscopri" = "Rediscover";
-"Top del mese" = "Top of the month";
 "I tuoi mix del giorno" = "Your daily mixes";
 "Mix %lld" = "Mix %lld";
 "Mix %lld · %@" = "Mix %lld · %@";
@@ -354,7 +352,6 @@
 "Modifica chiavi API" = "Edit API keys";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "Enter your Last.fm API key and shared secret in Settings.";
 "Risposta non valida da Last.fm." = "Invalid response from Last.fm.";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "There aren't enough listens on Last.fm yet to make a mix.";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "Authorization not completed: on the Last.fm page tap \"Yes, allow access\" and try again.";
 "errore sconosciuto" = "unknown error";
 
@@ -931,3 +928,259 @@
 "Tutte le date" = "All dates";
 "Date e biglietti da Ticketmaster." = "Dates and tickets from Ticketmaster.";
 "Rinviato" = "Postponed";
+
+/* Importing playlists from the user's Spotify account */
+"Importa dal tuo account Spotify" = "Import from your Spotify account";
+"Account Spotify" = "Spotify account";
+"Completa l'accesso a Spotify qui sotto." = "Finish signing in to Spotify below.";
+"Seaglass non vede la tua password: l'accesso avviene nella pagina di Spotify. L'accesso con Google potrebbe non funzionare qui: usa email e password." = "Seaglass can't see your password: you sign in on Spotify's own page. Signing in with Google may not work here: use your email and password.";
+"Lettura delle playlist da Spotify…" = "Reading your playlists from Spotify…";
+"Accesso a Spotify annullato." = "Spotify sign-in cancelled.";
+"Spotify non ha risposto correttamente. Riprova più tardi." = "Spotify didn't answer correctly. Try again later.";
+"Non ci sono playlist nel tuo account Spotify." = "There are no playlists in your Spotify account.";
+"Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "Choose the playlists to copy into Seaglass. Each song is looked up on YouTube Music.";
+"Playlist %lld di %lld: %@" = "Playlist %lld of %lld: %@";
+"Esci da Spotify" = "Sign out of Spotify";
+"%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "%lld playlists imported. Open a playlist to check the songs that weren't found.";
+"Il brano in riproduzione, con i suoi comandi." = "The song playing, with its controls.";
+"La tua playlist" = "Your playlist";
+"Widget" = "Widgets";
+
+/* AutoMix demo (Home) */
+"Preparazione della demo…" = "Preparing the demo…";
+"Creazione dei brani demo…" = "Making the demo songs…";
+"Analisi dei brani demo…" = "Analysing the demo songs…";
+"L'analisi dei brani demo non è riuscita." = "The demo songs couldn't be analysed.";
+"AutoMix non ha trovato un passaggio per i brani demo." = "AutoMix found no transition for the demo songs.";
+"Ascolta due volte la stessa coppia di brani: prima uno dopo l'altro, poi con AutoMix. Stessi brani, stesso volume: cambia solo il passaggio." = "Hear the same two songs twice: first one after the other, then with AutoMix. Same songs, same volume: only the transition changes.";
+"Prova AutoMix" = "Try AutoMix";
+"Passaggio normale" = "Normal transition";
+"Con AutoMix" = "With AutoMix";
+"Un brano dopo l'altro, come senza transizioni" = "One song after the other, as with no transitions";
+"Il mix che AutoMix prepara per questi brani" = "The mix AutoMix makes for these songs";
+"Durata %@ · il passaggio a %@" = "Length %@ · transition at %@";
+"Il passaggio inizia tra %lld s" = "Transition in %lld s";
+"Passaggio in corso" = "Transition playing";
+"Ora suona %@" = "Now playing %@";
+"Ferma" = "Stop";
+"Ascolta: %@" = "Listen: %@";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "The demo songs are made on your device: the demo works without an account, without Premium and offline, and stays out of your history.";
+"Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "What you were listening to is paused and carries on from where it was when you close this.";
+"Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "With your AutoMix settings these songs don't mix: the demo uses the default ones.";
+"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "AutoMix on your own songs is part of Premium: the free demo covers only the demo songs.";
+"Lo stesso passaggio, normale e mixato. Anche offline." = "The same transition, plain and mixed. Offline too.";
+
+/* Ordina per il mix (playlists) */
+"Ordina per il mix" = "Sort for mixing";
+"Ordine" = "Order";
+"Fluido" = "Smooth";
+"Energia crescente" = "Rising energy";
+"Brani vicini per tempo, tonalità ed energia: ogni passaggio il più morbido possibile." = "Songs close in tempo, key and energy side by side: every transition as smooth as it can be.";
+"Dal brano più calmo al più energico, misurati dall'analisi di AutoMix." = "From the calmest song to the most energetic, as AutoMix's analysis measures them.";
+"Ordine suggerito" = "Suggested order";
+"Senza analisi" = "Not analysed";
+"Questi brani non sono sul dispositivo o non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato. Scaricali per includerli." = "These songs aren't on this device or can't be analysed: they stay at the end, in the playlist's order, and no value is made up. Download them to include them.";
+"Analisi dei brani sul dispositivo: %lld di %lld" = "Analysing the songs on this device: %lld of %lld";
+"Analizzati %lld brani di %lld" = "%lld of %lld songs analysed";
+"Passaggi a tempo: %lld di %lld (prima %lld)" = "Transitions in tempo: %lld of %lld (before: %lld)";
+"Passaggi in tonalità: %lld di %lld (prima %lld)" = "Transitions in key: %lld of %lld (before: %lld)";
+"Senza Premium i passaggi si ascoltano un brano dopo l'altro; con AutoMix li senti mixati." = "Without Premium the transitions play one song after the other; with AutoMix you hear them mixed.";
+"Non scaricato" = "Not downloaded";
+"Analisi non riuscita" = "Analysis failed";
+"Tempo incerto" = "Tempo unclear";
+"Tonalità incerta" = "Key unclear";
+"Energia %lld su 5" = "Energy %lld of 5";
+"Passaggio non disponibile" = "Transition not available";
+"Preparazione del passaggio…" = "Preparing the transition…";
+"In ascolto del passaggio" = "Playing the transition";
+"Ascolta il passaggio" = "Hear the transition";
+"A tempo" = "In tempo";
+"In tonalità" = "In key";
+"Salvata come «%@»" = "Saved as “%@”";
+"Salva come nuova playlist" = "Save as a new playlist";
+"La playlist originale resta com'è; la nuova ha tutti i suoi brani." = "The original playlist stays as it is; the new one has all of its songs.";
+
+/* Smart collections (Library) */
+"Scaricati" = "Downloaded";
+"Preferiti che ascolti poco" = "Favourites you rarely play";
+"Gli ultimi %lld brani che hai avviato, dal più recente, presi dalla cronologia." = "The last %lld songs you started, most recent first, from your history.";
+"I brani scaricati il cui file è su questo dispositivo, dal più recente." = "The downloaded songs whose file is on this device, most recent first.";
+"Preferiti con al massimo un ascolto di almeno 30 secondi dal %@: da quel giorno Seaglass registra gli ascolti su questo dispositivo." = "Favourites played at most once for 30 seconds or more since %@: Seaglass has recorded listens on this device since that day.";
+"Su questo dispositivo non ci sono ancora ascolti registrati: compaiono i preferiti che non sono nella cronologia." = "No listens recorded on this device yet: showing the favourites that aren't in your history.";
+"Si aggiorna da sola su questo dispositivo." = "Updates by itself on this device.";
+"Solo brani disponibili offline" = "Only songs available offline";
+"%lld di %lld sul dispositivo" = "%lld of %lld on this device";
+"Nessun brano disponibile offline" = "No songs available offline";
+"Scarica questi brani per ascoltarli senza connessione." = "Download these songs to play them without a connection.";
+"Ancora nessun ascolto" = "Nothing played yet";
+"Qui compaiono gli ultimi %lld brani che avvii, dal più recente." = "The last %lld songs you start show up here, most recent first.";
+"Nessun brano scaricato" = "No downloaded songs";
+"Scarica brani, album o playlist: compaiono qui e si ascoltano anche offline." = "Download songs, albums or playlists: they show up here and play offline too.";
+"Metti il cuore ai brani: quelli che ascolti poco compariranno qui." = "Heart some songs: the ones you rarely play will show up here.";
+"Ascolti spesso tutti i tuoi preferiti" = "You often play all your favourites";
+"Nessun preferito rientra nella regola qui sopra." = "No favourite fits the rule above.";
+"Raccolte intelligenti" = "Smart collections";
+"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "They update by themselves on this device: open one to see its rule.";
+"Raccolta intelligente · %lld brani" = "Smart collection · %lld songs";
+
+/* Monthly recap */
+"Il tuo mese" = "Your month";
+"minuti di ascolto" = "minutes listened";
+"%lld ascolti · %lld artisti" = "%lld listens · %lld artists";
+"Artisti più ascoltati" = "Top artists";
+"%lld ascolti" = "%lld listens";
+"Brano del mese" = "Song of the month";
+"Nuove scoperte" = "New discoveries";
+"Nessun artista nuovo questo mese" = "No new artists this month";
+"%lld artisti ascoltati per la prima volta" = "%lld artists heard for the first time";
+"Si contano dal mese dopo l'inizio dei dati." = "Counted from the month after the data begin.";
+"Pochi ascolti, per ora" = "A few listens, for now";
+"%lld ascolti e %lld minuti questo mese: la classifica compare da %lld ascolti." = "%lld listens and %lld minutes this month: the ranking shows from %lld listens.";
+"Finora più di tutti: %@" = "Most so far: %@";
+"Ancora nessun ascolto questo mese" = "Nothing played this month yet";
+"Il riepilogo si riempie con la musica che ascolti in Seaglass." = "The recap fills up with the music you play in Seaglass.";
+"Ascolti registrati su questo dispositivo dal %@." = "Listens recorded on this device since %@.";
+"Mese" = "Month";
+"Riepilogo del mese" = "Monthly recap";
+"Salva immagine…" = "Save Image…";
+"Salva nelle Foto" = "Save to Photos";
+"Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "Only data recorded on this device: a listen counts from 30 seconds (half of a song under a minute), a song taken up again where it was left counts once, and pausing or skipping within a song adds no listens. Demos don't count.";
+"L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "The image stays on your device until you choose to share or save it.";
+"Immagine salvata nelle Foto." = "Image saved to Photos.";
+"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Your month of listening on a story-sized card, to save or share.";
+"Scheda da salvare o condividere" = "A card to save or share";
+
+/* Spotify sync */
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Sign in to Spotify again from Library › Import from your Spotify account.";
+"Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify didn't return the whole playlist: trying again later.";
+"Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Already in Seaglass: it will be linked and updated, not copied again";
+"Tieni sincronizzate con Spotify" = "Keep in sync with Spotify";
+"Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "When you open Seaglass (at most every 6 hours, or with “Sync now” on the playlist), songs added on Spotify are added here too and songs removed on Spotify are removed. Changes you make in Seaglass stay; nothing is changed on Spotify.";
+"Sincronizza ora con Spotify" = "Sync now with Spotify";
+"Scollega da Spotify" = "Unlink from Spotify";
+"Sincronizzazione in corso…" = "Syncing…";
+"Non ancora sincronizzata" = "Not synced yet";
+"Aggiornata %@" = "Updated %@";
+"Sincronizzata con Spotify" = "Synced with Spotify";
+
+/* Updater: GitHub rate limit */
+"GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub is limiting requests from this network: try again later.";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "Add your Spotify history…";
+"Album %lld di %lld: %@" = "Album %lld of %lld: %@";
+"Album salvati" = "Saved albums";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "Saved albums: %lld of %lld found on YouTube Music";
+"Album · %@" = "Album · %@";
+"Artista %lld di %lld: %@" = "Artist %lld of %lld: %@";
+"Artisti che segui" = "Artists you follow";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "Followed artists: %lld of %lld found on YouTube Music";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Request your data from Spotify (Account › Privacy: “Extended streaming history”, or your account data), open the zip you receive in Files and choose the history’s JSON files. They stay on this device.";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly, Release Radar and the Daily Mixes change every week: if you keep them in sync, they change in Seaglass too.";
+"Elimina gli ascolti importati da Spotify" = "Delete the plays imported from Spotify";
+"Fatte per te da Spotify" = "Made for you by Spotify";
+"Già collegati ai Preferiti: verranno aggiornati" = "Already linked to Favorites: they will be updated";
+"Importa la selezione (%lld)" = "Import selection (%lld)";
+"Lettura della cronologia…" = "Reading the history…";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "You’ll follow them in Seaglass too, and Home will start from them for its suggestions.";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "You’ll follow them in Seaglass if YouTube Music has a podcast with the same name.";
+"Nessun album salvato" = "No saved albums";
+"Nessun artista seguito" = "No followed artists";
+"Podcast %lld di %lld: %@" = "Podcast %lld of %lld: %@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "Followed podcasts: %lld of %lld found on YouTube Music";
+"Preferiti: %lld brani aggiunti" = "Favorites: %lld songs added";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "These files don’t contain Spotify plays: choose the StreamingHistory or Streaming_History_Audio files.";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "This month includes plays imported from your Spotify history.";
+"Salva nella libreria" = "Save to library";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "Tap Save on an album’s page, or import them from your Spotify account.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "Tap Follow on an artist’s page, or import them from your Spotify account.";
+"Togli dagli album salvati" = "Remove from saved albums";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "They go to the Library’s albums if YouTube Music has the same album by the same artist.";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "They go to Seaglass’s Favorites, along with the ones you already have.";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "%lld plays added from your Spotify history.";
+
+/* Spotify import summary */
+"Importato da Spotify" = "Imported from Spotify";
+
+/* Spotify error with the failing request */
+"Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify didn't answer correctly (%@). Try again later.";
+
+/* Spotify import summary: liked songs failed */
+"Brani che ti piacciono: %@" = "Liked Songs: %@";
+
+/* Seaglass spatial audio, loudness, crossfeed */
+"Audio spaziale Seaglass" = "Seaglass Spatial Audio";
+"Ampiezza" = "Width";
+"Loudness dinamica" = "Dynamic Loudness";
+"Crossfeed per cuffie" = "Headphone crossfeed";
+"Suono" = "Sound";
+"Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio." = "Seaglass Spatial Audio remixes each song on five channels (the voice in the centre, the instruments in front, the ambience behind) for iOS Spatial Audio, with headphones that support it. Each song is prepared the first time, in a few seconds, while it plays as it is; meanwhile AutoMix pauses. It isn’t Dolby Atmos: the songs are stereo, and here they’re opened up in space.";
+"Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "Dynamic Loudness lifts the bass and treble when the volume is low, as the ear hears them at a high volume. Headphone crossfeed brings a little of each channel to the other ear, as from speakers: less fatigue with records where an instrument plays on one side only.";
+"Spazio Seaglass" = "Seaglass Space";
+"Spazio Seaglass %@" = "Seaglass Space %@";
+
+/* Headphone correction, treble restoration, night mode */
+"Correzione cuffie" = "Headphone correction";
+"Modello cuffie" = "Headphone model";
+"Nessuna cuffia collegata" = "No headphones connected";
+"Non riconosciute" = "Not recognized";
+"Restauro alti" = "Treble restoration";
+"Modalità notte" = "Night mode";
+"Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi." = "Headphone correction makes your headphone model sound neutral, using the measurements published by AutoEq. Treble restoration recreates the highs that 128 kbps streaming cuts above 16 kHz, only when they’re missing. Night mode brings quiet and loud passages closer together, so you can listen at a low volume without being startled.";
+"Cuffie collegate" = "Connected headphones";
+"Collega le cuffie per scegliere il modello." = "Connect your headphones to choose the model.";
+"Riconosci dal nome" = "Recognize from name";
+"Nome non riconosciuto" = "Name not recognized";
+"Nessuna correzione" = "No correction";
+"Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "The curves come from AutoEq and the measurements it reports (oratory1990, Rtings and others): they bring each model towards the response most listeners prefer. The choice applies to these headphones and is remembered.";
+
+/* Car mode */
+"Modalità auto" = "Car mode";
+"Auto collegata" = "Car connected";
+"Nessuna auto collegata" = "No car connected";
+"Dispositivo collegato" = "Connected device";
+"È un'auto" = "It’s a car";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "Seaglass recognizes the car from CarPlay or from its Bluetooth name. If it gets it wrong, correct it here: your choice is remembered for this device.";
+"Posto di guida" = "Driver’s seat";
+"Guida a sinistra" = "Left-hand drive";
+"Guida a destra" = "Right-hand drive";
+"Tutti i posti" = "All seats";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "The driver sits closer to the speakers on their side, so the voice seems to come from the door: Seaglass plays them just over a thousandth of a second later, bringing the voice back to the middle of the dashboard. For passengers in the back, choose All seats.";
+"Rumore della strada" = "Road noise";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "Brings quiet passages closer to loud ones, more gently than Night mode, so they stay audible over the noise of the drive. With Night mode on, that one applies.";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "Car mode turns on by itself in the car, with CarPlay or Bluetooth: it centres the voice for the driver, keeps quiet passages audible and leaves a little headroom against Bluetooth distortion. In the car, Dynamic Loudness and Seaglass Spatial Audio stay off.";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "Save as preset";
+"Rinomina preset" = "Rename preset";
+"I tuoi preset" = "Your presets";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "Drag a point to change this preset: changes are saved automatically.";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "Swipe left on a preset to rename or delete it.";
+"Il mio preset %lld" = "My preset %lld";
+"Nello stile Onda il colore è l'acquamarina." = "In the Wave style the colour is aquamarine.";
+"Onda ha la stessa disposizione di Classico, in rosa, con angoli più morbidi e l'AutoMix messo in risalto nella coda." = "Wave has the same layout as Classic, in pink, with softer corners and AutoMix highlighted in the queue.";
+"Aperitivo" = "Warm-up";
+"Pista" = "Dance floor";
+"Modalità serata" = "Party mode";
+"Spenta" = "Off";
+"Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani, la durata dei mix in battute e il tipo di passaggio cambiano con il momento della serata. È separata da AutoMix: spenta, AutoMix resta com'è. Accesa, le transizioni sono quelle di AutoMix dal vivo, qualunque cosa sia scelta in Transizioni." = "Pushes AutoMix like a DJ building a whole evening: the order of the songs, the length of the mixes in bars and the kind of transition change with the moment of the evening. It is separate from AutoMix: off, AutoMix stays as it is. On, the transitions are AutoMix's live mixes, whatever is chosen in Transitions.";
+"Segui la serata" = "Follow the evening";
+"%lld h" = "%lld h";
+"Adesso" = "Now";
+"Ricomincia da Aperitivo" = "Start again from Warm-up";
+"Momento della serata" = "Moment of the evening";
+"Segui la serata: all'inizio Aperitivo, poi Pista, e nell'ultimo quarto Picco, che resta finché non la spegni." = "Follow the evening: Warm-up at the start, then Dance floor, and Peak in the last quarter, which stays until you turn it off.";
+"Aperitivo: mix lunghi e morbidi, fino a 32 battute quando il ritmo lo permette, con i bassi che passano piano." = "Warm-up: long, smooth mixes, up to 32 bars when the beat allows, with the bass handed over gently.";
+"Pista: mix a tempo da 8 a 16 battute, con scambio dei bassi, filtri ed eco scelti da come sale o scende l'energia." = "Dance floor: beat-matched mixes of 8 to 16 bars, with bass swaps, filters and echoes chosen by how the energy rises or falls.";
+"Picco: mix brevi e decisi, da 4 a 8 battute, con filtri che si aprono, eco in uscita e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "Peak: short, punchy mixes of 4 to 8 bars, with filters opening, echoes out and cuts on the downbeat when the songs are too far apart to beat-match.";
+"Riordina la coda" = "Reorder the queue";
+"Riordina ora" = "Reorder now";
+"Ordine dei brani" = "Song order";
+"I prossimi brani vengono messi in ordine come in un set: BPM vicini, tonalità compatibili ed energia che sale a ondate. Il prossimo brano e quelli aggiunti con Riproduci dopo restano dove sono, e così i brani non ancora analizzati. Spento, la coda resta com'è." = "The next songs are put in order as in a set: close BPMs, compatible keys and energy rising in waves. The next song and those added with Play next stay where they are, and so do songs not yet analysed. Off, the queue stays as it is.";
+"Analisi dei brani in coda: %lld di %lld" = "Analysing the queued songs: %lld of %lld";
+"Coda riordinata: %lld brani" = "Queue reordered: %lld songs";
+"Coda riordinata: %lld brani su %lld. Gli altri restano al loro posto finché non vengono analizzati." = "Queue reordered: %lld of %lld songs. The others stay in place until they are analysed.";
+"Niente da riordinare: dopo il prossimo brano ce ne sono meno di due." = "Nothing to reorder: there are fewer than two songs after the next one.";
+"I brani in coda non sono ancora analizzati: si riordinano quelli scaricati, i tuoi e quelli già ascoltati." = "The queued songs aren't analysed yet: downloaded songs, your own and those already played are reordered.";
+"La coda è cambiata nel frattempo: riprova." = "The queue changed in the meantime: try again.";
+"Il tuo mix di oggi" = "Today's mix";

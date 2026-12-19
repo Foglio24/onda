@@ -37,8 +37,6 @@
 "%@ · fermo a %@" = "%@ · остановлено на %@";
 "Riprendi %@" = "Продолжить %@";
 "Accesso rapido" = "Быстрый доступ";
-"Riscopri" = "Открыть заново";
-"Top del mese" = "Лучшее за месяц";
 "I tuoi mix del giorno" = "Ваши миксы дня";
 "Mix %lld" = "Микс %lld";
 "Mix %lld · %@" = "Микс %lld · %@";
@@ -313,7 +311,6 @@
 "Modifica chiavi API" = "Изменить ключи API";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "Введите ключ API Last.fm и общий секрет в настройках.";
 "Risposta non valida da Last.fm." = "Недопустимый ответ Last.fm.";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "На Last.fm пока недостаточно прослушиваний для микса.";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "Авторизация не завершена: на странице Last.fm нажмите «Yes, allow access» и повторите попытку.";
 "errore sconosciuto" = "неизвестная ошибка";
 "Brani scaricati" = "Загруженные песни";
@@ -852,3 +849,259 @@
 "Tutte le date" = "Все даты";
 "Date e biglietti da Ticketmaster." = "Даты и билеты — Ticketmaster.";
 "Rinviato" = "Перенесён";
+
+/* Importing playlists from the user's Spotify account */
+"Importa dal tuo account Spotify" = "Импорт из аккаунта Spotify";
+"Account Spotify" = "Аккаунт Spotify";
+"Completa l'accesso a Spotify qui sotto." = "Завершите вход в Spotify ниже.";
+"Seaglass non vede la tua password: l'accesso avviene nella pagina di Spotify. L'accesso con Google potrebbe non funzionare qui: usa email e password." = "Seaglass не видит ваш пароль: вход выполняется на странице Spotify. Вход через Google здесь может не работать: используйте почту и пароль.";
+"Lettura delle playlist da Spotify…" = "Чтение плейлистов из Spotify…";
+"Accesso a Spotify annullato." = "Вход в Spotify отменён.";
+"Spotify non ha risposto correttamente. Riprova più tardi." = "Spotify ответил неправильно. Повторите попытку позже.";
+"Non ci sono playlist nel tuo account Spotify." = "В вашем аккаунте Spotify нет плейлистов.";
+"Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "Выберите плейлисты для копирования в Seaglass. Каждый трек ищется в YouTube Music.";
+"Playlist %lld di %lld: %@" = "Плейлист %lld из %lld: %@";
+"Esci da Spotify" = "Выйти из Spotify";
+"%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "Импортировано плейлистов: %lld. Откройте плейлист, чтобы проверить ненайденные треки.";
+"Il brano in riproduzione, con i suoi comandi." = "Песня, которая сейчас играет, и кнопки управления.";
+"La tua playlist" = "Ваш плейлист";
+"Widget" = "Виджеты";
+
+/* AutoMix demo (Home) */
+"Preparazione della demo…" = "Подготовка демо…";
+"Creazione dei brani demo…" = "Создание демо-треков…";
+"Analisi dei brani demo…" = "Анализ демо-треков…";
+"L'analisi dei brani demo non è riuscita." = "Не удалось проанализировать демо-треки.";
+"AutoMix non ha trovato un passaggio per i brani demo." = "AutoMix не нашёл перехода для демо-треков.";
+"Ascolta due volte la stessa coppia di brani: prima uno dopo l'altro, poi con AutoMix. Stessi brani, stesso volume: cambia solo il passaggio." = "Послушайте одни и те же два трека дважды: сначала один за другим, затем с AutoMix. Те же треки, та же громкость: меняется только переход.";
+"Prova AutoMix" = "Попробовать AutoMix";
+"Passaggio normale" = "Обычный переход";
+"Con AutoMix" = "С AutoMix";
+"Un brano dopo l'altro, come senza transizioni" = "Один трек за другим, как без переходов";
+"Il mix che AutoMix prepara per questi brani" = "Микс, который AutoMix готовит для этих треков";
+"Durata %@ · il passaggio a %@" = "Длительность %@ · переход на %@";
+"Il passaggio inizia tra %lld s" = "Переход через %lld с";
+"Passaggio in corso" = "Идёт переход";
+"Ora suona %@" = "Сейчас играет %@";
+"Ferma" = "Остановить";
+"Ascolta: %@" = "Слушать: %@";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "Демо-треки создаются на устройстве: демо работает без аккаунта, без Premium и офлайн и не попадает в историю.";
+"Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "То, что вы слушали, на паузе и продолжится с того же места, когда вы закроете это окно.";
+"Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "С вашими настройками AutoMix эти треки не сводятся: демо использует настройки по умолчанию.";
+"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "AutoMix для ваших треков входит в Premium: бесплатное демо касается только демо-треков.";
+"Lo stesso passaggio, normale e mixato. Anche offline." = "Один и тот же переход — обычный и сведённый. Даже офлайн.";
+
+/* Ordina per il mix (playlists) */
+"Ordina per il mix" = "Сортировать для микса";
+"Ordine" = "Порядок";
+"Fluido" = "Плавно";
+"Energia crescente" = "Нарастающая энергия";
+"Brani vicini per tempo, tonalità ed energia: ogni passaggio il più morbido possibile." = "Рядом треки, близкие по темпу, тональности и энергии: каждый переход как можно мягче.";
+"Dal brano più calmo al più energico, misurati dall'analisi di AutoMix." = "От самого спокойного трека к самому энергичному — по анализу AutoMix.";
+"Ordine suggerito" = "Предлагаемый порядок";
+"Senza analisi" = "Без анализа";
+"Questi brani non sono sul dispositivo o non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato. Scaricali per includerli." = "Этих треков нет на устройстве или их нельзя проанализировать: они остаются в конце в порядке плейлиста, и никакие значения не выдумываются. Скачайте их, чтобы включить.";
+"Analisi dei brani sul dispositivo: %lld di %lld" = "Анализ треков на устройстве: %lld из %lld";
+"Analizzati %lld brani di %lld" = "Проанализировано треков: %lld из %lld";
+"Passaggi a tempo: %lld di %lld (prima %lld)" = "Переходы в темпе: %lld из %lld (было %lld)";
+"Passaggi in tonalità: %lld di %lld (prima %lld)" = "Переходы в тональности: %lld из %lld (было %lld)";
+"Senza Premium i passaggi si ascoltano un brano dopo l'altro; con AutoMix li senti mixati." = "Без Premium переходы звучат трек за треком; с AutoMix вы слышите их сведёнными.";
+"Non scaricato" = "Не скачан";
+"Analisi non riuscita" = "Ошибка анализа";
+"Tempo incerto" = "Темп неясен";
+"Tonalità incerta" = "Тональность неясна";
+"Energia %lld su 5" = "Энергия %lld из 5";
+"Passaggio non disponibile" = "Переход недоступен";
+"Preparazione del passaggio…" = "Подготовка перехода…";
+"In ascolto del passaggio" = "Звучит переход";
+"Ascolta il passaggio" = "Прослушать переход";
+"A tempo" = "В темпе";
+"In tonalità" = "В тональности";
+"Salvata come «%@»" = "Сохранено как «%@»";
+"Salva come nuova playlist" = "Сохранить как новый плейлист";
+"La playlist originale resta com'è; la nuova ha tutti i suoi brani." = "Исходный плейлист остаётся как есть; в новом — все его треки.";
+
+/* Smart collections (Library) */
+"Scaricati" = "Скачанные";
+"Preferiti che ascolti poco" = "Редко слушаемое избранное";
+"Gli ultimi %lld brani che hai avviato, dal più recente, presi dalla cronologia." = "Последние %lld треков, которые вы запускали, сначала новые, из истории.";
+"I brani scaricati il cui file è su questo dispositivo, dal più recente." = "Скачанные треки, файл которых есть на этом устройстве, сначала новые.";
+"Preferiti con al massimo un ascolto di almeno 30 secondi dal %@: da quel giorno Seaglass registra gli ascolti su questo dispositivo." = "Избранное, прослушанное не больше одного раза (от 30 секунд) с %@: с этого дня Seaglass записывает прослушивания на этом устройстве.";
+"Su questo dispositivo non ci sono ancora ascolti registrati: compaiono i preferiti che non sono nella cronologia." = "На этом устройстве пока нет записанных прослушиваний: показано избранное, которого нет в истории.";
+"Si aggiorna da sola su questo dispositivo." = "Обновляется сама на этом устройстве.";
+"Solo brani disponibili offline" = "Только доступные офлайн";
+"%lld di %lld sul dispositivo" = "%lld из %lld на устройстве";
+"Nessun brano disponibile offline" = "Нет треков, доступных офлайн";
+"Scarica questi brani per ascoltarli senza connessione." = "Скачайте эти треки, чтобы слушать их без подключения.";
+"Ancora nessun ascolto" = "Пока ничего не прослушано";
+"Qui compaiono gli ultimi %lld brani che avvii, dal più recente." = "Здесь появятся последние %lld треков, которые вы запустите, сначала новые.";
+"Nessun brano scaricato" = "Нет скачанных треков";
+"Scarica brani, album o playlist: compaiono qui e si ascoltano anche offline." = "Скачивайте треки, альбомы или плейлисты: они появятся здесь и будут играть и офлайн.";
+"Metti il cuore ai brani: quelli che ascolti poco compariranno qui." = "Отмечайте треки сердечком: те, что вы слушаете редко, появятся здесь.";
+"Ascolti spesso tutti i tuoi preferiti" = "Вы часто слушаете всё своё избранное";
+"Nessun preferito rientra nella regola qui sopra." = "Ни одна песня из избранного не подходит под правило выше.";
+"Raccolte intelligenti" = "Умные подборки";
+"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "Обновляются сами на устройстве: откройте любую, чтобы увидеть её правило.";
+"Raccolta intelligente · %lld brani" = "Умная подборка · %lld треков";
+
+/* Monthly recap */
+"Il tuo mese" = "Ваш месяц";
+"minuti di ascolto" = "минут прослушивания";
+"%lld ascolti · %lld artisti" = "Прослушиваний: %lld · артистов: %lld";
+"Artisti più ascoltati" = "Самые слушаемые артисты";
+"%lld ascolti" = "%lld прослуш.";
+"Brano del mese" = "Трек месяца";
+"Nuove scoperte" = "Новые открытия";
+"Nessun artista nuovo questo mese" = "В этом месяце новых артистов нет";
+"%lld artisti ascoltati per la prima volta" = "Впервые услышано артистов: %lld";
+"Si contano dal mese dopo l'inizio dei dati." = "Считаются с месяца после начала данных.";
+"Pochi ascolti, per ora" = "Пока мало прослушиваний";
+"%lld ascolti e %lld minuti questo mese: la classifica compare da %lld ascolti." = "В этом месяце прослушиваний: %lld, минут: %lld. Рейтинг появится от %lld прослушиваний.";
+"Finora più di tutti: %@" = "Чаще всего пока: %@";
+"Ancora nessun ascolto questo mese" = "В этом месяце пока ничего не прослушано";
+"Il riepilogo si riempie con la musica che ascolti in Seaglass." = "Итог заполняется музыкой, которую вы слушаете в Seaglass.";
+"Ascolti registrati su questo dispositivo dal %@." = "Прослушивания, записанные на этом устройстве с %@.";
+"Mese" = "Месяц";
+"Riepilogo del mese" = "Итоги месяца";
+"Salva immagine…" = "Сохранить изображение…";
+"Salva nelle Foto" = "Сохранить в Фото";
+"Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "Только данные с этого устройства: прослушивание засчитывается от 30 секунд (половина трека короче минуты), трек, продолженный с места остановки, считается один раз, паузы и перемотка внутри трека прослушиваний не добавляют. Демо не учитываются.";
+"L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "Изображение остаётся на устройстве, пока вы не решите поделиться им или сохранить его.";
+"Immagine salvata nelle Foto." = "Изображение сохранено в Фото.";
+"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Ваши прослушивания за месяц на карточке в формате сторис — сохраните или поделитесь.";
+"Scheda da salvare o condividere" = "Карточка, чтобы сохранить или поделиться";
+
+/* Spotify sync */
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Снова войдите в Spotify: Медиатека › Импорт из аккаунта Spotify.";
+"Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify вернул плейлист не целиком: попробую позже.";
+"Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Уже есть в Seaglass: плейлист будет связан и обновлён, а не скопирован снова";
+"Tieni sincronizzate con Spotify" = "Синхронизировать со Spotify";
+"Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "При открытии Seaglass (не чаще раза в 6 часов или по кнопке «Синхронизировать» в плейлисте) треки, добавленные в Spotify, добавляются и сюда, а удалённые там — удаляются. Ваши изменения в Seaglass сохраняются; в Spotify ничего не меняется.";
+"Sincronizza ora con Spotify" = "Синхронизировать со Spotify сейчас";
+"Scollega da Spotify" = "Отвязать от Spotify";
+"Sincronizzazione in corso…" = "Синхронизация…";
+"Non ancora sincronizzata" = "Ещё не синхронизирован";
+"Aggiornata %@" = "Обновлено %@";
+"Sincronizzata con Spotify" = "Синхронизирован со Spotify";
+
+/* Updater: GitHub rate limit */
+"GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub ограничивает запросы из этой сети: попробуйте позже.";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "Добавить историю Spotify…";
+"Album %lld di %lld: %@" = "Альбом %lld из %lld: %@";
+"Album salvati" = "Сохранённые альбомы";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "Сохранённые альбомы: найдено %lld из %lld в YouTube Music";
+"Album · %@" = "Альбом · %@";
+"Artista %lld di %lld: %@" = "Исполнитель %lld из %lld: %@";
+"Artisti che segui" = "Исполнители, на которых вы подписаны";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "Исполнители: найдено %lld из %lld в YouTube Music";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Запросите свои данные у Spotify (Аккаунт › Конфиденциальность: «Расширенная история прослушиваний» или данные аккаунта), откройте полученный zip в «Файлах» и выберите JSON-файлы истории. Они остаются на этом устройстве.";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly, Release Radar и Daily Mix меняются каждую неделю: если их синхронизировать, в Seaglass они будут меняться вместе с ними.";
+"Elimina gli ascolti importati da Spotify" = "Удалить прослушивания, импортированные из Spotify";
+"Fatte per te da Spotify" = "Созданные Spotify для вас";
+"Già collegati ai Preferiti: verranno aggiornati" = "Уже связаны с Избранным: будут обновлены";
+"Importa la selezione (%lld)" = "Импортировать выбранное (%lld)";
+"Lettura della cronologia…" = "Чтение истории…";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "Вы будете подписаны на них и в Seaglass, а Главная будет опираться на них в рекомендациях.";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "Вы будете подписаны на них в Seaglass, если в YouTube Music есть подкаст с тем же названием.";
+"Nessun album salvato" = "Нет сохранённых альбомов";
+"Nessun artista seguito" = "Нет подписок на исполнителей";
+"Podcast %lld di %lld: %@" = "Подкаст %lld из %lld: %@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "Подкасты: найдено %lld из %lld в YouTube Music";
+"Preferiti: %lld brani aggiunti" = "Избранное: добавлено треков — %lld";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "В этих файлах нет прослушиваний Spotify: выберите файлы StreamingHistory или Streaming_History_Audio.";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "В этом месяце есть прослушивания, импортированные из вашей истории Spotify.";
+"Salva nella libreria" = "Сохранить в медиатеку";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "Нажмите «Сохранить» на странице альбома или импортируйте их из аккаунта Spotify.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "Нажмите «Подписаться» на странице исполнителя или импортируйте их из аккаунта Spotify.";
+"Togli dagli album salvati" = "Убрать из сохранённых альбомов";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "Они попадут в альбомы Медиатеки, если в YouTube Music есть тот же альбом того же исполнителя.";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "Они попадут в Избранное Seaglass вместе с тем, что там уже есть.";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "Добавлено прослушиваний из истории Spotify: %lld.";
+
+/* Spotify import summary */
+"Importato da Spotify" = "Импортировано из Spotify";
+
+/* Spotify error with the failing request */
+"Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify ответил неправильно (%@). Повторите попытку позже.";
+
+/* Spotify import summary: liked songs failed */
+"Brani che ti piacciono: %@" = "Любимые треки: %@";
+
+/* Seaglass spatial audio, loudness, crossfeed */
+"Audio spaziale Seaglass" = "Пространственное аудио Seaglass";
+"Ampiezza" = "Ширина";
+"Loudness dinamica" = "Динамическая тонкомпенсация";
+"Crossfeed per cuffie" = "Кроссфид для наушников";
+"Suono" = "Звук";
+"Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio." = "Пространственное аудио Seaglass пересводит каждый трек на пять каналов (голос в центре, инструменты спереди, атмосфера сзади) для пространственного аудио iOS с поддерживающими его наушниками. Каждый трек готовится в первый раз за несколько секунд, пока играет как есть; в это время AutoMix приостанавливается. Это не Dolby Atmos: треки стереофонические, здесь они раскрываются в пространстве.";
+"Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "Динамическая тонкомпенсация усиливает басы и высокие частоты на низкой громкости, как их слышит ухо на высокой. Кроссфид для наушников подаёт немного каждого канала в другое ухо, как от колонок: меньше усталости на записях, где инструмент звучит только с одной стороны.";
+"Spazio Seaglass" = "Пространство Seaglass";
+"Spazio Seaglass %@" = "Пространство Seaglass %@";
+
+/* Headphone correction, treble restoration, night mode */
+"Correzione cuffie" = "Коррекция наушников";
+"Modello cuffie" = "Модель наушников";
+"Nessuna cuffia collegata" = "Наушники не подключены";
+"Non riconosciute" = "Не распознаны";
+"Restauro alti" = "Восстановление верхов";
+"Modalità notte" = "Ночной режим";
+"Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi." = "Коррекция наушников делает звучание вашей модели наушников нейтральным по измерениям, опубликованным AutoEq. Восстановление верхов воссоздаёт высокие частоты, которые стриминг 128 кбит/с срезает выше 16 кГц, — только когда их нет. Ночной режим сближает тихие и громкие фрагменты, чтобы можно было слушать на низкой громкости без резких скачков.";
+"Cuffie collegate" = "Подключённые наушники";
+"Collega le cuffie per scegliere il modello." = "Подключите наушники, чтобы выбрать модель.";
+"Riconosci dal nome" = "Распознать по названию";
+"Nome non riconosciuto" = "Название не распознано";
+"Nessuna correzione" = "Без коррекции";
+"Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "Кривые взяты из AutoEq и приведённых там измерений (oratory1990, Rtings и др.): они приближают каждую модель к звучанию, которое предпочитает большинство слушателей. Выбор относится к этим наушникам и запоминается.";
+
+/* Car mode */
+"Modalità auto" = "Режим авто";
+"Auto collegata" = "Подключённый автомобиль";
+"Nessuna auto collegata" = "Автомобиль не подключён";
+"Dispositivo collegato" = "Подключённое устройство";
+"È un'auto" = "Это автомобиль";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "Seaglass узнаёт автомобиль по CarPlay или по имени Bluetooth. Если он ошибся, исправьте это здесь: выбор запомнится для этого устройства.";
+"Posto di guida" = "Место водителя";
+"Guida a sinistra" = "Левый руль";
+"Guida a destra" = "Правый руль";
+"Tutti i posti" = "Все места";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "Водитель сидит ближе к динамикам своей стороны, и голос словно звучит из двери: Seaglass задерживает их чуть больше чем на тысячную долю секунды, и голос возвращается в центр приборной панели. Для пассажиров сзади выберите «Все места».";
+"Rumore della strada" = "Шум дороги";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "Сближает тихие и громкие фрагменты, мягче, чем ночной режим, чтобы тихие оставались слышны сквозь шум поездки. Если включён ночной режим, действует он.";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "Режим авто включается сам в машине, через CarPlay или Bluetooth: ставит голос в центр для водителя, сохраняет слышимость тихих фрагментов и оставляет небольшой запас против искажений Bluetooth. В машине динамическая тонкомпенсация и пространственное аудио Seaglass остаются выключенными.";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "Сохранить как пресет";
+"Rinomina preset" = "Переименовать пресет";
+"I tuoi preset" = "Ваши пресеты";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "Перетащите точку, чтобы изменить этот пресет: изменения сохраняются автоматически.";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "Смахните пресет влево, чтобы переименовать или удалить его.";
+"Il mio preset %lld" = "Мой пресет %lld";
+"Nello stile Onda il colore è l'acquamarina." = "В стиле «Волна» цвет — аквамариновый.";
+"Onda ha la stessa disposizione di Classico, in rosa, con angoli più morbidi e l'AutoMix messo in risalto nella coda." = "«Волна» устроена так же, как «Классический», но в розовом цвете, с более мягкими углами и выделенным AutoMix в очереди.";
+"Aperitivo" = "Разогрев";
+"Pista" = "Танцпол";
+"Modalità serata" = "Режим вечеринки";
+"Spenta" = "Выкл.";
+"Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani, la durata dei mix in battute e il tipo di passaggio cambiano con il momento della serata. È separata da AutoMix: spenta, AutoMix resta com'è. Accesa, le transizioni sono quelle di AutoMix dal vivo, qualunque cosa sia scelta in Transizioni." = "Разгоняет AutoMix, как диджей, выстраивающий целый вечер: порядок песен, длина миксов в тактах и тип перехода меняются вместе с моментом вечера. Режим отделён от AutoMix: выключен — AutoMix остаётся как есть; включён — переходы делает живой микс AutoMix, что бы ни было выбрано в разделе «Переходы».";
+"Segui la serata" = "Следовать за вечером";
+"%lld h" = "%lld ч";
+"Adesso" = "Сейчас";
+"Ricomincia da Aperitivo" = "Начать заново с разогрева";
+"Momento della serata" = "Момент вечера";
+"Segui la serata: all'inizio Aperitivo, poi Pista, e nell'ultimo quarto Picco, che resta finché non la spegni." = "Следовать за вечером: сначала Разогрев, затем Танцпол, а в последней четверти Пик, который длится, пока вы не выключите режим.";
+"Aperitivo: mix lunghi e morbidi, fino a 32 battute quando il ritmo lo permette, con i bassi che passano piano." = "Разогрев: длинные мягкие миксы, до 32 тактов, когда позволяет ритм, с плавной передачей басов.";
+"Pista: mix a tempo da 8 a 16 battute, con scambio dei bassi, filtri ed eco scelti da come sale o scende l'energia." = "Танцпол: миксы в такт от 8 до 16 тактов, со сменой басов, фильтрами и эхом в зависимости от того, растёт или падает энергия.";
+"Picco: mix brevi e decisi, da 4 a 8 battute, con filtri che si aprono, eco in uscita e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "Пик: короткие решительные миксы от 4 до 8 тактов, с открывающимися фильтрами, эхом на выходе и склейками на сильную долю, когда песни слишком далеки по темпу, чтобы свести их в такт.";
+"Riordina la coda" = "Упорядочить очередь";
+"Riordina ora" = "Упорядочить сейчас";
+"Ordine dei brani" = "Порядок песен";
+"I prossimi brani vengono messi in ordine come in un set: BPM vicini, tonalità compatibili ed energia che sale a ondate. Il prossimo brano e quelli aggiunti con Riproduci dopo restano dove sono, e così i brani non ancora analizzati. Spento, la coda resta com'è." = "Следующие песни выстраиваются как в сете: близкий BPM, совместимые тональности и энергия, растущая волнами. Следующая песня и добавленные через «Воспроизвести далее» остаются на месте, как и ещё не проанализированные. Выключено — очередь остаётся как есть.";
+"Analisi dei brani in coda: %lld di %lld" = "Анализ песен в очереди: %lld из %lld";
+"Coda riordinata: %lld brani" = "Очередь упорядочена: песен — %lld";
+"Coda riordinata: %lld brani su %lld. Gli altri restano al loro posto finché non vengono analizzati." = "Очередь упорядочена: %lld из %lld песен. Остальные остаются на месте, пока не будут проанализированы.";
+"Niente da riordinare: dopo il prossimo brano ce ne sono meno di due." = "Нечего упорядочивать: после следующей песни их меньше двух.";
+"I brani in coda non sono ancora analizzati: si riordinano quelli scaricati, i tuoi e quelli già ascoltati." = "Песни в очереди ещё не проанализированы: упорядочиваются скачанные, ваши собственные и уже прослушанные.";
+"La coda è cambiata nel frattempo: riprova." = "Очередь за это время изменилась: попробуйте ещё раз.";
+"Il tuo mix di oggi" = "Ваш микс на сегодня";

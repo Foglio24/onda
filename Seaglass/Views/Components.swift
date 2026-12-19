@@ -88,11 +88,11 @@ struct AmbientBackground: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        if style == .classic {
-            // Plain, as the common streaming apps' pages: a wash of the cover's colour showed as a band
-            // under the pinned header, in the light mode above all. On a Mac, the page's panel.
-            (ProcessInfo.processInfo.isMacCatalystApp ? ClassicPalette.panel : ClassicPalette.background)
-                .ignoresSafeArea()
+        if style.isFlat {
+            // Without the cover's colour, as the common streaming apps' pages: a wash of it showed as a
+            // band under the pinned header, in the light mode above all. Classico's page is plain;
+            // Onda's has its waves, which stay the same whatever plays. On a Mac, the page's panel.
+            FlatBackground(mac: ProcessInfo.processInfo.isMacCatalystApp)
         } else {
             seaglass
         }
@@ -262,7 +262,7 @@ struct TrackRow: View {
             if showsMenu {
                 // Classic phone: bottom sheet. Classic Mac / Seaglass: a menu (right-click still uses
                 // the context menu too), as the common streaming apps' desktop.
-                if style == .classic && !ProcessInfo.processInfo.isMacCatalystApp {
+                if style.isFlat && !ProcessInfo.processInfo.isMacCatalystApp {
                     Button { router.trackActions = track } label: {
                         Image(systemName: "ellipsis")
                             .font(.body.weight(.semibold))
@@ -277,7 +277,7 @@ struct TrackRow: View {
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(style == .classic ? ClassicPalette.secondaryText : Color.secondary)
+                            .foregroundStyle(style.isFlat ? ClassicPalette.secondaryText : Color.secondary)
                             .frame(width: 34, height: 44)
                             .contentShape(.rect)
                     }
@@ -307,7 +307,7 @@ struct TrackRow: View {
     private var trailing: some View {
         HStack(spacing: 8) {
             DownloadIndicator(state: downloads.state(of: track))
-            if style != .classic, let duration = track.duration {
+            if !style.isFlat, let duration = track.duration {
                 Text(duration.formattedTime)
                     .font(textScale == 1 ? .caption.monospacedDigit() : .system(size: 12 * textScale).monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -325,13 +325,13 @@ struct TrackCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ArtworkView(track: track, size: size, cornerRadius: style == .classic ? 4 : 14)
+            ArtworkView(track: track, size: size, cornerRadius: style.radius(flat: 4, seaglass: 14))
             Text(track.title)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
             Text(track.artist)
                 .font(.caption)
-                .foregroundStyle(style == .classic ? ClassicPalette.secondaryText : Color.secondary)
+                .foregroundStyle(style.isFlat ? ClassicPalette.secondaryText : Color.secondary)
                 .lineLimit(1)
         }
         .frame(width: size, alignment: .leading)
@@ -372,7 +372,7 @@ struct PlayShuffleButtons: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        if style == .classic { classic } else { seaglass }
+        if style.isFlat { classic } else { seaglass }
     }
 
     /// As in the common streaming apps: shuffle as an icon and play as a big green circle.
@@ -407,6 +407,8 @@ struct PlayShuffleButtons: View {
         .disabled(tracks.isEmpty)
     }
 
+    /// Play filled with the theme's colour, the first thing to see; Shuffle in glass beside it. Play
+    /// used to be glass tinted with the colour, which nearly vanished on the light panel of a Mac.
     private var seaglass: some View {
         HStack(spacing: 12) {
             Button {
@@ -414,12 +416,17 @@ struct PlayShuffleButtons: View {
             } label: {
                 Label("Riproduci", systemImage: "play.fill")
                     .font(.headline)
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
+                    .background {
+                        Capsule().fill(LinearGradient(colors: [accent.color, accent.color.mix(with: .black, by: 0.18)],
+                                                      startPoint: .top, endPoint: .bottom))
+                    }
+                    .shadow(color: accent.color.opacity(0.35), radius: 10, y: 4)
                     .contentShape(.capsule)
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.tint(accent.color.opacity(0.55)).interactive(), in: .capsule)
+            .buttonStyle(.browsePress)
 
             Button {
                 player.play(tracks, startAt: Int.random(in: tracks.indices), source: source, shuffled: true,
@@ -427,6 +434,7 @@ struct PlayShuffleButtons: View {
             } label: {
                 Label("Casuale", systemImage: "shuffle")
                     .font(.headline)
+                    .foregroundStyle(accent.color)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .contentShape(.capsule)
@@ -435,6 +443,7 @@ struct PlayShuffleButtons: View {
             .glassEffect(.regular.interactive(), in: .capsule)
         }
         .disabled(tracks.isEmpty)
+        .opacity(tracks.isEmpty ? 0.5 : 1)
     }
 }
 

@@ -21,6 +21,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import com.onda.seaglass.data.SmartCollections
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.HeartBroken
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.DownloadForOffline
+import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
@@ -66,6 +73,7 @@ import kotlinx.coroutines.launch
 
 private fun count(n: Int) = if (n == 1) tr("1 brano") else tr("%lld brani", n)
 
+/** The library, as the iPhone's: coloured rows for its parts, the smart collections, the playlists. */
 @Composable
 fun LibraryScreen() {
     val app = LocalApp.current
@@ -74,37 +82,63 @@ fun LibraryScreen() {
     val history by Library.history.collectAsStateWithLifecycle()
     val playlists by Library.playlists.collectAsStateWithLifecycle()
     val downloads by com.onda.seaglass.data.Downloads.items.collectAsStateWithLifecycle()
+    val events by com.onda.seaglass.data.ListeningLog.events.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val downloaded = downloads.values.count { it.isComplete }
+    val active = downloads.values.count { it.isActive }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current)) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp),
+    ) {
+        item { ScreenTitle(tr("Libreria")) }
         item {
-            ScreenTitle(tr("Libreria")) {
-                IconButton(onClick = { importing = true }) { Icon(Icons.Rounded.Link, tr("Importa playlist")) }
-                IconButton(onClick = { creating = true }) { Icon(Icons.Rounded.Add, tr("Nuova playlist")) }
+            ListSection {
+                ShortcutRow(tr("Preferiti"), Icons.Rounded.Favorite, SystemColors.pink, "${liked.size}") { app.open("liked") }
+                ListDivider()
+                ShortcutRow(
+                    tr("Download"), Icons.Rounded.DownloadForOffline, SystemColors.blue,
+                    if (active > 0) tr("%lld in corso", active) else "$downloaded",
+                ) { app.open("downloads") }
+                ListDivider()
+                ShortcutRow(tr("Cronologia"), Icons.Rounded.Schedule, SystemColors.orange, "${history.size}") { app.open("history") }
             }
         }
-        item { LibraryRow(tr("Preferiti"), count(liked.size), Icons.Rounded.Favorite) { app.open("liked") } }
-        item { LibraryRow(tr("Cronologia"), count(history.size), Icons.Rounded.History) { app.open("history") } }
         item {
-            val downloaded = downloads.values.count { it.isComplete }
-            LibraryRow(tr("Download"), count(downloaded), Icons.Rounded.Download) { app.open("downloads") }
+            ListSection(tr("Raccolte intelligenti"), tr("Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna.")) {
+                SmartCollection.entries.forEachIndexed { index, kind ->
+                    if (index > 0) ListDivider()
+                    ShortcutRow(kind.title, kind.icon, kind.tint, "${kind.tracks(liked, history, downloads, events).size}") {
+                        app.open("smart/${kind.key}")
+                    }
+                }
+            }
         }
-        item { SectionHeader(tr("Le tue playlist")) }
-        if (playlists.isEmpty()) {
-            item { LibraryRow(tr("Nuova playlist"), "", Icons.AutoMirrored.Rounded.PlaylistAdd) { creating = true } }
-        }
-        items(playlists, key = { it.id }) { playlist ->
-            Row(
-                Modifier.fillMaxWidth().clickable { app.open("local/${playlist.id}") }.padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        item {
+            ListSection(
+                tr("Playlist"),
+                if (playlists.isEmpty()) tr("Crea una playlist qui, oppure dal tasto ··· accanto a qualsiasi brano.") else null,
             ) {
-                Artwork(playlist.tracks.firstOrNull()?.mediumArtwork, Modifier.size(56.dp), RoundedCornerShape(8.dp))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(playlist.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(count(playlist.tracks.size), color = Secondary, fontSize = 13.sp)
+                ActionRow(tr("Nuova playlist"), Icons.Rounded.AddCircle) { creating = true }
+                ListDivider(16.dp)
+                ActionRow(tr("Importa playlist"), Icons.Rounded.Link) { importing = true }
+                playlists.forEach { playlist ->
+                    ListDivider(16.dp)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { app.open("local/${playlist.id}") }.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PlaylistArtwork(playlist.tracks, Modifier.size(56.dp), corner = 10.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(playlist.name, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(count(playlist.tracks.size), color = Secondary, fontSize = 14.sp)
+                        }
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Secondary.copy(alpha = 0.6f))
+                    }
                 }
             }
         }
@@ -134,23 +168,74 @@ fun LibraryScreen() {
     }
 }
 
+/** A button row of a list: an accent symbol and its label, as the iPhone's Label buttons. */
 @Composable
-private fun LibraryRow(title: String, detail: String, icon: ImageVector, onClick: () -> Unit) {
+private fun ActionRow(title: String, icon: ImageVector, onClick: () -> Unit) {
     val accent = LocalAccent.current
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.45f)))),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = Color.White) }
+        Icon(icon, null, tint = accent, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-            if (detail.isNotEmpty()) Text(detail, color = Secondary, fontSize = 13.sp)
+        Text(title, color = accent, fontSize = 17.sp)
+    }
+}
+
+/**
+ * The library's smart collections (see SmartCollections): lists that update by themselves from
+ * what the phone keeps, never stored or synced.
+ */
+enum class SmartCollection(val key: String, val icon: ImageVector, val tint: Color) {
+    RECENT("recent", Icons.Rounded.History, SystemColors.indigo),
+    DOWNLOADED("downloaded", Icons.Rounded.DownloadDone, SystemColors.green),
+    FORGOTTEN("forgotten", Icons.Rounded.HeartBroken, SystemColors.red);
+
+    val title: String
+        get() = when (this) {
+            RECENT -> tr("Ascoltati di recente")
+            DOWNLOADED -> tr("Scaricati")
+            FORGOTTEN -> tr("Preferiti che ascolti poco")
+        }
+
+    fun tracks(
+        liked: List<Track>, history: List<Track>, downloads: Map<String, com.onda.seaglass.data.Downloads.Item>,
+        events: List<com.onda.seaglass.data.ListenEvent>,
+    ): List<Track> = when (this) {
+        RECENT -> SmartCollections.recent(history)
+        DOWNLOADED -> downloads.values.filter { it.isComplete }.sortedByDescending { it.started }.map { it.track }
+        FORGOTTEN -> SmartCollections.forgottenFavourites(liked, events, history).tracks
+    }
+}
+
+/** One smart collection: its rule in words, then its songs. */
+@Composable
+fun SmartCollectionScreen(key: String) {
+    val kind = SmartCollection.entries.firstOrNull { it.key == key } ?: SmartCollection.RECENT
+    val liked by Library.liked.collectAsStateWithLifecycle()
+    val history by Library.history.collectAsStateWithLifecycle()
+    val downloads by com.onda.seaglass.data.Downloads.items.collectAsStateWithLifecycle()
+    val events by com.onda.seaglass.data.ListeningLog.events.collectAsStateWithLifecycle()
+    val tracks = kind.tracks(liked, history, downloads, events)
+    val rule = when (kind) {
+        SmartCollection.RECENT -> tr("Gli ultimi %lld brani che hai avviato, dal più recente, presi dalla cronologia.", SmartCollections.RECENT_LIMIT)
+        SmartCollection.DOWNLOADED -> tr("I brani scaricati il cui file è su questo dispositivo, dal più recente.")
+        SmartCollection.FORGOTTEN -> SmartCollections.forgottenFavourites(liked, events, history).since?.let { since ->
+            val date = java.time.Instant.ofEpochMilli(since).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(com.onda.seaglass.core.L10n.locale))
+            tr("Preferiti con al massimo un ascolto di almeno 30 secondi dal %@: da quel giorno Seaglass registra gli ascolti su questo dispositivo.", date)
+        } ?: tr("Su questo dispositivo non ci sono ancora ascolti registrati: compaiono i preferiti che non sono nella cronologia.")
+    }
+    val (emptyTitle, emptyDetail) = when (kind) {
+        SmartCollection.RECENT -> tr("Ancora nessun ascolto") to tr("Qui compaiono gli ultimi %lld brani che avvii, dal più recente.", SmartCollections.RECENT_LIMIT)
+        SmartCollection.DOWNLOADED -> tr("Nessun brano scaricato") to tr("Scarica brani, album o playlist: compaiono qui e si ascoltano anche offline.")
+        SmartCollection.FORGOTTEN -> if (liked.isEmpty()) {
+            tr("Nessun preferito") to tr("Metti il cuore ai brani: quelli che ascolti poco compariranno qui.")
+        } else {
+            tr("Ascolti spesso tutti i tuoi preferiti") to tr("Nessun preferito rientra nella regola qui sopra.")
         }
     }
+    TrackListPage(kind.title, tracks, emptyTitle, emptyDetail, downloadable = kind != SmartCollection.DOWNLOADED, detail = rule)
 }
 
 /**
@@ -166,6 +251,8 @@ fun TrackListPage(
     playlistId: String? = null,
     downloadable: Boolean = true,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    /** A line under the title (a smart collection's rule). */
+    detail: String? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -175,6 +262,9 @@ fun TrackListPage(
             contentPadding = PaddingValues(top = top + 52.dp, bottom = LocalBottomPadding.current),
         ) {
             item { ScreenTitle(title, trailing = actions) }
+            if (detail != null) {
+                item { Text(detail, color = Secondary, fontSize = 15.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) }
+            }
             if (tracks.isEmpty()) {
                 item { Message(emptyTitle, emptyDetail) }
             } else {

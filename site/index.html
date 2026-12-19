@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Seaglass — Make every playlist flow</title>
   <meta name="description" content="Seaglass is a hands-on music player for iPhone, iPad, Mac, Android and Windows: beat-aware AutoMix transitions, tempo control, synced lyrics, AI karaoke and a library you can shape.">
-  <meta name="theme-color" content="#14001c">
+  <meta name="theme-color" content="#121212">
   <meta name="color-scheme" content="dark">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Seaglass — Make every playlist flow">
@@ -76,7 +76,7 @@
             <li><a href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass.ipa">iPhone &amp; iPad</a></li>
             <li><a href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass-mac.zip">Mac</a></li>
             <li><a href="https://github.com/Foglio24/onda/releases?q=android-v&amp;expanded=true">Android</a></li>
-            <li><a href="https://github.com/Foglio24/onda/releases?q=windows-v&amp;expanded=true">Windows</a></li>
+            <li><a href="https://github.com/Foglio24/onda/releases?q=windows-v&amp;expanded=true" data-windows-download>Windows</a></li>
           </ul>
           <p class="fine">An unofficial, independent project: not affiliated with Google, YouTube, Spotify or Apple.</p>
         </div>
@@ -86,7 +86,7 @@
           <img class="phone p1" src="assets/shots/ios-home.webp" alt="" width="380" height="826" loading="eager" decoding="async">
           <img class="phone p2" src="assets/shots/ios-player.webp" alt="" width="380" height="826" loading="eager" decoding="async">
           <img class="phone p3" src="assets/shots/ios-mix.webp" alt="" width="380" height="826" loading="eager" decoding="async">
-          <img class="note" src="assets/note.webp" alt="Seaglass's glass music note" width="450" height="531" decoding="async">
+          <img class="note" src="assets/note.webp" alt="The Seaglass logo: a music note on a round badge" width="600" height="600" decoding="async">
           <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
@@ -256,7 +256,7 @@
           <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><h3>Podcasts</h3><p>Follow shows, pick up each episode where you left it, change the speed, skip 15 or 30 seconds and jump between chapters.</p></li>
           <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><h3>Last.fm</h3><p>Connect Last.fm to scrobble what you play and get more from your listening.</p></li>
           <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg><h3>Song recognition</h3><p>Tap to identify what's playing nearby, then save it to your favourites, downloads or a playlist.</p><span class="chip">iPhone, iPad &amp; Mac</span></li>
-          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><h3>One account, every device</h3><p>An optional Seaglass account keeps favourites, playlists, history and listening preferences the same on iPhone, iPad and Mac.</p><span class="chip">iPhone, iPad &amp; Mac</span></li>
+          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><h3>One account, every device</h3><p>An optional Seaglass account keeps favourites, playlists, history and listening preferences the same on iPhone, iPad, Mac and Windows.</p><span class="chip">iPhone, iPad, Mac &amp; Windows</span></li>
         </ul>
       </div>
     </section>
@@ -273,6 +273,7 @@
             <button type="button" role="tab" id="tab-ios" aria-controls="panel-ios" aria-selected="true">iPhone &amp; iPad</button>
             <button type="button" role="tab" id="tab-mac" aria-controls="panel-mac" aria-selected="false" tabindex="-1">Mac</button>
             <button type="button" role="tab" id="tab-android" aria-controls="panel-android" aria-selected="false" tabindex="-1">Android</button>
+            <button type="button" role="tab" id="tab-windows" aria-controls="panel-windows" aria-selected="false" tabindex="-1">Windows</button>
           </div>
 
           <div class="panel" role="tabpanel" id="panel-ios" aria-labelledby="tab-ios">
@@ -306,6 +307,14 @@
               <img src="assets/shots/android-lyrics.webp" alt="Lyrics with translation on Android" width="380" height="844" loading="lazy" decoding="async">
               <img src="assets/shots/android-automix.webp" alt="AutoMix in the playback settings on Android" width="380" height="844" loading="lazy" decoding="async">
               <img src="assets/shots/android-equalizer.webp" alt="Equaliser on Android" width="380" height="844" loading="lazy" decoding="async">
+            </div>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" hidden>
+            <p class="panel-text">Windows 10 (1809) or 11, 64-bit, laid out like Spotify on the computer: your library, the page and what's playing side by side, each one resized by dragging its edge. AutoMix (beta) on the beat, Tempo with key lock, lyrics with translation, the equaliser, downloads, your own music files, Spotify and Apple Music playlists, and the music keeps playing in the notification area. A real installer, and updates install themselves.</p>
+            <div class="duo">
+              <img src="assets/shots/windows-home.webp" alt="A playlist and what's playing on Windows" width="1024" height="656" loading="lazy" decoding="async">
+              <img src="assets/shots/windows-player.webp" alt="The full-screen player with synced lyrics on Windows" width="1024" height="656" loading="lazy" decoding="async">
             </div>
           </div>
           <p class="fine center">Screenshots from the simulators. Artwork, names and music belong to their rights holders.</p>
@@ -343,7 +352,7 @@
       <div class="wrap">
         <div class="head reveal">
           <h2 id="install-title">Install Seaglass</h2>
-          <p class="lead">Seaglass isn't on the App Store or Google Play: it comes straight from GitHub.</p>
+          <p class="lead">Seaglass isn't on the App Store, Google Play or the Microsoft Store: it comes straight from GitHub.</p>
         </div>
         <div class="grid four">
           <article class="card install reveal">
@@ -374,9 +383,9 @@
           </article>
           <article class="card install reveal">
             <h3>Windows</h3>
-            <p>Windows 11. Early build: Classic layout, account sync and automatic updates like on the Mac.</p>
-            <ol><li>Download Seaglass-windows.zip from the Windows releases.</li><li>Extract it and run Seaglass.exe.</li><li>Updates install themselves from GitHub when a newer windows-v release is out.</li></ol>
-            <a class="btn" href="https://github.com/Foglio24/onda/releases?q=windows-v&amp;expanded=true"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Windows releases</span></a>
+            <p>Windows 10 (1809) or 11, 64-bit.</p>
+            <ol><li>Download Seaglass-Setup.exe and open it.</li><li>If Windows says it doesn't recognise the app, choose More info, then Run anyway.</li><li>Choose whether to put an icon on the desktop. Updates install themselves.</li></ol>
+            <a class="btn" href="https://github.com/Foglio24/onda/releases?q=windows-v&amp;expanded=true" data-windows-download><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Download for Windows</span></a>
           </article>
         </div>
       </div>
@@ -407,7 +416,7 @@
           <li><a href="https://github.com/Foglio24/onda/releases">Releases</a></li>
           <li><a href="https://github.com/Foglio24/onda/blob/main/CHANGELOG.md">Changelog</a></li>
           <li><a href="https://github.com/Foglio24/onda/blob/main/android/CHANGELOG.md">Android changelog</a></li>
-          <li><a href="https://github.com/Foglio24/onda/blob/main/windows/CHANGELOG.md">Windows changelog</a></li>
+          <li><a href="https://github.com/Foglio24/onda/blob/windows/windows/CHANGELOG.md">Windows changelog</a></li>
           <li><a href="https://github.com/Foglio24/onda/issues">Report a problem</a></li>
           <li><a href="https://github.com/Foglio24/onda/blob/main/LICENSE">Licence</a></li>
         </ul>

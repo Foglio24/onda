@@ -110,8 +110,11 @@ do {
         if let continuation = page.continuation {
             let more = try await tube.moreEpisodes(of: page.show, continuation: continuation)
             let known = Set(page.episodes.map(\.videoId))
-            expect(more.episodes.count >= 5 && !more.episodes.contains { known.contains($0.videoId) },
-                   "older episodes: \(more.episodes.count)")
+            // A show with 21 to 24 episodes has a short second page that is also its last, so a page
+            // under 5 episodes is right only when YouTube says nothing comes after it.
+            let full = more.episodes.count >= 5 || (!more.episodes.isEmpty && more.continuation == nil)
+            expect(full && !more.episodes.contains { known.contains($0.videoId) },
+                   "older episodes: \(more.episodes.count)\(more.continuation == nil ? ", the last page" : "")")
         } else {
             expect(page.episodes.count < 20, "a full first page goes on")
         }

@@ -132,7 +132,7 @@ private struct SyncedLyrics: View, Equatable {
                         // The classic style: sung lines white, the ones to come dark, all sharp and
                         // the same size, as the common streaming apps.
                         let sung = currentID.map { line.id <= $0 } ?? false
-                        let classic = interfaceStyle == .classic
+                        let classic = interfaceStyle.isFlat
                         VStack(alignment: .leading, spacing: 6) {
                             Text(line.text.isEmpty ? "♪" : line.text)
                                 .font(.system(size: size.points * textScale, weight: .bold, design: classic ? .default : .rounded))
@@ -162,7 +162,7 @@ private struct SyncedLyrics: View, Equatable {
             .onChange(of: currentID) { _, id in
                 guard let id else { return }
                 // The classic style keeps the line sung a third of the way down, with what comes next under it.
-                withAnimation(.spring(duration: 0.6)) { proxy.scrollTo(id, anchor: interfaceStyle == .classic ? UnitPoint(x: 0.5, y: 0.3) : .center) }
+                withAnimation(.spring(duration: 0.6)) { proxy.scrollTo(id, anchor: interfaceStyle.isFlat ? UnitPoint(x: 0.5, y: 0.3) : .center) }
             }
             .onChange(of: textScale) { _, _ in
                 if let currentID { proxy.scrollTo(currentID, anchor: .center) }

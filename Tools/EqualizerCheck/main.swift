@@ -1,5 +1,6 @@
 // Checks the equalizer's filters: each band reaches its gain where it should, the presets stay in
-// range, the preamp keeps boosts from clipping, and every filter is stable.
+// range, the preamp keeps boosts from clipping, and every filter is stable. Also the curves saved under
+// a name: read back as written, and whatever can't be read left out without losing the rest.
 // Run from the repository root: bash Tools/EqualizerCheck/run.sh
 import Foundation
 
@@ -72,6 +73,33 @@ for preset in EqualizerPreset.allCases {
     expect(peak < 2.5, "\(preset.rawValue): loudest frequency \(String(format: "%+.2f", peak)) dB after the preamp")
 }
 expect(Set(EqualizerPreset.allCases.map(\.title)).count == EqualizerPreset.allCases.count, "preset names are distinct")
+
+// Saved presets ("I tuoi preset"): kept as JSON, read back as written; what can't be read is left out
+// without losing the rest.
+let made = UserEqualizerPreset(name: "  Auto  ", gains: [3, -2.26, 40, .nan, 1])
+let madeGains: [Float] = [3, -2.5, 12, 0, 1, 0]
+expect(made.name == "Auto" && made.gains == madeGains,
+       "a saved curve keeps six gains in range, in half decibels, and its name without spaces (\(made.gains))")
+let longName = String(repeating: "a", count: 60)
+expect(UserEqualizerPreset.cleaned(longName)?.count == UserEqualizerPreset.maxNameLength && UserEqualizerPreset.cleaned("   ") == nil,
+       "a name is at most 40 characters, and a blank one isn't taken")
+let twoPresets = [made, UserEqualizerPreset(name: "Treno", gains: [1, 1, 1, 1, 1, 1])]
+expect(UserEqualizerPreset.decode(UserEqualizerPreset.encode(twoPresets)) == twoPresets, "saved curves read back as written")
+expect(twoPresets[0].id != twoPresets[1].id, "each saved curve has its own id")
+let unreadable: [Data?] = [nil, Data("not json".utf8), Data("{}".utf8)]
+expect(unreadable.allSatisfy { UserEqualizerPreset.decode($0).isEmpty }, "stored data that isn't a list gives no curves, not a crash")
+let mixed = Data("""
+[{"id":"a","name":"Uno","gains":[1,2,3,4,5,6]},{"id":"a","name":"Doppio","gains":[]},{"name":"Senza id"},
+ {"id":"b","name":"Strano","gains":"x"},{"id":"c","name":"Corto","gains":[2]},{"id":"d","name":"  "},42]
+""".utf8)
+let readBack = UserEqualizerPreset.decode(mixed)
+let readIDs: [String] = readBack.map(\.id)
+let flatGains: [Float] = [0, 0, 0, 0, 0, 0], shortGains: [Float] = [2, 0, 0, 0, 0, 0]
+expect(readIDs == ["a", "b", "c"] && readBack[1].gains == flatGains && readBack[2].gains == shortGains,
+       "an odd entry is left out or made flat, the others kept (\(readIDs))")
+let firstName = UserEqualizerPreset.suggestedName(after: [])
+let secondName = UserEqualizerPreset.suggestedName(after: [UserEqualizerPreset(name: firstName, gains: [])])
+expect(firstName != secondName && !firstName.isEmpty, "a new curve is offered a name not taken (\(firstName), then \(secondName))")
 
 print(failures == 0 ? "EqualizerCheck: all checks passed" : "EqualizerCheck: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

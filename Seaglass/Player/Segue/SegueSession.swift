@@ -192,6 +192,14 @@ final class SegueSession {
     /// `pitch`: how the app changes songs' speed (Tempo's key lock: the pitch kept, or moving as on a
     /// turntable), so nothing changes it once the song plays on its own. False when it can't be (no
     /// audio processing for the lanes, not ready in time).
+    /// The controller's spatial audio, for this session's players now and the ones it makes later
+    /// (see `PlayerController.refreshSpatialization`).
+    func setSpatial(_ formats: AVAudioSpatializationFormats) {
+        spatial = formats
+        item?.allowedAudioSpatializationFormats = formats
+        for carrier in carriers { carrier.item.allowedAudioSpatializationFormats = formats }
+    }
+
     func prepare(spatial: AVAudioSpatializationFormats, pitch: AVAudioTimePitchAlgorithm) async -> Bool {
         self.spatial = spatial
         // Not the time-domain algorithm: it is made for speech, and on music it stutters.

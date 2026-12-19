@@ -43,7 +43,13 @@ Out of scope:
     own API key;
   - Spotify's and Apple Music's public pages (`open.spotify.com`, `music.apple.com` and their
     short links), when the user imports a playlist from a link;
-  - the GitHub API, to check for updates;
+  - Spotify's own web player (`accounts.spotify.com`, `open.spotify.com` and the hosts its page
+    loads), on iPhone, iPad and Mac, only when the user imports from their Spotify account, and
+    then to keep the playlists (and the liked songs) they chose to keep in sync (see below); and
+    Spotify's image servers (`*.scdn.co`, `*.spotifycdn.com`) for the picture of a playlist imported
+    from it, used as its cover;
+  - GitHub, to check for updates: the latest release's description file (`Seaglass-release.json`,
+    among its downloads), else the GitHub API;
   - GitHub's release downloads (`github.com/k2-fsa/sherpa-onnx`), once, the first time karaoke is used on
     Android or Windows: the vocal model, kept only if its SHA-256 matches the one in the app;
   - the Windows installer, on a new install or an update, on a computer without them: Microsoft's Visual
@@ -70,6 +76,23 @@ Out of scope:
   codes and email links only as SHA-256 hashes. Patreon's tokens are used once and not kept.
   The address-confirmation links and password-reset codes are emailed through Resend (or
   Cloudflare's Email Service); a reset code lasts 15 minutes and five tries.
+- **Spotify account.** Importing from a Spotify account signs in on Spotify's own page, in a web
+  view with a data store of its own (never Safari's cookies or other sites'). Seaglass never sees
+  the password and keeps no token: the page holds the sign-in, and Seaglass reads the playlists
+  by asking Spotify from inside that page, with the token it already uses. Nothing is ever
+  written to the account. **Esci da Spotify** in the import sheet deletes that data store. To keep
+  imported playlists in sync, Seaglass loads the same page, unseen, when it comes to the
+  foreground (at most every six hours, or on **Sincronizza ora**), reads the linked playlists and
+  closes it; it never runs in the background. Which Seaglass playlist is linked to which Spotify
+  playlist is kept in a file on the device (`spotify-links.json`), not synced to the account.
+  Besides playlists, the import reads (only what the user ticks) the liked songs, the playlists
+  Spotify's Home shows, saved albums, followed artists and podcasts; albums, artists and podcasts
+  are looked up on YouTube Music by name, and kept on the device (`saved-catalog.json`, the podcasts
+  followed), not synced.
+- **Spotify listening history.** The recap can add the history files of Spotify's data download,
+  which the user picks in the Files picker. They are read as untrusted data (JSON, loosely, only
+  the song, artist, time and length of each play; files over 200 MB are skipped) and kept on the
+  device only (`spotify-history.json`), never sent anywhere or synced; the recap deletes them on request.
 - **Your own songs.** A folder the user picks in the Files picker is kept as a bookmark (with the
   access the picker gave, on iPhone and iPad). The apps only read the audio files in it, their tags
   and their embedded covers (the covers are kept, small, in the app's own folder); they never write
@@ -215,6 +238,11 @@ folder. For example, a YouTube video ID matches `[A-Za-z0-9_-]{11}`.
 - Cloudflare, Patreon and Ticketmaster credentials are GitHub secrets, given to the deploy steps
   that use them. Ticketmaster's key stays a Worker secret: the concerts lookup takes only an
   artist's name, never a location, and never passes the key on.
+- Lyrics translations (`POST /v1/translate`, for the Windows app) need a session and, once Premium
+  can be bought, Premium. They take only the lyrics' lines and the target language, within fixed
+  limits (lines, line length, total size); the translation is cached by a hash of the two, with
+  nothing that says who asked. Workers AI is reached through the Worker's binding: no key exists
+  for it.
 
 ### iOS files
 

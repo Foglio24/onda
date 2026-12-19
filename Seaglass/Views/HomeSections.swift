@@ -23,16 +23,13 @@ enum PlaylistUsage {
 
 /// A tile of the Home's quick access grid.
 enum HomeShortcut: Identifiable {
-    case liked, downloads, tasteMix, rediscover, topMonth
+    case liked, downloads
     case playlist(Playlist)
 
     var id: String {
         switch self {
         case .liked: return "liked"
         case .downloads: return "downloads"
-        case .tasteMix: return "taste"
-        case .rediscover: return "rediscover"
-        case .topMonth: return "top"
         case .playlist(let playlist): return "playlist-\(playlist.id.uuidString)"
         }
     }
@@ -48,7 +45,27 @@ struct ShortcutTile<Artwork: View>: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        if style == .classic { classic } else { seaglass }
+        if style == .onda { onda } else if style.isFlat { classic } else { seaglass }
+    }
+
+    /// Onda: a pebble of the card colour, the cover rounded inside it.
+    private var onda: some View {
+        HStack(spacing: 10) {
+            artwork
+                .frame(width: 50, height: 50)
+                .clipShape(.rect(cornerRadius: 15, style: .continuous))
+            Text(title)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(ClassicPalette.primaryText)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            if busy { ProgressView().controlSize(.small).padding(.trailing, 6) }
+        }
+        .padding(6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ClassicPalette.surface, in: .rect(cornerRadius: 22, style: .continuous))
+        .contentShape(.rect(cornerRadius: 22))
     }
 
     /// Flat and grey, the cover against the left edge, the name in bold: the common streaming apps' shortcut.
@@ -113,6 +130,7 @@ struct ResumeCard: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
+        // Onda keeps the wide card, on its own colours.
         if style == .classic {
             // Flat square cover card with the song under it, as "Continua ad ascoltare".
             Button(action: action) {
@@ -189,11 +207,11 @@ struct DailyMixCard: View {
     }
 
     var body: some View {
-        let size: CGFloat = style == .classic ? 152 : 150
-        VStack(alignment: .leading, spacing: style == .classic ? 8 : 6) {
-            PlaylistArtwork(playlist: cover, size: size, cornerRadius: style == .classic ? 4 : 18)
+        let size: CGFloat = style.isFlat ? 152 : 150
+        VStack(alignment: .leading, spacing: style.isFlat ? 8 : 6) {
+            PlaylistArtwork(playlist: cover, size: size, cornerRadius: style.radius(flat: 4, seaglass: 18))
                 .overlay(alignment: .bottomLeading) {
-                    if style != .classic {
+                    if !style.isFlat {
                         Text("Mix \(mix.number)")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.white)
@@ -212,7 +230,7 @@ struct DailyMixCard: View {
                             .background(Color.black.opacity(0.35), in: .circle)
                     }
                 }
-            if style == .classic {
+            if style.isFlat {
                 Text("Mix \(mix.number) · \(mix.artist)")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(ClassicPalette.primaryText)

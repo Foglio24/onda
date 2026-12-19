@@ -73,6 +73,17 @@ struct RootView: View {
         .sheet(item: $router.trackActions) { track in
             TrackActionSheet(track: track).appEnvironment()
         }
+        // Opened from the widgets' Control Center control (see `AppRouter.openRecognition`).
+        .sheet(isPresented: $router.showRecognition) {
+            RecognitionView().appEnvironment()
+        }
+        .premiumPaywall($router.recognitionPaywall)
+        .sheet(isPresented: $router.showAutoMixDemo) {
+            AutoMixDemoView()
+                .appEnvironment()
+                .classicPageSheet(Self.isMac)
+        }
+        .fullScreenCover(isPresented: $router.showWidgetPreview) { WidgetGalleryPreview() }
         .sheet(item: $router.mixTarget) { target in
             PlaylistMixView(playlistID: target.playlistID, opensFirst: target.opensFirst, opensOptions: target.options,
                             opensEditing: target.editing)
@@ -86,6 +97,8 @@ struct RootView: View {
             })
         }
         .background { PlayerKeyboardShortcuts() }
+        // The Spotify web player, unseen, while the sync reads the linked playlists (see `SpotifySync`).
+        .background { SpotifySyncHost() }
         // Outermost, so the player and sheets presented above inherit it too.
         .tint(accent.color)
         .downloadErrorAlert(isActive: !router.showPlayer)
@@ -97,7 +110,7 @@ extension RootView {
     @ViewBuilder fileprivate var tabs: some View {
         if Self.isMac {
             macTabs
-        } else if style == .classic {
+        } else if style.isFlat {
             ClassicTabs(selection: $selection)
         } else {
             phoneTabs
@@ -138,7 +151,7 @@ extension RootView {
     /// under it. The classic style has its own (see `classicMacLayout`). The sidebar is the app's
     /// own: the system's (TabView, NavigationSplitView) is opaque in an iPad app on a Mac.
     @ViewBuilder private var macTabs: some View {
-        if style == .classic { classicMacLayout } else { seaglassMacLayout }
+        if style.isFlat { classicMacLayout } else { seaglassMacLayout }
     }
 
     /// The classic style on a Mac, as the common streaming apps' desktop: three resizable panels
@@ -155,7 +168,7 @@ extension RootView {
                     macPages
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(ClassicPalette.panel)
-                        .clipShape(.rect(cornerRadius: 8))
+                        .clipShape(.rect(cornerRadius: style == .onda ? 12 : 8))
                     if router.showMacQueuePanel {
                         ClassicMacResizeHandle(width: $classicQueueWidth,
                                               minWidth: 240, maxWidth: min(480, available * 0.45),
@@ -189,11 +202,13 @@ extension RootView {
 
     private var seaglassMacLayout: some View {
         macPages
-            .safeAreaPadding(.bottom, MacPlayerBar.height + 24)
+            // Room for the player bar floating over the pages, in every list and scroll view, the pages
+            // pushed in a section's navigation too (see `classicTabPage`).
+            .contentMargins(.bottom, MacPlayerBar.height + 24, for: .scrollContent)
             .padding(.leading, MacSidebar.width + 2 * MacSidebar.inset)
-            .background {
-                Color(.systemBackground).ignoresSafeArea()
-            }
+            // The pages' own wash (see `BrowseBackground`), under the sidebar too: it only changes from
+            // top to bottom, so the window's and each page's line up where they meet.
+            .background { BrowseBackground() }
             .overlay(alignment: .bottom) {
                 MacPlayerBar()
                     .glassEffect(.regular, in: .capsule)
@@ -258,6 +273,7 @@ extension RootView {
 /// Drag handle between classic Mac panels. Dragging changes `width` (the panel on the leading
 /// side when `expandsLeading` is true; the trailing panel otherwise).
 private struct ClassicMacResizeHandle: View {
+    @Environment(\.interfaceStyle) private var style
     @Binding var width: Double
     let minWidth: CGFloat
     let maxWidth: CGFloat
@@ -292,6 +308,7 @@ private struct ClassicMacResizeHandle: View {
 
 /// The classic Mac right panel: queue and now-playing, as the common streaming apps' desktop.
 private struct MacClassicQueuePanel: View {
+    @Environment(\.interfaceStyle) private var style
     let width: Double
     let onClose: () -> Void
     @EnvironmentObject private var player: PlayerController
@@ -359,7 +376,7 @@ private struct MacClassicQueuePanel: View {
         }
         .frame(width: width)
         .frame(maxHeight: .infinity)
-        .background(ClassicPalette.panel, in: .rect(cornerRadius: 8))
+        .background(ClassicPalette.panel, in: .rect(cornerRadius: style == .onda ? 12 : 8))
         .foregroundStyle(ClassicPalette.primaryText)
     }
 }
@@ -369,6 +386,7 @@ private struct MacClassicQueuePanel: View {
 /// the second is the library: Brani che ti piacciono, Cronologia, Download and Podcast as square
 /// tiles, then the playlists with their covers, each with what it is under its name.
 private struct MacClassicSidebar: View {
+    @Environment(\.interfaceStyle) private var style
     @Binding var selection: MacSection
     var width: Double = 280
     @EnvironmentObject private var library: Library
@@ -407,7 +425,7 @@ private struct MacClassicSidebar: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(ClassicPalette.panel, in: .rect(cornerRadius: 8))
+            .background(ClassicPalette.panel, in: .rect(cornerRadius: style == .onda ? 12 : 8))
 
             VStack(alignment: .leading, spacing: 0) {
                 Button { selection = .library } label: {
@@ -472,7 +490,7 @@ private struct MacClassicSidebar: View {
                 .scrollIndicators(.never)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(ClassicPalette.panel, in: .rect(cornerRadius: 8))
+            .background(ClassicPalette.panel, in: .rect(cornerRadius: style == .onda ? 12 : 8))
         }
         .frame(width: width)
         .foregroundStyle(ClassicPalette.primaryText)
@@ -521,6 +539,7 @@ private struct MacClassicSidebar: View {
 
 /// A line of the classic library on a Mac: a lighter fill while open or under the pointer.
 private struct MacClassicLibraryRow<Artwork: View>: View {
+    @Environment(\.interfaceStyle) private var style
     let selected: Bool
     let title: LocalizedStringKey
     var verbatim: String?
@@ -577,7 +596,7 @@ private struct MacSidebar: View {
     @AppStorage("mac.sidebar.libraryOpen") private var libraryOpen = true
     @AppStorage("mac.sidebar.playlistsOpen") private var playlistsOpen = true
 
-    private var classic: Bool { style == .classic }
+    private var classic: Bool { style.isFlat }
     private var tint: Color { classic ? ClassicPalette.accent : accent.color }
 
     var body: some View {
@@ -605,7 +624,7 @@ private struct MacSidebar: View {
                                     selection = .playlist(playlist.id)
                                 } icon: {
                                     PlaylistArtwork(playlist: playlist, size: classic ? 40 : 44,
-                                                    cornerRadius: classic ? 4 : 8)
+                                                    cornerRadius: style.radius(flat: 4, seaglass: 8))
                                         .accessibilityHidden(true)
                                 } title: {
                                     Text(verbatim: playlist.name)
@@ -672,6 +691,7 @@ private struct MacSidebar: View {
 
 /// Glass in Seaglass's style; flat in the classic one (dark grey, or light grey in the light mode).
 private struct MacSidebarChrome: ViewModifier {
+    @Environment(\.interfaceStyle) private var style
     let classic: Bool
     let accent: Color
 
@@ -692,6 +712,7 @@ private struct MacSidebarChrome: ViewModifier {
 
 /// A line of the Mac's sidebar: lit while its page is open, a lighter fill under the pointer.
 private struct MacSidebarRow<Icon: View, Title: View>: View {
+    @Environment(\.interfaceStyle) private var style
     let selected: Bool
     let accent: Color
     var classic = false
@@ -714,6 +735,14 @@ private struct MacSidebarRow<Icon: View, Title: View>: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .frame(minHeight: classic ? 48 : 52)
+            .overlay(alignment: .leading) {
+                if selected && !classic {
+                    Capsule()
+                        .fill(accent)
+                        .frame(width: 3, height: 22)
+                        .allowsHitTesting(false)
+                }
+            }
             .background {
                 RoundedRectangle(cornerRadius: classic ? 8 : 14, style: .continuous)
                     .fill(fill)
@@ -729,7 +758,7 @@ private struct MacSidebarRow<Icon: View, Title: View>: View {
         if classic {
             return selected ? ClassicPalette.primaryText.opacity(0.12) : (hovering ? ClassicPalette.primaryText.opacity(0.06) : .clear)
         }
-        return Color.primary.opacity(selected ? 0.1 : hovering ? 0.05 : 0)
+        return selected ? accent.opacity(0.15) : Color.primary.opacity(hovering ? 0.06 : 0)
     }
 }
 
@@ -759,12 +788,14 @@ extension View {
 /// The classic style on an iPhone and an iPad: Home, Cerca and La tua libreria in the style's own bar along
 /// the bottom, the mini player above it, the settings behind the profile button (see `InterfaceStyle`).
 private struct ClassicTabs: View {
+    @Environment(\.interfaceStyle) private var style
     @EnvironmentObject private var player: PlayerController
     @EnvironmentObject private var router: AppRouter
     @Binding var selection: AppTab
 
     var body: some View {
-        let reserved = ClassicBottomBar.reserved(hasSong: player.current != nil)
+        let hasSong = player.current != nil
+        let reserved = style == .onda ? OndaBottomBar.reserved(hasSong: hasSong) : ClassicBottomBar.reserved(hasSong: hasSong)
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house.fill", value: AppTab.home) {
                 HomeView().classicTabPage(reserving: reserved)
@@ -779,14 +810,35 @@ private struct ClassicTabs: View {
                 SettingsView().classicTabPage(reserving: reserved)
             }
         }
-        .overlay(alignment: .bottom) { ClassicBottomBar(selection: $selection) }
+        .overlay(alignment: .bottom) {
+            if style == .onda {
+                OndaBottomBar(selection: $selection)
+            } else {
+                ClassicBottomBar(selection: $selection)
+            }
+        }
         // Over the tabs and the mini player too, as the common streaming apps' profile menu.
         .overlay { ClassicProfileDrawer() }
-        .background(ClassicPalette.background.ignoresSafeArea())
+        .background { FlatBackground() }
         .onChange(of: router.pendingTab) { _, tab in
             guard let tab else { return }
             selection = tab
             router.pendingTab = nil
+        }
+    }
+}
+
+/// The web view at the window's size but invisible and out of the way of touches, only while a sync
+/// runs: Spotify's player loads and answers as it does in the import sheet.
+private struct SpotifySyncHost: View {
+    @ObservedObject private var sync = SpotifySync.shared
+
+    var body: some View {
+        if sync.isRunning, !sync.sheetIsOpen {
+            SpotifyWebHost()
+                .opacity(0.01)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 }

@@ -95,6 +95,13 @@ final class Library: ObservableObject {
         Task { await LastFM.shared.love(track, loved: nowLiked) }
     }
 
+    /// The liked songs replaced as a whole (the Spotify sync, see `SpotifySync`). Last.fm isn't told:
+    /// they were liked on Spotify, and a sync can bring hundreds at once.
+    func setLiked(_ tracks: [Track]) {
+        liked = tracks.uniqued()
+        Self.save(liked, as: "liked")
+    }
+
     func moveLiked(fromOffsets source: IndexSet, toOffset destination: Int) {
         liked.move(fromOffsets: source, toOffset: destination)
         Self.save(liked, as: "liked")
@@ -206,6 +213,11 @@ final class Library: ObservableObject {
                 playlist.tracks.append(target)
             }
         }
+    }
+
+    /// A playlist's songs replaced as a whole (the Spotify sync, see `SpotifySync`).
+    func setTracks(_ tracks: [Track], in id: UUID) {
+        updatePlaylist(id) { $0.tracks = tracks.uniqued() }
     }
 
     func removeTracks(atOffsets offsets: IndexSet, from id: UUID) {

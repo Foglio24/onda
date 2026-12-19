@@ -163,7 +163,12 @@ class Transitions(
         }
     }
 
-    private fun mode(): SongTransition = if (allowed()) Prefs.transition.value else SongTransition.OFF
+    private fun mode(): SongTransition {
+        if (!allowed()) return SongTransition.OFF
+        val setting = Prefs.transition.value
+        // AutoMix is Premium, as on the iPhone: without it, the same songs crossfade.
+        return if (setting == SongTransition.AUTOMIX && !com.onda.seaglass.account.Account.unlocks()) SongTransition.CROSSFADE else setting
+    }
 
     private fun createFader(): ExoPlayer = fader ?: ExoPlayer.Builder(context, FilteredRenderers(context, faderFilter))
         // Songs through the player's own data source, rendered mixes from their files.

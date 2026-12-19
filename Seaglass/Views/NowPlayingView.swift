@@ -24,7 +24,7 @@ struct NowPlayingView: View {
     @Environment(\.colorScheme) private var appScheme
 
     /// The classic style in the light mode: the player is light too, the cover's colour fading to white.
-    private var lightPlayer: Bool { style == .classic && appScheme == .light }
+    private var lightPlayer: Bool { style.isFlat && appScheme == .light }
 
     private enum Panel { case artwork, lyrics, queue }
 
@@ -36,7 +36,12 @@ struct NowPlayingView: View {
     @State private var showClassicQueue = false
     @AppStorage(Preferences.lyricsTranslate) private var translateLyrics = false
     @AppStorage(Preferences.lyricsInPlayer) private var lyricsInPlayer = false
+    /// The lyrics' preview's height under the cover: two lines of a sung line in the middle size of
+    /// `PlayerLyricLines` and the next one, growing with the text size.
+    @ScaledMetric(relativeTo: .title3) private var lyricLinesHeight: CGFloat = 68
     @AppStorage(Preferences.songTransition) private var transition: SongTransition = Preferences.songTransitionSetting
+    /// Modalità serata on: AutoMix makes the transitions whatever the setting (see `PartyMode`).
+    @AppStorage(PartyMode.onKey) private var partyOn = false
     /// Premium explained from the classic queue's sheet (a sheet can't show the player's own).
     @State private var queuePaywall: PremiumFeature?
     /// A drag down is under way (the card follows it).
@@ -115,7 +120,7 @@ struct NowPlayingView: View {
                 switch open {
                 case "tempo": showTempo = true
                 case "below": break // the classic player, scrolled to what's under it
-                case "queue": if style == .classic && !Self.isMac { showClassicQueue = true } else { panel = .queue }
+                case "queue": if style.isFlat && !Self.isMac { showClassicQueue = true } else { panel = .queue }
                 default: panel = .lyrics
                 }
             }
@@ -145,7 +150,7 @@ struct NowPlayingView: View {
     /// The player as on an iPhone: the cover (or, with them open, the lyrics or the queue) above
     /// the controls.
     @ViewBuilder private var stackedLayout: some View {
-        if style == .classic {
+        if style.isFlat {
             classicStackedLayout
         } else {
             seaglassStackedLayout
@@ -251,15 +256,23 @@ struct NowPlayingView: View {
     }
 
     /// The line being sung and the next, under the cover, when Settings › Testi › Anteprima nel player
-    /// is on (a tap opens the lyrics). Nothing for an episode, or a song without synced lyrics.
+    /// is on (a tap opens the lyrics). Its space has one height whatever the lines, and stays (empty)
+    /// for an episode, a song without synced lyrics or lyrics still loading: the cover above keeps its
+    /// size, and a long line gets a smaller font instead. The lines used to take the room they needed,
+    /// so the cover shrank and grew at every line and from one song to the next, which glitched.
     @ViewBuilder private var playerLyricLines: some View {
-        if lyricsInPlayer, !isEpisode, !Self.isMac {
+        if lyricsInPlayer, !Self.isMac {
             let lyrics = LaunchScene.playerPreviewLyrics.map { LyricsState.synced($0) } ?? player.lyrics
-            if case .synced(let lines) = lyrics {
-                PlayerLyricLines(lines: lines)
-                    .contentShape(.rect)
-                    .onTapGesture { withAnimation { panel = .lyrics } }
+            Group {
+                if !isEpisode, case .synced(let lines) = lyrics {
+                    PlayerLyricLines(lines: lines)
+                        .contentShape(.rect)
+                        .onTapGesture { withAnimation { panel = .lyrics } }
+                } else {
+                    Color.clear
+                }
             }
+            .frame(height: lyricLinesHeight)
         }
     }
 
@@ -274,7 +287,7 @@ struct NowPlayingView: View {
             classicTitleRow
             errorLabel
                 .padding(.top, 6)
-            PlayerScrubber(classic: true)
+            PlayerScrubber(classic: true, onda: style == .onda, waving: player.isPlaying)
                 .padding(.top, 14)
             controls
                 .padding(.top, 6)
@@ -293,7 +306,7 @@ struct NowPlayingView: View {
             }
             .frame(maxHeight: .infinity)
             .overlay(alignment: .bottomTrailing) { singControl }
-            PlayerScrubber(classic: true)
+            PlayerScrubber(classic: true, onda: style == .onda, waving: player.isPlaying)
             HStack {
                 Spacer()
                 playButton
@@ -440,7 +453,7 @@ struct NowPlayingView: View {
             .onEnded { value in
                 guard draggingDown else {
                     // In the classic player a drag up scrolls to the lyrics and the next songs.
-                    guard style != .classic || Self.isMac else { return }
+                    guard !style.isFlat || Self.isMac else { return }
                     let up = -value.translation.height
                     if up > abs(value.translation.width), up > 60 || value.predictedEndTranslation.height < -200,
                        let track = player.current {
@@ -477,7 +490,7 @@ struct NowPlayingView: View {
     // MARK: Pieces
 
     @ViewBuilder private var background: some View {
-        if style == .classic {
+        if style.isFlat {
             // From the cover's colour at the top down to the page's black, with nothing blurred behind.
             ZStack {
                 ClassicPalette.background
@@ -492,6 +505,9 @@ struct NowPlayingView: View {
                     LinearGradient(colors: [player.artworkColor.mix(with: .black, by: 0.15), player.artworkColor.mix(with: .black, by: 0.6),
                                             ClassicPalette.background],
                                    startPoint: .top, endPoint: .bottom)
+                }
+                if style == .onda, panel != .lyrics {
+                    OndaPlayerWaves(tint: player.artworkColor)
                 }
             }
             .ignoresSafeArea()
@@ -688,12 +704,15 @@ struct NowPlayingView: View {
                     classicQueueAction("Riproduzione casuale", symbol: "shuffle", on: player.shuffleEnabled)
                 }
                 .buttonStyle(.plain)
-                // AutoMix on or off, beside shuffle and the timer: green while on.
-                Button { setAutoMix(!autoMixOn) } label: {
-                    classicQueueAction("AutoMix", symbol: "waveform.path", on: autoMixOn)
+                // AutoMix on or off, beside shuffle and the timer: green while on. Onda has its own
+                // AutoMix card at the top of the queue instead (see `QueueView`).
+                if style != .onda {
+                    Button { setAutoMix(!autoMixOn) } label: {
+                        classicQueueAction("AutoMix", symbol: "waveform.path", on: autoMixOn)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(autoMixOn ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(autoMixOn ? .isSelected : [])
                 Menu {
                     sleepTimerOptions
                 } label: {
@@ -713,9 +732,9 @@ struct NowPlayingView: View {
         .premiumPaywall($queuePaywall)
     }
 
-    /// AutoMix is on (and unlocked, where it needs Premium).
+    /// AutoMix is on (and unlocked, where it needs Premium): Modalità serata counts as AutoMix on.
     private var autoMixOn: Bool {
-        transition == .autoMix && account.unlocks(.autoMix)
+        (transition == .autoMix || partyOn) && account.unlocks(.autoMix)
     }
 
     /// Turns AutoMix on or off (off means no transitions, as the queue of Seaglass's style); without
@@ -725,6 +744,8 @@ struct NowPlayingView: View {
             queuePaywall = .autoMix
             return
         }
+        // AutoMix off turns Modalità serata off too (it is AutoMix pushed further).
+        if !isOn, partyOn { PartySession.shared.setOn(false) }
         transition = isOn ? .autoMix : .off
         player.applyTransitionPreference()
     }
@@ -773,7 +794,7 @@ struct NowPlayingView: View {
     }
 
     private var artwork: some View {
-        InteractiveArtwork(track: player.current, isPlaying: player.isPlaying, tiltsWithFinger: style != .classic || Self.isMac) {
+        InteractiveArtwork(track: player.current, isPlaying: player.isPlaying, tiltsWithFinger: !style.isFlat || Self.isMac) {
             // Double tap likes the song (never un-likes it, like a double tap on a photo).
             if let track = player.current, !track.isPodcastEpisode, !library.isLiked(track) { library.toggleLike(track) }
         }
@@ -850,7 +871,7 @@ struct NowPlayingView: View {
         } label: {
             Image(systemName: style == .classic ? (isLiked ? "checkmark.circle.fill" : "plus.circle") : (isLiked ? "heart.fill" : "heart"))
                 .font(.title2)
-                .foregroundStyle(isLiked ? (style == .classic ? ClassicPalette.accent : Color.pink) : Color.primary)
+                .foregroundStyle(isLiked ? (style.isFlat ? ClassicPalette.accent : Color.pink) : Color.primary)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 40, height: 44)
         }
@@ -870,6 +891,15 @@ struct NowPlayingView: View {
             }
             if player.karaokeMode != .off, !isEpisode {
                 karaokeBadge
+            } else if case .preparing(let value) = player.spatialStatus {
+                // "Audio spaziale Seaglass" remixing the song: it plays as it is meanwhile.
+                badge {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.mini).tint(.white)
+                        Text("Spazio Seaglass \(value.formatted(.percent.precision(.fractionLength(0))))")
+                            .monospacedDigit()
+                    }
+                }
             } else if spatialAudio {
                 badge { Label("Audio spaziale", systemImage: "headphones") }
             }
@@ -962,7 +992,8 @@ struct NowPlayingView: View {
         Button { player.togglePlayPause() } label: {
             ZStack {
                 if player.isLoading {
-                    ProgressView().controlSize(.large).tint(style == .classic ? Color(uiColor: .systemBackground) : .white)
+                    ProgressView().controlSize(.large)
+                        .tint(style.isFlat && style != .onda ? Color(uiColor: .systemBackground) : .white)
                 } else {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 44))
@@ -970,7 +1001,7 @@ struct NowPlayingView: View {
                 }
             }
             .frame(width: 76, height: 76)
-            .modifier(PlayButtonLook(classic: style == .classic))
+            .modifier(PlayButtonLook(classic: style.isFlat, onda: style == .onda))
         }
     }
 
@@ -999,7 +1030,7 @@ struct NowPlayingView: View {
 
     /// Shuffle or repeat: on, a light disc behind it (Seaglass) or green with a dot under it (classic).
     @ViewBuilder private func toggleLook(_ symbol: String, on: Bool) -> some View {
-        if style == .classic {
+        if style.isFlat {
             VStack(spacing: 2) {
                 Image(systemName: symbol)
                     .font(.title3)
@@ -1219,11 +1250,11 @@ struct NowPlayingView: View {
                         Image(systemName: "ellipsis")
                             .font(.body.weight(.semibold))
                             .frame(width: 32, height: 32)
-                            .modifier(MacPlayerChrome(classic: style == .classic, shape: .circle))
+                            .modifier(MacPlayerChrome(classic: style.isFlat, shape: .circle))
                     }
                     .buttonStyle(.plain)
                 }
-                PlayerScrubber(classic: style == .classic)
+                PlayerScrubber(classic: style.isFlat, onda: style == .onda, waving: player.isPlaying)
                 badges
                 controls
                 errorLabel
@@ -1248,7 +1279,7 @@ struct NowPlayingView: View {
         HStack(spacing: 2) { content() }
             .padding(.horizontal, 6)
             .frame(height: 46)
-            .modifier(MacPlayerChrome(classic: style == .classic, shape: .capsule))
+            .modifier(MacPlayerChrome(classic: style.isFlat, shape: .capsule))
             .buttonStyle(.plain)
     }
 
@@ -1301,6 +1332,9 @@ private struct MacPlayerCloseButton: UIViewRepresentable {
 /// It is the only part of the player that follows the position, four times a second.
 private struct PlayerScrubber: View {
     var classic = false
+    /// Onda's line: the part played in the wave's colours, waving while the song plays.
+    var onda = false
+    var waving = false
     @EnvironmentObject private var progress: PlaybackProgress
     @State private var isScrubbing = false
     @State private var scrubTime: TimeInterval = 0
@@ -1315,16 +1349,31 @@ private struct PlayerScrubber: View {
                 let fraction = min(max(shown / duration, 0), 1)
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.primary.opacity(classic ? 0.3 : 0.25))
+                        .frame(height: onda ? (isScrubbing ? 8 : 4) : nil)
                     transitionMarkView(width: width, duration: duration, shown: shown)
-                    Capsule().fill(Color.primary).frame(width: max(classic ? 8 : 0, width * CGFloat(fraction)))
-                    if classic {
+                    if onda {
+                        // Still while paused or dragged; the wave itself doesn't travel, so nothing
+                        // redraws between the position's updates.
+                        OndaSquiggle(amplitude: waving && !isScrubbing ? 3.5 : 0, wavelength: 16)
+                            .stroke(OndaColors.linear, style: StrokeStyle(lineWidth: isScrubbing ? 6 : 4, lineCap: .round))
+                            .frame(width: max(8, width * CGFloat(fraction)), height: 14)
+                            .animation(.spring(response: 0.5, dampingFraction: 0.6), value: waving)
+                        Circle()
+                            .fill(.white)
+                            .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
+                            .frame(width: isScrubbing ? 20 : 14, height: isScrubbing ? 20 : 14)
+                            .offset(x: max(0, width * CGFloat(fraction) - (isScrubbing ? 10 : 7)))
+                    } else {
+                        Capsule().fill(Color.primary).frame(width: max(classic ? 8 : 0, width * CGFloat(fraction)))
+                    }
+                    if classic && !onda {
                         Circle()
                             .fill(Color.primary)
                             .frame(width: isScrubbing ? 16 : 12, height: isScrubbing ? 16 : 12)
                             .offset(x: max(0, width * CGFloat(fraction) - (isScrubbing ? 8 : 6)))
                     }
                 }
-                .frame(height: isScrubbing ? 12 : (classic ? 4 : 6))
+                .frame(height: onda ? 14 : (isScrubbing ? 12 : (classic ? 4 : 6)))
                 // The position comes four times a second: the bar glides between those at the
                 // screen's own rate (120 Hz on ProMotion) instead of stepping.
                 .animation(isScrubbing ? nil : .linear(duration: 0.25), value: shown)
@@ -1373,7 +1422,7 @@ private struct PlayerScrubber: View {
             let end = CGFloat(min(max(mark.end / duration, 0), 1)) * width
             Capsule()
                 .fill(LinearGradient(colors: [Color.cyan, Color.purple], startPoint: .leading, endPoint: .trailing))
-                .frame(width: max(4, end - start))
+                .frame(width: max(4, end - start), height: onda ? 6 : nil)
                 .offset(x: start)
                 .transition(.opacity)
                 .accessibilityHidden(true)
@@ -1417,7 +1466,9 @@ private struct CoverPulse: ViewModifier {
 }
 
 /// The line being sung under the player's cover, and the next one dimmer (its own view: it ticks with
-/// the song, the player around it doesn't).
+/// the song, the player around it doesn't). It fills the space it is given, which doesn't change: the
+/// largest of its sizes that fits is shown, so a line long enough to need two lines gets a smaller
+/// font (and, longer still, the next line makes way) rather than more room.
 private struct PlayerLyricLines: View {
     let lines: [LyricLine]
     @EnvironmentObject private var progress: PlaybackProgress
@@ -1425,20 +1476,39 @@ private struct PlayerLyricLines: View {
     var body: some View {
         let current = lines.lastIndex(where: { $0.time <= progress.currentTime + 0.25 })
         let shown = current ?? 0
-        let next = lines.indices.contains(shown + 1) ? lines[shown + 1] : nil
+        let sung = lines.indices.contains(shown) && !lines[shown].text.isEmpty ? lines[shown].text : "♪"
+        let next = lines.indices.contains(shown + 1) ? (lines[shown + 1].text.isEmpty ? "♪" : lines[shown + 1].text) : nil
+        let opacity = current == nil ? 0.5 : 1.0
+        ViewThatFits(in: .vertical) {
+            pair(sung, next: next, opacity: opacity, font: .title3.weight(.bold), nextFont: .subheadline.weight(.semibold))
+            pair(sung, next: next, opacity: opacity, font: .headline.weight(.bold), nextFont: .footnote.weight(.semibold))
+            pair(sung, next: nil, opacity: opacity, font: .subheadline.weight(.bold), nextFont: .footnote)
+            Text(sung)
+                .font(.subheadline.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .foregroundStyle(Color.primary.opacity(opacity))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .animation(.easeInOut(duration: 0.25), value: current)
+    }
+
+    /// The sung line (at most two lines) and the next one (one line), in these fonts.
+    private func pair(_ sung: String, next: String?, opacity: Double, font: Font, nextFont: Font) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(lines.indices.contains(shown) && !lines[shown].text.isEmpty ? lines[shown].text : "♪")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(Color.primary.opacity(current == nil ? 0.5 : 1))
+            Text(sung)
+                .font(font)
+                .lineLimit(2)
+                .foregroundStyle(Color.primary.opacity(opacity))
             if let next {
-                Text(next.text.isEmpty ? "♪" : next.text)
-                    .font(.subheadline.weight(.semibold))
+                Text(next)
+                    .font(nextFont)
+                    .lineLimit(1)
                     .foregroundStyle(Color.primary.opacity(0.5))
             }
         }
-        .lineLimit(2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeInOut(duration: 0.25), value: current)
     }
 }
 
@@ -1498,6 +1568,7 @@ private struct ClassicLyricsPeek: View {
 /// Where the sound goes, under the classic player's controls: the output button and, beside it in
 /// green, the name of the headphones or speaker it plays on (nothing when it's the iPhone's own).
 private struct ClassicOutputLabel: View {
+    @Environment(\.interfaceStyle) private var style
     @State private var name: String? = ClassicOutputLabel.currentName()
     @Environment(\.colorScheme) private var colorScheme
 
@@ -1536,9 +1607,22 @@ private extension Array {
 /// The play button: a glass disc in Seaglass's style; white with a black symbol in the classic one.
 private struct PlayButtonLook: ViewModifier {
     let classic: Bool
+    var onda = false
 
     func body(content: Content) -> some View {
-        if classic {
+        if onda {
+            // Onda: white on the wave's gradient, glowing a little in its blue.
+            content
+                .foregroundStyle(.white)
+                .tint(.white)
+                .scaleEffect(0.78)
+                .background {
+                    Circle()
+                        .fill(OndaColors.diagonal)
+                        .shadow(color: OndaColors.blue.opacity(0.45), radius: 14, y: 6)
+                        .padding(2)
+                }
+        } else if classic {
             // White with a black symbol in the dark, black with a white one in the light.
             content
                 .foregroundStyle(Color(uiColor: .systemBackground))

@@ -3,15 +3,16 @@ import SwiftUI
 struct HomeView: View {
     /// Regular on an iPad: more tiles to a row.
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The quick access tiles open their page by zooming out of themselves.
+    @Namespace private var zoom
     /// Which song plays, not the whole player: the Home doesn't redraw for every player change.
     @EnvironmentObject private var nowPlaying: NowPlayingState
     private var player: PlayerController { .shared }
     @EnvironmentObject private var library: Library
-    @EnvironmentObject private var lastfm: LastFM
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
     @State private var quickPicks: [Track] = []
-    @State private var topTracks: [Track] = []
     @State private var busyItem: String?
     @State private var errorText: String?
     /// Classic Home filter: Tutti / Musica / Podcast (nil = Tutti selected via the first pill).
@@ -67,7 +68,9 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if style == .classic {
+                if style == .onda {
+                    ondaSections
+                } else if style.isFlat {
                     classicSections
                 } else if Self.isMac {
                     macSections
@@ -75,25 +78,17 @@ struct HomeView: View {
                     phoneSections
                 }
             }
-            // In the colours of the song playing, as the other pages (on a Mac too).
-            .background { AmbientBackground() }
-            .navigationTitle(style == .classic ? "" : (Self.isMac ? String(localized: "Home") : greeting))
-            .navigationBarTitleDisplayMode(style == .classic ? .inline : .large)
-            .toolbar {
-                if style != .classic {
-                    ToolbarItem(placement: .topBarTrailing) { RecognitionButton() }
-                }
-            }
-            .modifier(ClassicHomeHeader(enabled: style == .classic, filter: $homeFilter))
+            .background { BrowseBackground() }
+            .navigationTitle(style.isFlat ? "" : String(localized: "Home"))
+            .navigationBarTitleDisplayMode(.inline)
+            .modifier(ClassicHomeHeader(enabled: style.isFlat, filter: $homeFilter))
             // Once a day, and as soon as there is a first song to go on.
             .task(id: "\(Recommendations.today)|\(library.history.isEmpty)") {
                 quickPicks = await Recommendations.quickPicks(refresh: false)
             }
-            .task(id: lastfm.username) { await loadTopTracks() }
             .refreshable {
                 // New "Scelti per te"; the daily mixes stay the day's.
                 quickPicks = await Recommendations.quickPicks(refresh: true)
-                await loadTopTracks()
             }
             .alert("Ops", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -106,25 +101,70 @@ struct HomeView: View {
         }
     }
 
-    private var classicPhone: Bool { style == .classic && !Self.isMac }
+    /// The day and the greeting, with song recognition (the Home's only button for it) always on the
+    /// right: a greeting too long for the line wraps or shrinks a little instead of pushing the button
+    /// under it, as "Good morning" did. Under each other only at the accessibility text sizes.
+    private func welcome(margin: CGFloat) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+        return layout {
+            welcomeTitle
+                .frame(maxWidth: .infinity, alignment: .leading)
+            RecognitionButton(large: true, tint: accent.color)
+        }
+        .modifier(BrowsePanel(featured: true))
+        .padding(.horizontal, margin)
+    }
+
+    private var welcomeTitle: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // The date as the system writes it in the user's language (no text of ours to translate).
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(accent.color)
+                .textCase(.uppercase)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(greeting)
+                .font(.largeTitle.weight(.bold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private var classicPhone: Bool { style.isFlat && !Self.isMac }
 
     private var phoneSections: some View {
         VStack(alignment: .leading, spacing: 30) {
+            welcome(margin: 16)
+                .browseAppear(0)
             if nowPlaying.isIdle, let point = player.resumePoint {
                 section("Riprendi da dove eri") {
                     ResumeCard(point: point, accent: accent.color) { player.continueListening(point) }
                         .padding(.horizontal)
                 }
+                .browseAppear(1)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
             let shortcuts = self.shortcuts
-            if !shortcuts.isEmpty { shortcutsSection(shortcuts) }
+            if !shortcuts.isEmpty { shortcutsSection(shortcuts).browseAppear(2) }
             let mixes = Recommendations.dailyMixes()
-            if !mixes.isEmpty { dailyMixesSection(mixes) }
-            moodsSection
-            if !quickPicks.isEmpty { quickPicksShelf }
-            if !library.history.isEmpty { recentShelf }
+            if !mixes.isEmpty { dailyMixesSection(mixes).browseAppear(3) }
+            AutoMixDemoCard()
+                .padding(.horizontal, 16)
+                .browseAppear(3)
+            moodsSection.browseAppear(4)
+            if !quickPicks.isEmpty { quickPicksShelf.browseAppear(5).transition(.opacity) }
+            if !library.history.isEmpty { recentShelf.browseAppear(6) }
         }
         .padding(.vertical, 8)
+        // Sections that arrive or leave later (the picks once loaded, the resume card as a song
+        // starts) slide in and out instead of jumping.
+        .animation(.smooth(duration: 0.35), value: quickPicks.isEmpty)
+        .animation(.smooth(duration: 0.35), value: nowPlaying.isIdle)
     }
 
     /// Classic Home: profile + filter pills, quick-access grid with no title, then Continua /
@@ -195,6 +235,8 @@ struct HomeView: View {
                         .scrollIndicators(.hidden)
                     }
                 }
+                AutoMixDemoCard()
+                    .padding(.horizontal, 16)
                 moodsSection
             } else {
                 classicPodcasts
@@ -202,6 +244,134 @@ struct HomeView: View {
         }
         .padding(.top, 4)
         .padding(.bottom, 16)
+    }
+
+    /// Onda's Home: the day and the greeting, the day's first mix as a big card on the wave's colours,
+    /// the other mixes as round bubbles, the shortcuts as pebbles, the moods as capsules, the songs
+    /// played last in circles. The Tutti / Musica / Podcast filters are the header's, as in Classico.
+    private var ondaSections: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            if homeFilter == .podcasts {
+                classicPodcasts
+            } else {
+                ondaWelcome
+                let mixes = Recommendations.dailyMixes()
+                if let first = mixes.first {
+                    OndaMixHero(mix: first, busy: busyItem == first.id) { playMix(first) }
+                        // A card, not a banner, on an iPad's or a Mac's wide page.
+                        .frame(maxWidth: 640, alignment: .leading)
+                        .padding(.horizontal, 16)
+                }
+                if nowPlaying.isIdle, let point = player.resumePoint {
+                    ResumeCard(point: point, accent: accent.color) { player.continueListening(point) }
+                        .frame(maxWidth: 640, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                if mixes.count > 1 { ondaMixBubbles(Array(mixes.dropFirst())) }
+                let shortcuts = Array(self.shortcuts.prefix(6))
+                if !shortcuts.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ClassicSectionHeader(title: "Accesso rapido")
+                        tileGrid(shortcuts, columns: sizeClass == .regular ? 3 : 2) { shortcutTile($0) }
+                            .padding(.horizontal, 16)
+                    }
+                }
+                ondaMoods
+                if !quickPicks.isEmpty { classicQuickPicks.transition(.opacity) }
+                AutoMixDemoCard()
+                    .padding(.horizontal, 16)
+                if !library.history.isEmpty { ondaRecent }
+            }
+        }
+        .padding(.top, 4)
+        .padding(.bottom, 16)
+        .animation(.smooth(duration: 0.35), value: quickPicks.isEmpty)
+        .animation(.smooth(duration: 0.35), value: nowPlaying.isIdle)
+    }
+
+    /// The day in aqua, small and spaced, over the greeting in big rounded type.
+    private var ondaWelcome: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            // The date as the system writes it in the user's language (no text of ours to translate).
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                .font(.caption.weight(.heavy))
+                .tracking(1.2)
+                .textCase(.uppercase)
+                .foregroundStyle(ClassicPalette.accent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(greeting)
+                .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                .foregroundStyle(ClassicPalette.primaryText)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
+    }
+
+    private func ondaMixBubbles(_ mixes: [DailyMix]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ClassicSectionHeader(title: "I tuoi mix del giorno")
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(mixes) { mix in
+                        Button { playMix(mix) } label: { OndaMixBubble(mix: mix, busy: busyItem == mix.id) }
+                            .buttonStyle(.browsePress)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private var ondaMoods: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ClassicSectionHeader(title: "Mood")
+            OndaFlowLayout(spacing: 10) {
+                ForEach(orderedMoods) { mood in
+                    Button { playMood(mood) } label: {
+                        OndaMoodChip(title: mood.title, symbol: mood.symbol, tint: mood.tint, busy: busyItem == mood.id)
+                    }
+                    .buttonStyle(.browsePress)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private var ondaRecent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ClassicSectionHeader(title: "Ascoltati di recente") { showAllRecent = true }
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    ForEach(library.history.prefix(20)) { track in
+                        Button { player.playRadio(from: track) } label: {
+                            VStack(spacing: 8) {
+                                ArtworkView(track: track, size: 96, cornerRadius: 48)
+                                    .clipShape(.circle)
+                                Text(track.title)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(ClassicPalette.primaryText)
+                                    .lineLimit(1)
+                            }
+                            .frame(width: 96)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.browsePress)
+                        .contextMenu { TrackMenu(track: track) }
+                        .accessibilityLabel(Text(track.title))
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
     }
 
     private var classicQuickPicks: some View {
@@ -264,25 +434,20 @@ struct HomeView: View {
     private func section<Content: View>(_ title: LocalizedStringKey,
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.title2.bold())
+            BrowseHeading(title: title)
                 .padding(.horizontal)
             content()
         }
     }
 
-    /// Favourites, mixes, the playlists in use and downloads (up to eight in classic, six otherwise).
+    /// Favourites and the playlists opened most recently (see `PlaylistUsage`), then the downloads if
+    /// there is room: up to eight in classic, six otherwise, and twelve on a Mac, whose shelf scrolls.
     private var shortcuts: [HomeShortcut] {
-        let playlists = PlaylistUsage.sorted(library.playlists).map(HomeShortcut.playlist)
         var items: [HomeShortcut] = []
         if !library.liked.isEmpty { items.append(.liked) }
-        if lastfm.isConnected { items.append(.tasteMix) }
-        items += playlists.prefix(2)
-        if lastfm.isConnected { items.append(.rediscover) }
-        if !topTracks.isEmpty { items.append(.topMonth) }
+        items += PlaylistUsage.sorted(library.playlists).map(HomeShortcut.playlist)
         if !library.downloads.isEmpty { items.append(.downloads) }
-        items += playlists.dropFirst(2)
-        return Array(items.prefix(classicPhone ? 8 : 6))
+        return Array(items.prefix(Self.isMac ? 12 : classicPhone ? 8 : 6))
     }
 
     private func shortcutsSection(_ shortcuts: [HomeShortcut]) -> some View {
@@ -324,59 +489,54 @@ struct HomeView: View {
             return classicPhone ? String(localized: "Brani che ti piacciono") : String(localized: "Preferiti")
         case .downloads: return String(localized: "Download")
         case .playlist(let playlist): return playlist.name
-        case .tasteMix: return "Taste Mix"
-        case .rediscover: return String(localized: "Riscopri")
-        case .topMonth: return String(localized: "Top del mese")
         }
     }
 
     @ViewBuilder private func artwork(of shortcut: HomeShortcut) -> some View {
         switch shortcut {
         // Purple heart tile in classic, as the common streaming apps' liked songs.
+        // Onda's heart is the violet of its wave.
         case .liked: SymbolArtwork(symbol: "heart.fill",
-                                   tint: style == .classic ? Color(red: 0.45, green: 0.20, blue: 0.85) : .pink)
+                                   tint: style == .classic ? Color(red: 0.45, green: 0.20, blue: 0.85)
+                                       : style == .onda ? OndaColors.violet : .pink)
         case .downloads: SymbolArtwork(symbol: "arrow.down.circle.fill", tint: .blue)
         case .playlist(let playlist): PlaylistArtwork(playlist: playlist, cornerRadius: 0)
-        case .tasteMix: SymbolArtwork(symbol: "sparkles", tint: .purple)
-        case .rediscover: SymbolArtwork(symbol: "arrow.counterclockwise", tint: .orange)
-        case .topMonth: SymbolArtwork(symbol: "chart.bar.fill", tint: .red)
         }
     }
 
-    /// What a shortcut opens (favourites, downloads, a playlist) or plays (the Last.fm mixes).
+    /// What a shortcut opens: favourites, downloads or a playlist.
     @ViewBuilder private func shortcutLink<Label: View>(_ shortcut: HomeShortcut,
                                                         @ViewBuilder label: () -> Label) -> some View {
         switch shortcut {
         case .liked:
-            NavigationLink { TrackCollectionView(collection: .liked) } label: { label() }
+            NavigationLink { zooming(TrackCollectionView(collection: .liked), from: shortcut) } label: { zoomSource(label(), shortcut) }
                 .buttonStyle(.plain)
         case .downloads:
-            NavigationLink { DownloadsView() } label: { label() }
+            NavigationLink { zooming(DownloadsView(), from: shortcut) } label: { zoomSource(label(), shortcut) }
                 .buttonStyle(.plain)
         case .playlist(let playlist):
-            NavigationLink { PlaylistDetailView(playlistID: playlist.id) } label: { label() }
+            NavigationLink { zooming(PlaylistDetailView(playlistID: playlist.id), from: shortcut) } label: {
+                zoomSource(label(), shortcut)
+            }
                 .buttonStyle(.plain)
-        case .tasteMix:
-            Button {
-                perform(shortcut.id) {
-                    let tracks = try await lastfm.tasteMix()
-                    player.play(tracks, source: "Taste Mix")
-                }
-            } label: { label() }
-            .buttonStyle(.plain)
-        case .rediscover:
-            Button {
-                perform(shortcut.id) {
-                    let tracks = try await lastfm.rediscoverMix()
-                    player.play(tracks, source: String(localized: "Riscopri"))
-                }
-            } label: { label() }
-            .buttonStyle(.plain)
-        case .topMonth:
-            Button {
-                player.play(topTracks, source: "Top Last.fm")
-            } label: { label() }
-            .buttonStyle(.plain)
+        }
+    }
+
+    /// A page opened from a tile grows out of it (and shrinks back into it), in Seaglass's style; the
+    /// classic style keeps the plain push.
+    @ViewBuilder private func zooming<Page: View>(_ page: Page, from shortcut: HomeShortcut) -> some View {
+        if style.isFlat {
+            page
+        } else {
+            page.navigationTransition(.zoom(sourceID: shortcut.id, in: zoom))
+        }
+    }
+
+    @ViewBuilder private func zoomSource<Label: View>(_ label: Label, _ shortcut: HomeShortcut) -> some View {
+        if style.isFlat {
+            label
+        } else {
+            label.matchedTransitionSource(id: shortcut.id, in: zoom)
         }
     }
 
@@ -388,7 +548,7 @@ struct HomeView: View {
                         Button { playMix(mix) } label: {
                             DailyMixCard(mix: mix, busy: busyItem == mix.id)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.browsePress)
                     }
                 }
                 .padding(.horizontal)
@@ -418,7 +578,7 @@ struct HomeView: View {
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect(cornerRadius: 18))
-                    .modifier(MoodTileLook(tint: mood.tint, classic: style == .classic))
+                    .modifier(MoodTileLook(tint: mood.tint, classic: style.isFlat))
                 }
                 .buttonStyle(.plain)
             }
@@ -464,7 +624,7 @@ struct HomeView: View {
                 LazyHStack(spacing: 12) {
                     ForEach(library.history.prefix(20)) { track in
                         Button { player.playRadio(from: track) } label: { TrackCard(track: track, size: 112) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.browsePress)
                     }
                 }
                 .padding(.horizontal)
@@ -488,6 +648,8 @@ struct HomeView: View {
 
     private var macSections: some View {
         VStack(alignment: .leading, spacing: 26) {
+            welcome(margin: Self.macMargin)
+                .browseAppear(0)
             if nowPlaying.isIdle, let point = player.resumePoint {
                 VStack(alignment: .leading, spacing: 12) {
                     macHeader("Riprendi da dove eri")
@@ -495,6 +657,8 @@ struct HomeView: View {
                         .frame(maxWidth: 560)
                         .padding(.horizontal, Self.macMargin)
                 }
+                .browseAppear(1)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
             let mixes = Recommendations.dailyMixes()
             if !mixes.isEmpty {
@@ -507,9 +671,14 @@ struct HomeView: View {
                                                                createdAt: .distantPast), cornerRadius: 0)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.browsePress)
                 }
+                .browseAppear(2)
             }
+            AutoMixDemoCard()
+                .frame(maxWidth: 560, alignment: .leading)
+                .padding(.horizontal, Self.macMargin)
+                .browseAppear(2)
             if !library.history.isEmpty {
                 let recent = Array(library.history.prefix(20))
                 MacShelf(title: "Ascoltati di recente", count: recent.count, itemWidth: 180, margin: Self.macMargin) { position in
@@ -519,10 +688,11 @@ struct HomeView: View {
                             ArtworkView(track: track, cornerRadius: 0)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.browsePress)
                     .contextMenu { TrackMenu(track: track) }
                     .playbackWarmup(track)
                 }
+                .browseAppear(3)
             }
             let shortcuts = self.shortcuts
             if !shortcuts.isEmpty {
@@ -530,30 +700,26 @@ struct HomeView: View {
                     let shortcut = shortcuts[position]
                     shortcutLink(shortcut) {
                         MacCoverCard(title: title(of: shortcut), subtitle: subtitle(of: shortcut),
-                                     busy: busyItem == shortcut.id, plays: plays(shortcut)) { artwork(of: shortcut) }
+                                     busy: busyItem == shortcut.id, plays: false) { artwork(of: shortcut) }
                     }
                 }
+                .browseAppear(3)
             }
             if !quickPicks.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    macHeader("Scelti per te")
-                    ScrollView(.horizontal) {
-                        LazyHGrid(rows: Array(repeating: GridItem(.fixed(58), spacing: 8), count: 4), spacing: 24) {
-                            ForEach(Array(quickPicks.enumerated()), id: \.element.id) { position, track in
-                                TrackRow(track: track, swipe: .none) {
-                                    player.play(quickPicks, startAt: position, source: String(localized: "Scelti per te"))
-                                }
-                                .frame(width: 380)
+                // Columns of four songs, paged with the shelves' arrows: a sideways grid of its own
+                // showed the Mac's scroll bar across it and cut its last column at the window's edge.
+                let columns = stride(from: 0, to: quickPicks.count, by: 4).map { Array($0..<min($0 + 4, quickPicks.count)) }
+                MacShelf(title: "Scelti per te", count: columns.count, itemWidth: 380, margin: Self.macMargin, spacing: 24) { column in
+                    VStack(spacing: 8) {
+                        ForEach(columns[column], id: \.self) { position in
+                            TrackRow(track: quickPicks[position], swipe: .none) {
+                                player.play(quickPicks, startAt: position, source: String(localized: "Scelti per te"))
                             }
+                            .frame(height: 58)
                         }
-                        .scrollTargetLayout()
-                        // Room for the Mac's scroll bar under the rows.
-                        .padding(.bottom, 12)
                     }
-                    .contentMargins(.horizontal, Self.macMargin, for: .scrollContent)
-                    .scrollTargetBehavior(.viewAligned)
-                    .scrollIndicators(.hidden)
                 }
+                .browseAppear(4)
             }
             VStack(alignment: .leading, spacing: 12) {
                 macHeader("Mood")
@@ -561,13 +727,16 @@ struct HomeView: View {
                     Button { playMood(mood) } label: {
                         MacMoodCard(title: mood.title, symbol: mood.symbol, tint: mood.tint, busy: busyItem == mood.id)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.browsePress)
                 }
                 .padding(.horizontal, Self.macMargin)
             }
+            .browseAppear(5)
         }
         .padding(.top, 4)
         .padding(.bottom, 24)
+        .animation(.smooth(duration: 0.35), value: quickPicks.isEmpty)
+        .animation(.smooth(duration: 0.35), value: nowPlaying.isIdle)
     }
 
     private func macHeader(_ title: LocalizedStringKey) -> some View {
@@ -576,22 +745,12 @@ struct HomeView: View {
             .padding(.horizontal, Self.macMargin)
     }
 
-    /// Whether a shortcut plays (the Last.fm mixes) rather than opening a page.
-    private func plays(_ shortcut: HomeShortcut) -> Bool {
-        switch shortcut {
-        case .tasteMix, .rediscover, .topMonth: return true
-        case .liked, .downloads, .playlist: return false
-        }
-    }
-
     /// The line under a shortcut's cover: how many songs, where there is a count.
     private func subtitle(of shortcut: HomeShortcut) -> String? {
         switch shortcut {
         case .liked: return String(localized: "\(library.liked.count) brani")
         case .downloads: return String(localized: "\(library.downloads.count) brani")
         case .playlist(let playlist): return String(localized: "\(playlist.tracks.count) brani")
-        case .topMonth: return String(localized: "\(topTracks.count) brani")
-        case .tasteMix, .rediscover: return "Last.fm"
         }
     }
 
@@ -624,14 +783,6 @@ struct HomeView: View {
             }
             busyItem = nil
         }
-    }
-
-    private func loadTopTracks() async {
-        guard lastfm.isConnected else {
-            topTracks = []
-            return
-        }
-        topTracks = (try? await lastfm.topTracks(period: "1month", limit: 20)) ?? []
     }
 }
 

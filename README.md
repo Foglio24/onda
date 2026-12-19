@@ -11,10 +11,10 @@ A hands-on music player for iPhone, iPad, <strong>Mac</strong>, Android and <str
   <a href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass.ipa"><img src="https://img.shields.io/badge/DOWNLOAD-Seaglass.ipa-EC3F8E?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download Seaglass.ipa"></a>
   <a href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass-mac.zip"><img src="https://img.shields.io/badge/DOWNLOAD-Mac_(Apple_silicon)-1F1F1F?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download Seaglass for Mac"></a>
   <a href="https://github.com/Foglio24/onda/releases?q=android-v&amp;expanded=true"><img src="https://img.shields.io/badge/DOWNLOAD-Android_APK-34A853?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Download Seaglass for Android"></a>
-  <a href="https://github.com/Foglio24/onda/releases?q=windows-v&amp;expanded=true"><img src="https://img.shields.io/badge/DOWNLOAD-Windows_11-0078D4?style=for-the-badge&amp;logo=windows&amp;logoColor=white" alt="Download Seaglass for Windows"></a>
+  <a href="https://github.com/Foglio24/onda/releases?q=windows-v&amp;expanded=true"><img src="https://img.shields.io/badge/DOWNLOAD-Windows_10_%26_11-0078D4?style=for-the-badge&amp;logo=windows&amp;logoColor=white" alt="Download Seaglass for Windows"></a>
   <a href="https://altdirect.app/?url=https%3A%2F%2Fraw.githubusercontent.com%2FFoglio24%2Fonda%2Fmain%2Faltstore-source.json&amp;r=altstore"><img src="https://img.shields.io/badge/ADD_TO-ALTSTORE_CLASSIC-7E4BD6?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Add Seaglass to AltStore Classic"></a>
   <a href="https://github.com/Foglio24/onda/releases/latest"><img src="https://img.shields.io/github/v/release/Foglio24/onda?style=for-the-badge&amp;label=RELEASE" alt="Latest release"></a>
-  <a href="https://github.com/Foglio24/onda/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFoglio24%2Fonda%2Fdownload-stats%2Fdownload-count.json&amp;label=total%20downloads&amp;style=for-the-badge" alt="Total downloads (iPhone, iPad, Mac and Android)"></a>
+  <a href="https://github.com/Foglio24/onda/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFoglio24%2Fonda%2Fdownload-stats%2Fdownload-count.json&amp;label=total%20downloads&amp;style=for-the-badge" alt="Total downloads (iPhone, iPad, Mac, Android and Windows)"></a>
   <a href="https://github.com/sponsors/Foglio24"><img src="https://img.shields.io/badge/SPONSOR-Seaglass-DB61A2?style=for-the-badge&amp;logo=githubsponsors&amp;logoColor=white" alt="Sponsor Seaglass on GitHub"></a>
   <a href="https://buymeacoffee.com/foglio"><img src="https://img.shields.io/badge/BUY_ME_A_COFFEE-Support_Seaglass-FFDD00?style=for-the-badge&amp;logo=buymeacoffee&amp;logoColor=black" alt="Support Seaglass on Buy Me a Coffee"></a>
 </p>
@@ -22,7 +22,7 @@ A hands-on music player for iPhone, iPad, <strong>Mac</strong>, Android and <str
 <p align="center">
   <a href="https://seaglass.mystudioappweb.com">Website</a> · <a href="#discover-seaglass">Features</a> · <a href="#screenshots">Screenshots</a> ·
   <a href="#installation">Installation</a> · <a href="#mac">Mac</a> · <a href="#android">Android</a> · <a href="#windows">Windows</a> · <a href="#frequently-asked-questions">FAQ</a> ·
-  <a href="CHANGELOG.md">Changelog</a> · <a href="android/CHANGELOG.md">Android changelog</a> · <a href="windows/CHANGELOG.md">Windows changelog</a>
+  <a href="CHANGELOG.md">Changelog</a> · <a href="android/CHANGELOG.md">Android changelog</a> · <a href="https://github.com/Foglio24/onda/blob/windows/windows/CHANGELOG.md">Windows changelog</a>
 </p>
 
 ## Why choose Seaglass?
@@ -38,7 +38,7 @@ Your choice is about the listening experience: more control over transitions, te
 
 ## Discover Seaglass
 
-**Seaglass**, formerly known as Onda, is a music app for iPhone, iPad, Mac and Android that uses the YouTube Music catalogue. It brings together background playback, a personal library and tools for transitioning between songs: an independent alternative for listeners who want a customisable experience.
+**Seaglass**, formerly known as Onda, is a music app for iPhone, iPad, Mac, Android and Windows that uses the YouTube Music catalogue. It brings together background playback, a personal library and tools for transitioning between songs: an independent alternative for listeners who want a customisable experience.
 
 ### Your music, in motion
 
@@ -48,7 +48,8 @@ Your choice is about the listening experience: more control over transitions, te
 AutoMix and the playlist Mix are **beta features**: they work, but they are still being tuned and some transitions may not sound right yet. They are marked *Beta* in the apps and on the account page.
 
 - **Adjustable audio quality** for Wi-Fi, mobile data and downloads. Maximum quality can use Opus; Dolby Digital Plus or AAC may be used when available. The actual format depends on the song and device conditions.
-- **Equaliser and volume normalisation** let you tailor your listening experience.
+- **Equaliser and volume normalisation** let you tailor your listening experience: Spotify's presets, and as many curves of your own as you like, saved under a name.
+- **Seaglass's own sound** (iPhone, iPad and Mac): a five-channel remix of each song for spatial audio (not Dolby Atmos: the songs are stereo), correction curves for more than 50 headphone models (from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s published measurements), restoration of the highs a 128 kbps stream cuts, a night mode that evens out loud and quiet passages, a car mode (the voice centred for the driver, quiet passages kept above road noise), loudness compensation at low volume and crossfeed for headphones.
 - **Tempo fader** (iPhone, iPad and Mac), as in a DJ app: songs up to 15% faster or slower (or 8, 25 or 50%), with their BPM, and a key lock to keep voices at their pitch or let it move with the tempo as on a turntable.
 
 ### A library of your own
@@ -58,9 +59,9 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - Play your own songs: choose a folder on the device (Files, iCloud Drive, a USB drive) and its MP3, M4A, FLAC, WAV and AIFF files play where they are, with the queue, playlists, AutoMix (beta) and karaoke. Or copy them into **Files › On My iPhone › Seaglass › Musica**, which needs no permission, or add single files from the library page.
 - Import playlists from Spotify, Apple Music and YouTube links. If a song cannot be matched, review the import report and choose a suggested alternative.
 - Public Spotify links may expose only the first 100 songs. For longer playlists, import a Spotify JSON or CSV file from **Library → Import playlist from file**.
-- Discover radio stations and personalised mixes; connect Last.fm for scrobbling and more features based on your listening.
+- Discover radio stations and personalised mixes; connect Last.fm for scrobbling.
 - **Podcasts** from YouTube Music: follow shows, pick up each episode where you left it, change the speed, skip 15/30 seconds and jump between chapters.
-- **A Seaglass account** (optional, iPhone, iPad and Mac) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.
+- **A Seaglass account** (optional, iPhone, iPad, Mac and Windows) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.
 - **Seaglass Premium**, a subscription on Patreon linked to the account, unlocks AutoMix and playlist Mixes (both beta features), importing playlists from links, song recognition, lyrics translation, AI karaoke and Tempo on iPhone, iPad and Mac.
 
 ### Follow along and sing
@@ -178,12 +179,27 @@ Updates install over the app, keeping its library; **Settings → Updates** find
 
 ## Windows
 
-**Seaglass is on Windows 10 and 11 too**, with the Mac app's layout: the sidebar, the pages, the player bar, the queue and the synced lyrics beside them, and the full player. It plays YouTube Music (Opus and AAC), your downloads and your own songs (MP3, FLAC, M4A, WAV, OGG…) without gaps or with a crossfade, with the equalizer, "Volume uniforme", the sleep timer, the keyboard's media keys and the notification area. With a Seaglass account the library is the same as on the iPhone and the Mac.
+**Seaglass for Windows** (Windows 10 version 1809 or later, and Windows 11, 64-bit) is laid out as Spotify on the computer: your library on the left, the page in the middle and what's playing on the right, each panel resized by dragging its edge, with the player bar along the bottom and a full-screen player with synced lyrics on the cover's colours.
 
-1. Open the [Windows releases](https://github.com/Foglio24/onda/releases?q=windows-v&expanded=true) and download `Seaglass-Setup.exe`.
-2. Run it. It installs for your user only (no administrator rights) and asks whether to put an icon on the desktop. Windows may warn that the app is unrecognised, as it isn't signed with a paid certificate: choose **More info → Run anyway**.
+- **AutoMix (beta)** on the beat, crossfade or gapless playback, with a banner that shows the mix coming.
+- **Tempo** with key lock, as on the iPhone, and the **equaliser** with Spotify's presets.
+- Synced **lyrics with translation**, **downloads**, your own music files, history, radios and a sleep timer.
+- **Playlists from Spotify and Apple Music**: from a link, from your Spotify account, or from a file for the longest ones.
+- The **Seaglass account** keeps favourites, playlists and history the same as on your iPhone, iPad and Mac; **Last.fm** scrobbling.
+- The music goes on in the notification area with the window closed; the keyboard's media keys control it.
 
-Seaglass updates itself from its own Windows releases. See the [Windows changelog](windows/CHANGELOG.md).
+1. Open the [Windows releases](https://github.com/Foglio24/onda/releases?q=windows-v&expanded=true) and download `Seaglass-Setup.exe` from the newest one.
+2. Open it. The installer isn't signed, so Windows may say it doesn't recognise the app: choose **More info**, then **Run anyway**.
+3. Choose whether to put an icon on the desktop (and whether to start Seaglass with Windows). It installs for your user only, without administrator rights.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/windows/home.jpg" width="420" alt="A playlist and what's playing on Windows"><br><sub>Library, playlist and what's playing</sub></td>
+    <td align="center"><img src="docs/screenshots/windows/player.jpg" width="420" alt="The full-screen player with synced lyrics on Windows"><br><sub>Full-screen player with lyrics</sub></td>
+  </tr>
+</table>
+
+**Updates install themselves**: Seaglass checks for a new Windows version, verifies it (its size and SHA-256 as GitHub gives them) and installs it when you quit or restart, keeping your library. Uninstall it from Windows's Settings like any app; your library stays. See the [Windows changelog](https://github.com/Foglio24/onda/blob/windows/windows/CHANGELOG.md); the app's code is on the [`windows` branch](https://github.com/Foglio24/onda/tree/windows/windows).
 
 ## Frequently asked questions
 
@@ -211,9 +227,9 @@ If Seaglass makes your listening better, you can support continued development t
 
 ## Project details
 
-Seaglass is written in Swift and SwiftUI; the Android app, in `android/`, in Kotlin with Jetpack Compose and Media3; the Windows app, in `windows/`, in Kotlin with Compose Multiplatform Desktop. It uses YouTube Music for search and catalogue, YouTubeKit for audio links, LRCLIB for lyrics and Last.fm for scrobbling. Dependencies and acknowledgements are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Seaglass is written in Swift and SwiftUI; the Android app, in `android/`, in Kotlin with Jetpack Compose and Media3. It uses YouTube Music for search and catalogue, YouTubeKit for audio links, LRCLIB for lyrics and Last.fm for scrobbling. Dependencies and acknowledgements are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-GitHub Actions builds an unsigned IPA and the Mac app (Mac Catalyst, signed ad hoc): the **Build IPA** workflow produces both as downloadable artifacts. The **Windows** workflow builds `Seaglass-Setup.exe`. Published releases and their notes are available on the [Releases page](https://github.com/Foglio24/onda/releases).
+GitHub Actions builds an unsigned IPA and the Mac app (Mac Catalyst, signed ad hoc): the **Build IPA** workflow produces both as downloadable artifacts. Published releases and their notes are available on the [Releases page](https://github.com/Foglio24/onda/releases).
 
 ## Licence and notices
 

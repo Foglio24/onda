@@ -41,7 +41,8 @@ struct MacShelf<Card: View>: View {
             .contentMargins(.horizontal, margin, for: .scrollContent)
             .scrollPosition(id: $first, anchor: .leading)
             .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
+            // Never: "hidden" still let the Mac flash its scroll bar across the cards as they loaded.
+            .scrollIndicators(.never)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .overlay {
                 if hovering { arrows }
@@ -69,10 +70,10 @@ struct MacShelf<Card: View>: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.headline.weight(.semibold))
-                .foregroundStyle(style == .classic ? ClassicPalette.primaryText : Color.primary)
+                .foregroundStyle(style.isFlat ? ClassicPalette.primaryText : Color.primary)
                 .frame(width: 34, height: 34)
                 .contentShape(.circle)
-                .modifier(MacShelfArrowLook(classic: style == .classic))
+                .modifier(MacShelfArrowLook(classic: style.isFlat))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -165,7 +166,7 @@ struct MacCoverCard<Artwork: View>: View {
             if let subtitle {
                 Text(subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(style == .classic ? ClassicPalette.secondaryText : Color.secondary)
+                    .foregroundStyle(style.isFlat ? ClassicPalette.secondaryText : Color.secondary)
                     .lineLimit(1)
             }
         }
@@ -227,20 +228,20 @@ struct HoverPlayBadge: View {
             if busy {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(style == .classic ? .black : .white)
+                    .tint(style.isFlat ? .black : .white)
             } else {
                 Image(systemName: "play.fill")
                     .font(.callout.weight(.bold))
-                    .foregroundStyle(style == .classic ? Color.black : Color.white)
+                    .foregroundStyle(style.isFlat ? Color.black : Color.white)
             }
         }
         .frame(width: 36, height: 36)
         .background {
-            if style == .classic {
+            if style.isFlat {
                 Circle().fill(ClassicPalette.accent)
             }
         }
-        .modifier(HoverPlayBadgeGlass(classic: style == .classic))
+        .modifier(HoverPlayBadgeGlass(classic: style.isFlat))
         .transition(.opacity)
     }
 }
@@ -253,6 +254,7 @@ private struct HoverPlayBadgeGlass: ViewModifier {
 }
 
 private struct MacShelfArrowLook: ViewModifier {
+    @Environment(\.interfaceStyle) private var style
     let classic: Bool
     func body(content: Content) -> some View {
         if classic {

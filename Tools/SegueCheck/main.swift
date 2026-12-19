@@ -608,12 +608,85 @@ for (rise, wanted) in [(4.0, SegueShape.filterOpen), (-4.0, SegueShape.echoTail)
     let shape = SeguePolicy.lockedShapeForCheck(bars: 8, rings: true, energyRise: rise)
     expect(shape == wanted, "Mix Lab by energy, \(rise > 0 ? "rising" : "falling"): \(wanted.rawValue) (\(shape.rawValue))")
 }
+// Short windows (4 bars) where voices would meet, or without the equaliser: never a cut. The two
+// songs cross over a bar on the downbeat, the faders moving smoothly, at equal power (a 4-bar
+// mix used to cut there over a quarter of a beat: the song stopped and the next one dropped in).
+expect(SeguePolicy.lockedShapeForCheck(bars: 4, rings: false, energyRise: nil, overlapRisk: true) == .cutOnBeat,
+       "a short window where voices would meet: the downbeat crossing")
+for exit in stride(from: 100.0, through: 140, by: 1.7) {
+    let shape = SeguePolicy.lockedShapeForCheck(bars: 4, rings: false, energyRise: nil, eq: false, exitTime: exit)
+    expect(shape == .bassSwap, "a short window without the equaliser: the level swap, not picked by chance for a cut (\(shape.rawValue))")
+}
+do {
+    let beat = 1.0 / 16  // a 4-bar window
+    let lanes = SegueCompiler(tuning: SegueTuning()).locked(.cutOnBeat, swap: 0.5, beatShare: beat, matchA: 1, matchB: 1)
+    if let out = lanes.first(where: { $0.side == .outgoing && $0.target == .level }),
+       let into = lanes.first(where: { $0.side == .incoming && $0.target == .level }) {
+        func gain(_ lane: SegueLane, _ x: Double) -> Double { lane.isSilent(at: x) ? 0 : pow(10, lane.value(at: x) / 20) }
+        var worstStep = 0.0, highestSum = 0.0, lowestSum = 2.0
+        var previous = (gain(out, 0), gain(into, 0))
+        for step in 1...800 {
+            let x = Double(step) / 800
+            let now = (gain(out, x), gain(into, x))
+            worstStep = max(worstStep, abs(now.0 - previous.0), abs(now.1 - previous.1))
+            // Beats matched, the two add up in phase on every beat: their faders' sum is what's heard.
+            highestSum = max(highestSum, now.0 + now.1)
+            lowestSum = min(lowestSum, now.0 + now.1)
+            previous = now
+        }
+        // 1/800 of a 4-bar window at 120 BPM is 10 ms: a fader moving more than 0.03 in it is a cut.
+        expect(worstStep <= 0.03, "the downbeat crossing: no fader jumps (largest step \(format(worstStep, 3)) per 10 ms)")
+        expect(lowestSum >= 0.95 && highestSum <= 1.1 + 1e-6, "the downbeat crossing: the loudness holds (faders' sum \(format(lowestSum, 2))…\(format(highestSum, 2)))")
+        let outBy = (0...800).map { Double($0) / 800 }.first { gain(out, $0) < 0.05 } ?? 1
+        let inFrom = (0...800).map { Double($0) / 800 }.first { gain(into, $0) > 0.05 } ?? 0
+        expect((outBy - inFrom) / beat >= 2.5, "the downbeat crossing: the two sound together for most of a bar (\(format((outBy - inFrom) / beat, 1)) beats)")
+    } else {
+        expect(false, "the downbeat crossing: a level lane per side")
+    }
+}
+
 let beatFade = decideWith(a, b) { $0.families = [.fade]; $0.fadeOnBeat = true }
 if let plan = beatFade.plan {
     let onBar = SegueSong(a, voices: nil).barStarts.contains { abs($0 - plan.outgoingStart) < 0.001 }
     expect(onBar, "Mix Lab fade on the beat: the fade starts on a downbeat (\(format(plan.outgoingStart, 2)) s)")
 } else {
     expect(false, "Mix Lab fade on the beat: a fade (\(beatFade.level.rawValue))")
+}
+
+// MARK: Stops of the sound around the mix
+
+// The case heard on an iPhone (1.36.15): the playing song stopped for a beat before its drop, and
+// the mix's window began a bar after it, so the sound dropped out just before the mix as if AutoMix
+// had cut it. The same song with that stop just before the window the policy picks without it: the
+// stop is found (and a dip of a few hundredths isn't), the old window is recognised as letting it be
+// heard, and the policy picks one that doesn't.
+if let usual = decide(a, b).plan {
+    let stopStart = usual.outgoingStart - 2.1, stopEnd = usual.outgoingStart - 1.55
+    var stopped = songA.samples
+    for i in Int(stopStart * rate)..<Int(stopEnd * rate) { stopped[i] = 0 }
+    for i in Int(40 * rate)..<Int(40.08 * rate) { stopped[i] = 0 }
+    if let withStop = analyze(stopped, "124 BPM with a stop") {
+        let found = withStop.pauseRanges
+        expect(found.count == 1 && abs((found.first?.lowerBound ?? 0) - stopStart) < 0.03
+               && abs((found.first?.upperBound ?? 0) - stopEnd) < 0.03,
+               "the stop before the drop is found, the short dip isn't (\(found.map { "\(format($0.lowerBound, 2))–\(format($0.upperBound, 2))" }))")
+        expect(a.pauses?.isEmpty == true, "a song without stops has none (\(a.pauses?.count ?? -1))")
+        var older = withStop
+        older.pauses = nil
+        expect(older.pauseRanges.contains { $0.lowerBound < stopEnd && $0.upperBound > stopStart },
+               "an analysis made before the stops were kept still finds it, from its loudness")
+        expect(SeguePolicy.heardPause(usual, outgoing: withStop, incoming: b),
+               "a window starting just after the stop would let it be heard")
+        let moved = decide(withStop, b)
+        if let plan = moved.plan {
+            expect(!SeguePolicy.heardPause(plan, outgoing: withStop, incoming: b),
+                   "the policy moves the mix away from the stop (\(moved.level.rawValue), window at \(format(plan.outgoingStart, 1)) s, stop \(format(stopStart, 1))–\(format(stopEnd, 1)) s)")
+        } else {
+            expect(false, "a song with a stop still gets a mix (\(moved.level.rawValue))")
+        }
+    }
+} else {
+    expect(false, "124 → 126 BPM: a plan to put a stop before")
 }
 
 if failures > 0 {

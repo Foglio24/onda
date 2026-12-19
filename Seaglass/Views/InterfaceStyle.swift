@@ -4,10 +4,12 @@ import UIKit
 /// How the whole app looks, chosen in Settings › Aspetto. Seaglass: Liquid Glass, the theme's colour and
 /// the cover's colours behind every page. Classico: black and flat, in green, laid out as the most common
 /// streaming apps are (on the phone: Home, Cerca and La tua libreria along the bottom with the mini player
-/// above them; on the Mac: the same look for the sidebar and the player bar). The same app, features and
-/// pages in both; only how they look changes.
+/// above them; on the Mac: the same look for the sidebar and the player bar). Onda: the sea at night (or
+/// a pearl white by day), waves of aqua, blue and violet at the top of its pages, rounded type and very
+/// round shapes, the tabs and the mini player floating as pebbles, a Home of its own and a player whose
+/// line waves while it plays. The same app, features and pages in all three; only how they look changes.
 enum InterfaceStyle: String, CaseIterable, Identifiable {
-    case seaglass, classic
+    case seaglass, classic, onda
 
     var id: Self { self }
 
@@ -15,13 +17,39 @@ enum InterfaceStyle: String, CaseIterable, Identifiable {
         switch self {
         case .seaglass: return String(localized: "Seaglass")
         case .classic: return String(localized: "Classico")
+        case .onda: return String(localized: "Onda")
         }
     }
 
+    /// Classico and Onda share the flat layout (the profile menu, the pills, the Mac's three panels); Onda
+    /// draws it in its own way (see `OndaStyle.swift`).
+    var isFlat: Bool { self != .seaglass }
+
     /// A cover's corner radius: as asked in Seaglass's style; nearly square (6 points at most) in the
-    /// classic one, as covers are in the common streaming apps.
+    /// classic one, as covers are in the common streaming apps; round in Onda (14 at least, never more
+    /// than a third of the cover's side, which the views don't know: 14 to 22).
     func coverRadius(_ radius: CGFloat) -> CGFloat {
-        self == .classic ? min(radius, 6) : radius
+        switch self {
+        case .seaglass: return radius
+        case .classic: return min(radius, 6)
+        case .onda: return min(max(radius * 1.4, 14), 22)
+        }
+    }
+
+    /// Any other corner: `seaglass` in Seaglass's style, `flat` in Classico, and in Onda the rounder of
+    /// the two, and at least twice the flat one.
+    func radius(flat: CGFloat, seaglass: CGFloat) -> CGFloat {
+        switch self {
+        case .seaglass: return seaglass
+        case .classic: return flat
+        case .onda: return max(flatRadius(flat), seaglass)
+        }
+    }
+
+    /// A corner of the flat layout's own views: as Classico draws it, more than twice as round in Onda
+    /// (12 points at least).
+    func flatRadius(_ classic: CGFloat) -> CGFloat {
+        self == .onda ? max(classic * 2.5, 12) : classic
     }
 
     /// The style chosen, read where no view's environment is at hand (a colour worked out in a model).
@@ -58,33 +86,98 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     }
 }
 
-/// The classic style's colours, for the dark mode and the light one: black (or white) pages,
-/// cards a little lighter (or darker), grey secondary text, green.
-enum ClassicPalette {
-    static let background = adaptive(dark: .black, light: .white)
-    static let surface = adaptive(dark: gray(0.12), light: gray(0.96))
-    static let elevated = adaptive(dark: gray(0.18), light: gray(0.92))
-    static let pill = adaptive(dark: gray(0.20), light: gray(0.90))
-    /// The text on the pages: white in the dark, black in the light.
-    static let primaryText = adaptive(dark: .white, light: .black)
-    /// The same for UIKit's views (the output button).
-    static let uiPrimaryText = UIColor { $0.userInterfaceStyle == .dark ? .white : .black }
-    static let secondaryText = adaptive(dark: gray(0.70), light: gray(0.40))
-    /// The Mac's window behind the panels (sidebar, page), as the common streaming apps' desktop:
-    /// black, a little darker than the panels; light grey in the light mode.
-    static let window = adaptive(dark: .black, light: gray(0.90))
-    /// The Mac's panels on that window: the sidebar's and the page's.
-    static let panel = adaptive(dark: gray(0.071), light: .white)
-    /// The search field: white on the dark pages, light grey on the light ones (its text is black in both).
-    static let field = adaptive(dark: .white, light: gray(0.92))
-    /// Lines between rows.
-    static let separator = adaptive(dark: UIColor(white: 1, alpha: 0.12), light: UIColor(white: 0, alpha: 0.10))
-    static let accent = Color(red: 0.114, green: 0.725, blue: 0.329)
+/// The colours of a flat style (Classico, Onda), for the dark mode and the light one.
+struct FlatPalette {
+    let background: Color
+    let surface: Color
+    let elevated: Color
+    let pill: Color
+    let primaryText: Color
+    let uiPrimaryText: UIColor
+    let secondaryText: Color
+    let window: Color
+    let panel: Color
+    let field: Color
+    let separator: Color
+    let accent: Color
+
+    /// Classico: black (or white) pages, cards a little lighter (or darker), grey secondary text, green.
+    static let classic = FlatPalette(
+        background: adaptive(dark: .black, light: .white),
+        surface: adaptive(dark: gray(0.12), light: gray(0.96)),
+        elevated: adaptive(dark: gray(0.18), light: gray(0.92)),
+        pill: adaptive(dark: gray(0.20), light: gray(0.90)),
+        primaryText: adaptive(dark: .white, light: .black),
+        uiPrimaryText: UIColor { $0.userInterfaceStyle == .dark ? .white : .black },
+        secondaryText: adaptive(dark: gray(0.70), light: gray(0.40)),
+        window: adaptive(dark: .black, light: gray(0.90)),
+        panel: adaptive(dark: gray(0.071), light: .white),
+        field: adaptive(dark: .white, light: gray(0.92)),
+        separator: adaptive(dark: UIColor(white: 1, alpha: 0.12), light: UIColor(white: 0, alpha: 0.10)),
+        accent: Color(red: 0.114, green: 0.725, blue: 0.329))
+
+    /// Onda: the deep blue of the sea at night (in the light, a pearl white with the same blue in it),
+    /// cards a step lighter (or white), a blue-grey for the secondary text, and aqua, the first colour
+    /// of its wave (deeper in the light, so it reads on white).
+    static let onda = FlatPalette(
+        background: adaptive(dark: rgb(0.024, 0.043, 0.094), light: rgb(0.953, 0.969, 0.984)),
+        surface: adaptive(dark: rgb(0.071, 0.110, 0.204), light: .white),
+        elevated: adaptive(dark: rgb(0.098, 0.141, 0.247), light: rgb(0.902, 0.929, 0.965)),
+        pill: adaptive(dark: rgb(0.122, 0.169, 0.286), light: rgb(0.886, 0.914, 0.953)),
+        primaryText: adaptive(dark: .white, light: rgb(0.039, 0.063, 0.133)),
+        uiPrimaryText: UIColor { $0.userInterfaceStyle == .dark ? .white : UIColor(red: 0.039, green: 0.063, blue: 0.133, alpha: 1) },
+        secondaryText: adaptive(dark: rgb(0.604, 0.651, 0.753), light: rgb(0.357, 0.404, 0.502)),
+        window: adaptive(dark: rgb(0.016, 0.027, 0.063), light: rgb(0.890, 0.918, 0.949)),
+        panel: adaptive(dark: rgb(0.039, 0.063, 0.129), light: .white),
+        field: adaptive(dark: rgb(0.925, 0.945, 0.973), light: rgb(0.902, 0.929, 0.965)),
+        separator: adaptive(dark: UIColor(white: 1, alpha: 0.08), light: UIColor(red: 0.039, green: 0.063, blue: 0.133, alpha: 0.08)),
+        accent: adaptive(dark: rgb(0.180, 0.902, 0.839), light: rgb(0.0, 0.659, 0.627)))
 
     private static func gray(_ white: CGFloat) -> UIColor { UIColor(white: white, alpha: 1) }
 
+    private static func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> UIColor {
+        UIColor(red: red, green: green, blue: blue, alpha: 1)
+    }
+
     private static func adaptive(dark: UIColor, light: UIColor) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+}
+
+/// The colours of the flat style chosen (Classico's, or Onda's when that is the style), read where a view
+/// draws. A view that uses them reads the style from its environment too, so it is drawn again when the
+/// style changes from one flat style to the other.
+enum ClassicPalette {
+    private static var active: FlatPalette { InterfaceStyle.current == .onda ? .onda : .classic }
+
+    static var background: Color { active.background }
+    static var surface: Color { active.surface }
+    static var elevated: Color { active.elevated }
+    static var pill: Color { active.pill }
+    /// The text on the pages: white in the dark, black (Onda: a blue so deep it reads as black) in the light.
+    static var primaryText: Color { active.primaryText }
+    /// The same for UIKit's views (the output button).
+    static var uiPrimaryText: UIColor { active.uiPrimaryText }
+    static var secondaryText: Color { active.secondaryText }
+    /// The Mac's window behind the panels (sidebar, page), as the common streaming apps' desktop:
+    /// black, a little darker than the panels; light grey in the light mode.
+    static var window: Color { active.window }
+    /// The Mac's panels on that window: the sidebar's and the page's.
+    static var panel: Color { active.panel }
+    /// The search field: white on the dark pages, light grey on the light ones (its text is black in both).
+    static var field: Color { active.field }
+    /// Lines between rows.
+    static var separator: Color { active.separator }
+    /// Classico's green, or Onda's aqua: the theme's colour is fixed in both.
+    static var accent: Color { active.accent }
+}
+
+/// AutoMix's own colours in Onda, its wave's aqua to blue to violet: a mix running, the next song
+/// coming in.
+enum AutoMixGradient {
+    static var colors: [Color] { OndaColors.wave }
+    static var linear: LinearGradient {
+        LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
     }
 }
 
@@ -96,6 +189,8 @@ struct InterfaceStyleModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.interfaceStyle, style)
+            // Onda's type is the rounded one, everywhere, as its shapes.
+            .fontDesign(style == .onda ? .rounded : nil)
             .preferredColorScheme(mode.colorScheme)
     }
 }
@@ -121,14 +216,14 @@ private struct StyledButton: ViewModifier {
     let prominent: Bool
 
     func body(content: Content) -> some View {
-        switch (style, prominent) {
-        case (.classic, true):
+        switch (style.isFlat, prominent) {
+        case (true, true):
             content.buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-        case (.classic, false):
+        case (true, false):
             content.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(ClassicPalette.primaryText)
-        case (.seaglass, true):
+        case (false, true):
             content.buttonStyle(.glassProminent)
-        case (.seaglass, false):
+        case (false, false):
             content.buttonStyle(.glass)
         }
     }
@@ -141,7 +236,7 @@ private struct StyledSurface<S: Shape>: ViewModifier {
     let tint: Color?
 
     func body(content: Content) -> some View {
-        if style == .classic {
+        if style.isFlat {
             content.background(tint ?? ClassicPalette.elevated, in: shape)
         } else {
             let glass: Glass = tint.map { Glass.regular.tint($0) } ?? .regular
@@ -156,6 +251,7 @@ private struct StyledSurface<S: Shape>: ViewModifier {
 struct ClassicBottomBar: View {
     @EnvironmentObject private var player: PlayerController
     @EnvironmentObject private var router: AppRouter
+    @Environment(\.interfaceStyle) private var style
     @Binding var selection: AppTab
 
     /// The space the pages leave at their bottom for the bar (and the mini player, when a song is there).
@@ -217,11 +313,12 @@ struct ClassicBottomBar: View {
 /// and a thin line for where the song is.
 struct ClassicMiniPlayer: View {
     @EnvironmentObject private var player: PlayerController
+    @Environment(\.interfaceStyle) private var style
     let onOpen: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
-            ArtworkView(track: player.current, size: 40, cornerRadius: 4)
+            ArtworkView(track: player.current, size: 40, cornerRadius: style.flatRadius(4))
             VStack(alignment: .leading, spacing: 1) {
                 Text(player.current?.title ?? "")
                     .font(.footnote.weight(.bold))
@@ -252,7 +349,7 @@ struct ClassicMiniPlayer: View {
         .padding(.trailing, 6)
         .padding(.vertical, 8)
         .foregroundStyle(.white)
-        .background(player.artworkColor.mix(with: .black, by: 0.5), in: .rect(cornerRadius: 8))
+        .background(player.artworkColor.mix(with: .black, by: 0.5), in: .rect(cornerRadius: style == .onda ? 14 : 8))
         .overlay(alignment: .bottom) { ClassicMiniProgress().padding(.horizontal, 8) }
         .contentShape(.rect)
         .onTapGesture { onOpen() }
@@ -282,14 +379,24 @@ private struct ClassicMiniProgress: View {
 struct ProfileButton: View {
     @EnvironmentObject private var router: AppRouter
     @ObservedObject private var account = AccountService.shared
+    @Environment(\.interfaceStyle) private var style
 
     var body: some View {
         Button { router.showProfileMenu = true } label: {
-            Text(Self.letter(for: account))
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.black)
-                .frame(width: 32, height: 32)
-                .background(Self.avatarTint(for: Self.letter(for: account)), in: .circle)
+            if style == .onda {
+                // Onda's avatar: the letter in white on the wave's gradient.
+                Text(Self.letter(for: account))
+                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(width: 34, height: 34)
+                    .background(OndaColors.diagonal, in: .circle)
+            } else {
+                Text(Self.letter(for: account))
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.black)
+                    .frame(width: 32, height: 32)
+                    .background(Self.avatarTint(for: Self.letter(for: account)), in: .circle)
+            }
         }
         .accessibilityLabel(Text("Profilo"))
     }
@@ -321,6 +428,7 @@ struct ProfileButton: View {
 /// pinned over the page, rather than the system's toolbar, which wrapped the profile in a wider glass
 /// capsule and cut the title off.
 struct ClassicHeader<Middle: View, Trailing: View>: View {
+    @Environment(\.interfaceStyle) private var style
     var title: LocalizedStringKey?
     @ViewBuilder var middle: Middle
     @ViewBuilder var trailing: Trailing
@@ -378,6 +486,7 @@ enum ProfilePage: String, Identifiable {
 /// neither.
 struct ClassicProfileDrawer: View {
     @EnvironmentObject private var router: AppRouter
+    @Environment(\.interfaceStyle) private var style
     @ObservedObject private var account = AccountService.shared
 
     var body: some View {
@@ -481,17 +590,20 @@ struct ClassicProfileDrawer: View {
 
 /// A filter chip of the classic style (Home, Libreria): green when on, dark grey when off.
 struct ClassicPill: View {
+    @Environment(\.interfaceStyle) private var style
     let title: LocalizedStringKey
     let selected: Bool
     let action: () -> Void
 
     var body: some View {
+        let onda = style == .onda
         Button(action: action) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(selected ? Color.black : ClassicPalette.primaryText)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
+                .font(.subheadline.weight(onda ? .bold : .semibold))
+                // Onda's aqua carries its deep blue, in both modes.
+                .foregroundStyle(selected ? (onda ? OndaColors.ink : Color.black) : ClassicPalette.primaryText)
+                .padding(.horizontal, onda ? 16 : 14)
+                .padding(.vertical, onda ? 9 : 8)
                 .background(selected ? ClassicPalette.accent : ClassicPalette.pill, in: .capsule)
                 .contentShape(.capsule)
         }
@@ -524,25 +636,36 @@ struct ClassicPillBar<Item: Hashable>: View {
 
 /// Section title of the classic Home: bold on the left, optional "Mostra tutto" on the right.
 struct ClassicSectionHeader: View {
+    @Environment(\.interfaceStyle) private var style
     let title: LocalizedStringKey
     var showAll: (() -> Void)? = nil
 
     var body: some View {
+        let onda = style == .onda
         HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.title2.bold())
-                .foregroundStyle(ClassicPalette.primaryText)
+            // Onda's titles are heavier, with a little wave of its colours under them.
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(onda ? .title2.weight(.heavy) : .title2.bold())
+                    .foregroundStyle(ClassicPalette.primaryText)
+                if onda {
+                    OndaSquiggle(amplitude: 2, wavelength: 8)
+                        .stroke(OndaColors.linear, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .frame(width: 30, height: 6)
+                        .accessibilityHidden(true)
+                }
+            }
             Spacer(minLength: 8)
             if let showAll {
                 Button(action: showAll) {
                     Text("Mostra tutto")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(ClassicPalette.secondaryText)
+                        .foregroundStyle(onda ? ClassicPalette.accent : ClassicPalette.secondaryText)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, onda ? 20 : 16)
     }
 }
 
@@ -550,6 +673,7 @@ struct ClassicSectionHeader: View {
 struct TrackActionSheet: View {
     let track: Track
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.interfaceStyle) private var style
     @EnvironmentObject private var library: Library
     @EnvironmentObject private var downloads: DownloadManager
     private var player: PlayerController { .shared }
@@ -563,7 +687,7 @@ struct TrackActionSheet: View {
                 .padding(.top, 10)
                 .padding(.bottom, 14)
             HStack(spacing: 12) {
-                ArtworkView(track: track, size: 52, cornerRadius: 4)
+                ArtworkView(track: track, size: 52, cornerRadius: style.flatRadius(4))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(track.title)
                         .font(.body.weight(.semibold))
@@ -671,10 +795,12 @@ struct TrackActionSheet: View {
 
 extension View {
     /// A page of the classic style's tabs: the system's tab bar hidden (the style has its own), and room
-    /// left at the bottom for it.
+    /// left at the bottom for it and the mini player. The room is a margin of the scrolling content, which
+    /// reaches every list and scroll view in the tab, the pages pushed in its navigation too; a padding of
+    /// the safe area stopped at the navigation, and a long playlist's last songs stayed under the player.
     func classicTabPage(reserving height: CGFloat) -> some View {
         toolbar(.hidden, for: .tabBar)
-            .safeAreaPadding(.bottom, height)
+            .contentMargins(.bottom, height, for: .scrollContent)
     }
 }
 

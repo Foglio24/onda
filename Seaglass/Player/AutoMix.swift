@@ -47,16 +47,23 @@ actor AutoMixLibrary {
             remember(analysis, key: key)
             known = analysis
         }
-        let wantsBeats = beats && BeatThis.isBundled && EnergyPolicy.current.allowsAudioConversion
-        if let known, !(wantsBeats && known.modelBeats == nil) { return known }
+        let canDecode = EnergyPolicy.current.allowsAudioConversion
+        let wantsBeats = beats && BeatThis.isBundled && canDecode
+        // An analysis made before 1.36.17 gets its stops too (one more decoding of the song, once):
+        // until then the policy finds them, coarser, from its loudness.
+        func complete(_ analysis: TrackAnalysis) -> Bool {
+            !(wantsBeats && analysis.modelBeats == nil) && (analysis.pauses != nil || !canDecode)
+        }
+        if let known, complete(known) { return known }
         if let task = running[key] {
             let analysis = await task.value
-            if let analysis, !(wantsBeats && analysis.modelBeats == nil) { return analysis }
+            if let analysis, complete(analysis) { return analysis }
         }
         let base = known
         let task = Task.detached(priority: priority) { () -> TrackAnalysis? in
             guard let samples = try? await AutoMixDecoder.samples(of: file) else { return base }
             guard var analysis = base ?? TrackAnalyzer.analyze(samples, sampleRate: TrackAnalyzer.sampleRate) else { return nil }
+            if analysis.pauses == nil { analysis.pauses = TrackAnalyzer.pauses(samples, sampleRate: TrackAnalyzer.sampleRate) }
             if wantsBeats, !Task.isCancelled, let model = BeatThis.shared {
                 // A model that fails on this song isn't tried on it again: no beats, as if it found none.
                 let found = (try? model.analyze(samples)) ?? BeatThis.Result(beats: [], downbeats: [], downbeatLogits: [])
@@ -76,6 +83,24 @@ actor AutoMixLibrary {
             Self.prune()
         }
         return analysis
+    }
+
+    /// An analysis kept from an earlier listen of a song (its download, or a cached file since
+    /// removed: kept as "<videoId>" or "<videoId>__<format>"), read without any audio; nil when there
+    /// is none of this version.
+    func savedAnalysis(videoId: String) -> TrackAnalysis? {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: Self.directory.path)) ?? []
+        let candidates = names.filter {
+            $0.hasSuffix(".json") && !$0.hasSuffix(".vocals.json") && ($0 == "\(videoId).json" || $0.hasPrefix("\(videoId)__"))
+        }
+        for name in candidates.sorted() {
+            if let known = recent[String(name.dropLast(5))] { return known }
+            guard let data = try? Data(contentsOf: Self.directory.appending(path: name)),
+                  let analysis = try? JSONDecoder().decode(TrackAnalysis.self, from: data),
+                  analysis.version == TrackAnalysis.currentVersion else { continue }
+            return analysis
+        }
+        return nil
     }
 
     /// The voices of a part of a song's file (its start or its end, see `VocalDetector`), measured

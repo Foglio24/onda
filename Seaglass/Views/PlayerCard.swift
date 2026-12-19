@@ -38,7 +38,7 @@ struct PlayerCard: View {
     /// Behind the player while it grows and shrinks: material in Seaglass's style, the page's colour in
     /// the classic one (black, or white in the light mode, as its player).
     @ViewBuilder private var cardBacking: some View {
-        if style == .classic { ClassicPalette.background } else { Rectangle().fill(.regularMaterial) }
+        if style.isFlat { ClassicPalette.background } else { Rectangle().fill(.regularMaterial) }
     }
 
     var body: some View {

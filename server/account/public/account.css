@@ -52,7 +52,7 @@ body {
   margin: 0 auto;
 }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 20px; }
-.brand img { border-radius: 8px; }
+.brand img { border-radius: 50%; }
 
 main { flex: 1; width: 100%; max-width: 880px; margin: 0 auto; padding: 8px 16px 48px; }
 .foot { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 16px 32px; }

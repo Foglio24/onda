@@ -15,3 +15,10 @@
 "%@ non accetta l'audio bit-perfect a %@ kHz" = "%@ は %@ kHz のビットパーフェクト再生に対応していません";
 "Cuffie" = "ヘッドホン";
 "Altoparlante del telefono" = "本体スピーカー";
+
+/* The Seaglass account. */
+"Impossibile aprire il browser." = "ブラウザを開けませんでした。";
+"La libreria è troppo grande per l'account." = "ライブラリが大きすぎてアカウントに保存できません。";
+"Sincronizzazione non riuscita." = "同期に失敗しました。";
+"Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su tutti i tuoi dispositivi e usare Premium." = "サインインすると、プレイリスト、お気に入り、履歴、設定を保存して、すべてのデバイスで使えるようになり、Premium も利用できます。";
+"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium は Patreon での Seaglass のメンバーシップです。Seaglass のウェブサイトで有効化・管理でき、すべてのデバイスで使えます。";

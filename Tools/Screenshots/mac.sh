@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Opens Seaglass for Mac at a few screens (see Seaglass/App/LaunchScene.swift) and saves a picture
 # of its window each time, as run.sh does on the simulators. In English, in dark mode.
-# Usage: bash Tools/Screenshots/mac.sh <Seaglass.app built for Mac> <output folder> [classic]
+# Usage: bash Tools/Screenshots/mac.sh <Seaglass.app built for Mac> <output folder> [classic|onda|browse]
 set -uo pipefail
 app="$1"
 out="$2"
@@ -61,7 +61,7 @@ PY
 shot() {
   local name="$1" wait="$2" scene="$3"
   shift 3
-  pkill -x Seaglass 2>/dev/null
+  pkill -x Seaglass 2>/dev/null || true
   sleep 1
   # Unbuffered, so its output is in the log even though it's stopped with a signal.
   NSUnbufferedIO=YES "$binary" -AppleLanguages "(en)" -AppleInterfaceStyle Dark -SeaglassScene "$scene" "$@" \
@@ -72,12 +72,17 @@ shot() {
     echo "::warning::Seaglass quit at $name"
     grep -i -E "fatal|error|exception|assert" "$logs/$name.log" | tail -20
     crash
+    if [[ "$name" == mac-browse-* ]]; then return 1; fi
   fi
   local window=""
   [ -x "$tools/window" ] && window=$("$tools/window")
   if [ -n "$window" ]; then
     screencapture -x -o -l"$window" "$out/$name.png" && echo "Saved $name (window $window)"
   else
+    if [[ "$name" == mac-browse-* ]]; then
+      echo "::error::No Seaglass window for $name"
+      return 1
+    fi
     screencapture -x "$out/$name.png" && echo "Saved $name (whole screen: no window found)"
   fi
 }
@@ -91,11 +96,45 @@ if [ "${3:-}" = "classic" ]; then
   shot mac-classic-4-queue 8 player-demo -SeaglassPanel queue -theme.style classic -SeaglassWindowSize 1440x900
   shot mac-classic-5-search 14 "search:daft punk" -theme.style classic -theme.mode dark
   shot mac-classic-6-library 8 library-playlist -theme.style classic -theme.mode dark
+  shot mac-classic-6b-library-end 10 library-playlist-end -theme.style classic -theme.mode dark
   shot mac-classic-7-sidebar 6 sidebar-demo -theme.style classic
   shot mac-classic-8-settings 6 settings -theme.style classic
   shot mac-classic-9-home-light 16 home -theme.style classic -theme.mode light
   shot mac-classic-10-library-light 8 library-playlist -theme.style classic -theme.mode light
   pkill -x Seaglass 2>/dev/null
+  exit 0
+fi
+
+# The Onda interface style only: Classico's panels in Onda's colours, dark and light.
+if [ "${3:-}" = "onda" ]; then
+  shot mac-onda-1-home 16 home -theme.style onda -theme.mode dark
+  shot mac-onda-2-player 8 player-demo -theme.style onda -theme.mode dark -SeaglassWindowSize 1440x900
+  shot mac-onda-3-queue 8 player-demo -SeaglassPanel queue -theme.style onda -theme.mode dark -SeaglassWindowSize 1440x900
+  shot mac-onda-4-library 8 library-playlist -theme.style onda -theme.mode dark
+  shot mac-onda-5-settings 6 settings -theme.style onda -theme.mode dark
+  shot mac-onda-6-home-light 16 home -theme.style onda -theme.mode light
+  shot mac-onda-7-library-light 8 library-playlist -theme.style onda -theme.mode light
+  pkill -x Seaglass 2>/dev/null
+  exit 0
+fi
+
+if [ "${3:-}" = "browse" ]; then
+  set -e
+  shot mac-browse-home 8 home -theme.style seaglass -SeaglassWindowSize 1440x900
+  shot mac-browse-search 6 search -theme.style seaglass
+  shot mac-browse-sidebar 6 sidebar-demo -theme.style seaglass
+  shot mac-browse-playlist-small 8 library-playlist -theme.style seaglass -SeaglassWindowSize 960x640
+  shot mac-browse-playlist-end 10 library-playlist-end -theme.style seaglass -SeaglassWindowSize 960x640
+  shot mac-browse-playlist-wide 8 library-playlist -theme.style seaglass -SeaglassWindowSize 1440x900 -theme.mode light
+  shot mac-browse-player-regression 8 player-demo -theme.style seaglass
+  # Dark, set by the app (the runner's Mac is light): the wash behind the sidebar and the pages.
+  shot mac-browse-home-dark 8 home -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1440x900
+  shot mac-browse-playlist-dark 8 library-playlist -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1440x900
+  shot mac-browse-search-dark 6 search -theme.style seaglass -theme.mode dark
+  shot mac-browse-automix-demo 75 automix-demo -theme.style seaglass -SeaglassWindowSize 1440x900
+  shot mac-browse-mix-order 75 mix-order -theme.style seaglass -SeaglassWindowSize 1440x900
+  shot mac-browse-recap 10 recap -theme.style seaglass -SeaglassWindowSize 1440x900
+  pkill -x Seaglass 2>/dev/null || true
   exit 0
 fi
 

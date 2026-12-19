@@ -1,5 +1,21 @@
 # Changelog (Android)
 
+## 0.5.0 (2026-12-19)
+
+### Changed
+- **The iPhone's look.** The pages have the iPhone's background, the theme's colour washed down from the top (no longer the playing song's colours, which stay in the player). The Home opens with the day and the greeting on a card, then where playback stopped (with how far it had got), quick access, the day's mixes, the moods in a grid with their symbols (the ones that suit the time of day first), "Scelti per te" and what was played lately. The Library is a list of coloured rows (Preferiti, Download, Cronologia), the smart collections and the playlists with their four-cover mosaic. Settings start with the account and list each topic with its coloured symbol and how it is set. The tab bar has the iPhone's order: Home, Libreria, Impostazioni, Cerca.
+
+### Added
+- **The Seaglass account**, as on the iPhone: Settings starts with the account. "Accedi o crea un account" opens the account page in the browser and comes back to the app signed in. Signed in, the liked songs, playlists and history are kept in sync with the account, a few seconds after they change and when the app opens, so the same library is on the iPhone, the iPad, the Mac, the computer and the phone. As on the other apps, only what was removed on another device since the last sync is removed here: a library emptied elsewhere, or songs the account doesn't take, never empty this phone. The account page shows the email, the plan and the last sync, with "Sincronizza ora", "Gestisci account" and "Esci" (the library stays on the phone). The sign-in is kept encrypted with a key in the phone's keystore and isn't copied to backups. Deliberate difference: the iPhone's preferences travel with the account but aren't applied on Android, whose settings are different; they are kept as they are for the other devices.
+- **Daily mixes and a listening log**, as on the iPhone: the phone now remembers what was played, for how long and what was skipped (the last 3000 plays, kept only on the phone), and learns from it which songs and artists are liked. The Home shows "I tuoi mix del giorno", six mixes of artists the user likes with similar music, that change every day; "Scelti per te" and the moods use the same rules (songs skipped twice lately are left out, songs heard in the last week aren't picked again).
+- **Smart collections** in the Library, as on the iPhone: "Ascoltati di recente", "Scaricati" and "Preferiti che ascolti poco", each with its rule in words.
+- **Seaglass Premium**, as on the iPhone: AutoMix, the translation of the lyrics and the AI karaoke are part of Premium (the membership on Patreon, activated on the Seaglass website), and a short window says so when one of them is chosen without it. Without Premium, an AutoMix setting plays as crossfade. Premium stays active offline for 30 days after it was last confirmed.
+
+## 0.4.4 (2026-12-15)
+
+### Changed
+- **A new icon**, as on the iPhone: a dark music note, its flag a wave, on a round badge in Seaglass's colours over near-black. With themed icons on (Android 13 and later), the launcher shows the note in the system's colours. The playback notification uses the same note.
+
 ## 0.4.3 (2026-11-11)
 
 ### Changed

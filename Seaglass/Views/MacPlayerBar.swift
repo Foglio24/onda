@@ -15,7 +15,7 @@ struct MacPlayerBar: View {
     /// As tall as Apple Music's: the cover, the song in two lines and its progress.
     static let height: CGFloat = 76
 
-    private var classic: Bool { style == .classic }
+    private var classic: Bool { style.isFlat }
     private var tint: Color { classic ? ClassicPalette.accent : accent.color }
 
     var body: some View {
@@ -157,7 +157,7 @@ struct MacPlayerBar: View {
             if player.current != nil { router.openPlayer() }
         } label: {
             HStack(spacing: 10) {
-                ArtworkView(track: player.current, size: 54, cornerRadius: classic ? 4 : 8)
+                ArtworkView(track: player.current, size: 54, cornerRadius: style.radius(flat: 4, seaglass: 8))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(player.current?.title ?? String(localized: "Niente in riproduzione"))
                         .font(.body.weight(.semibold))
@@ -205,6 +205,7 @@ struct MacPlayerBar: View {
 
 /// The song's progress under its name in the player bar: only this redraws as it plays.
 private struct MacBarProgress: View {
+    @Environment(\.interfaceStyle) private var style
     var classic = false
     @EnvironmentObject private var progress: PlaybackProgress
 
@@ -226,6 +227,7 @@ private struct MacBarProgress: View {
 /// The classic bar's progress under its controls, with the time on each side; a click or a drag
 /// on it moves the song. Only this redraws as the song plays.
 private struct MacClassicScrubber: View {
+    @Environment(\.interfaceStyle) private var style
     @EnvironmentObject private var progress: PlaybackProgress
     @State private var scrubbing: Double?
     @State private var hovering = false

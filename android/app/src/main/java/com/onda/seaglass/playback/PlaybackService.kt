@@ -29,6 +29,7 @@ import com.onda.seaglass.R
 import com.onda.seaglass.core.Http
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.ListeningLog
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.Recommendations
 import com.onda.seaglass.data.Streams
@@ -154,6 +155,8 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         saveResumeState()
+        ListeningLog.close()
+        ListeningLog.save()
         Streams.onLoudness = null
         transitions?.release()
         Karaoke.detach()
@@ -169,6 +172,13 @@ class PlaybackService : MediaSessionService() {
 
     /** Items from controllers arrive without their link: it is rebuilt from the song's ID. */
     private val callback = object : MediaSession.Callback {
+        /** "Next" from the app, the notification or headphones: a song left early counts as skipped. */
+        @Deprecated("Still called by Media3 1.11 for every player command")
+        override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
+            if (playerCommand == Player.COMMAND_SEEK_TO_NEXT || playerCommand == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) ListeningLog.noteSkip()
+            return androidx.media3.session.SessionResult.RESULT_SUCCESS
+        }
+
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -183,6 +193,9 @@ class PlaybackService : MediaSessionService() {
             PlaybackEvents.error.value = null
             retried = null
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) mediaItem?.toTrack()?.let(Library::recordPlay)
+            // A queue set to start inside a song ("Riprendi", a session restored) takes up its last play.
+            val resuming = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && (session?.player?.currentPosition ?: 0) > 3_000
+            mediaItem?.toTrack()?.let { ListeningLog.start(it, resuming) } ?: ListeningLog.close()
             applyVolume()
             extendIfNeeded()
             saveResumeState()
@@ -193,7 +206,11 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isPlaying) failures = 0 else saveResumeState()
+            ListeningLog.playing(isPlaying)
+            if (isPlaying) failures = 0 else {
+                saveResumeState()
+                ListeningLog.save()
+            }
         }
 
         override fun onPlayerError(error: PlaybackException) {

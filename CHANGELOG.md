@@ -1,5 +1,202 @@
 # Changelog
 
+## 1.46.0 (2026-12-19)
+
+### Changed
+- **Onda has a look of its own** (iPhone, iPad and Mac; Settings › Aspetto › Stile dell'interfaccia). It was Classico in pink; now it looks like neither Seaglass nor Classico:
+  - The colours of the sea at night: a deep blue page (a pearl white in the light mode), with still waves of aqua, blue and violet at the top of every page. The theme's colour is aquamarine.
+  - Rounded type throughout, and very round covers and cards.
+  - The tabs float at the bottom in a capsule, symbols only, with a little wave under the one you're on; the mini player floats above them as a pebble, its round cover inside a ring that fills as the song plays.
+  - A new Home: the day and the greeting, the day's first mix as a big card on the wave's colours with its covers fanned out, the other mixes as round bubbles, the moods as capsules, the songs played last in circles. The Mac and the iPad have it too.
+  - La tua libreria shows its playlists, albums and artists as a grid of cards (the list is one tap away, as before).
+  - In the player the progress line waves while the song plays and lies flat when it stops, the play button is round on the wave's colours, and waves of the cover's colour rise at its foot.
+  - Section titles carry a small wave, and the settings' icons are round drops of colour.
+  - Nothing in it moves continuously, so it costs no more battery than Classico. Classico and Seaglass haven't changed. Android has no interface styles yet.
+
+### Fixed
+- **La tua libreria's grid** (Classico and Onda) no longer shows a little arrow beside every cover, which also made the covers narrower.
+
+## 1.45.0 (2026-12-18)
+
+### Added
+- **Modalità serata** (iPhone, iPad and Mac; in the queue under AutoMix, and in Settings › Riproduzione), in beta: AutoMix pushed further, as a DJ builds a whole evening. It is separate from AutoMix and off by default; turned off, AutoMix plans and plays exactly as before. Turned on, the transitions are AutoMix's live mixes whatever Transizioni says, planned for the evening's moment:
+  - **Aperitivo**: long, smooth mixes, up to 32 bars where the beat holds, the bass passed gently (a bass swap or the three bands one by one).
+  - **Pista**: beat-matched mixes of 8 to 16 bars; a bass swap, a filter opening or an echo, chosen by how the energy moves from one song into the next.
+  - **Picco**: short, decisive mixes of 4 to 8 bars, with filters opening, echoes out and crossings on the downbeat; two songs too far apart in tempo to lock are cut on the downbeat rather than faded.
+  - **Segui la serata** moves through the three over the hours chosen (1 to 4): Aperitivo for the first 30 %, Pista to 75 %, then Picco until it is turned off. Or pick the moment yourself.
+  - **Riordina la coda** puts the coming songs in a DJ's order: close tempos, keys next to each other on the Camelot wheel, and the energy rising in waves with the evening. The next song (its mix may already be prepared) and the songs added with Riproduci dopo stay where they are, and so do songs not analysed yet: songs are known from their downloads, your own songs, the streams in the cache and the songs already heard; nothing is downloaded to order the queue.
+  - Every mix still goes through AutoMix's guards (voices, pauses, loudness) and its renderer: Modalità serata only changes which lengths, shapes and levels are tried first, never how a mix is played. Tools/PartyModeCheck renders each moment's mixes and every shape a moment can choose, and checks that they start and end on the songs' own samples, with no step in speed, no click and no jump in loudness.
+  - Android doesn't have Modalità serata yet.
+
+### Fixed
+- **The cover no longer changes size with the lyrics under it** (Settings › Testi › Anteprima nel player, iPhone and iPad). The lines took the room they needed, so the cover shrank and grew at every line, between songs and while the lyrics loaded, which made it jump and glitch. Now the lines have one space of their own, kept even while there are no lyrics to show, and a long line gets a smaller font instead (the next line makes way when it has to).
+
+## 1.44.0 (2026-12-18)
+
+### Added
+- **Onda, a third look** (iPhone, iPad and Mac; Settings › Aspetto › Stile dell'interfaccia), beside Seaglass and Classico. It has Classico's layout (Home, Cerca and La tua libreria along the bottom with the mini player above them, the profile menu, the filter pills; on the Mac the library, the page and the queue side by side, with the player bar along the bottom) in Seaglass's pink, on a softer near-black, or on white in the light mode (Settings › Aspetto › Modalità: automatica, chiara or scura, as for Classico). Covers and cards have rounder corners, and the queue has AutoMix back at the top: its switch and what the next mix will do, in a card outlined in AutoMix's own coral-pink-violet gradient. As in Classico, the theme's colour is fixed (pink). Switching back to Seaglass or Classico keeps everything as it was; an older version opened after it shows Seaglass. Android has no interface styles.
+
+## 1.43.1 (2026-12-15)
+
+### Changed
+- **A new icon.** A dark music note, its flag a wave, on a round badge in Seaglass's colours (coral, pink and violet) over near-black: one flat shape, easy to spot on the Home Screen, in the Dock and in AltStore, and still a note at the smallest sizes. On the Mac too. The website, the account page, the README and the AltStore source have the same new look.
+
+## 1.43.0 (2026-12-11)
+
+### Added
+- **I tuoi preset** in the equalizer (iPhone, iPad and Mac). **Salva come preset** keeps the curve you're listening to under a name, as many as you like (one for the car, one for the AirPods, one for podcasts…). Pick one to play it; dragging a point while it plays changes it, and the change is saved by itself. Swipe left on one (or touch and hold it) to rename or delete it; deleting the one playing keeps its sound, as "Personalizzato". They're kept on the device. Android keeps one curve of your own for now.
+
+## 1.42.0 (2026-12-11)
+
+### Added
+- **Modalità auto** (iPhone, iPad and Mac; Settings › Audio › Suono). Switched on, it comes on by itself in the car: with CarPlay (wired or wireless), or with a Bluetooth device recognized as a car by its name ("Uconnect", "Audi MMI", "VW BT", "BMW 12345", "My Car", …). On the **Modalità auto** page you can say whether the device connected is a car, and the choice is remembered for it. In the car:
+  - **Posto di guida**: the driver sits closer to the speakers on their side, so a voice seems to come from the door. The nearer side plays 1.4 ms later, as a car sound processor's time alignment does, and the voice comes back to the middle of the dashboard. Left-hand drive, right-hand drive (the default where traffic keeps left) or all seats (no alignment). A change crossfades over 50 ms, without a click.
+  - **Rumore della strada**: a gentler compressor than Modalità notte (2:1 above -30 dBFS, raised 8 dB, let go over 0.4 s) keeps quiet passages above the noise of the drive. With Modalità notte on, the night's curve applies instead.
+  - 1 dB of headroom: iOS compresses the sound again for the car's Bluetooth, and a loud master's peaks would distort when the car decodes it.
+  - Loudness dinamica and Audio spaziale Seaglass stay off: the car's own knob sets the level, which the device doesn't know, and the car plays two channels. iOS chooses the Bluetooth codec (AAC, or SBC when the car has no AAC); no app can change it.
+
+### Fixed
+- A car's Bluetooth was taken for headphones: the crossfeed could run in the car. A device recognized as a car is no longer headphones (no crossfeed, no headphone correction), whether Modalità auto is on or not.
+
+## 1.41.0 (2026-12-11)
+
+### Added
+- **Correzione cuffie** (iPhone, iPad and Mac; Settings › Audio › Suono). Every pair of headphones colours the sound its own way; Seaglass now evens it out with the curve that brings your model to the Harman target (the response most listeners prefer in blind tests). 53 models are known: AirPods (2, 3, 4, 4 with noise cancellation, Pro, Pro 2, Max), EarPods, Beats, Sony, Bose, Samsung Galaxy Buds, Google Pixel Buds, Sennheiser, Jabra, JBL and Audio-Technica. The curves are [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s, from published measurements (oratory1990, Rtings, Kuulokenurkka). Bluetooth headphones are recognized by their name (AirPods Pro are taken for AirPods Pro 2, AirPods for AirPods 4); in **Modello cuffie** you can pick the model or no correction, and the choice is remembered for that pair. The curve lowers the level first, so it never clips.
+- **Restauro alti** (iPhone, iPad and Mac). AAC at 128 kbps, the stream most songs play from, has nothing above about 16 kHz: the air of cymbals and voices goes with it. When Seaglass hears that cut (the octave above 18.5 kHz empty while the one under it isn't), it makes the top octave again from the one below, at about 9 dB under it, following its level. Streams with their whole band (Opus, AAC 256) and songs without treble are left as they are.
+- **Modalità notte** (iPhone, iPad and Mac): the quiet passages come up and the loud ones down (a compressor over all the channels together: above -30 dBFS the level rises a quarter as fast, and the whole is raised 10 dB), so you can listen at a low volume without the loud parts startling. Peaks it can't catch in time are rounded, never clipped.
+
+## 1.40.0 (2026-12-10)
+
+### Added
+- **Audio spaziale Seaglass** (iPhone, iPad and Mac; Settings › Audio › Suono). Songs on YouTube Music are stereo, so Seaglass makes a spatial mix of its own: it separates each song on the device, as the karaoke does, and remixes it on five channels, the voice in the centre, the instruments in front, the ambience (what differs between the two sides, with a short room reflection) behind. iOS's spatial audio then places the five channels around you, with headphones that render it (AirPods, Beats…). **Ampiezza** sets how much goes behind. A song is prepared the first time it plays, in a few seconds, while it plays as it is (a badge under the cover shows how far along it is); it then moves to the remix at the same point. Meanwhile the next two songs in the queue are prepared, and again whenever the queue changes, so they start in five channels with no switch. The remixes are kept (up to 600 MB; the ones least recently played go first). It needs Seaglass's **Audio spaziale** on. It isn't Dolby Atmos. AutoMix waits while the remix plays, as with karaoke. Songs YouTube has in Dolby (at Massima, with **Dolby quando disponibile**), podcasts and your own files stay as they are. With the screen locked nothing new is prepared (as for the karaoke): the songs already prepared still play in five channels.
+- **Loudness dinamica** (iPhone and iPad): at a low volume the ear hears less bass and treble, so Seaglass gives them back, more the lower the volume (up to +10 dB in the bass and +4 dB in the treble), following the device's volume. Nothing changes at full volume.
+- **Crossfeed per cuffie** (iPhone, iPad and Mac): with headphones, a little of each channel reaches the other ear, delayed and darker, as it does from speakers. Records with an instrument on one side only tire less. Off with speakers, and while iOS's spatial audio places the sound itself.
+
+## 1.39.3 (2026-12-09)
+
+### Fixed
+- **Spatial audio changed in Control Center now applies to Seaglass at once** (iPhone, iPad and Mac). Switching the AirPods' spatial audio between No, Fixed and Head Tracked in Control Center changed nothing until Seaglass's own switch (Settings › Audio spaziale) was turned off and on again. Seaglass now listens for the change and applies it to the song playing (and to the next one being mixed in), with a pause of a fraction of a second. With Seaglass's switch off, nothing is spatialized, whatever Control Center says.
+
+## 1.39.2 (2026-12-01)
+
+### Fixed
+- **"Brani che ti piacciono" from Spotify ("likedSongs: not sent by the player")** (iPhone, iPad and Mac). Spotify's web player no longer reads the liked songs with the query Seaglass waited for. Seaglass now tries, in turn, the queries the liked songs' page really sends (only ones that read, never one that changes something) and keeps the first that answers with songs; the same for the playlists Spotify makes for you on its Home.
+- If the liked songs still can't be read, the import no longer stops: playlists, albums, artists and podcasts are brought in, and the summary says what went wrong with the liked songs (with the queries tried).
+
+## 1.39.1 (2026-12-01)
+
+### Changed
+- **Accesso rapido shows your recent playlists** (Home, iPhone, iPad and Mac, in both styles): Preferiti, then the playlists you opened most recently, then Download if there is room (up to twelve on a Mac, whose shelf scrolls). Last.fm's Taste Mix, Riscopri and Top del mese are no longer there.
+
+### Fixed
+- **"Importa dal tuo account Spotify" could stop at once with "Spotify non ha risposto correttamente"** (iPhone, iPad and Mac). Since 1.39.0 the sheet asks Spotify for the whole library, albums, artists and podcasts included; when Spotify refuses that, the sheet now reads the playlists as it did before, instead of stopping, and still offers the liked songs. If a later page of the library fails, what was read is kept.
+- When Spotify does refuse, the message now names the request and its answer (for example "libraryV3: HTTP 400"), so a screenshot says where it failed.
+- **The last songs of a long playlist are no longer hidden under the player** (classic style on iPhone and iPad, Seaglass style on a Mac). The room kept for the player and the bar reached only a tab's first page, not the pages opened inside it (a playlist, an album, Preferiti…): it is now kept in every list and page of the tab.
+
+## 1.39.0 (2026-11-30)
+
+### Added
+- **Everything from your Spotify account, not only playlists** (iPhone, iPad and Mac). **Importa dal tuo account Spotify** now lists, to tick as you like (each section has **Tutti**):
+  - **Brani che ti piacciono**, into **Preferiti**, beside the songs already there. With **Tieni sincronizzate con Spotify** they stay linked like a playlist: a song liked on Spotify since comes in at the top of Preferiti, one unliked there goes (if the sync brought it), and what you do in Preferiti stays. Preferiti shows the link, with **Sincronizza ora** and **Scollega da Spotify** in its ··· menu.
+  - **Fatte per te da Spotify**: Discover Weekly, Release Radar, the Daily Mix and the other playlists Spotify's Home makes for you, even when they aren't in your library. Kept in sync, they change in Seaglass when they change on Spotify.
+  - **Album salvati** and **Artisti che segui**: each is looked up on YouTube Music and kept only when the names agree (an album: the same title, edition aside, by the same artist; an artist: the same name), so no one else's album or artist ends up in your library. The summary says how many were found.
+  - **Podcast** you follow, followed in Seaglass when YouTube Music has one with the same name.
+  - A playlist copied from Spotify now gets its Spotify picture as its cover.
+- **Album and Artisti in the Library** (both styles; filters in the classic one). **Salva nella libreria** (the bookmark on an album's page) and **Segui** on an artist's page keep them there; swipe to remove. Followed artists count for the Home's recommendations: their best-known songs let an artist you never played have a daily mix, and a saved album counts for its artist. Kept on this device, like the podcasts you follow.
+- **Your Spotify listening history in the monthly recap.** In **Riepilogo del mese**, **Aggiungi la cronologia di Spotify…** reads the history files of Spotify's data download (Account › Privacy: the extended streaming history, or the account data; open the zip in Files and pick the JSON files). Plays already imported, from either kind of file, count once; podcasts are left out. The recap then covers your Spotify months too, and says when a month includes them; the recommendations count recent ones. They stay on this device and can be deleted from the recap.
+
+### Changed
+- The Spotify sync looks songs up four at a time, as an import does.
+
+## 1.38.1 (2026-11-29)
+
+### Fixed
+- **"GitHub non ha risposto correttamente (403)" when looking for updates** (Mac, iPhone and iPad). Seaglass asked GitHub's API, which answers only 60 requests an hour for each network address, counting every app and device on it: on a network shared by many people (a mobile connection, an office, a VPN) the limit is often reached by others, and the check failed. Each release now carries a small description file (version, notes, and each file's size and SHA-256), which Seaglass reads from the release's downloads, outside that limit; the Mac still checks its download against the SHA-256 before installing. The API is asked only for a release without that file, and when its limit is reached Seaglass now says so ("GitHub limita le richieste da questa rete: riprova più tardi.") instead of showing the code.
+
+## 1.38.0 (2026-11-29)
+
+### Added
+- **Playlists kept in sync with Spotify** (iPhone, iPad and Mac). When you import from your Spotify account (Library › **Importa dal tuo account Spotify**), **Tieni sincronizzate con Spotify** (on by default) keeps each playlist linked to its Spotify playlist: songs added on Spotify since are looked up on YouTube Music and added in the same place, and songs removed on Spotify are taken out. It is a three-way merge, so what you do in Seaglass stays: a song you added is never removed, one you removed doesn't come back, the order you chose is kept, and only songs the sync itself brought in are ever removed. It changes only Seaglass: nothing is written to Spotify.
+  - It runs when Seaglass comes to the foreground, at most every six hours, and with **Sincronizza ora** on the playlist (also in its ··· menu, with **Scollega da Spotify**). An iPhone gives an app no time to load Spotify's page in the background, so there is no sync while Seaglass is closed.
+  - The playlist shows when it was last updated, or why it wasn't: Spotify signed out (sign in again from the import sheet), or a reading that wasn't whole, which changes nothing and is tried again later.
+  - A Spotify playlist imported before this version, chosen again in the import sheet, is linked and brought up to date instead of copied a second time.
+  - The links are kept on the device that reads Spotify; the changes reach your other devices through the Seaglass account as any edit does.
+
+## 1.37.0 (2026-11-24)
+
+### Added
+- **Prova AutoMix** (Home, iPhone, iPad and Mac, in both styles). Hear the same two songs twice, from the same seconds of the first: one after the other, as with no transitions, and mixed by AutoMix, at the same volume, so only the transition differs. A bar shows where the transition is and counts down to it. The two songs are made by Seaglass on the device, so the demo works without an account, without Premium and offline; it is AutoMix's own mix (the same analysis, planning with your Settings › AutoMix, and rendering as in the player), and it unlocks nothing for your own songs. If something is playing, it pauses while you listen and carries on from the same song and position when you close the demo (a paused song stays paused); nothing the demo plays goes into your history, your listening or Last.fm.
+- **Ordina per il mix** (a playlist's ··· menu, from three songs). Suggests another order: **Fluido**, each song next to the ones closest in tempo (half and double count), key (neighbours on the Camelot wheel) and energy, starting from the playlist's first song and never rougher than its own order; or **Energia crescente**, from the calmest song to the most energetic. It uses AutoMix's analysis of the songs on the device (downloaded, or your own files), and only what it measured reliably: a song whose beat or key isn't clear shows "Tempo incerto" or "Tonalità incerta" and is placed without it; songs that aren't downloaded, or can't be analysed, stay at the end in the playlist's order. The page shows each song's BPM, key and energy, how many transitions are in tempo and in key before and after, and lets you hear each transition (mixed by AutoMix with Premium, one song after the other without). **Salva come nuova playlist** keeps every song; the original playlist stays as it is.
+- **Raccolte intelligenti** (Library). Three lists that update on the device by themselves, each showing its rule: **Ascoltati di recente** (the last 50 songs you started, from the history), **Scaricati** (downloads whose file is on the device) and **Preferiti che ascolti poco** (favourites played at most once, for 30 seconds or more, since the day Seaglass started recording your listening on this device; before there is any, the favourites that aren't in your history). Each can show only what plays offline, and does so by itself without a connection. Nothing is stored or synced.
+- **Riepilogo del mese** (Library). A story-sized card (1080 × 1920) of your month: minutes, listens, artists, your top five artists, the song of the month and the artists you heard for the first time, from what Seaglass recorded on this device, nothing estimated. It says from when the data cover the month, says so when a month has few listens, and lets you pick earlier months. Share it from the system menu, or save it (Photos on iPhone and iPad, a file on a Mac); Seaglass asks for Photos only when you save there.
+
+### Changed
+- **Listens are counted once.** A song taken up again where you left it (after closing Seaglass, or with **Riprendi** on the Home) now continues its listen instead of starting another, and earlier ones are joined the same way when counted; a pause, a jump within the song or a change of stream never added one. A song repeated with **Ripeti brano** now counts each time. Listens now keep the song's title (what earlier versions recorded still reads).
+
+## 1.36.22 (2026-11-23)
+
+### Fixed
+- **The widget now shows the song playing and its buttons work** (iPhone and iPad). In 1.36.21 it could stay on "Niente in riproduzione" while a song played, and its play and next buttons did nothing:
+  - The widget reads the song from a folder it shares with Seaglass, which the signing tool renames after its account. Seaglass looked for it only under its own name and the one AltStore lists in the app; it now reads the real name from the signature itself (the provisioning profile every signing tool puts in the app), so it finds it however Seaglass was installed.
+  - The buttons' commands could run in the widget itself, where they reached nothing. They now reach Seaglass in any case, through a system notification that needs no shared folder, and the song plays, pauses or moves on at once.
+- **Settings › Informazioni › Diagnostica › Widget** shows the shared folder the widgets use, or "—" when the signing tool made none (then the widget can't show the song, but its buttons still work).
+
+## 1.36.21 (2026-11-23)
+
+### Added
+- **Widgets** (iPhone and iPad). Hold the Home Screen, tap **Modifica** › **Aggiungi widget** and look for Seaglass: **In riproduzione**, small or medium, shows the song playing with its cover, play/pause and the next song; a tap opens the player. On the lock screen it comes in two sizes too. In Control Center (**Modifica** › **Aggiungi un controllo**) there are **Riconosci un brano**, which opens Seaglass on song recognition, and **Riproduci o metti in pausa**. The buttons work without opening Seaglass. They arrive with the update: there is nothing to reinstall, only open Seaglass once after updating so the widgets can show the song.
+  - The widgets read the song from a folder Seaglass shares with them, which AltStore and SideStore now create when they sign the app (the IPA declares it). Where the signing tool makes none, the widgets show "Niente in riproduzione" and their buttons still work.
+  - With a free Apple account, AltStore counts the widgets as one more app of the three it allows; if it asks, it can install Seaglass without them.
+  - Not on a Mac: macOS runs widgets only inside its sandbox, and the Mac app, signed anew at each version, would make macOS ask after every update whether the widget may open its data. On a Mac with the same Apple Account, System Settings › Desktop & Dock › **Use iPhone widgets** may show the iPhone's Seaglass widgets.
+
+### Changed
+- **The browsing screens' new look, fixed and finished** (iPhone, iPad and Mac; the player is unchanged). The theme's colour now fades from the top of the screen over its whole height: it used to end in a straight edge across the page (mid-screen on an iPhone in dark mode), and on a Mac it started with an edge beside the sidebar and changed colour as pages opened; the account, equaliser and import pages now share it too. Home opens with the date and the greeting, the recognition button always beside them (it fell under an English greeting); its sections come in one after the other, the quick-access tiles open their page by zooming out of themselves, and covers, cards and genres sink a little under a finger. **Riproduci** is filled with the theme's colour (on a Mac it nearly disappeared on the light panel). On a Mac, **Scelti per te** pages with the shelves' arrows, without a scroll bar across it or a column cut at the edge. A playlist's page says "Your playlist" in other languages, no longer "Playlists", and its cover's camera stays small at the largest text sizes. Reduce Motion turns the movement off, Reduce Transparency the colour.
+
+## 1.36.20 (2026-11-18)
+
+### Changed
+- **One button to recognise a song on Home** (iPhone, iPad and Mac). The round button in the welcome panel now opens song recognition, and the small one at the top right is gone, so it is no longer there twice. Search keeps its own.
+
+## 1.36.19 (2026-11-18)
+
+### Changed
+- **Seaglass browsing on iPhone, iPad and Mac.** Home has a welcome panel, playlists adapt their cover layout to the available space, and Search lets you browse genres before typing. The library, settings, artist and album pages, podcasts and downloads share the new browsing palette. The Mac sidebar identifies the selected page with an accent marker.
+
+## 1.36.18 (2026-11-17)
+
+### Fixed
+- **No more half a second of silence just before every AutoMix mix.** Every mix is played ahead from a file, and that file's player takes over from the playing song just before the mix. It was started only 0.35 s before taking over. On an iPhone playing over Bluetooth, and busy (maps, a screen recording), it needed more than that to get going: it kept in step, but its first half second was never heard, while the playing song had already gone out, so every mix, of every style, began with a gap (measured on the recording of one: the file's player was about 0.4 s late). With the phone less busy it was in time, which is why the same versions could sound fine one day and not the next. The file's player now starts silent at least two seconds before it takes over, more where the sound leaves late (up to more than three seconds; the file now starts four seconds before the mix to leave room for it), already in place and ready (it is no longer moved again as it starts), and it is set going early enough for the delay of the audio output. The next song's title now appears a couple of seconds earlier than before, while the file's player is still silent. The 1.36.17 change (no mix right after a song's own pause) stays, but it wasn't the cause of this gap.
+
+## 1.36.17 (2026-11-17)
+
+### Fixed
+- **AutoMix no longer starts a mix just after a song's own pause, which sounded as if the mix cut the sound out.** Many dance songs stop for a beat of silence before a drop. AutoMix could plan its mix to begin a bar after that drop, so the pause came a second or two before the mix, just as the next song's title appeared, and it sounded as if AutoMix dropped the sound for half a second before mixing (in the recording that showed it, the mix itself, measured, had no gap at all). AutoMix now finds where a song's sound stops (for 0.15 s or more, 30 dB under the song) and doesn't plan a mix where one would be heard: in the playing song in the 6 seconds before the mix, in the next song in the 4 seconds after it, or in either song during the mix where the other one is quiet. Songs analysed by earlier versions get their stops the next time AutoMix needs them; until then they are found, less finely, from the loudness already known. Checked (SegueCheck): a song with a half-second stop just before the window the mix would have used gets its mix moved away from it, and a dip of a few hundredths of a second doesn't count as a stop.
+
+## 1.36.16 (2026-11-17)
+
+### Fixed
+- **The Spotify account import now also recovers when a page change tears down the request itself** (iPhone, iPad and Mac). 1.36.15 sent the request again only when the page answered it with "Load failed"; when the page changed so fast that WebKit dropped the request without an answer, the import still ended with "Spotify non ha risposto correttamente". Seaglass now sends it again in both cases, after waiting for the page to settle, and that wait now lasts a full second, as intended, instead of three quarters of one.
+
+## 1.36.15 (2026-11-16)
+
+### Fixed
+- **"Importa dal tuo account Spotify" no longer ends with "Spotify non ha risposto correttamente"** (iPhone, iPad and Mac). After you signed in, the import read the first page of your playlists, opened one playlist in the web player and asked for the list again while that page was still loading; the page's move cancelled the request. Seaglass now waits for the page to settle and sends the request again if a page change interrupts it.
+
+## 1.36.14 (2026-11-16)
+
+### Added
+- **Your whole Spotify account, in the import** (iPhone, iPad and Mac; Premium, as on Windows): Libreria → **+** → **Importa dal tuo account Spotify**. You sign in on Spotify's own page (Seaglass never sees your password; signing in with Google may not work in that window, email and password do), tick the playlists (private ones and those in folders too) and each one becomes a Seaglass playlist of the songs found on YouTube Music, every song, past the 100 of a public link. A playlist ends on the same summary as a link or a file, with the songs to check. **Esci da Spotify** forgets the sign-in.
+
+### Fixed
+- **An email address registered twice before it was confirmed no longer keeps the first password** (account service). Someone could register your address with a password of their own; when you then confirmed the address, the account was yours but they knew its password. Now an unconfirmed address keeps no password, and once you confirm it the account page tells you to choose yours with *Password dimenticata?*.
+- **The six-digit code to reset a password can no longer be guessed with requests sent all at once.** Its five tries are now counted before each one is checked.
+- **The screenshot settings `SeaglassScene` and `SeaglassAccountToken` only work from the launch arguments**, not from saved settings: `defaults write` could keep every Premium feature open for good.
+
+## 1.36.13 (2026-11-16)
+
+### Fixed
+- **Short AutoMix mixes no longer cut from one song to the other.** Where a beat-matched mix was short (4 bars, or 2) and the two voices would have met, or randomly in half of the short mixes with Mix Lab's equaliser off, the songs changed over with a cut on the downbeat, over a quarter of a beat (about a tenth of a second): it sounded as if the song stopped and the next one was dropped in. They now cross over a whole bar centred on that downbeat, in step, the faders moving smoothly and the loudness steady, short enough to keep two voices from singing over each other for long. Short mixes without the equaliser now always swap the levels across the window instead. The "Taglio" style, chosen as such, still cuts. Checked (SegueCheck): no fader moves by more than 0.03 in 10 ms across the crossing, the two together stay as loud as one, and they overlap for most of a bar.
+
 ## 1.36.12 (2026-11-14)
 
 ### Fixed

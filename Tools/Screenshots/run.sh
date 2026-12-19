@@ -2,7 +2,7 @@
 # Opens Seaglass on an iPhone simulator at each main screen (see Seaglass/App/LaunchScene.swift) and saves
 # a screenshot of each, so the UI can be checked without a device. In English (the README shows
 # them), with two in Italian. With "ipad", a 13-inch iPad Pro instead (its player also as in landscape).
-# Usage: bash Tools/Screenshots/run.sh <Seaglass.app built for the simulator> <output folder> [iphone|ipad]
+# Usage: bash Tools/Screenshots/run.sh <Seaglass.app built for the simulator> <output folder> [iphone|ipad|classic|onda|browse]
 set -uo pipefail
 app="$1"
 out="$2"
@@ -13,7 +13,7 @@ device=$(xcrun simctl list devices available -j | KIND="$kind" python3 -c '
 import json, os, sys
 devices = json.load(sys.stdin)["devices"]
 every = [d for runtime, list_ in sorted(devices.items()) if "iOS" in runtime for d in list_]
-if os.environ["KIND"] == "ipad":
+if os.environ["KIND"] in ("ipad", "browse-ipad"):
     pads = [d for d in every if d["name"].startswith("iPad")]
     big = [d for d in pads if "Pro" in d["name"] and "13" in d["name"]]
     print((big or pads)[-1]["udid"])
@@ -28,6 +28,14 @@ xcrun simctl ui "$device" appearance dark
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --cellularBars 4 --wifiBars 3 2>/dev/null || true
 xcrun simctl install "$device" "$app"
+# The widgets: their extension known to the system once the app is installed.
+if xcrun simctl spawn "$device" pluginkit -m -A -v -i com.onda.player.widgets 2>/dev/null | grep -q com.onda.player.widgets; then
+  echo "Widgets: registered"
+  xcrun simctl spawn "$device" pluginkit -m -A -v -i com.onda.player.widgets 2>/dev/null
+else
+  echo "::warning::The widgets' extension isn't registered on the simulator"
+  xcrun simctl spawn "$device" pluginkit -m -A -v -p com.apple.widgetkit-extension 2>/dev/null | head -20
+fi
 
 # shot <file name> <language> <seconds to wait> <scene> [more launch arguments]
 shot() {
@@ -38,6 +46,40 @@ shot() {
   sleep "$wait"
   xcrun simctl io "$device" screenshot "$out/$name.png" >/dev/null && echo "Saved $name"
 }
+
+# Focused smoke captures for the Seaglass browsing screens on each device size.
+if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
+  set -e
+  shot browse-home-dark en 5 home -theme.style seaglass -theme.mode dark
+  shot browse-home-light it 5 home -theme.style seaglass -theme.mode light
+  shot browse-search en 5 search -theme.style seaglass
+  shot browse-library en 5 library -theme.style seaglass
+  shot browse-playlist en 6 library-playlist -theme.style seaglass
+  shot browse-playlist-end en 8 library-playlist-end -theme.style seaglass
+  shot browse-playlist-light it 6 library-playlist -theme.style seaglass -theme.mode light
+  xcrun simctl ui "$device" content_size accessibility-extra-extra-extra-large
+  shot browse-playlist-large-text en 6 library-playlist -theme.style seaglass -theme.mode light
+  xcrun simctl ui "$device" content_size large
+  shot browse-settings en 5 settings -theme.style seaglass
+  shot browse-widgets en 5 widgets -theme.style seaglass
+  shot browse-player-regression en 6 player-demo -theme.style seaglass
+  # The demo and "Ordina per il mix" make and analyse their songs as they open: slow in a Debug build, the
+  # first time (the second shot of each finds them made).
+  shot browse-automix-demo en 90 automix-demo -theme.style seaglass
+  shot browse-automix-demo-classic it 20 automix-demo -theme.style classic -theme.mode light
+  shot browse-mix-order en 90 mix-order -theme.style seaglass
+  shot browse-mix-order-classic en 25 mix-order -theme.style classic
+  # The smart collections with an empty library (nothing has played or been liked on this simulator).
+  shot browse-smart-library en 6 library -theme.style seaglass
+  shot browse-smart-recent-empty en 6 smart:recent -theme.style seaglass
+  shot browse-smart-forgotten-empty it 6 smart:forgottenFavourites -theme.style seaglass -theme.mode light
+  shot browse-smart-classic en 6 smart:downloaded -theme.style classic
+  shot browse-recap en 8 recap -theme.style seaglass
+  shot browse-recap-few it 8 recap:few -theme.style seaglass -theme.mode light
+  shot browse-recap-classic en 8 recap -theme.style classic
+  xcrun simctl shutdown "$device"
+  exit 0
+fi
 
 # The classic interface style (Settings › Aspetto › Classico): the main pages and the player.
 if [ "$kind" = "classic" ]; then
@@ -51,6 +93,7 @@ if [ "$kind" = "classic" ]; then
   shot classic-8-home-italian it 10 home -theme.style classic
   shot classic-9-browse en 5 search -theme.style classic
   shot classic-10-library-playlist en 6 library-playlist -theme.style classic
+  shot classic-10b-library-playlist-end en 8 library-playlist-end -theme.style classic
   shot classic-11-player en 6 player-demo -theme.style classic
   shot classic-12-player-below en 6 player-demo -SeaglassPanel below -theme.style classic
   shot classic-13-lyrics en 6 player-demo -SeaglassPanel lyrics -theme.style classic
@@ -59,6 +102,27 @@ if [ "$kind" = "classic" ]; then
   shot classic-16-library-light en 6 library-playlist -theme.style classic -theme.mode light
   shot classic-17-search-light en 5 search -theme.style classic -theme.mode light
   shot classic-18-queue en 7 player-demo -SeaglassPanel queue -theme.style classic
+  xcrun simctl shutdown "$device" || true
+  exit 0
+fi
+
+# The Onda interface style (Settings › Aspetto › Onda): Classico's pages in its own colours, dark and light.
+if [ "$kind" = "onda" ]; then
+  shot onda-1-home en 14 home -theme.style onda -theme.mode dark
+  shot onda-2-search en 12 "search:daft punk" -theme.style onda -theme.mode dark
+  shot onda-3-library en 6 library -theme.style onda -theme.mode dark
+  shot onda-4-player en 6 player-demo -theme.style onda -theme.mode dark
+  shot onda-5-queue en 7 player-demo -SeaglassPanel queue -theme.style onda -theme.mode dark
+  shot onda-6-lyrics en 6 player-demo -SeaglassPanel lyrics -theme.style onda -theme.mode dark
+  shot onda-7-library-playlist en 6 library-playlist -theme.style onda -theme.mode dark
+  shot onda-8-profile en 5 profile -theme.style onda -theme.mode dark
+  shot onda-9-settings en 5 settings -theme.style onda -theme.mode dark
+  shot onda-10-home-light en 10 home -theme.style onda -theme.mode light
+  shot onda-11-library-light en 6 library-playlist -theme.style onda -theme.mode light
+  shot onda-11b-library-main-light en 6 library -theme.style onda -theme.mode light
+  shot onda-11c-settings-light en 5 settings -theme.style onda -theme.mode light
+  shot onda-12-search-light en 5 search -theme.style onda -theme.mode light
+  shot onda-13-queue-light en 7 player-demo -SeaglassPanel queue -theme.style onda -theme.mode light
   xcrun simctl shutdown "$device" || true
   exit 0
 fi
@@ -110,6 +174,9 @@ shot 15-song-info-italian it 14 "info:MPREb_ePmUY37w4pZ"
 shot 15b-tempo en 15 "player:K0HSD_i2DvA" -SeaglassPanel tempo -playback.tempo 0.045
 # The lyrics with the karaoke beside them, as Apple Music's Sing.
 shot 15c-sing en 8 player-demo -SeaglassPanel lyrics
+# The lyrics' preview under the cover (Settings › Testi › Anteprima nel player): its space has one
+# height, so the cover keeps its size line after line. Classico and Onda are at the end.
+shot 15d-player-lyrics en 8 player-demo -lyrics.inPlayer YES
 
 # The player card stopped half way between the mini player and the full screen.
 xcrun simctl launch --terminate-running-process "$device" com.onda.player \
@@ -133,5 +200,9 @@ shot 23-settings-german de 5 settings
 # Mix demo's playlists.)
 shot 2-search en 12 "search:daft punk"
 shot 3-artist en 10 "artist:UCRr1xG_2WIDs18a6cIiCxeA"
+
+# The lyrics' preview in the other two styles (last, so no other shot follows a style change).
+shot 15e-player-lyrics-classic en 8 player-demo -lyrics.inPlayer YES -theme.style classic
+shot 15f-player-lyrics-onda en 8 player-demo -lyrics.inPlayer YES -theme.style onda -theme.mode dark
 
 xcrun simctl shutdown "$device" || true

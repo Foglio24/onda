@@ -226,6 +226,13 @@ final class PlayerController: ObservableObject {
     /// A local file of the playing song (its copy, or decoded Opus), ready for the next seek.
     /// Swapping files while the song plays is heard as a gap, so the song keeps its stream.
     private var localFile: (trackID: String, url: URL, label: String)?
+    /// "Audio spaziale Seaglass": the current song being remixed on five channels (its share done), or
+    /// why it couldn't be (see `startSeaglassSpatial`).
+    @Published private(set) var spatialStatus: SpatialStatus = .idle
+    private var spatialTask: Task<Void, Never>?
+    private var spatialNextTask: Task<Void, Never>?
+    /// The song `spatialTask` and `spatialStatus` are about.
+    private var spatialTrackID: String?
     /// Separates the current song for karaoke.
     private var karaokeTask: Task<Void, Never>?
     /// The song whose karaoke stems are playing right now.
@@ -270,6 +277,12 @@ final class PlayerController: ObservableObject {
     private var pausedForHeadphones: Date?
     /// Where the sound went at the last route change (for when iOS doesn't say where it was).
     private var lastOutputs: [(kind: AVAudioSession.Port, name: String)] = []
+    /// The route's spatial audio when the players were last told (see `refreshSpatialization`).
+    private var spatialSignature = PlayerController.currentSpatialSignature
+    private var spatialRefresh: Task<Void, Never>?
+    /// Telling the players again changes the route's rendering for a moment, and the system announces
+    /// that too: what it announces until then is the app's own doing, not the listener's.
+    private var spatialQuietUntil = Date.distantPast
     /// AutoMix (see `prepareAutoMix`): the transition into the next song, planned while this one plays.
     private var autoMix: PlannedTransition?
     /// A live AutoMix transition planned by `SeguePolicy` (the next song played on a second player in
@@ -313,6 +326,8 @@ final class PlayerController: ObservableObject {
         try? session.setCategory(.playback, mode: .default)
         try? session.setSupportsMultichannelContent(true)
         lastOutputs = Self.outputs(session.currentRoute)
+        // Loudness dinamica and the crossfeed follow the volume and the route from now on.
+        SoundSettings.shared.start()
         var usesNowPlayingFramework = false
         #if canImport(NowPlaying) && !targetEnvironment(macCatalyst)
         if #available(iOS 27, *) {
@@ -372,6 +387,8 @@ final class PlayerController: ObservableObject {
         self.source = source
         failuresInARow = 0
         loadCurrent()
+        // Modalità serata puts a new queue's coming songs in a DJ's order (when it is set to).
+        PartySession.shared.queueStarted()
         if startRadio {
             let generation = requests.queueGeneration
             if tracks[start].videoId == nil {
@@ -742,12 +759,45 @@ final class PlayerController: ObservableObject {
         offerUpcoming()
     }
 
+    // MARK: Modalità serata's order
+
+    /// Where the songs Modalità serata may put in order start: after the next song (its transition may
+    /// already be planned or rendered, and moving it would drop that) and after the songs added to the
+    /// queue ("Riproduci dopo", "Aggiungi in coda"), which stay where the listener put them.
+    private var partyStart: Int { index + 1 + max(1, queuedAhead) }
+
+    /// The coming songs Modalità serata may put in order (at most `limit`), with the song before them;
+    /// nil when there are fewer than two.
+    func partyStretch(limit: Int) -> (start: Int, tracks: [Track], before: Track)? {
+        guard current != nil else { return nil }
+        let start = partyStart
+        let end = min(queue.count, start + limit)
+        guard end - start >= 2, queue.indices.contains(start - 1) else { return nil }
+        return (start, Array(queue[start..<end]), queue[start - 1])
+    }
+
+    /// Puts the songs from `start` in `order` (their places in the stretch), unless the queue changed
+    /// meanwhile (the songs there aren't `expected` any more, or the next song moved into them): then
+    /// nothing moves. Returns whether it did.
+    @discardableResult
+    func reorderUpcoming(from start: Int, expected: [String], order: [Int]) -> Bool {
+        let end = start + expected.count
+        guard start >= partyStart, end <= queue.count, queue[start..<end].map(\.id) == expected,
+              order.count == expected.count, Set(order) == Set(expected.indices) else { return false }
+        let stretch = Array(queue[start..<end])
+        queue.replaceSubrange(start..<end, with: order.map { stretch[$0] })
+        offerUpcoming()
+        return true
+    }
+
     /// Tells `PreparedPlayback` which song comes next, so "next" can start it at once, and AutoMix,
     /// so the transition into it is planned.
     private func offerUpcoming() {
         resolveUpcoming()
         PreparedPlayback.shared.offerUpcoming(index + 1 < queue.count ? queue[index + 1] : nil)
         prepareAutoMix()
+        // "Audio spaziale Seaglass" remixes the next songs before they come.
+        prepareNextSeaglassSpatial()
     }
 
     /// How many songs ahead a song known only by its title and artist is looked up.
@@ -929,6 +979,7 @@ final class PlayerController: ObservableObject {
             if let track = current {
                 if karaokeMode != .off, !isPlayingStems { startKaraoke() }
                 else { prepareCurrentAudio(for: track) }
+                startSeaglassSpatial()
                 prefetchNext()
                 prepareAutoMix()
             }
@@ -1100,6 +1151,9 @@ final class PlayerController: ObservableObject {
         }
         // Karaoke plays the separated parts of one song: AutoMix waits until it is off.
         if mode == .off { prepareAutoMix() } else { resetAutoMix() }
+        // Off again: the five-channel remix comes back (from the stems' own file, the song's usual one).
+        if mode == .off, Preferences.seaglassSpatialEnabled { startSeaglassSpatial() }
+        if mode != .off { spatialTask?.cancel(); spatialStatus = .idle }
     }
 
     /// How much of the other part is removed: 1 removes it completely.
@@ -1206,11 +1260,253 @@ final class PlayerController: ObservableObject {
         return try await prepareCopy(videoId: videoId, quality: .high).url
     }
 
+    // MARK: Audio spaziale Seaglass
+
+    enum SpatialStatus: Equatable {
+        case idle, preparing(Double), active
+        case failed(String)
+    }
+
+    /// Seaglass's five-channel remix applies: switched on, with the app's spatial audio on (without it
+    /// the system would fold the five channels back into two), karaoke off, and an output that renders
+    /// spatial audio (AirPods and other headphones that do, some speakers), but not in the car with
+    /// "Modalità auto", which places the sound for the driver's seat instead.
+    var wantsSeaglassSpatial: Bool {
+        Preferences.seaglassSpatialEnabled && Preferences.spatialAudioEnabled && karaokeMode == .off && Self.routeIsSpatial
+            && !SoundSettings.carModeActive
+    }
+
+    static var routeIsSpatial: Bool {
+        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.isSpatialAudioEnabled }
+    }
+
+    /// The song playing from its five-channel file.
+    var isPlayingSpatial: Bool {
+        guard let url = playingURL else { return false }
+        return SpatialRenderer.isSpatialFile(url, in: Storage.spatial)
+    }
+
+    private var playingURL: URL? { (player.currentItem?.asset as? AVURLAsset)?.url }
+
+    /// The setting, the app's spatial audio, karaoke or the route changed: the song moves to its
+    /// five-channel file or back to its usual one, and AutoMix (which mixes the usual files) waits
+    /// while the remix plays, as it does for karaoke.
+    func updateSeaglassSpatial() {
+        if wantsSeaglassSpatial {
+            startSeaglassSpatial()
+        } else {
+            leaveSeaglassSpatial()
+        }
+        prepareAutoMix()
+    }
+
+    /// The song playing to its five-channel file: at once when made before, else made now (separated
+    /// as the karaoke does, then remixed) while the song plays as it is, then taken over at the same
+    /// point (the one switch heard: the songs after it are made ahead, `prepareNextSeaglassSpatial`,
+    /// and start from their files). Only in the foreground, as the karaoke: in the background only
+    /// files already made are used.
+    private func startSeaglassSpatial() {
+        // Another song: the last one's preparation and its badge don't carry over.
+        if spatialTrackID != current?.id {
+            spatialTrackID = current?.id
+            spatialTask?.cancel()
+            spatialStatus = isPlayingSpatial ? .active : .idle
+        }
+        let width = Preferences.seaglassSpatialWidthValue
+        guard wantsSeaglassSpatial, playWhenReady, let track = current, let videoId = track.videoId,
+              !track.isPodcastEpisode, !track.isLocal,
+              // Not already the file for this width (another width: the remix is made again).
+              playingURL != SpatialRenderer.file(for: videoId, width: width, in: Storage.spatial),
+              // YouTube's Dolby stream is already a multichannel mix of its own.
+              streamInfo?.hasPrefix("Dolby") != true else { return }
+        if let file = SpatialRenderer.cachedFile(for: videoId, width: width, in: Storage.spatial) {
+            playSeaglassSpatial(file, track: track)
+            prepareNextSeaglassSpatial()
+            return
+        }
+        guard !Self.isInBackground, StemSeparator.isAvailable,
+              EnergyPolicy.current.allowsKaraoke || StemSeparator.cachedStems(for: videoId) != nil else { return }
+        spatialTask?.cancel()
+        spatialStatus = .preparing(0)
+        focusSpatialSeparation()
+        spatialTask = Task {
+            do {
+                let file = try await Self.seaglassSpatialFile(for: track, videoId: videoId, width: width,
+                                                              skipsDolby: Self.spatialSkipsDolby) { value in
+                    Task { @MainActor in
+                        let controller = PlayerController.shared
+                        if case .preparing = controller.spatialStatus, controller.current?.id == track.id {
+                            controller.spatialStatus = .preparing(value)
+                        }
+                    }
+                }
+                guard !Task.isCancelled, self.current?.id == track.id, self.wantsSeaglassSpatial else { return }
+                self.playSeaglassSpatial(file, track: track)
+                self.prepareNextSeaglassSpatial()
+            } catch {
+                guard !Task.isCancelled, self.current?.id == track.id else { return }
+                self.spatialStatus = error is SpatialSkip ? .idle : .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    /// A song not remixed on purpose: YouTube has it in Dolby, a multichannel mix of its own.
+    private struct SpatialSkip: Error {}
+
+    /// Songs YouTube has in Dolby play in Dolby: at Massima, with "Dolby quando disponibile".
+    private static var spatialSkipsDolby: Bool {
+        Preferences.prefersDolby && Preferences.streamingQuality == .max
+    }
+
+    /// How many songs ahead are remixed while one plays (in the foreground only, as the karaoke):
+    /// each starts in five channels, and a few still do after the screen is locked.
+    private static let spatialAhead = 2
+
+    /// The song playing and the next few are the ones the separation keeps working on.
+    private func focusSpatialSeparation() {
+        let upcoming = queue.dropFirst(index + 1).prefix(Self.spatialAhead).map(\.videoId)
+        StemSeparator.focus(on: ([current?.videoId] + upcoming).compactMap { $0 })
+    }
+
+    /// The song's five-channel file, when Seaglass's remix applies and was made before: the song
+    /// starts from it, rather than from its stream and moving to it a moment later.
+    private func readySpatialFile(for track: Track) -> URL? {
+        guard wantsSeaglassSpatial, let videoId = track.videoId, !track.isPodcastEpisode, !track.isLocal else { return nil }
+        return SpatialRenderer.cachedFile(for: videoId, width: Preferences.seaglassSpatialWidthValue, in: Storage.spatial)
+    }
+
+    private func playSeaglassSpatial(_ file: URL, track: Track) {
+        guard current?.id == track.id, wantsSeaglassSpatial, playingURL != file else { return }
+        // Played now: the last the cache lets go.
+        try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: file.path)
+        // A local copy or decoded Opus offered meanwhile no longer takes over.
+        localFile = nil
+        switchItem(to: AVPlayerItem(url: file), label: SpatialRenderer.label, track: track)
+        spatialStatus = .active
+    }
+
+    /// The next songs' five-channel files (`spatialAhead` of them, in queue order), made while this
+    /// one plays, so they start in five channels with no switch. Asked for again whenever the queue
+    /// changes; a song already made or being made isn't made twice.
+    private func prepareNextSeaglassSpatial() {
+        spatialNextTask?.cancel()
+        guard wantsSeaglassSpatial, !Self.isInBackground, StemSeparator.isAvailable,
+              EnergyPolicy.current.allowsKaraoke else { return }
+        let width = Preferences.seaglassSpatialWidthValue
+        let upcoming = queue.dropFirst(index + 1).prefix(Self.spatialAhead).filter { track in
+            guard let videoId = track.videoId, !track.isPodcastEpisode, !track.isLocal else { return false }
+            return SpatialRenderer.cachedFile(for: videoId, width: width, in: Storage.spatial) == nil
+        }
+        guard !upcoming.isEmpty else { return }
+        focusSpatialSeparation()
+        let skipsDolby = Self.spatialSkipsDolby
+        spatialNextTask = Task {
+            for track in upcoming {
+                guard !Task.isCancelled, let videoId = track.videoId else { return }
+                _ = try? await Self.seaglassSpatialFile(for: track, videoId: videoId, width: width,
+                                                        skipsDolby: skipsDolby) { _ in }
+            }
+        }
+    }
+
+    /// Back to the song's usual file, at the same point.
+    private func leaveSeaglassSpatial() {
+        spatialTask?.cancel()
+        spatialNextTask?.cancel()
+        spatialStatus = .idle
+        guard isPlayingSpatial, let track = current else { return }
+        Task {
+            guard let original = try? await self.stream(for: track),
+                  self.current?.id == track.id, !self.wantsSeaglassSpatial, self.isPlayingSpatial else { return }
+            self.switchItem(to: AVPlayerItem(url: original.url), label: original.label, track: track)
+        }
+    }
+
+    /// A song's five-channel file: made before, or separated (the karaoke's stems, cached too) and
+    /// remixed now. `progress` goes from 0 to 1.
+    nonisolated private static func seaglassSpatialFile(for track: Track, videoId: String, width: Float, skipsDolby: Bool,
+                                                         progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        if let cached = SpatialRenderer.cachedFile(for: videoId, width: width, in: Storage.spatial) { return cached }
+        // At Massima with "Dolby quando disponibile" (`skipsDolby`), a song YouTube has in Dolby plays
+        // that instead.
+        if skipsDolby, (try? await StreamResolver.shared.stream(for: videoId, quality: .max))?.format == .dolby {
+            throw SpatialSkip()
+        }
+        let stems: StemFiles
+        if let cachedStems = StemSeparator.cachedStems(for: videoId) {
+            stems = cachedStems
+        } else {
+            let source = try await karaokeSource(for: track, videoId: videoId)
+            try Task.checkCancellation()
+            stems = try await StemSeparator.shared.stems(for: videoId, source: source, duration: track.duration) { value in
+                progress(value * 0.9)
+            }
+        }
+        try Task.checkCancellation()
+        let destination = SpatialRenderer.file(for: videoId, width: width, in: Storage.spatial)
+        try await SpatialRenderer.renderOnce(vocals: stems.vocals, instrumental: stems.instrumental,
+                                             to: destination, width: width)
+        progress(1)
+        SpatialRenderer.trimCache(in: Storage.spatial)
+        return destination
+    }
+
     // MARK: Settings hooks
 
-    /// Applies the "Audio spaziale" preference to the song that is playing.
+    /// Applies the "Audio spaziale" preference to the songs playing (and the next one, being mixed in).
     func applySpatialAudioPreference() {
-        player.currentItem?.allowedAudioSpatializationFormats = Self.spatializationFormats
+        spatialRefresh?.cancel()
+        setSpatialization(Self.spatializationFormats)
+        settleSpatialSignature()
+        if Preferences.seaglassSpatialEnabled { updateSeaglassSpatial() }
+        SoundSettings.shared.updateRoute()
+    }
+
+    /// Ignores the announcements of the change just made, then notes the route's spatial audio as it is.
+    private func settleSpatialSignature() {
+        spatialQuietUntil = .now.addingTimeInterval(1.5)
+        spatialRefresh = Task {
+            try? await Task.sleep(for: .milliseconds(1500))
+            guard !Task.isCancelled else { return }
+            self.spatialSignature = Self.currentSpatialSignature
+        }
+    }
+
+    private func setSpatialization(_ formats: AVAudioSpatializationFormats) {
+        for item in [player.currentItem, outgoingPlayer?.currentItem, armed?.player.currentItem].compactMap({ $0 }) {
+            item.allowedAudioSpatializationFormats = formats
+        }
+        segueSession?.setSpatial(formats)
+    }
+
+    /// What the route's spatial audio is now: its rendering (spatial or not) and each output's switch.
+    /// Fixed and head tracked are both spatial: the system follows the head itself.
+    private static var currentSpatialSignature: String {
+        let session = AVAudioSession.sharedInstance()
+        let outputs = session.currentRoute.outputs.map { $0.isSpatialAudioEnabled ? "1" : "0" }.joined()
+        return "\(session.renderingMode.rawValue)|\(outputs)"
+    }
+
+    /// The spatial audio was changed outside Seaglass (Control Center: Off, Fixed, Head tracked). A player
+    /// takes the change only when its songs are told again what they may spatialize, as the app's own
+    /// switch does: told nothing for a moment, then the app's choice. With the app's switch off nothing is
+    /// spatialized, whatever Control Center says.
+    private func refreshSpatialization() {
+        guard Date.now >= spatialQuietUntil else { return }
+        let signature = Self.currentSpatialSignature
+        guard signature != spatialSignature else { return }
+        spatialSignature = signature
+        let formats = Self.spatializationFormats
+        guard !formats.isEmpty, player.currentItem != nil else { return }
+        spatialRefresh?.cancel()
+        spatialQuietUntil = .now.addingTimeInterval(1.5)
+        setSpatialization([])
+        spatialRefresh = Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+            self.setSpatialization(Self.spatializationFormats)
+            self.settleSpatialSignature()
+        }
     }
 
     /// Applies the "Colori dinamici" preference to the player tint.
@@ -1333,6 +1629,14 @@ final class PlayerController: ObservableObject {
                     } else {
                         self.extendQueueIfNeeded()
                     }
+                }
+                // "Audio spaziale Seaglass": a song remixed before (while the last one played) starts
+                // from its five-channel file, not from a stream it would leave a moment later.
+                if let spatial = self.readySpatialFile(for: playable) {
+                    self.startupMetrics.resolved(generation, source: .localFile)
+                    self.streamInfo = SpatialRenderer.label
+                    self.start(url: spatial, track: playable)
+                    return
                 }
                 // A player prepared while the song was on screen or next in the queue already
                 // has audio buffered: play that one (not during a crossfade, which has its own).
@@ -1467,6 +1771,10 @@ final class PlayerController: ObservableObject {
             let kind = file.pathExtension.uppercased()
             return (file, "\(kind.isEmpty ? "Audio" : kind) · offline")
         }
+        // "Audio spaziale Seaglass": the song's five-channel file, when made before.
+        if let spatial = readySpatialFile(for: track) {
+            return (spatial, SpatialRenderer.label)
+        }
         if let local = Storage.localAudio(for: track) {
             return (local, "\(DownloadManager.formatLabel(for: track) ?? "AAC") · offline")
         }
@@ -1519,7 +1827,7 @@ final class PlayerController: ObservableObject {
     /// Not while karaoke stems are playing.
     private func offerLocal(_ url: URL, label: String, track: Track) {
         guard current?.id == track.id, let item = player.currentItem,
-              (item.asset as? AVURLAsset)?.url != url, !isPlayingStems else { return }
+              (item.asset as? AVURLAsset)?.url != url, !isPlayingStems, !isPlayingSpatial else { return }
         // With Tempo a stream can stall for good (faster than the song, it outruns YouTube, which
         // sends it at about its own speed): the file, which plays at any speed, takes over at once,
         // as it does after a seek.
@@ -1594,7 +1902,7 @@ final class PlayerController: ObservableObject {
     private func audioMix(for item: AVPlayerItem, track: Track) async -> (mix: AVAudioMix?, gain: Float, fader: HandoverFader?, segue: SegueStage?) {
         let gain = await volumeGain(for: track)
         // With AutoMix, a stage for its live transitions out of this song (idle until one is armed).
-        let stage = mixesTransitions && !track.isPodcastEpisode && Preferences.liveMixEnabled ? SegueStage() : nil
+        let stage = mixesTransitions && !track.isPodcastEpisode && liveMixActive ? SegueStage() : nil
         let effects = await AudioEffects.mix(for: item, gain: gain, segue: stage)
         // The gain the item really plays with: none without an audio mix (its tracks couldn't be read).
         // AutoMix makes its mix at this gain, so that it takes over at the level that is heard.
@@ -1725,7 +2033,8 @@ final class PlayerController: ObservableObject {
             beginEpisode(track)
         } else {
             scrobbler.begin(track)
-            ListeningLog.shared.start(track)
+            // A song started at a saved position (a restored session, "Riprendi") goes on with its play.
+            ListeningLog.shared.start(track, resuming: pendingStartTime != nil)
             Library.shared.recordPlay(track)
             loadLyrics(for: track)
         }
@@ -1769,7 +2078,7 @@ final class PlayerController: ObservableObject {
         prepareCurrentAudio(for: pending.track)
         prefetchNext()
         // Karaoke stays on from song to song, preparing only the current song.
-        if karaokeMode != .off { startKaraoke() }
+        if karaokeMode != .off { startKaraoke() } else { startSeaglassSpatial() }
         PreparedPlayback.shared.resumeAfterStartup()
         offerUpcoming()
     }
@@ -1777,7 +2086,7 @@ final class PlayerController: ObservableObject {
     /// Prepare the requested song only. Upcoming songs never run the Opus decoder.
     private func prepareCurrentAudio(for track: Track) {
         upgradeTask?.cancel()
-        guard playWhenReady, !isPlayingStems, !track.isLocal, Storage.localAudio(for: track) == nil,
+        guard playWhenReady, !isPlayingStems, !isPlayingSpatial, !track.isLocal, Storage.localAudio(for: track) == nil,
               let videoId = track.videoId, let asset = player.currentItem?.asset as? AVURLAsset else { return }
         // An Opus stream becomes the song's decoded file by itself.
         guard asset.url.scheme != OpusStream.scheme else { return }
@@ -1967,6 +2276,8 @@ final class PlayerController: ObservableObject {
         guard repeatMode == .one, let track = current else { return advance() }
         seek(to: 0)
         scrobbler.begin(track)
+        // Played again: another listen (until 1.37.0 the repeats added to the first one).
+        ListeningLog.shared.start(track)
         player.play()
     }
 
@@ -2067,6 +2378,8 @@ final class PlayerController: ObservableObject {
     /// The transitions that play: the setting, with a crossfade instead of AutoMix where AutoMix
     /// needs Premium and there is none.
     private var transitionSetting: SongTransition {
+        // Modalità serata is AutoMix pushed further: on, the transitions are AutoMix's whatever the setting.
+        if partyActive { return .autoMix }
         let setting = Preferences.songTransitionSetting
         return setting == .autoMix && !AccountService.shared.unlocks(.autoMix) ? .crossfade : setting
     }
@@ -2077,6 +2390,13 @@ final class PlayerController: ObservableObject {
     private var mixesTransitions: Bool {
         (transitionSetting == .autoMix || playlistMix != nil) && songTempo == 0
     }
+
+    /// Modalità serata applies: turned on, and AutoMix unlocked (it is AutoMix pushed further).
+    var partyActive: Bool { UserDefaults.standard.bool(forKey: PartyMode.onKey) && AccountService.shared.unlocks(.autoMix) }
+
+    /// AutoMix's live transitions: the setting, or always while Modalità serata is on (its moments are
+    /// the live mix's).
+    private var liveMixActive: Bool { Preferences.liveMixEnabled || partyActive }
 
     /// Seconds of plain crossfade at the end of a song: the setting's with "Dissolvenza incrociata";
     /// with AutoMix, a short one while no plan is ready.
@@ -2144,7 +2464,7 @@ final class PlayerController: ObservableObject {
         // With the tempo changed AutoMix waits, but the tempo panel shows the song's BPM: each song's
         // is measured as it starts, so it's there when the panel opens.
         if songTempo != 0, playWhenReady { measureSongBPM() }
-        guard mixesTransitions, karaokeMode == .off, playWhenReady, !involvesEpisode,
+        guard mixesTransitions, karaokeMode == .off, !wantsSeaglassSpatial, playWhenReady, !involvesEpisode,
               let track = current, index + 1 < queue.count else {
             resetAutoMix()
             return
@@ -2241,7 +2561,7 @@ final class PlayerController: ObservableObject {
                 if let mix = self.mixItem, mix.item === self.player.currentItem {
                     earliest = max(earliest, mix.join + SegueRender.lead + 2)
                 }
-                let request = SegueRequest(outgoing: SegueSong(outgoing, voices: outgoingVocals),
+                var request = SegueRequest(outgoing: SegueSong(outgoing, voices: outgoingVocals),
                                            incoming: SegueSong(incoming, voices: incomingVocals),
                                            earliestExit: earliest,
                                            harmonic: Preferences.autoMixHarmonic,
@@ -2249,9 +2569,17 @@ final class PlayerController: ObservableObject {
                                            outgoingRate: speed, tuning: tuning, families: Preferences.autoMixStyle.families,
                                            bassHandover: Preferences.mixLabBass, echoes: Preferences.mixLabEcho,
                                            fadeOnBeat: Preferences.mixLabBeatFade, byEnergy: Preferences.mixLabEnergy)
-                let decision = await Task.detached(priority: .userInitiated) { SeguePolicy.decide(request) }.value
+                // Modalità serata: planned for the evening's moment (its lengths, shapes and levels). Off,
+                // the request stays exactly as Settings › AutoMix has it.
+                var partyLine = ""
+                if self.partyActive {
+                    let phase = PartyMode.phase(PartyMode.Settings.read())
+                    phase.apply(to: &request)
+                    partyLine = "\nSerata: \(phase.rawValue)"
+                }
+                let decision = await Task.detached(priority: .userInitiated) { [request] in SeguePolicy.decide(request) }.value
                 guard !Task.isCancelled, self.requests.isCurrentLoad(generation), self.autoMixPair == pair else { return }
-                let why = decision.why.isEmpty ? "" : "\n" + decision.why
+                let why = (decision.why.isEmpty ? "" : "\n" + decision.why) + partyLine
                 if LaunchScene.isActive {
                     print("segue: beats from the model: \(outgoing.modelBeats?.count ?? -1) and \(incoming.modelBeats?.count ?? -1)")
                     print("segue: \(decision.level.rawValue) \(decision.plan.map { "\($0.shape.rawValue) \(Self.describe($0))" } ?? "")\(why)")
@@ -2547,7 +2875,7 @@ final class PlayerController: ObservableObject {
     /// The stage in the playing song's audio processing, when a live mix can play out of it (AutoMix
     /// set up when the song started, not karaoke).
     private func segueStage(for track: Track) -> SegueStage? {
-        guard Preferences.liveMixEnabled, current?.id == track.id, karaokeMode == .off, !isPlayingStems,
+        guard liveMixActive, current?.id == track.id, karaokeMode == .off, !isPlayingStems,
               let itemEffects, itemEffects.item === player.currentItem else { return nil }
         return itemEffects.segue
     }
@@ -2733,7 +3061,8 @@ final class PlayerController: ObservableObject {
     }
 
     /// A live plan in words, for the queue.
-    private static func describe(_ plan: SeguePlan) -> String {
+    /// What a Segue plan does, in a line (the queue's AutoMix note, the AutoMix demo).
+    static func describe(_ plan: SeguePlan) -> String {
         let before = Int((plan.outgoingStart).rounded())
         let seconds = Int(plan.length.rounded())
         switch plan.level {
@@ -2760,13 +3089,14 @@ final class PlayerController: ObservableObject {
     }
 
     /// Loads the mix shortly before its handover. A mix whose moment passed (a seek beyond it)
-    /// becomes a plain crossfade.
+    /// becomes a plain crossfade. Its player starts `startAt` into the file (a rendered Segue's,
+    /// seconds after the file's first frame: see `takeOverRun`), so its moment passes only then.
     private func followPlan(_ planned: PlannedTransition, at seconds: TimeInterval) {
         guard outgoingPlayer == nil else { return }
         let handover = planned.handover
         if armed == nil, seconds >= handover - 12, seconds < handover - 1 {
             armTransition(planned)
-        } else if seconds > handover + 0.3, armed?.scheduled != true {
+        } else if seconds > handover + (armed?.startAt ?? 0) + 0.3, armed?.scheduled != true {
             disarm()
             autoMix?.missed = true
             autoMixNote = String(localized: "Transizione saltata: dissolvenza semplice")
@@ -2789,6 +3119,9 @@ final class PlayerController: ObservableObject {
         let transition = ArmedTransition(planned: planned, player: incoming, track: next, outgoingTrackID: track.id,
                                          fade: fade)
         transition.crossing = crossing
+        // A rendered Segue's file starts, silent, `takeOverRun` before the take-over: its player waits
+        // there, prerolled, and starts from there (see `startOnTime`).
+        if planned.segue != nil { transition.startAt = max(0, crossing - Self.takeOverRun) }
         armed = transition
         armTask = Task {
             guard let made = await Self.makeMixItem(for: planned, crossing: crossing, fade: fade) else {
@@ -2810,6 +3143,14 @@ final class PlayerController: ObservableObject {
             guard !Task.isCancelled, self.armed === transition else { return }
             // Its audio ready to play at once (a preroll that didn't finish is tried once more).
             var ready = item.status == .readyToPlay && incoming.status == .readyToPlay
+            if ready, planned.segue != nil {
+                let startAt = transition.startAt
+                if startAt > 0 {
+                    ready = await incoming.seek(to: CMTime(seconds: startAt, preferredTimescale: 48_000),
+                                                toleranceBefore: .zero, toleranceAfter: .zero)
+                    guard !Task.isCancelled, self.armed === transition else { return }
+                }
+            }
             if ready {
                 let rate = PlaybackTempo.rate
                 ready = await incoming.preroll(atRate: rate)
@@ -2849,7 +3190,7 @@ final class PlayerController: ObservableObject {
         guard let parts = await AutoMixPlayback.compose(mixURL: planned.mix.url, songURL: planned.file,
             length: planned.mix.length, join: planned.mix.join, incomingGain: planned.incomingGain,
             crossing: crossing, fade: fade) else { return nil }
-        if EqualizerParameters.shared.isOn {
+        if EqualizerParameters.shared.isOn || SoundParameters.shared.needsProcessing {
             parts.mixPart.audioTapProcessor = EqualizerTap.make()
             parts.songPart.audioTapProcessor = EqualizerTap.make()
         }
@@ -2868,10 +3209,28 @@ final class PlayerController: ObservableObject {
         return max(0, session.outputLatency) + max(0, session.ioBufferDuration)
     }
 
+    /// How long before a rendered Segue's take-over its file's player starts (silent through its
+    /// stage until then): at least two seconds, more where the sound leaves late (Bluetooth, CarPlay,
+    /// AirPlay), up to the file's whole run before it (`SegueRender.crossing`). Started 0.35 s ahead,
+    /// as before 1.36.18, the player came in late on an iPhone playing over Bluetooth (and busy: maps,
+    /// a screen recording): it kept in step, but its first half second was never heard, and the
+    /// playing song had already gone out by its stage, so every mix began with half a second of
+    /// silence. Measured there, it needed about 1.2 s; the iOS figure for the output's delay can be
+    /// smaller than the real one, so the margin is generous.
+    static var takeOverRun: Double {
+        min(SegueRender.crossing, max(2, 2 * outputLatency + 1.2))
+    }
+
+    /// How long before its start (on the playing song's clock) the file's player is set going: the
+    /// sound's delay out of the device and some, so that its first frames leave in time.
+    private static var scheduleLead: Double { max(0.4, outputLatency + 0.4) }
+
     /// Schedule the preloaded mix as in 1.15. The outgoing player stays audible until that
     /// moment and fades out with its volume; the rendered mix fades in over the same interval.
     private func startOnTime(_ transition: ArmedTransition) async {
         let handover = transition.planned.handover
+        // Where the file's player starts in it (a rendered Segue's: `takeOverRun` before the take-over).
+        let startAt = transition.startAt
         let outgoing = player
         while true {
             guard !Task.isCancelled, armed === transition, player === outgoing,
@@ -2880,25 +3239,28 @@ final class PlayerController: ObservableObject {
                 try? await Task.sleep(for: .milliseconds(250))
                 continue
             }
-            let wait = handover + itemOffset - item.currentTime().seconds
+            let wait = handover + startAt + itemOffset - item.currentTime().seconds
             // The playing song's fade out, armed seconds ahead (see `armOutgoingFade`).
             if transition.planned.segue != nil, wait <= Self.fadeLead { armOutgoingFade(transition, item: item) }
-            if wait <= 0.4 { break }
-            try? await Task.sleep(for: .seconds(min(wait - 0.35, 1)))
+            let lead = Self.scheduleLead
+            if wait <= lead { break }
+            try? await Task.sleep(for: .seconds(min(wait - lead + 0.05, 1)))
         }
         guard let item = outgoing.currentItem, let timebase = item.timebase, transition.item != nil else {
             return abandon(transition)
         }
         let rate = CMTimebaseGetRate(timebase)
         let now = CMTimebaseGetTime(timebase).seconds
-        let target = handover + itemOffset
+        let target = handover + startAt + itemOffset
         guard rate > 0, now.isFinite, now <= target + 0.02 else { return abandon(transition) }
         let delay = max(0, (target - now) / rate)
         let start = CMTimeAdd(CMClockGetTime(CMClockGetHostTimeClock()),
                               CMTime(seconds: delay, preferredTimescale: 1_000_000_000))
         // The mix plays at the songs' tempo; its fade, in the mix's own seconds, lasts that much less (or more).
         let tempo = PlaybackTempo.rate
-        transition.player.setRate(tempo, time: .zero, atHostTime: start)
+        // A rendered Segue's player waits prerolled where it starts: from there (an item time here would
+        // seek it again and lose the preroll). The earlier way's mix starts at its beginning, as before.
+        transition.player.setRate(tempo, time: transition.planned.segue != nil ? .invalid : .zero, atHostTime: start)
         transition.scheduled = true
         if let segue = transition.planned.segue {
             // A rendered Segue: the file starts with the playing song's own samples, so the two cross over
@@ -2910,10 +3272,11 @@ final class PlayerController: ObservableObject {
             // In time: the fade was armed before the song's processing reached it. Otherwise (no stage,
             // or the processing already past it) the player's volume fades the song out at that moment.
             let staged = transition.fadeStage != nil && transition.fadeAhead > 0.05
-            let over = delay + (transition.crossing + transition.fade) / Double(tempo)
+            let run = transition.crossing - startAt
+            let over = delay + (run + transition.fade) / Double(tempo)
             beginTransition(transition, outgoingFor: over + Self.outputLatency + 0.3)
             noteHandover(String(localized: "mix preparato") + " · " + Self.describe(segue.plan))
-            let begin = transition.crossing / Double(tempo), span = transition.fade / Double(tempo)
+            let begin = run / Double(tempo), span = transition.fade / Double(tempo)
             fadeOutTask = Task {
                 while !Task.isCancelled {
                     let elapsed = CMTimeSubtract(CMClockGetTime(CMClockGetHostTimeClock()), start).seconds - begin
@@ -2937,13 +3300,16 @@ final class PlayerController: ObservableObject {
                 // and how the playing song went out.
                 let filePlayer = transition.player
                 let ahead = transition.fadeAhead
+                let latency = Self.outputLatency
                 Task {
                     try? await Task.sleep(for: .seconds(over + 0.05))
                     let file = filePlayer.currentTime().seconds
                     let song = outgoing.currentTime().seconds - offset - handover
                     let margin = ahead.isFinite ? String(format: "%.2f", ahead) : "unknown"
                     print(String(format: "segue: take-over at %.2f s, %+.1f ms apart", cross, (file - song) * 1000)
-                          + ", the playing song out by its \(staged ? "stage" : "player's volume") (armed \(margin) s ahead)")
+                          + ", the playing song out by its \(staged ? "stage" : "player's volume") (armed \(margin) s ahead)"
+                          + String(format: "; the file's player started %.2f s before it, %.0f ms after scheduling, output latency %.0f ms",
+                                   run, delay * 1000, latency * 1000))
                 }
             }
             return
@@ -3191,6 +3557,8 @@ final class PlayerController: ObservableObject {
             guard let artwork = await ArtworkLoader.shared.artwork(for: track),
                   !Task.isCancelled, self.current?.id == track.id else { return }
             self.nowPlayingArtwork = Self.makeArtwork(artwork.image)
+            // The widgets' cover too (written with the next update below).
+            WidgetFeed.shared.artwork(artwork.image, for: track.id)
             // Only the iOS 27 player takes the cover as data: don't re-encode it for nothing.
             if self.systemNowPlayingBox != nil {
                 self.currentArtworkData = artwork.image.jpegData(compressionQuality: 0.85)
@@ -3316,7 +3684,25 @@ final class PlayerController: ObservableObject {
 
         NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)
             .receive(on: DispatchQueue.main)
-            .sink { note in self.handleRouteChange(note) }
+            .sink { note in
+                self.handleRouteChange(note)
+                // Headphones that render spatial audio came or went: the remix follows them.
+                if Preferences.seaglassSpatialEnabled { self.updateSeaglassSpatial() }
+            }
+            .store(in: &cancellables)
+
+        // Spatial audio switched in Control Center: the system says so, and the players are told again
+        // when the route's spatial audio is no longer what it was (see `refreshSpatialization`). Closing
+        // Control Center brings the app back: a change the system didn't announce is caught then.
+        NotificationCenter.default.publisher(for: AVAudioSession.spatialPlaybackCapabilitiesChangedNotification)
+            .merge(with: NotificationCenter.default.publisher(for: AVAudioSession.renderingModeChangeNotification))
+            .receive(on: DispatchQueue.main)
+            .debounce(for: .milliseconds(200), scheduler: DispatchQueue.main)
+            .sink { _ in self.refreshSpatialization() }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { _ in self.refreshSpatialization() }
             .store(in: &cancellables)
 
         // Reading thermalState enables its change notifications on iOS.
@@ -3341,6 +3727,7 @@ final class PlayerController: ObservableObject {
                 guard self.playWhenReady, let track = self.current, self.player.currentItem != nil else { return }
                 if self.karaokeMode != .off, !self.isPlayingStems { self.startKaraoke() }
                 else { self.prepareCurrentAudio(for: track) }
+                self.startSeaglassSpatial()
                 self.prefetchNext()
                 self.prepareAutoMix()
             }
@@ -3575,6 +3962,8 @@ final class PlayerController: ObservableObject {
     }
 
     private func updateNowPlayingInfo() {
+        // The widgets follow the same changes; they write only when what they show changes.
+        WidgetFeed.shared.update(track: current, isPlaying: isPlaying)
         #if canImport(NowPlaying) && !targetEnvironment(macCatalyst)
         if #available(iOS 27, *), let system = systemNowPlayingBox as? SystemNowPlaying {
             let model = system.model
@@ -3703,6 +4092,9 @@ private final class ArmedTransition {
     /// positive: in time).
     var fadeStage: SegueStage?
     var fadeAhead = 0.0
+    /// Where its player starts in the mix's file (seconds; a rendered Segue's starts `takeOverRun`
+    /// before the take-over, the earlier way's at the beginning).
+    var startAt = 0.0
     /// Its start has been set on the system clock.
     var scheduled = false
 

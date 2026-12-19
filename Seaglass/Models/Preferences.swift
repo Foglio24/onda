@@ -25,9 +25,9 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     }
 
     var color: Color {
-        // The classic style is in green, whatever the theme's colour (read here, so every view that tints
-        // with the theme's colour follows it).
-        if UserDefaults.standard.string(forKey: Preferences.interfaceStyle) == InterfaceStyle.classic.rawValue {
+        // The flat styles have their own colour, whatever the theme's (Classico green, Onda aqua), read
+        // here so every view that tints with the theme's colour follows it.
+        if InterfaceStyle.current.isFlat {
             return ClassicPalette.accent
         }
         switch self {
@@ -145,11 +145,40 @@ enum Preferences {
     static let cellularQuality = "audio.quality.cellular"
     static let downloadQuality = "audio.quality.download"
     static let spatialAudio = "audio.spatial"
+    /// "Audio spaziale Seaglass": songs remixed on five channels for the system's spatial audio (see
+    /// `SpatialRenderer`), and how wide (0...1).
+    static let seaglassSpatial = "audio.seaglassSpatial"
+    static let seaglassSpatialWidth = "audio.seaglassSpatialWidth"
+    static var seaglassSpatialEnabled: Bool { UserDefaults.standard.bool(forKey: seaglassSpatial) }
+    static var seaglassSpatialWidthValue: Float {
+        Float(UserDefaults.standard.object(forKey: seaglassSpatialWidth) as? Double ?? 0.7)
+    }
+    /// "Loudness dinamica" and "Crossfeed per cuffie" (see `SoundProcessor`).
+    static let loudnessCompensation = "audio.loudnessCompensation"
+    static let crossfeed = "audio.crossfeed"
+    /// "Modalità notte", "Restauro alti" and "Correzione cuffie" (see `SoundProcessor`).
+    static let nightMode = "audio.nightMode"
+    static let restoreTreble = "audio.restoreTreble"
+    static let headphoneCorrection = "audio.headphoneCorrection"
+    /// The model chosen for each pair of headphones, by the route's port id: a `HeadphoneProfile` id,
+    /// or `HeadphoneChoice.noCorrection`. Headphones not in it are recognized by name.
+    static let headphoneModels = "audio.headphoneModels"
+    /// "Modalità auto" (see `SoundProcessor`): the switch, the driver's seat (a `CarSeat`; unset, the
+    /// region's side) and "Rumore della strada" (on unless switched off).
+    static let carMode = "audio.carMode"
+    static let carSeat = "audio.carSeat"
+    static let roadNoise = "audio.roadNoise"
+    /// The Bluetooth devices said to be a car or not, by the route's port id (true or false). Devices
+    /// not in it are recognized by name (`CarNames`).
+    static let carDevices = "audio.carDevices"
     /// The volume bar under the player's controls (iPhone and iPad; a Mac always has its own).
     static let playerVolumeBar = "player.volumeBar"
     static let equalizerOn = "audio.equalizer.on"
     static let equalizerPreset = "audio.equalizer.preset"
     static let equalizerCustom = "audio.equalizer.custom"
+    /// The curves saved under a name (`UserEqualizerPreset`, as JSON), and the id of the one playing.
+    static let equalizerUserPresets = "audio.equalizer.userPresets"
+    static let equalizerUserPreset = "audio.equalizer.userPreset"
     static let preferDolby = "audio.preferDolby"
     static let downloadFormats = "download.formats"
     /// AutoMix's live transitions (two players in step, see `SegueSession`); off, the rendered mixes.
@@ -174,7 +203,7 @@ enum Preferences {
     /// The last time Opus couldn't play from the start and AAC played instead, and why.
     static let lastOpusFallback = "diagnostics.lastOpusFallback"
     static let accent = "theme.accent"
-    /// The interface style (see `InterfaceStyle`): "seaglass" or "classic".
+    /// The interface style (see `InterfaceStyle`): "seaglass", "classic" or "onda" (older versions, which know only the first two, read "onda" as "seaglass").
     static let interfaceStyle = "theme.style"
     /// Light, dark, or as the device (see `AppearanceMode`).
     static let appearanceMode = "theme.mode"
@@ -319,13 +348,14 @@ enum Preferences {
     }
 }
 
-/// Tells whether the current connection is cellular (or otherwise metered).
+/// Tells whether the current connection is cellular (or otherwise metered), and whether there is one.
 final class NetworkMonitor: @unchecked Sendable {
     static let shared = NetworkMonitor()
 
     private let monitor = NWPathMonitor()
     private let lock = NSLock()
     private var expensive = false
+    private var offline = false
 
     var isExpensive: Bool {
         lock.lock()
@@ -333,16 +363,24 @@ final class NetworkMonitor: @unchecked Sendable {
         return expensive
     }
 
+    /// No connection at all (the smart collections then show what plays offline).
+    var isOffline: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return offline
+    }
+
     private init() {
         monitor.pathUpdateHandler = { [unowned self] path in
-            self.update(path.isExpensive || path.usesInterfaceType(.cellular))
+            self.update(path.isExpensive || path.usesInterfaceType(.cellular), offline: path.status != .satisfied)
         }
         monitor.start(queue: DispatchQueue(label: "seaglass.network-monitor"))
     }
 
-    private func update(_ metered: Bool) {
+    private func update(_ metered: Bool, offline: Bool) {
         lock.lock()
         expensive = metered
+        self.offline = offline
         lock.unlock()
     }
 }

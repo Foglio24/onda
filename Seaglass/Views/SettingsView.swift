@@ -17,7 +17,7 @@ struct SettingsView: View {
     @State private var showEqualizer = false
     @State private var showAccount = false
 
-    private var classic: Bool { interfaceStyle == .classic }
+    private var classic: Bool { interfaceStyle.isFlat }
 
     var body: some View {
         NavigationStack {
@@ -47,7 +47,7 @@ struct SettingsView: View {
                 Section {
                     NavigationLink { AppearanceSettingsView() } label: {
                         SettingsRow("Aspetto", symbol: "paintbrush.fill", tint: .blue,
-                                    value: interfaceStyle == .classic ? interfaceStyle.title : accent.title)
+                                    value: interfaceStyle.isFlat ? interfaceStyle.title : accent.title)
                     }
                     Button {
                         // On a Mac an app's language is in System Settings › General › Language & Region.
@@ -87,13 +87,13 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background {
                 if classic {
-                    ClassicPalette.background.ignoresSafeArea()
+                    FlatBackground()
                 } else {
-                    AmbientBackground()
+                    BrowseBackground()
                 }
             }
             .navigationTitle("Impostazioni")
-            .toolbarBackground(classic ? ClassicPalette.background : Color.clear, for: .navigationBar)
+            .toolbarBackground(interfaceStyle == .classic ? ClassicPalette.background : Color.clear, for: .navigationBar)
             // Opened directly only by the CI screenshots (see `LaunchScene`).
             .navigationDestination(isPresented: $showEqualizer) { EqualizerView() }
             .navigationDestination(isPresented: $showAccount) { AccountSettingsView() }
@@ -128,22 +128,33 @@ struct SettingsRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(interfaceStyle == .classic ? ClassicPalette.accent : Color.white)
-                .frame(width: 30, height: 30)
-                .background(
-                    interfaceStyle == .classic
-                        ? AnyShapeStyle(ClassicPalette.elevated)
-                        : AnyShapeStyle(tint.gradient),
-                    in: .rect(cornerRadius: 7)
-                )
+            if interfaceStyle == .onda {
+                // Onda: the symbol in white on a round drop of the row's colour, leaning to violet.
+                Image(systemName: symbol)
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(LinearGradient(colors: [tint, tint.mix(with: OndaColors.violet, by: 0.35)],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                                in: .circle)
+            } else {
+                Image(systemName: symbol)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(interfaceStyle.isFlat ? ClassicPalette.accent : Color.primary)
+                    .frame(width: 30, height: 30)
+                    .background(
+                        interfaceStyle.isFlat
+                            ? AnyShapeStyle(ClassicPalette.elevated)
+                            : AnyShapeStyle(tint.opacity(0.15)),
+                        in: .rect(cornerRadius: 7)
+                    )
+            }
             Text(title)
-                .foregroundStyle(interfaceStyle == .classic ? ClassicPalette.primaryText : Color.primary)
+                .foregroundStyle(interfaceStyle.isFlat ? ClassicPalette.primaryText : Color.primary)
             Spacer(minLength: 8)
             if let value {
                 Text(value)
-                    .foregroundStyle(interfaceStyle == .classic ? ClassicPalette.secondaryText : Color.secondary)
+                    .foregroundStyle(interfaceStyle.isFlat ? ClassicPalette.secondaryText : Color.secondary)
                     .lineLimit(1)
             }
         }
@@ -172,17 +183,17 @@ private struct SettingsPageChrome: ViewModifier {
     @Environment(\.interfaceStyle) private var interfaceStyle
 
     func body(content: Content) -> some View {
-        let classic = interfaceStyle == .classic
+        let classic = interfaceStyle.isFlat
         content
             .scrollContentBackground(.hidden)
             .background {
                 if classic {
-                    ClassicPalette.background.ignoresSafeArea()
+                    FlatBackground()
                 } else {
-                    AmbientBackground()
+                    BrowseBackground()
                 }
             }
-            .toolbarBackground(classic ? ClassicPalette.background : Color.clear, for: .navigationBar)
+            .toolbarBackground(interfaceStyle == .classic ? ClassicPalette.background : Color.clear, for: .navigationBar)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -197,12 +208,116 @@ private struct SettingsListStyle: ViewModifier {
         if classic {
             content.listStyle(.insetGrouped)
         } else {
-            content
+            content.listStyle(.insetGrouped)
         }
     }
 }
 
 // MARK: Audio
+
+/// "Modello cuffie": which model the headphones in use are, for "Correzione cuffie". Remembered for
+/// each pair; "Riconosci dal nome" leaves it to their Bluetooth name.
+private struct HeadphoneModelView: View {
+    @ObservedObject private var sound = SoundSettings.shared
+
+    var body: some View {
+        Form {
+            Section {
+                if let headphones = sound.headphones {
+                    LabeledContent("Cuffie collegate") { Text(verbatim: headphones.name) }
+                } else {
+                    Text("Collega le cuffie per scegliere il modello.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Section {
+                row(HeadphoneChoice.automatic) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Riconosci dal nome")
+                        if let recognized = sound.recognized {
+                            Text(verbatim: recognized.name).font(.caption).foregroundStyle(.secondary)
+                        } else if sound.headphones != nil {
+                            Text("Nome non riconosciuto").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                row(HeadphoneChoice.noCorrection) { Text("Nessuna correzione") }
+            } footer: {
+                Text("Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata.")
+            }
+            ForEach(HeadphoneProfile.brands, id: \.self) { brand in
+                Section {
+                    ForEach(HeadphoneProfile.all.filter { $0.brand == brand }) { profile in
+                        row(profile.id) { Text(verbatim: profile.model) }
+                    }
+                } header: {
+                    Text(verbatim: brand)
+                }
+            }
+        }
+        .disabled(sound.headphones == nil)
+        .settingsPage("Modello cuffie")
+    }
+
+    private func row<Content: View>(_ choice: String, @ViewBuilder label: () -> Content) -> some View {
+        Button {
+            sound.choose(choice)
+        } label: {
+            HStack {
+                label()
+                Spacer()
+                if sound.headphones != nil, sound.choice == choice {
+                    Image(systemName: "checkmark").foregroundStyle(.tint)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// "Modalità auto": the car connected (and whether a Bluetooth device is one), the driver's seat and
+/// the road's compression.
+private struct CarModeView: View {
+    @ObservedObject private var sound = SoundSettings.shared
+    @AppStorage(Preferences.carSeat) private var seat = CarSeat.standard.rawValue
+    @AppStorage(Preferences.roadNoise) private var roadNoise = true
+
+    var body: some View {
+        Form {
+            Section {
+                if let car = sound.car, car.isCarPlay {
+                    LabeledContent("Auto collegata") { Text(verbatim: car.name) }
+                } else if let device = sound.bluetooth {
+                    LabeledContent("Dispositivo collegato") { Text(verbatim: device.name) }
+                    Toggle("È un'auto", isOn: Binding(get: { sound.car != nil }, set: { sound.setIsCar($0) }))
+                } else {
+                    Text("Nessuna auto collegata")
+                        .foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text("Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo.")
+            }
+            Section {
+                Picker("Posto di guida", selection: $seat) {
+                    Text("Guida a sinistra").tag(CarSeat.left.rawValue)
+                    Text("Guida a destra").tag(CarSeat.right.rawValue)
+                    Text("Tutti i posti").tag(CarSeat.all.rawValue)
+                }
+            } footer: {
+                Text("Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti.")
+            }
+            Section {
+                Toggle("Rumore della strada", isOn: $roadNoise)
+            } footer: {
+                Text("Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella.")
+            }
+        }
+        .settingsPage("Modalità auto")
+        .onChange(of: seat) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: roadNoise) { _, _ in SoundSettings.shared.settingsChanged() }
+    }
+}
 
 private struct AudioSettingsView: View {
     @EnvironmentObject private var player: PlayerController
@@ -215,6 +330,15 @@ private struct AudioSettingsView: View {
     @AppStorage(Preferences.spatialAudio) private var spatialAudio = true
     @AppStorage(Preferences.normalizeVolume) private var normalizeVolume = true
     @AppStorage(Preferences.playerVolumeBar) private var playerVolumeBar = true
+    @AppStorage(Preferences.seaglassSpatial) private var seaglassSpatial = false
+    @AppStorage(Preferences.seaglassSpatialWidth) private var spatialWidth = 0.7
+    @AppStorage(Preferences.loudnessCompensation) private var loudness = false
+    @AppStorage(Preferences.crossfeed) private var crossfeed = false
+    @AppStorage(Preferences.headphoneCorrection) private var headphoneCorrection = false
+    @AppStorage(Preferences.nightMode) private var nightMode = false
+    @AppStorage(Preferences.restoreTreble) private var restoreTreble = false
+    @AppStorage(Preferences.carMode) private var carMode = false
+    @ObservedObject private var sound = SoundSettings.shared
 
     var body: some View {
         Form {
@@ -255,7 +379,7 @@ private struct AudioSettingsView: View {
                 }
                 NavigationLink { EqualizerView() } label: {
                     LabeledContent {
-                        Text(equalizer.isOn ? equalizer.preset.title : String(localized: "Disattivato"))
+                        Text(equalizer.isOn ? equalizer.title : String(localized: "Disattivato"))
                     } label: {
                         Label("Equalizzatore", systemImage: "slider.vertical.3")
                     }
@@ -263,6 +387,8 @@ private struct AudioSettingsView: View {
             } footer: {
                 Text("Volume uniforme porta tutti i brani allo stesso livello.")
             }
+
+            soundSection
 
             Section {
                 Toggle(isOn: $preferDolby) {
@@ -280,6 +406,91 @@ private struct AudioSettingsView: View {
         .settingsPage("Audio")
         .onChange(of: spatialAudio) { _, _ in player.applySpatialAudioPreference() }
         .onChange(of: normalizeVolume) { _, _ in player.applyAudioEffectsPreference() }
+        .onChange(of: seaglassSpatial) { _, _ in player.updateSeaglassSpatial() }
+        .onChange(of: spatialWidth) { _, _ in player.updateSeaglassSpatial() }
+        .onChange(of: loudness) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: crossfeed) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: headphoneCorrection) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: nightMode) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: restoreTreble) { _, _ in SoundSettings.shared.settingsChanged() }
+        .onChange(of: carMode) { _, _ in SoundSettings.shared.settingsChanged() }
+    }
+
+    /// Seaglass's own sound: its five-channel remix, Loudness dinamica, the crossfeed, the headphone
+    /// correction, the treble restoration, the night and the car modes.
+    private var soundSection: some View {
+        Section {
+            Toggle(isOn: $seaglassSpatial) {
+                Label("Audio spaziale Seaglass", systemImage: "person.wave.2")
+            }
+            .disabled(!spatialAudio)
+            if seaglassSpatial && spatialAudio {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Ampiezza")
+                    Slider(value: $spatialWidth, in: 0.2...1, step: 0.1) {
+                        Text("Ampiezza")
+                    } minimumValueLabel: {
+                        Image(systemName: "person")
+                    } maximumValueLabel: {
+                        Image(systemName: "person.wave.2")
+                    }
+                }
+            }
+            // The device's volume, which it follows, is an iPhone's and an iPad's.
+            if !ProcessInfo.processInfo.isMacCatalystApp {
+                Toggle(isOn: $loudness) {
+                    Label("Loudness dinamica", systemImage: "ear")
+                }
+            }
+            Toggle(isOn: $crossfeed) {
+                Label("Crossfeed per cuffie", systemImage: "headphones")
+            }
+            Toggle(isOn: $headphoneCorrection) {
+                Label("Correzione cuffie", systemImage: "slider.vertical.3")
+            }
+            if headphoneCorrection {
+                NavigationLink { HeadphoneModelView() } label: {
+                    LabeledContent("Modello cuffie") {
+                        if let profile = sound.profile {
+                            Text(verbatim: profile.name)
+                        } else if sound.headphones == nil {
+                            Text("Nessuna cuffia collegata")
+                        } else {
+                            Text("Non riconosciute")
+                        }
+                    }
+                }
+            }
+            Toggle(isOn: $restoreTreble) {
+                Label("Restauro alti", systemImage: "sparkles")
+            }
+            Toggle(isOn: $nightMode) {
+                Label("Modalità notte", systemImage: "moon.zzz")
+            }
+            Toggle(isOn: $carMode) {
+                Label("Modalità auto", systemImage: "car")
+            }
+            if carMode {
+                NavigationLink { CarModeView() } label: {
+                    LabeledContent("Auto collegata") {
+                        if let car = sound.car {
+                            Text(verbatim: car.name)
+                        } else {
+                            Text("Nessuna auto collegata")
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Suono")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio.")
+                Text("Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo.")
+                Text("Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi.")
+                Text("Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti.")
+            }
+        }
     }
 }
 
@@ -339,6 +550,7 @@ private struct PlaybackSettingsView: View {
     @AppStorage(Preferences.autoMixHarmonicKey) private var harmonic = true
     @AppStorage(Preferences.autoMixKeepAlbumKey) private var keepAlbum = true
     @AppStorage(Preferences.skipMixKey) private var skipMix: SkipMix = .cut
+    @AppStorage(PartyMode.onKey) private var partyOn = false
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
 
@@ -455,6 +667,21 @@ private struct PlaybackSettingsView: View {
                 .onChange(of: tempoBend) { _, _ in player.applyTransitionPreference() }
                 .onChange(of: harmonic) { _, _ in player.applyTransitionPreference() }
                 .onChange(of: keepAlbum) { _, _ in player.applyTransitionPreference() }
+            }
+
+            // Its own section, whatever Transizioni says: on, it plays AutoMix's transitions by itself.
+            Section {
+                NavigationLink {
+                    PartyModeView().settingsPage("Modalità serata")
+                } label: {
+                    HStack(spacing: 8) {
+                        Label("Modalità serata", systemImage: "party.popper")
+                        BetaBadge()
+                        Spacer(minLength: 8)
+                        Text(partyOn && account.unlocks(.autoMix) ? PartyMode.phase(PartyMode.Settings.read()).title : String(localized: "Spenta"))
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
 
             if shownTransition.wrappedValue != .off {
@@ -595,7 +822,10 @@ private struct AppearanceSettingsView: View {
             } header: {
                 Text("Stile dell'interfaccia")
             } footer: {
-                Text("Classico è piatto, in verde, come le app di streaming più diffuse: sull'iPhone con Home, Cerca e La tua libreria e il mini player; sul Mac con la barra laterale e il player in basso.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Classico è piatto, in verde, come le app di streaming più diffuse: sull'iPhone con Home, Cerca e La tua libreria e il mini player; sul Mac con la barra laterale e il player in basso.")
+                    Text("Onda ha la stessa disposizione di Classico, in rosa, con angoli più morbidi e l'AutoMix messo in risalto nella coda.")
+                }
             }
             Section {
                 Picker(selection: $mode) {
@@ -639,8 +869,9 @@ private struct AppearanceSettingsView: View {
                 Text("Colore del tema")
             } footer: {
                 if style == .classic { Text("Nello stile Classico il colore è il verde.") }
+                if style == .onda { Text("Nello stile Onda il colore è l'acquamarina.") }
             }
-            .disabled(style == .classic)
+            .disabled(style.isFlat)
 
             Section {
                 Toggle(isOn: $dynamicColors) {
@@ -1007,6 +1238,11 @@ private struct DiagnosticsSettingsView: View {
                 }
                 LabeledContent("Bundle ID", value: Bundle.main.bundleIdentifier ?? "—")
                     .textSelection(.enabled)
+                // The folder the widgets read the song from (see `SharedStore`): "—" when the signer made none.
+                if !ProcessInfo.processInfo.isMacCatalystApp {
+                    LabeledContent("Widget", value: SharedStore.activeGroup ?? "—")
+                        .textSelection(.enabled)
+                }
             } header: {
                 Text("Sistema")
             }

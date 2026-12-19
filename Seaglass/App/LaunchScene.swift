@@ -19,7 +19,11 @@ import UIKit
 /// Launch arguments are never passed in normal use, so this does nothing then.
 @MainActor
 enum LaunchScene {
-    private static var scene: String? { UserDefaults.standard.string(forKey: "SeaglassScene") }
+    /// Read from the command line only (`-SeaglassScene …`, as CI passes it), never from the saved
+    /// defaults: `defaults write` would otherwise keep every Premium feature open for good.
+    private static var scene: String? {
+        UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["SeaglassScene"] as? String
+    }
 
     /// A screenshot scene is open: every screen is shown as it is, Premium's included.
     static var isActive: Bool { scene != nil }
@@ -37,7 +41,71 @@ enum LaunchScene {
 
     /// Library → the first playlist is opened at launch, pushed inside the library (CI's Mac check
     /// that the player bar stays over pages pushed there).
-    static var opensPlaylistInLibrary: Bool { scene == "library-playlist" }
+    static var opensPlaylistInLibrary: Bool { scene == "library-playlist" || scene == "library-playlist-end" }
+
+    /// `library-playlist-end`: a long playlist opened in the library and scrolled to its end, under the
+    /// mini player (CI's check that the last songs aren't covered by it).
+    static var scrollsPlaylistToEnd: Bool { scene == "library-playlist-end" }
+    /// The playlist that scene opens.
+    static var longPlaylistID: UUID?
+
+    /// `smart:<recent | downloaded | forgottenFavourites>`: that smart collection opened in the library.
+    static var opensSmartCollection: SmartCollectionKind? {
+        guard let scene, scene.hasPrefix("smart:") else { return nil }
+        return SmartCollectionKind(rawValue: String(scene.dropFirst("smart:".count)))
+    }
+
+    /// `recap`, `recap:few`: the library opens the monthly recap, on plays made up here (a full month,
+    /// or a few plays in a log that starts this month), never written to the listening log.
+    static var opensRecap: Bool { scene == "recap" || scene == "recap:few" }
+
+    static var recapPreviewEvents: [ListenEvent]? {
+        guard opensRecap else { return nil }
+        return previewListens(few: scene == "recap:few")
+    }
+
+    private static func previewListens(few: Bool) -> [ListenEvent] {
+        let calendar = Calendar.current
+        let now = Date.now
+        let monthStart = calendar.dateInterval(of: .month, for: now)?.start ?? now
+        let span = max(3600, now.timeIntervalSince(monthStart) - 600)
+        func play(_ artist: String, _ title: String?, at share: Double, listened: TimeInterval = 190, monthsAgo: Int = 0) -> ListenEvent {
+            let base = monthsAgo == 0 ? monthStart.addingTimeInterval(span * share)
+                : (calendar.date(byAdding: .day, value: -10 * monthsAgo, to: monthStart) ?? monthStart).addingTimeInterval(share * 3600)
+            return ListenEvent(videoId: "Preview-\(artist)", artist: artist, date: base,
+                               listened: listened, length: 200, skipped: listened < 30, title: title)
+        }
+        if few {
+            return [play("Harbour Lights", "Low Tide", at: 0.2), play("Harbour Lights", "Low Tide", at: 0.4),
+                    play("Signal Fire", "Embers", at: 0.6), play("Slow Tide", "Drift", at: 0.8, listened: 12)]
+        }
+        let artists: [(String, String, Int)] = [("Neon Coast Collective", "Night Swim", 9), ("Moonlit Avenue", "Streetlight", 7),
+                                                ("Tide Pools", "Salt Air", 6), ("Afterglow", "Last Light", 5),
+                                                ("Harbour Lights", "Low Tide", 4), ("Signal Fire", "Embers", 3), ("Slow Tide", "Drift", 2)]
+        var events: [ListenEvent] = []
+        // Last month, the first five: the last two are this month's discoveries.
+        for (offset, entry) in artists.prefix(5).enumerated() { events.append(play(entry.0, entry.1, at: Double(offset), monthsAgo: 1)) }
+        var share = 0.0
+        let total = Double(artists.reduce(0) { $0 + $1.2 } + 2)
+        for entry in artists {
+            for _ in 0..<entry.2 {
+                share += 1
+                events.append(play(entry.0, entry.1, at: share / (total + 1)))
+            }
+        }
+        // A song left at once, and one taken up again after the app was closed as versions before 1.37.0
+        // recorded it (two plays without a title): neither adds a listen.
+        events.append(play("Afterglow", "Last Light", at: (total - 1) / (total + 1), listened: 6))
+        events.append(play("Tide Pools", nil, at: total / (total + 1), listened: 90))
+        events.append(play("Tide Pools", nil, at: total / (total + 1) + 0.001, listened: 80))
+        return events.sorted { $0.date < $1.date }
+    }
+
+    /// The playlist opened at launch shows "Ordina per il mix" (`mix-order`: songs made here, some
+    /// downloaded and some not).
+    static var opensMixOrder: Bool { scene == "mix-order" }
+    /// The scene "mix-order"'s playlist, made once its songs are written: the library opens it then.
+    static var mixOrderPlaylist: Task<Playlist, Never>?
 
     /// Settings → Account is opened at launch, signed in with `-SeaglassAccountToken` (a session CI
     /// makes on the account service for Tools/MacAccountCheck).
@@ -116,7 +184,7 @@ enum LaunchScene {
             select(.settings)
         case "account":
             select(.settings)
-            if let token = UserDefaults.standard.string(forKey: "SeaglassAccountToken") {
+            if let token = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["SeaglassAccountToken"] as? String {
                 Task { await AccountService.shared.checkSignIn(token: token) }
             }
         case "info":
@@ -140,8 +208,8 @@ enum LaunchScene {
                 let first = Track(videoId: "SeaglassMixDemoA", title: "Neon Drive", artists: ["Seaglass Demo"], duration: 72)
                 let second = Track(videoId: "SeaglassMixDemoB", title: "Night Run", artists: ["Seaglass Demo"], duration: 72)
                 await Task.detached(priority: .userInitiated) {
-                    try? Self.writeDemoSong(to: Storage.audioFile(for: "SeaglassMixDemoA"), bpm: 124, root: 57, introBars: 0)
-                    try? Self.writeDemoSong(to: Storage.audioFile(for: "SeaglassMixDemoB"), bpm: 128, root: 60, introBars: 8)
+                    _ = try? DemoSongs.write(to: Storage.audioFile(for: "SeaglassMixDemoA"), bpm: 124, root: 57, introBars: 0)
+                    _ = try? DemoSongs.write(to: Storage.audioFile(for: "SeaglassMixDemoB"), bpm: 128, root: 60, introBars: 8)
                 }.value
                 let playlist = Library.shared.createPlaylist(named: "Mix demo", tracks: [first, second])
                 router.mixTarget = MixTarget(playlistID: playlist.id, opensFirst: true,
@@ -154,10 +222,50 @@ enum LaunchScene {
                 PlayerController.shared.cue(tracks, source: "Radio")
                 router.openPlayer()
             }
+        case "widgets":
+            router.showWidgetPreview = true
+        case "automix-demo":
+            // The Home's AutoMix demo, open over the Home (it makes and mixes its songs as it opens).
+            select(.home)
+            router.showAutoMixDemo = true
+        case "smart", "recap":
+            select(.library)
+        case "recap-check":
+            // CI (Tools/FeatureScenes/run.sh): plays recorded once through a pause, a seek and "Riprendi",
+            // a repeat recorded as another, and the recap's image at a story's size.
+            select(.library)
+            Task { await recapCheck() }
+        case "smart-check":
+            // CI (Tools/FeatureScenes/run.sh): the smart collections' rules on songs played, liked and
+            // downloaded here, whatever else the library holds.
+            select(.library)
+            Task { await smartCheck() }
+        case "mix-order":
+            // A playlist of songs made here, some downloaded and some not, with "Ordina per il mix" open.
+            mixOrderPlaylist = Task { await makeMixOrderPlaylist() }
+            select(.library)
+        case "mix-order-check":
+            // CI (Tools/FeatureScenes/run.sh): the order suggested for a playlist analysed in part.
+            select(.library)
+            Task { await mixOrderCheck() }
+        case "automix-demo-check":
+            // CI (Tools/FeatureScenes/run.sh): the demo played over a queue that plays, then closed. The
+            // queue, its song and its position must be as they were, playing on; a queue that was
+            // paused stays paused; the demo's songs never reach the history.
+            select(.home)
+            Task { await automixDemoCheck(router) }
         case "player-demo":
             PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
             PlayerController.shared.progress.currentTime = 66
             router.openPlayer()
+        case "library-playlist-end":
+            PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
+            let songs = (1...40).map { number in
+                Track(videoId: "DemoLong\(number)", title: "Song \(number)", artists: ["Seaglass Demo"],
+                      album: "Coastal Nights", duration: 180)
+            }
+            longPlaylistID = Library.shared.createPlaylist(named: "Long playlist · Demo", tracks: songs).id
+            select(.library)
         case "library-playlist":
             PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
             let playlist = Library.shared.createPlaylist(named: "Coastal Nights · Demo", tracks: previewTracks)
@@ -168,7 +276,7 @@ enum LaunchScene {
             Task {
                 let track = Track(videoId: "SeaglassTempoDemo", title: "Tempo demo", artists: ["Seaglass Demo"], duration: 72)
                 await Task.detached(priority: .userInitiated) {
-                    try? Self.writeDemoSong(to: Storage.audioFile(for: "SeaglassTempoDemo"), bpm: 124, root: 57, introBars: 0)
+                    _ = try? DemoSongs.write(to: Storage.audioFile(for: "SeaglassTempoDemo"), bpm: 124, root: 57, introBars: 0)
                 }.value
                 PlayerController.shared.play([track], source: "Tempo demo")
                 router.openPlayer()
@@ -207,12 +315,12 @@ enum LaunchScene {
                 let live = value.isEmpty
                 await Task.detached(priority: .userInitiated) {
                     let alac = value == "alac"
-                    try? Self.writeDemoSong(to: Storage.audioFile(for: "SeaglassSegueDemoA"), bpm: 124, root: 57, introBars: 0,
+                    _ = try? DemoSongs.write(to: Storage.audioFile(for: "SeaglassSegueDemoA"), bpm: 124, root: 57, introBars: 0,
                                             seconds: 120, alac: alac)
-                    try? Self.writeDemoSong(to: Storage.audioFile(for: "SeaglassSegueDemoB"), bpm: 126, root: 60, introBars: 4,
+                    _ = try? DemoSongs.write(to: Storage.audioFile(for: "SeaglassSegueDemoB"), bpm: 126, root: 60, introBars: 4,
                                             seconds: 120, alac: alac)
                     if live {
-                        try? Self.writeDemoSong(to: Storage.audioFile(for: "SeaglassSegueDemoC"), bpm: 128, root: 62, introBars: 4,
+                        _ = try? DemoSongs.write(to: Storage.audioFile(for: "SeaglassSegueDemoC"), bpm: 128, root: 62, introBars: 4,
                                                 seconds: 120, alac: alac)
                     }
                 }.value
@@ -425,6 +533,295 @@ enum LaunchScene {
         }
     }
 
+    private static func recapCheck() async {
+        var failed = false
+        func expect(_ condition: Bool, _ text: String) {
+            print("recap: \(condition ? "ok" : "FAIL") \(text)")
+            if !condition { failed = true }
+        }
+        func wait(_ seconds: Double, until done: () -> Bool) async {
+            for _ in 0..<Int(seconds * 4) where !done() { try? await Task.sleep(for: .milliseconds(250)) }
+        }
+        let player = PlayerController.shared, log = ListeningLog.shared
+        let id = "SeaglassRecapDemo\(Int(Date.now.timeIntervalSince1970))"
+        let song = Track(videoId: id, title: "Recap demo", artists: ["Seaglass Recap"], duration: 72)
+        await Task.detached(priority: .userInitiated) {
+            _ = try? DemoSongs.write(to: Storage.audioFile(for: id), bpm: 120, root: 60, introBars: 0)
+        }.value
+        func plays() -> [ListenEvent] { log.events.filter { $0.videoId == id } }
+
+        player.play([song], source: "Recap demo")
+        await wait(20) { player.isPlaying && player.progress.currentTime > 2 }
+        player.pause()
+        try? await Task.sleep(for: .seconds(1))
+        player.seek(to: 30)
+        player.resume()
+        await wait(10) { player.isPlaying && player.progress.currentTime > 32 }
+        expect(plays().count == 1, "a pause, a seek and play again make one play (\(plays().count))")
+        expect(plays().last?.title == "Recap demo", "the play has its song's title")
+        player.pause()
+        let listened = plays().last?.listened ?? 0
+
+        player.continueListening(PlayerController.ResumePoint(track: song, time: 40))
+        await wait(20) { player.isPlaying && player.progress.currentTime > 42 }
+        expect(plays().count == 1, "taken up again with Riprendi where it was left, still one play (\(plays().count))")
+        expect((plays().last?.listened ?? 0) > listened + 1, String(format: "and its listening goes on (%.1f s, then %.1f s)",
+                                                                       listened, plays().last?.listened ?? 0))
+        player.repeatMode = .one
+        player.seek(to: 69)
+        await wait(15) { plays().count >= 2 }
+        expect(plays().count == 2, "played again with repeat one, a second play (\(plays().count))")
+        player.repeatMode = .off
+        player.pause()
+
+        let recap = MonthlyRecap.make(events: log.events, month: .now)
+        expect(recap.coveredFrom != nil, "the recap says when its data start")
+        if let image = RecapImage.render(recap, tint: .pink), let data = image.pngData() {
+            let width = Int(image.size.width * image.scale), height = Int(image.size.height * image.scale)
+            expect(width == 1080 && height == 1920, "the card is a story's size (\(width)×\(height))")
+            if let file = try? RecapImage.file(for: data, month: recap.month), let back = UIImage(contentsOfFile: file.path) {
+                expect(Int(back.size.width * back.scale) == 1080, "its PNG for the share sheet reads back (\(file.lastPathComponent))")
+            } else {
+                expect(false, "its PNG for the share sheet is written")
+            }
+        } else {
+            expect(false, "the card is drawn")
+        }
+        log.remove([id])
+        Library.shared.removeFromHistory([song])
+        try? FileManager.default.removeItem(at: Storage.audioFile(for: id))
+        print(failed ? "recap: FAIL" : "recap: PASS")
+        print("recap: done")
+    }
+
+    private static func smartCheck() async {
+        var failed = false
+        func expect(_ condition: Bool, _ text: String) {
+            print("smart: \(condition ? "ok" : "FAIL") \(text)")
+            if !condition { failed = true }
+        }
+        let library = Library.shared, log = ListeningLog.shared
+        let stamp = Int(Date.now.timeIntervalSince1970)
+        func track(_ name: String, _ index: Int) -> Track {
+            Track(videoId: "SeaglassSmart\(name)\(stamp)x\(index)", title: "\(name) \(index)", artists: ["Seaglass Demo"], duration: 200)
+        }
+        // Played: 55 songs, one after the other.
+        let played = (1...55).map { track("Played", $0) }
+        for song in played { library.recordPlay(song) }
+        let recent = SmartCollectionSource.tracks(.recent)
+        expect(recent.count == SmartCollections.recentLimit, "Ascoltati di recente holds the last \(SmartCollections.recentLimit) songs (\(recent.count))")
+        expect(recent.map(\.id) == played.reversed().prefix(SmartCollections.recentLimit).map(\.id), "the most recent first, as they started")
+
+        // Favourites: one listened to three times, one once, one only for a few seconds twice, one never.
+        let liked = (1...4).map { track("Liked", $0) }
+        for song in liked.reversed() where !library.isLiked(song) { library.toggleLike(song) }
+        func listen(_ song: Track, _ seconds: TimeInterval) {
+            log.start(song)
+            log.addListened(seconds)
+            log.close()
+        }
+        for _ in 0..<3 { listen(liked[0], 45) }
+        listen(liked[1], 45)
+        listen(liked[2], 8)
+        listen(liked[2], 8)
+        let forgotten = SmartCollectionSource.forgotten()
+        let ids = forgotten.tracks.map(\.id)
+        expect(!ids.contains(liked[0].id), "a favourite listened to three times is not listened to little")
+        expect(ids.contains(liked[1].id) && ids.contains(liked[2].id) && ids.contains(liked[3].id),
+               "once, a few seconds twice and never are listened to little")
+        if let once = ids.firstIndex(of: liked[1].id), let seconds = ids.firstIndex(of: liked[2].id), let never = ids.firstIndex(of: liked[3].id) {
+            expect(seconds < never && never < once, "the least listened first, then in the favourites' order (\(seconds), \(never), \(once))")
+        }
+        expect(forgotten.since != nil, "the rule says since when the log counts")
+
+        // Downloads: one with its file, one whose file has gone.
+        let kept = track("Downloaded", 1), gone = track("Downloaded", 2)
+        _ = try? DemoSongs.write(to: Storage.audioFile(for: kept.videoId ?? ""), bpm: 120, root: 60, introBars: 0, seconds: 5)
+        library.addDownload(gone)
+        library.addDownload(kept)
+        let downloaded = SmartCollectionSource.tracks(.downloaded).map(\.id)
+        expect(downloaded.first == kept.id, "a song downloaded here is in Scaricati, the most recent first")
+        expect(!downloaded.contains(gone.id), "a download whose file has gone is not")
+        let offline = SmartCollections.availableOffline(liked + [kept], isOnDevice: SmartCollectionSource.isOnDevice).map(\.id)
+        expect(offline == [kept.id], "only the song on the device plays offline")
+
+        // Nothing is stored or synced: the library holds what it held, plus what was done here.
+        library.removeFromHistory(played)
+        for song in liked where library.isLiked(song) { library.toggleLike(song) }
+        library.removeDownload(kept)
+        library.removeDownload(gone)
+        try? FileManager.default.removeItem(at: Storage.audioFile(for: kept.videoId ?? ""))
+        print(failed ? "smart: FAIL" : "smart: PASS")
+        print("smart: done")
+    }
+
+    /// Nine songs: six made here and downloaded (124 to 128 BPM and 100 and 102, louder and quieter,
+    /// the last without a beat), two not downloaded and one whose file can't be read, in an order
+    /// that mixes badly.
+    private static func makeMixOrderPlaylist() async -> Playlist {
+        struct Made: Sendable { let id: String, title: String, bpm: Double, root: Int, level: Double, drums: Bool }
+        let made = [Made(id: "SeaglassOrderA", title: "Harbour Lights", bpm: 128, root: 57, level: 0.8, drums: true),
+                    Made(id: "SeaglassOrderB", title: "Slow Tide", bpm: 100, root: 60, level: 0.45, drums: true),
+                    Made(id: "SeaglassOrderC", title: "Night Ferry", bpm: 126, root: 64, level: 0.9, drums: true),
+                    Made(id: "SeaglassOrderD", title: "Low Clouds", bpm: 102, root: 62, level: 0.4, drums: true),
+                    Made(id: "SeaglassOrderE", title: "Signal Fire", bpm: 124, root: 55, level: 0.7, drums: true),
+                    Made(id: "SeaglassOrderF", title: "Still Water", bpm: 90, root: 65, level: 0.3, drums: false)]
+        await Task.detached(priority: .userInitiated) {
+            for song in made where !Storage.audioFileExists(videoId: song.id) {
+                _ = try? DemoSongs.write(to: Storage.audioFile(for: song.id), bpm: song.bpm, root: song.root, introBars: 0,
+                                     seconds: 75, level: song.level, drums: song.drums)
+            }
+            // Not a song at all: its analysis must fail, and the song still stay in the playlist.
+            try? Data(repeating: 0x5A, count: 4096).write(to: Storage.audioFile(for: "SeaglassOrderBroken"))
+        }.value
+        func track(_ id: String, _ title: String) -> Track {
+            Track(videoId: id, title: title, artists: ["Seaglass Demo"], duration: 75)
+        }
+        let songs = made.map { track($0.id, $0.title) }
+        let tracks = [songs[0], songs[1], songs[2], track("SeaglassOrderNotHere1", "Open Sea"), songs[3],
+                      track("SeaglassOrderBroken", "Broken File"), songs[4], track("SeaglassOrderNotHere2", "Far Shore"), songs[5]]
+        if let old = Library.shared.playlists.first(where: { $0.name == "Mix order demo" }) {
+            Library.shared.deletePlaylist(old.id)
+        }
+        return Library.shared.createPlaylist(named: "Mix order demo", tracks: tracks)
+    }
+
+    private static func mixOrderCheck() async {
+        var failed = false
+        func expect(_ condition: Bool, _ text: String) {
+            print("mix-order: \(condition ? "ok" : "FAIL") \(text)")
+            if !condition { failed = true }
+        }
+        let playlist = await makeMixOrderPlaylist()
+        let before = playlist.tracks.map(\.id)
+        let model = MixOrderModel(playlist: playlist)
+        model.start()
+        for _ in 0..<240 where model.isAnalysing { try? await Task.sleep(for: .milliseconds(500)) }
+        let status = model.songs.map(\.status)
+        expect(!model.isAnalysing, "the analysis finishes")
+        expect(status.filter { $0 == .analysed }.count == 6, "the six songs on the device are analysed (\(status))")
+        expect(status.filter { $0 == .notOnDevice }.count == 2, "the two songs not downloaded are not analysed")
+        expect(model.songs[5].status == .failed, "the unreadable file is a failed analysis, not a guess")
+        expect(model.songs[8].features?.tempo == nil, "the song without a beat has no tempo (not an invented one)")
+        for song in model.songs where song.features != nil {
+            print("mix-order: \(song.track.title): tempo \(song.features?.tempo.map { String(format: "%.1f", $0) } ?? "-"), "
+                  + "key \(song.features?.camelotCode ?? "-"), energy \(song.features?.energy.map { String(format: "%.1f dB", $0) } ?? "-")")
+        }
+        let features = Dictionary(uniqueKeysWithValues: model.songs.compactMap { song in song.features.map { (song.position, $0) } })
+
+        model.mode = .smooth
+        let smooth = model.suggestion
+        expect(smooth.placed.count == 6 && smooth.unplaced == [3, 5, 7],
+               "Fluido orders the six and keeps the other three at the end in the playlist's order (\(smooth.order))")
+        expect(smooth.placed.first == 0, "Fluido starts from the playlist's first song")
+        let original = model.originalOrder.filter { features[$0] != nil }
+        let costBefore = MixOrder.totalCost(original, features: features), costAfter = MixOrder.totalCost(smooth.placed, features: features)
+        expect(costAfter <= costBefore + 1e-9, String(format: "Fluido is smoother than the playlist's order (%.2f, before %.2f)", costAfter, costBefore))
+        let summaryBefore = model.summary(of: model.originalOrder), summaryAfter = model.summary(of: smooth.order)
+        print("mix-order: Fluido \(smooth.order), tempo \(summaryAfter.tempoClose)/\(summaryAfter.tempoPairs) "
+              + "(before \(summaryBefore.tempoClose)/\(summaryBefore.tempoPairs)), keys \(summaryAfter.keysMatch)/\(summaryAfter.keyPairs)")
+        expect(summaryAfter.tempoClose >= summaryBefore.tempoClose, "Fluido has at least as many passages at tempo")
+
+        model.mode = .rising
+        let rising = model.suggestion
+        let energies = rising.placed.compactMap { features[$0]?.energy }
+        expect(rising.placed.count == 6 && rising.unplaced == [3, 5, 7], "Energia crescente orders the six (\(rising.order))")
+        expect(zip(energies, energies.dropFirst()).allSatisfy { $0 <= $1 },
+               "Energia crescente never steps down (\(energies.map { String(format: "%.1f", $0) }))")
+
+        // A passage between the first two songs of the order, heard and stopped.
+        if rising.placed.count >= 2 {
+            model.togglePassage(from: rising.placed[0], to: rising.placed[1])
+            for _ in 0..<120 where model.player.playing == nil && !model.failedPassages.contains(MixOrderModel.key(rising.placed[0], rising.placed[1])) {
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            expect(model.player.playing == MixOrderModel.key(rising.placed[0], rising.placed[1]), "a passage plays")
+            model.player.stop()
+        }
+
+        let saved = model.save(named: "Mix order demo · Energia crescente")
+        expect(saved?.tracks.count == playlist.tracks.count && Set(saved?.tracks.map(\.id) ?? []) == Set(before),
+               "the new playlist has every song (\(saved?.tracks.count ?? 0) of \(playlist.tracks.count))")
+        expect(saved?.tracks.map(\.id) == rising.order.map { before[$0] }, "the new playlist is in the suggested order")
+        expect(Library.shared.playlist(playlist.id)?.tracks.map(\.id) == before, "the playlist itself is unchanged")
+        model.close()
+        print(failed ? "mix-order: FAIL" : "mix-order: PASS")
+        print("mix-order: done")
+    }
+
+    private static func automixDemoCheck(_ router: AppRouter) async {
+        let player = PlayerController.shared
+        let songs = [Track(videoId: "SeaglassQueueDemoA", title: "Queue A", artists: ["Seaglass Demo"], duration: 72),
+                     Track(videoId: "SeaglassQueueDemoB", title: "Queue B", artists: ["Seaglass Demo"], duration: 72)]
+        await Task.detached(priority: .userInitiated) {
+            _ = try? DemoSongs.write(to: Storage.audioFile(for: "SeaglassQueueDemoA"), bpm: 118, root: 62, introBars: 0)
+            _ = try? DemoSongs.write(to: Storage.audioFile(for: "SeaglassQueueDemoB"), bpm: 120, root: 64, introBars: 0)
+        }.value
+        func wait(_ seconds: Double, until done: () -> Bool) async -> Bool {
+            for _ in 0..<Int(seconds * 4) {
+                if done() { return true }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            return done()
+        }
+        func state() -> String {
+            String(format: "%@ #%d at %.1f s, %@", player.current?.title ?? "-", player.index, player.progress.currentTime,
+                   player.isPlaying ? "playing" : "paused")
+        }
+        var failed = false
+        func expect(_ condition: Bool, _ text: String) {
+            print("automix-demo: \(condition ? "ok" : "FAIL") \(text)")
+            if !condition { failed = true }
+        }
+        player.play(songs, source: "Queue demo")
+        _ = await wait(20) { player.isPlaying && player.progress.currentTime > 1 }
+        player.seek(to: 20)
+        _ = await wait(10) { player.isPlaying && player.progress.currentTime > 21 }
+        let queue = player.queue.map(\.id), index = player.index
+        expect(player.isPlaying, "the queue plays before the demo (\(state()))")
+
+        router.showAutoMixDemo = true
+        let ready = await wait(180) { AutoMixDemoModel.shown?.phase == .ready }
+        expect(ready, "the demo is ready (\(String(describing: AutoMixDemoModel.shown?.phase)))")
+        guard ready, let model = AutoMixDemoModel.shown else {
+            print("automix-demo: done")
+            return
+        }
+        // The queue plays on while the demo is made; it pauses when a listen starts.
+        model.toggle(.plain)
+        try? await Task.sleep(for: .milliseconds(300))
+        let time = player.progress.currentTime
+        try? await Task.sleep(for: .seconds(3))
+        expect(model.player.playing == "plain" && model.player.position > 1, "the plain listen plays (\(model.player.position) s)")
+        expect(!player.isPlaying, "the queue is paused under the demo (\(state()))")
+        model.toggle(.autoMix)
+        try? await Task.sleep(for: .seconds(3))
+        expect(model.player.playing == "autoMix" && model.player.position > 1, "the AutoMix listen plays (\(model.player.position) s)")
+        expect(player.queue.map(\.id) == queue && player.index == index, "the queue is unchanged under the demo")
+        router.showAutoMixDemo = false
+        _ = await wait(8) { player.isPlaying }
+        try? await Task.sleep(for: .seconds(1))
+        expect(player.queue.map(\.id) == queue && player.index == index, "the queue is the same after the demo (\(state()))")
+        expect(player.isPlaying, "the queue plays on after the demo (\(state()))")
+        let resumedAt = player.progress.currentTime
+        expect(resumedAt >= time - 0.5 && resumedAt < time + 5, String(format: "from where it was paused: %.1f s, then %.1f s", time, resumedAt))
+
+        // Paused before the demo: still paused after it.
+        player.pause()
+        let pausedAt = player.progress.currentTime
+        router.showAutoMixDemo = true
+        _ = await wait(60) { AutoMixDemoModel.shown?.phase == .ready }
+        AutoMixDemoModel.shown?.toggle(.autoMix)
+        try? await Task.sleep(for: .seconds(2))
+        router.showAutoMixDemo = false
+        try? await Task.sleep(for: .seconds(2))
+        expect(!player.isPlaying && abs(player.progress.currentTime - pausedAt) < 0.6, "a paused queue stays paused (\(state()))")
+        let heard = Library.shared.history.contains { AutoMixDemo.songs.map(\.id).contains($0.videoId ?? "") }
+        expect(!heard, "the demo's songs are not in the history")
+        print(failed ? "automix-demo: FAIL" : "automix-demo: PASS")
+        print("automix-demo: done")
+    }
+
     /// Generated locally and used only by explicitly requested demo scenes; no external media.
     private static let previewTracks: [Track] = {
         ["Neon Coast", "Moonlit Avenue", "Tide Pools", "Afterglow"].enumerated().map { index, title in
@@ -457,52 +854,5 @@ enum LaunchScene {
                 .draw(in: CGRect(x: 116, y: 116, width: 280, height: 280))
         }
         return image.jpegData(compressionQuality: 0.9)
-    }
-
-    /// A song made to a click (kick, hi-hat, a chord per bar), `seconds` long with a second of
-    /// silence at each end, quieter for its first `introBars` bars, saved as AAC (`alac`: in ALAC,
-    /// 16 bit, as the "Massima" downloads are kept).
-    nonisolated private static func writeDemoSong(to url: URL, bpm: Double, root: Int, introBars: Int, seconds: Double = 72,
-                                                  alac: Bool = false) throws {
-        let rate = 44_100.0
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { return }
-        let frames = Int(seconds * rate)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
-              let channels = buffer.floatChannelData else { return }
-        buffer.frameLength = AVAudioFrameCount(frames)
-        let beat = 60 / bpm
-        var noise: UInt32 = 7
-        for frame in 0..<frames {
-            let time = Double(frame) / rate - 1
-            var value = 0.0
-            if time >= 0, time < seconds - 2 {
-                let beatIndex = Int(time / beat)
-                let sinceBeat = time - Double(beatIndex) * beat
-                let accent: Double = beatIndex % 4 == 0 ? 1.3 : 1
-                let sweep: Double = 50 + 80 * exp(-sinceBeat * 40)
-                value += 0.7 * sin(2 * Double.pi * sweep * sinceBeat) * exp(-sinceBeat * 16) * accent
-                let sinceHat = sinceBeat - beat / 2
-                if sinceHat >= 0 {
-                    noise = noise &* 1_664_525 &+ 1_013_904_223
-                    value += 0.12 * (Double(noise >> 8) / Double(1 << 24) * 2 - 1) * exp(-sinceHat * 60)
-                }
-                let bar = beatIndex / 4
-                let chord = [root, root + 5, root + 7, root][bar % 4]
-                let sinceBar = time - Double(bar) * 4 * beat
-                for interval in [0, 4, 7] {
-                    let pitch = 440 * pow(2, Double(chord + interval - 69) / 12)
-                    value += 0.06 * sin(2 * Double.pi * pitch * sinceBar)
-                }
-                if bar < introBars { value *= 0.35 }
-            }
-            channels[0][frame] = Float(value * 0.8)
-            channels[1][frame] = Float(value * 0.8)
-        }
-        try? FileManager.default.removeItem(at: url)
-        let settings: [String: Any] = alac
-            ? [AVFormatIDKey: kAudioFormatAppleLossless, AVSampleRateKey: rate, AVNumberOfChannelsKey: 2, AVEncoderBitDepthHintKey: 16]
-            : [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: rate, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 192_000]
-        let file = try AVAudioFile(forWriting: url, settings: settings)
-        try file.write(from: buffer)
     }
 }

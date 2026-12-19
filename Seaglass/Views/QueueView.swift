@@ -9,13 +9,15 @@ struct QueueView: View {
     @Environment(\.playerTextScale) private var playerTextScale
     @Environment(\.interfaceStyle) private var style
     @AppStorage(Preferences.songTransition) private var transition: SongTransition = Preferences.songTransitionSetting
+    /// Modalità serata on: AutoMix makes the transitions whatever the setting (see `PartyMode`).
+    @AppStorage(PartyMode.onKey) private var partyOn = false
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
     /// Classic queue always shows drag handles (as the common streaming apps); Seaglass keeps
     /// reorder behind the list's edit affordance so swipe/play aren't fighting the handles.
     @State private var editMode: EditMode = .inactive
 
-    private var classic: Bool { style == .classic }
+    private var classic: Bool { style.isFlat }
 
     var body: some View {
         List {
@@ -25,6 +27,22 @@ struct QueueView: View {
 
             if classic && !macSidePanel {
                 classicNowPlayingRow
+            }
+            // Classico has no AutoMix card in its queue: Modalità serata's row on its own, while AutoMix is on.
+            if style == .classic && autoMix.wrappedValue {
+                PartyModeRow(secondary: ClassicPalette.secondaryText)
+                    .foregroundStyle(ClassicPalette.primaryText)
+                    .padding(.horizontal, 4)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+            }
+            // Onda puts AutoMix back in the flat queue, in its own gradient (Classico has none, as the
+            // common streaming apps' queue).
+            if style == .onda {
+                ondaAutoMixCard
+            }
+            if classic && !macSidePanel {
                 classicSectionHeader
             } else if !classic {
                 seaglassSectionHeader
@@ -88,7 +106,7 @@ struct QueueView: View {
     @ViewBuilder private var classicNowPlayingRow: some View {
         if let track = player.current {
             HStack(spacing: 12) {
-                ArtworkView(track: track, size: 48, cornerRadius: 4)
+                ArtworkView(track: track, size: 48, cornerRadius: style.flatRadius(4))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(track.title)
                         .font(.body.weight(.semibold))
@@ -174,6 +192,10 @@ struct QueueView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if autoMix.wrappedValue {
+                Divider().opacity(0.4)
+                PartyModeRow(font: controlFont)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -192,6 +214,49 @@ struct QueueView: View {
         .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
     }
 
+    /// Onda's AutoMix card: the switch and what the next mix will do, on a card a step lighter than the
+    /// page, in a thin border of AutoMix's gradient (faint while AutoMix is off).
+    private var ondaAutoMixCard: some View {
+        let on = autoMix.wrappedValue
+        return VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: autoMix) {
+                HStack(spacing: 8) {
+                    Image(systemName: "waveform.path")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(AutoMixGradient.linear)
+                    Text("AutoMix")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ClassicPalette.primaryText)
+                    BetaBadge()
+                    if !account.unlocks(.autoMix) { PremiumLock() }
+                }
+            }
+            .tint(ClassicPalette.accent)
+            if on, let note = player.autoMixNote {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(ClassicPalette.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if on {
+                PartyModeRow(secondary: ClassicPalette.secondaryText)
+                    .foregroundStyle(ClassicPalette.primaryText)
+                    .padding(.top, 2)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(ClassicPalette.surface, in: .rect(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(AutoMixGradient.linear, lineWidth: 1.5)
+                .opacity(on ? 1 : 0.35)
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+    }
+
     private var textScale: CGFloat { min(playerTextScale, 1.4) }
 
     private var controlFont: Font {
@@ -200,14 +265,17 @@ struct QueueView: View {
 
     /// AutoMix on or off, as in Apple Music's queue (off means no transitions). Where it needs
     /// Premium and there is none, it shows off and turning it on explains Premium.
+    /// Modalità serata on counts as AutoMix on (it is AutoMix pushed further); turning AutoMix off turns
+    /// the evening off too.
     private var autoMix: Binding<Bool> {
         Binding {
-            transition == .autoMix && account.unlocks(.autoMix)
+            (transition == .autoMix || partyOn) && account.unlocks(.autoMix)
         } set: { isOn in
             if isOn, !account.unlocks(.autoMix) {
                 paywall = .autoMix
                 return
             }
+            if !isOn, partyOn { PartySession.shared.setOn(false) }
             transition = isOn ? .autoMix : .off
             player.applyTransitionPreference()
         }

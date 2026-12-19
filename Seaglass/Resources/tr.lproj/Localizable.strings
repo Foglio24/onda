@@ -37,8 +37,6 @@
 "%@ · fermo a %@" = "%@ · %@ noktasında durdu";
 "Riprendi %@" = "%@ devam et";
 "Accesso rapido" = "Hızlı erişim";
-"Riscopri" = "Yeniden keşfet";
-"Top del mese" = "Ayın en iyileri";
 "I tuoi mix del giorno" = "Günlük mikslerin";
 "Mix %lld" = "Miks %lld";
 "Mix %lld · %@" = "Miks %lld · %@";
@@ -313,7 +311,6 @@
 "Modifica chiavi API" = "API anahtarlarını düzenle";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "Last.fm API anahtarını ve paylaşılan gizli anahtarı Ayarlar’a gir.";
 "Risposta non valida da Last.fm." = "Last.fm’den geçersiz yanıt.";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "Last.fm’de miks oluşturmak için henüz yeterli dinleme yok.";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "Yetkilendirme tamamlanmadı: Last.fm sayfasında “Yes, allow access”e dokunup yeniden dene.";
 "errore sconosciuto" = "bilinmeyen hata";
 "Brani scaricati" = "İndirilen şarkılar";
@@ -852,3 +849,259 @@
 "Tutte le date" = "Tüm tarihler";
 "Date e biglietti da Ticketmaster." = "Tarihler ve biletler Ticketmaster’dan.";
 "Rinviato" = "Ertelendi";
+
+/* Importing playlists from the user's Spotify account */
+"Importa dal tuo account Spotify" = "Spotify hesabından içe aktar";
+"Account Spotify" = "Spotify hesabı";
+"Completa l'accesso a Spotify qui sotto." = "Spotify'a girişi aşağıda tamamla.";
+"Seaglass non vede la tua password: l'accesso avviene nella pagina di Spotify. L'accesso con Google potrebbe non funzionare qui: usa email e password." = "Seaglass şifreni görmez: giriş Spotify'ın kendi sayfasında yapılır. Google ile giriş burada çalışmayabilir: e-posta ve şifreni kullan.";
+"Lettura delle playlist da Spotify…" = "Spotify'dan çalma listeleri okunuyor…";
+"Accesso a Spotify annullato." = "Spotify girişi iptal edildi.";
+"Spotify non ha risposto correttamente. Riprova più tardi." = "Spotify doğru yanıt vermedi. Daha sonra tekrar dene.";
+"Non ci sono playlist nel tuo account Spotify." = "Spotify hesabında çalma listesi yok.";
+"Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "Seaglass'a kopyalanacak çalma listelerini seç. Her şarkı YouTube Music'te aranır.";
+"Playlist %lld di %lld: %@" = "Çalma listesi %lld / %lld: %@";
+"Esci da Spotify" = "Spotify'dan çıkış yap";
+"%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "%lld çalma listesi içe aktarıldı. Bulunamayan şarkıları kontrol etmek için bir çalma listesini aç.";
+"Il brano in riproduzione, con i suoi comandi." = "Çalan şarkı ve denetimleri.";
+"La tua playlist" = "Çalma listen";
+"Widget" = "Widget'lar";
+
+/* AutoMix demo (Home) */
+"Preparazione della demo…" = "Demo hazırlanıyor…";
+"Creazione dei brani demo…" = "Demo şarkıları oluşturuluyor…";
+"Analisi dei brani demo…" = "Demo şarkıları analiz ediliyor…";
+"L'analisi dei brani demo non è riuscita." = "Demo şarkıları analiz edilemedi.";
+"AutoMix non ha trovato un passaggio per i brani demo." = "AutoMix demo şarkıları için bir geçiş bulamadı.";
+"Ascolta due volte la stessa coppia di brani: prima uno dopo l'altro, poi con AutoMix. Stessi brani, stesso volume: cambia solo il passaggio." = "Aynı iki şarkıyı iki kez dinleyin: önce art arda, sonra AutoMix ile. Aynı şarkılar, aynı ses seviyesi: yalnızca geçiş değişir.";
+"Prova AutoMix" = "AutoMix’i dene";
+"Passaggio normale" = "Normal geçiş";
+"Con AutoMix" = "AutoMix ile";
+"Un brano dopo l'altro, come senza transizioni" = "Geçişler kapalıyken olduğu gibi şarkılar art arda";
+"Il mix che AutoMix prepara per questi brani" = "AutoMix’in bu şarkılar için hazırladığı miks";
+"Durata %@ · il passaggio a %@" = "Süre %@ · geçiş %@ noktasında";
+"Il passaggio inizia tra %lld s" = "Geçiş %lld sn sonra";
+"Passaggio in corso" = "Geçiş sürüyor";
+"Ora suona %@" = "Şimdi çalan: %@";
+"Ferma" = "Durdur";
+"Ascolta: %@" = "Dinle: %@";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "Demo şarkıları cihazda oluşturulur: deneme hesapsız, Premium olmadan ve çevrimdışı çalışır, geçmişe de eklenmez.";
+"Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Dinlediğiniz şey duraklatıldı; kapattığınızda kaldığı yerden devam eder.";
+"Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "AutoMix ayarlarınızla bu şarkılar miks edilmiyor: demo varsayılan ayarları kullanıyor.";
+"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "Kendi şarkılarınızda AutoMix Premium’a dahildir: ücretsiz deneme yalnızca demo şarkıları için geçerlidir.";
+"Lo stesso passaggio, normale e mixato. Anche offline." = "Aynı geçiş, normal ve miksli. Çevrimdışı da.";
+
+/* Ordina per il mix (playlists) */
+"Ordina per il mix" = "Miks için sırala";
+"Ordine" = "Sıra";
+"Fluido" = "Akıcı";
+"Energia crescente" = "Artan enerji";
+"Brani vicini per tempo, tonalità ed energia: ogni passaggio il più morbido possibile." = "Tempo, ton ve enerjide yakın şarkılar yan yana: her geçiş olabildiğince yumuşak.";
+"Dal brano più calmo al più energico, misurati dall'analisi di AutoMix." = "AutoMix analizine göre en sakin şarkıdan en enerjik olana.";
+"Ordine suggerito" = "Önerilen sıra";
+"Senza analisi" = "Analiz yok";
+"Questi brani non sono sul dispositivo o non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato. Scaricali per includerli." = "Bu şarkılar cihazda değil ya da analiz edilemiyor: çalma listesindeki sırayla sonda kalırlar ve hiçbir değer uydurulmaz. Dahil etmek için indirin.";
+"Analisi dei brani sul dispositivo: %lld di %lld" = "Cihazdaki şarkılar analiz ediliyor: %lld / %lld";
+"Analizzati %lld brani di %lld" = "%lld / %lld şarkı analiz edildi";
+"Passaggi a tempo: %lld di %lld (prima %lld)" = "Tempoya uyan geçişler: %lld / %lld (önce %lld)";
+"Passaggi in tonalità: %lld di %lld (prima %lld)" = "Tona uyan geçişler: %lld / %lld (önce %lld)";
+"Senza Premium i passaggi si ascoltano un brano dopo l'altro; con AutoMix li senti mixati." = "Premium olmadan geçişler şarkı şarkı çalar; AutoMix ile miksli duyarsınız.";
+"Non scaricato" = "İndirilmedi";
+"Analisi non riuscita" = "Analiz başarısız";
+"Tempo incerto" = "Tempo belirsiz";
+"Tonalità incerta" = "Ton belirsiz";
+"Energia %lld su 5" = "Enerji %lld/5";
+"Passaggio non disponibile" = "Geçiş kullanılamıyor";
+"Preparazione del passaggio…" = "Geçiş hazırlanıyor…";
+"In ascolto del passaggio" = "Geçiş çalıyor";
+"Ascolta il passaggio" = "Geçişi dinle";
+"A tempo" = "Tempoya uygun";
+"In tonalità" = "Tona uygun";
+"Salvata come «%@»" = "“%@” olarak kaydedildi";
+"Salva come nuova playlist" = "Yeni çalma listesi olarak kaydet";
+"La playlist originale resta com'è; la nuova ha tutti i suoi brani." = "Asıl çalma listesi olduğu gibi kalır; yenisinde tüm şarkıları vardır.";
+
+/* Smart collections (Library) */
+"Scaricati" = "İndirilenler";
+"Preferiti che ascolti poco" = "Az dinlediğin favoriler";
+"Gli ultimi %lld brani che hai avviato, dal più recente, presi dalla cronologia." = "Başlattığın son %lld şarkı, en yeniden, geçmişten alınır.";
+"I brani scaricati il cui file è su questo dispositivo, dal più recente." = "Dosyası bu cihazda olan indirilmiş şarkılar, en yeniden.";
+"Preferiti con al massimo un ascolto di almeno 30 secondi dal %@: da quel giorno Seaglass registra gli ascolti su questo dispositivo." = "%@ tarihinden beri en fazla bir kez, en az 30 saniye dinlenen favoriler: Seaglass o günden beri bu cihazdaki dinlemeleri kaydediyor.";
+"Su questo dispositivo non ci sono ancora ascolti registrati: compaiono i preferiti che non sono nella cronologia." = "Bu cihazda henüz kayıtlı dinleme yok: geçmişte olmayan favoriler gösteriliyor.";
+"Si aggiorna da sola su questo dispositivo." = "Bu cihazda kendiliğinden güncellenir.";
+"Solo brani disponibili offline" = "Yalnızca çevrimdışı kullanılabilenler";
+"%lld di %lld sul dispositivo" = "Cihazda %lld / %lld";
+"Nessun brano disponibile offline" = "Çevrimdışı kullanılabilen şarkı yok";
+"Scarica questi brani per ascoltarli senza connessione." = "Bağlantı olmadan dinlemek için bu şarkıları indir.";
+"Ancora nessun ascolto" = "Henüz dinleme yok";
+"Qui compaiono gli ultimi %lld brani che avvii, dal più recente." = "Başlattığın son %lld şarkı burada en yeniden görünür.";
+"Nessun brano scaricato" = "İndirilmiş şarkı yok";
+"Scarica brani, album o playlist: compaiono qui e si ascoltano anche offline." = "Şarkı, albüm ya da çalma listesi indir: burada görünür ve çevrimdışı da çalar.";
+"Metti il cuore ai brani: quelli che ascolti poco compariranno qui." = "Şarkıları kalpleyin: az dinledikleriniz burada görünecek.";
+"Ascolti spesso tutti i tuoi preferiti" = "Tüm favorilerini sık dinliyorsun";
+"Nessun preferito rientra nella regola qui sopra." = "Yukarıdaki kurala uyan favori yok.";
+"Raccolte intelligenti" = "Akıllı koleksiyonlar";
+"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "Cihazda kendiliğinden güncellenir: kuralını görmek için birini aç.";
+"Raccolta intelligente · %lld brani" = "Akıllı koleksiyon · %lld şarkı";
+
+/* Monthly recap */
+"Il tuo mese" = "Senin ayın";
+"minuti di ascolto" = "dakika dinleme";
+"%lld ascolti · %lld artisti" = "%lld dinleme · %lld sanatçı";
+"Artisti più ascoltati" = "En çok dinlenen sanatçılar";
+"%lld ascolti" = "%lld dinleme";
+"Brano del mese" = "Ayın şarkısı";
+"Nuove scoperte" = "Yeni keşifler";
+"Nessun artista nuovo questo mese" = "Bu ay yeni sanatçı yok";
+"%lld artisti ascoltati per la prima volta" = "İlk kez dinlenen %lld sanatçı";
+"Si contano dal mese dopo l'inizio dei dati." = "Verilerin başladığı aydan sonraki aydan itibaren sayılır.";
+"Pochi ascolti, per ora" = "Şimdilik az dinleme";
+"%lld ascolti e %lld minuti questo mese: la classifica compare da %lld ascolti." = "Bu ay %lld dinleme ve %lld dakika: sıralama %lld dinlemeden sonra görünür.";
+"Finora più di tutti: %@" = "Şimdiye kadar en çok: %@";
+"Ancora nessun ascolto questo mese" = "Bu ay henüz dinleme yok";
+"Il riepilogo si riempie con la musica che ascolti in Seaglass." = "Özet, Seaglass’ta dinlediğin müzikle dolar.";
+"Ascolti registrati su questo dispositivo dal %@." = "%@ tarihinden beri bu cihazda kaydedilen dinlemeler.";
+"Mese" = "Ay";
+"Riepilogo del mese" = "Aylık özet";
+"Salva immagine…" = "Görseli kaydet…";
+"Salva nelle Foto" = "Fotoğraflar’a kaydet";
+"Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "Yalnızca bu cihazda kaydedilen veriler: bir dinleme 30 saniyeden itibaren sayılır (bir dakikadan kısa şarkılarda yarısı), kaldığı yerden sürdürülen şarkı bir kez sayılır, şarkı içindeki duraklatma ve atlamalar dinleme eklemez. Demolar sayılmaz.";
+"L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "Görsel, paylaşmayı veya kaydetmeyi seçene kadar cihazda kalır.";
+"Immagine salvata nelle Foto." = "Görsel Fotoğraflar’a kaydedildi.";
+"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Ayın dinlemeleri hikâye boyutunda bir kartta; kaydet ya da paylaş.";
+"Scheda da salvare o condividere" = "Kaydedilecek ya da paylaşılacak kart";
+
+/* Spotify sync */
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Arşiv › Spotify hesabından içe aktar bölümünden Spotify’a yeniden giriş yap.";
+"Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify çalma listesinin tamamını vermedi: daha sonra yeniden denenecek.";
+"Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Zaten Seaglass’ta: yeniden kopyalanmadan bağlanıp güncellenecek";
+"Tieni sincronizzate con Spotify" = "Spotify ile senkronize tut";
+"Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Seaglass’ı açtığında (en fazla 6 saatte bir veya çalma listesindeki “Şimdi eşzamanla” ile) Spotify’da eklenen şarkılar buraya da eklenir, Spotify’dan kaldırılanlar kaldırılır. Seaglass’taki değişikliklerin kalır; Spotify’da hiçbir şey değişmez.";
+"Sincronizza ora con Spotify" = "Spotify ile şimdi senkronize et";
+"Scollega da Spotify" = "Spotify bağlantısını kaldır";
+"Sincronizzazione in corso…" = "Senkronize ediliyor…";
+"Non ancora sincronizzata" = "Henüz senkronize edilmedi";
+"Aggiornata %@" = "Güncellendi: %@";
+"Sincronizzata con Spotify" = "Spotify ile senkronize";
+
+/* Updater: GitHub rate limit */
+"GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub bu ağdan gelen istekleri sınırlıyor: daha sonra yeniden dene.";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "Spotify geçmişini ekle…";
+"Album %lld di %lld: %@" = "Albüm %lld/%lld: %@";
+"Album salvati" = "Kaydedilen albümler";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "Kaydedilen albümler: YouTube Music’te %lld/%lld bulundu";
+"Album · %@" = "Albüm · %@";
+"Artista %lld di %lld: %@" = "Sanatçı %lld/%lld: %@";
+"Artisti che segui" = "Takip ettiğin sanatçılar";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "Takip edilen sanatçılar: YouTube Music’te %lld/%lld bulundu";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Verilerini Spotify’dan iste (Hesap › Gizlilik: “Genişletilmiş yayın geçmişi” veya hesap verileri), gelen zip dosyasını Dosyalar’da aç ve geçmişin JSON dosyalarını seç. Bu cihazda kalırlar.";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly, Release Radar ve Daily Mix’ler her hafta değişir: senkronize tutarsan Seaglass’ta da değişirler.";
+"Elimina gli ascolti importati da Spotify" = "Spotify’dan içe aktarılan dinlemeleri sil";
+"Fatte per te da Spotify" = "Spotify’ın senin için hazırladıkları";
+"Già collegati ai Preferiti: verranno aggiornati" = "Favoriler’e zaten bağlı: güncellenecekler";
+"Importa la selezione (%lld)" = "Seçimi içe aktar (%lld)";
+"Lettura della cronologia…" = "Geçmiş okunuyor…";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "Onları Seaglass’ta da takip edeceksin ve Ana Sayfa önerilerinde onlardan yola çıkacak.";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "YouTube Music’te aynı adlı bir podcast varsa onları Seaglass’ta takip edeceksin.";
+"Nessun album salvato" = "Kaydedilen albüm yok";
+"Nessun artista seguito" = "Takip edilen sanatçı yok";
+"Podcast %lld di %lld: %@" = "Podcast %lld/%lld: %@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "Takip edilen podcast’ler: YouTube Music’te %lld/%lld bulundu";
+"Preferiti: %lld brani aggiunti" = "Favoriler: %lld şarkı eklendi";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "Bu dosyalarda Spotify dinlemesi yok: StreamingHistory veya Streaming_History_Audio dosyalarını seç.";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "Bu ay, Spotify geçmişinden içe aktarılan dinlemeleri içeriyor.";
+"Salva nella libreria" = "Arşive kaydet";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "Bir albümün sayfasında Kaydet’e dokun veya Spotify hesabından içe aktar.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "Bir sanatçının sayfasında Takip et’e dokun veya Spotify hesabından içe aktar.";
+"Togli dagli album salvati" = "Kaydedilen albümlerden kaldır";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "YouTube Music’te aynı sanatçının aynı albümü varsa Arşiv’deki albümlere eklenirler.";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "Seaglass’taki Favoriler’e, zaten olanlarla birlikte eklenirler.";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "Spotify geçmişinden %lld dinleme eklendi.";
+
+/* Spotify import summary */
+"Importato da Spotify" = "Spotify’dan içe aktarıldı";
+
+/* Spotify error with the failing request */
+"Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify doğru yanıt vermedi (%@). Daha sonra tekrar dene.";
+
+/* Spotify import summary: liked songs failed */
+"Brani che ti piacciono: %@" = "Beğenilen Şarkılar: %@";
+
+/* Seaglass spatial audio, loudness, crossfeed */
+"Audio spaziale Seaglass" = "Seaglass Uzamsal Ses";
+"Ampiezza" = "Genişlik";
+"Loudness dinamica" = "Dinamik Loudness";
+"Crossfeed per cuffie" = "Kulaklık için crossfeed";
+"Suono" = "Ses";
+"Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio." = "Seaglass Uzamsal Ses her şarkıyı beş kanala yeniden miksler (vokal ortada, enstrümanlar önde, ortam arkada) ve destekleyen kulaklıklarla iOS Uzamsal Ses’e verir. Her şarkı ilk kez birkaç saniyede hazırlanır, bu sırada olduğu gibi çalar; bu arada AutoMix durur. Dolby Atmos değildir: şarkılar stereodur ve burada uzayda açılırlar.";
+"Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "Dinamik Loudness, ses düşükken bası ve tizi güçlendirir; kulağın yüksek seste duyduğu gibi. Kulaklık için crossfeed, hoparlörlerde olduğu gibi her kanaldan biraz diğer kulağa verir: bir enstrümanın yalnızca bir yandan çaldığı kayıtlarda daha az yorgunluk.";
+"Spazio Seaglass" = "Seaglass Uzay";
+"Spazio Seaglass %@" = "Seaglass Uzay %@";
+
+/* Headphone correction, treble restoration, night mode */
+"Correzione cuffie" = "Kulaklık düzeltmesi";
+"Modello cuffie" = "Kulaklık modeli";
+"Nessuna cuffia collegata" = "Bağlı kulaklık yok";
+"Non riconosciute" = "Tanınmadı";
+"Restauro alti" = "Tiz onarımı";
+"Modalità notte" = "Gece modu";
+"Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi." = "Kulaklık düzeltmesi, AutoEq’in yayımladığı ölçümlerle kulaklık modelinin sesini nötr hâle getirir. Tiz onarımı, 128 kbps yayının 16 kHz üzerinde kestiği tizleri yalnızca eksik olduklarında yeniden oluşturur. Gece modu, sessiz ve yüksek bölümleri birbirine yaklaştırır; böylece düşük seste irkilmeden dinleyebilirsin.";
+"Cuffie collegate" = "Bağlı kulaklık";
+"Collega le cuffie per scegliere il modello." = "Modeli seçmek için kulaklığını bağla.";
+"Riconosci dal nome" = "Addan tanı";
+"Nome non riconosciuto" = "Ad tanınmadı";
+"Nessuna correzione" = "Düzeltme yok";
+"Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "Eğriler AutoEq’ten ve onun aktardığı ölçümlerden (oratory1990, Rtings ve diğerleri) gelir: her modeli dinleyicilerin çoğunun tercih ettiği tepkiye yaklaştırır. Seçim bu kulaklık için geçerlidir ve hatırlanır.";
+
+/* Car mode */
+"Modalità auto" = "Araç modu";
+"Auto collegata" = "Bağlı araç";
+"Nessuna auto collegata" = "Bağlı araç yok";
+"Dispositivo collegato" = "Bağlı cihaz";
+"È un'auto" = "Bu bir araç";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "Seaglass aracı CarPlay’den veya Bluetooth adından tanır. Yanılırsa burada düzelt: seçimin bu cihaz için hatırlanır.";
+"Posto di guida" = "Sürücü koltuğu";
+"Guida a sinistra" = "Soldan direksiyon";
+"Guida a destra" = "Sağdan direksiyon";
+"Tutti i posti" = "Tüm koltuklar";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "Sürücü kendi tarafındaki hoparlörlere daha yakındır ve ses kapıdan geliyormuş gibi duyulur: Seaglass bu hoparlörleri saniyenin binde birinden biraz daha geç çaldırır, böylece ses torpidonun ortasına geri döner. Arkada oturanlar için Tüm koltuklar’ı seç.";
+"Rumore della strada" = "Yol gürültüsü";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "Sessiz bölümleri yüksek bölümlere Gece modundan daha yumuşak biçimde yaklaştırır; böylece yolculuğun gürültüsünde de duyulurlar. Gece modu açıksa o geçerli olur.";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "Araç modu araçta CarPlay ya da Bluetooth ile kendiliğinden açılır: sesi sürücü için ortalar, sessiz bölümleri duyulur tutar ve Bluetooth bozulmasına karşı biraz pay bırakır. Araçta Dinamik Loudness ve Seaglass Uzamsal Ses kapalı kalır.";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "Ön ayar olarak kaydet";
+"Rinomina preset" = "Ön ayarı yeniden adlandır";
+"I tuoi preset" = "Ön ayarların";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "Bu ön ayarı değiştirmek için bir noktayı sürükle: değişiklikler kendiliğinden kaydedilir.";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "Yeniden adlandırmak ya da silmek için bir ön ayarı sola kaydır.";
+"Il mio preset %lld" = "Ön ayarım %lld";
+"Nello stile Onda il colore è l'acquamarina." = "Dalga stilinde renk akuamarindir.";
+"Onda ha la stessa disposizione di Classico, in rosa, con angoli più morbidi e l'AutoMix messo in risalto nella coda." = "Dalga, Klasik ile aynı düzene sahiptir; pembe renkte, daha yumuşak köşelerle ve sırada öne çıkarılan AutoMix ile.";
+"Aperitivo" = "Isınma";
+"Pista" = "Pist";
+"Modalità serata" = "Parti modu";
+"Spenta" = "Kapalı";
+"Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani, la durata dei mix in battute e il tipo di passaggio cambiano con il momento della serata. È separata da AutoMix: spenta, AutoMix resta com'è. Accesa, le transizioni sono quelle di AutoMix dal vivo, qualunque cosa sia scelta in Transizioni." = "AutoMix'i bütün bir geceyi kuran bir DJ gibi zorlar: şarkıların sırası, mikslerin ölçü cinsinden uzunluğu ve geçişin türü gecenin anına göre değişir. AutoMix'ten ayrıdır: kapalıyken AutoMix olduğu gibi kalır. Açıkken, Geçişler'de ne seçili olursa olsun geçişler AutoMix'in canlı miksleridir.";
+"Segui la serata" = "Geceyi takip et";
+"%lld h" = "%lld sa";
+"Adesso" = "Şimdi";
+"Ricomincia da Aperitivo" = "Isınmadan yeniden başla";
+"Momento della serata" = "Gecenin anı";
+"Segui la serata: all'inizio Aperitivo, poi Pista, e nell'ultimo quarto Picco, che resta finché non la spegni." = "Geceyi takip et: başta Isınma, sonra Pist ve son çeyrekte Zirve; Zirve, modu kapatana kadar sürer.";
+"Aperitivo: mix lunghi e morbidi, fino a 32 battute quando il ritmo lo permette, con i bassi che passano piano." = "Isınma: uzun ve yumuşak miksler, ritim izin verdiğinde 32 ölçüye kadar; baslar yavaşça devredilir.";
+"Pista: mix a tempo da 8 a 16 battute, con scambio dei bassi, filtri ed eco scelti da come sale o scende l'energia." = "Pist: 8 ila 16 ölçülük, tempoya oturtulmuş miksler; bas değişimi, filtreler ve eko, enerjinin yükselip düşmesine göre seçilir.";
+"Picco: mix brevi e decisi, da 4 a 8 battute, con filtri che si aprono, eco in uscita e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "Zirve: 4 ila 8 ölçülük kısa ve kararlı miksler; açılan filtreler, çıkışta eko ve şarkılar tempoda buluşamayacak kadar uzaksa ilk vuruşta kesme.";
+"Riordina la coda" = "Sırayı yeniden düzenle";
+"Riordina ora" = "Şimdi yeniden düzenle";
+"Ordine dei brani" = "Şarkı sırası";
+"I prossimi brani vengono messi in ordine come in un set: BPM vicini, tonalità compatibili ed energia che sale a ondate. Il prossimo brano e quelli aggiunti con Riproduci dopo restano dove sono, e così i brani non ancora analizzati. Spento, la coda resta com'è." = "Sonraki şarkılar bir set gibi dizilir: yakın BPM'ler, uyumlu tonlar ve dalga dalga yükselen enerji. Bir sonraki şarkı ve Sonra çal ile eklenenler yerinde kalır, henüz analiz edilmemiş şarkılar da öyle. Kapalıyken sıra olduğu gibi kalır.";
+"Analisi dei brani in coda: %lld di %lld" = "Sıradaki şarkılar analiz ediliyor: %lld / %lld";
+"Coda riordinata: %lld brani" = "Sıra yeniden düzenlendi: %lld şarkı";
+"Coda riordinata: %lld brani su %lld. Gli altri restano al loro posto finché non vengono analizzati." = "Sıra yeniden düzenlendi: %lld / %lld şarkı. Diğerleri analiz edilene kadar yerlerinde kalır.";
+"Niente da riordinare: dopo il prossimo brano ce ne sono meno di due." = "Yeniden düzenlenecek bir şey yok: bir sonraki şarkıdan sonra ikiden az şarkı var.";
+"I brani in coda non sono ancora analizzati: si riordinano quelli scaricati, i tuoi e quelli già ascoltati." = "Sıradaki şarkılar henüz analiz edilmedi: indirilenler, kendi şarkıların ve daha önce dinlenenler yeniden düzenlenir.";
+"La coda è cambiata nel frattempo: riprova." = "Bu arada sıra değişti: yeniden dene.";
+"Il tuo mix di oggi" = "Bugünkü miksin";

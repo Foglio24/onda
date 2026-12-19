@@ -37,8 +37,6 @@
 "%@ · fermo a %@" = "%@ · 停在 %@";
 "Riprendi %@" = "继续播放 %@";
 "Accesso rapido" = "快速访问";
-"Riscopri" = "重新发现";
-"Top del mese" = "本月热门";
 "I tuoi mix del giorno" = "你的每日混音";
 "Mix %lld" = "混音 %lld";
 "Mix %lld · %@" = "混音 %lld · %@";
@@ -313,7 +311,6 @@
 "Modifica chiavi API" = "编辑 API 密钥";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "请在设置中输入你的 Last.fm API 密钥和共享密钥。";
 "Risposta non valida da Last.fm." = "Last.fm 的响应无效。";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "Last.fm 上的收听记录还不够，无法生成混音。";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "授权未完成：请在 Last.fm 页面轻点“Yes, allow access”，然后重试。";
 "errore sconosciuto" = "未知错误";
 "Brani scaricati" = "已下载的歌曲";
@@ -852,3 +849,259 @@
 "Tutte le date" = "所有日期";
 "Date e biglietti da Ticketmaster." = "日期和门票信息来自 Ticketmaster。";
 "Rinviato" = "已延期";
+
+/* Importing playlists from the user's Spotify account */
+"Importa dal tuo account Spotify" = "从你的 Spotify 账户导入";
+"Account Spotify" = "Spotify 账户";
+"Completa l'accesso a Spotify qui sotto." = "请在下方完成 Spotify 登录。";
+"Seaglass non vede la tua password: l'accesso avviene nella pagina di Spotify. L'accesso con Google potrebbe non funzionare qui: usa email e password." = "Seaglass 看不到你的密码：登录在 Spotify 自己的页面进行。这里使用 Google 登录可能无法成功，请使用邮箱和密码。";
+"Lettura delle playlist da Spotify…" = "正在读取 Spotify 播放列表…";
+"Accesso a Spotify annullato." = "已取消 Spotify 登录。";
+"Spotify non ha risposto correttamente. Riprova più tardi." = "Spotify 没有正确响应。请稍后再试。";
+"Non ci sono playlist nel tuo account Spotify." = "你的 Spotify 账户里没有播放列表。";
+"Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "选择要复制到 Seaglass 的播放列表。每首歌都会在 YouTube Music 中查找。";
+"Playlist %lld di %lld: %@" = "播放列表 %lld/%lld：%@";
+"Esci da Spotify" = "退出 Spotify";
+"%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "已导入 %lld 个播放列表。打开播放列表可检查未找到的歌曲。";
+"Il brano in riproduzione, con i suoi comandi." = "正在播放的歌曲及其控制按钮。";
+"La tua playlist" = "你的播放列表";
+"Widget" = "小组件";
+
+/* AutoMix demo (Home) */
+"Preparazione della demo…" = "正在准备演示…";
+"Creazione dei brani demo…" = "正在生成演示歌曲…";
+"Analisi dei brani demo…" = "正在分析演示歌曲…";
+"L'analisi dei brani demo non è riuscita." = "无法分析演示歌曲。";
+"AutoMix non ha trovato un passaggio per i brani demo." = "AutoMix 没有为演示歌曲找到过渡。";
+"Ascolta due volte la stessa coppia di brani: prima uno dopo l'altro, poi con AutoMix. Stessi brani, stesso volume: cambia solo il passaggio." = "把同一对歌曲听两遍：先一首接一首，再用 AutoMix。歌曲相同、音量相同，只有过渡不同。";
+"Prova AutoMix" = "试听 AutoMix";
+"Passaggio normale" = "普通过渡";
+"Con AutoMix" = "使用 AutoMix";
+"Un brano dopo l'altro, come senza transizioni" = "一首接一首，就像关闭过渡时那样";
+"Il mix che AutoMix prepara per questi brani" = "AutoMix 为这两首歌准备的混音";
+"Durata %@ · il passaggio a %@" = "时长 %@ · 过渡在 %@";
+"Il passaggio inizia tra %lld s" = "%lld 秒后开始过渡";
+"Passaggio in corso" = "正在过渡";
+"Ora suona %@" = "正在播放 %@";
+"Ferma" = "停止";
+"Ascolta: %@" = "收听：%@";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "演示歌曲在设备上生成：无需账户、无需 Premium、离线也能试听，且不会进入播放记录。";
+"Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "你正在听的内容已暂停，关闭后会从原来的位置继续播放。";
+"Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "按你的 AutoMix 设置，这两首歌无法混音：演示使用默认设置。";
+"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "在你自己的歌曲上使用 AutoMix 属于 Premium：免费试听仅限演示歌曲。";
+"Lo stesso passaggio, normale e mixato. Anche offline." = "同一个过渡，普通与混音对比。离线也能用。";
+
+/* Ordina per il mix (playlists) */
+"Ordina per il mix" = "按混音排序";
+"Ordine" = "顺序";
+"Fluido" = "流畅";
+"Energia crescente" = "能量渐强";
+"Brani vicini per tempo, tonalità ed energia: ogni passaggio il più morbido possibile." = "把速度、调性和能量相近的歌曲排在一起：每个过渡都尽量平滑。";
+"Dal brano più calmo al più energico, misurati dall'analisi di AutoMix." = "从最平静的歌曲到最有活力的歌曲，依据 AutoMix 的分析。";
+"Ordine suggerito" = "建议顺序";
+"Senza analisi" = "未分析";
+"Questi brani non sono sul dispositivo o non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato. Scaricali per includerli." = "这些歌曲不在设备上或无法分析：它们按播放列表的顺序留在最后，不会编造任何数值。下载后即可纳入。";
+"Analisi dei brani sul dispositivo: %lld di %lld" = "正在分析设备上的歌曲：%lld / %lld";
+"Analizzati %lld brani di %lld" = "已分析 %lld / %lld 首歌曲";
+"Passaggi a tempo: %lld di %lld (prima %lld)" = "速度相合的过渡：%lld / %lld（之前 %lld）";
+"Passaggi in tonalità: %lld di %lld (prima %lld)" = "调性相合的过渡：%lld / %lld（之前 %lld）";
+"Senza Premium i passaggi si ascoltano un brano dopo l'altro; con AutoMix li senti mixati." = "没有 Premium 时过渡按一首接一首播放；使用 AutoMix 可听到混音效果。";
+"Non scaricato" = "未下载";
+"Analisi non riuscita" = "分析失败";
+"Tempo incerto" = "速度不确定";
+"Tonalità incerta" = "调性不确定";
+"Energia %lld su 5" = "能量 %lld/5";
+"Passaggio non disponibile" = "过渡不可用";
+"Preparazione del passaggio…" = "正在准备过渡…";
+"In ascolto del passaggio" = "正在播放过渡";
+"Ascolta il passaggio" = "试听过渡";
+"A tempo" = "速度相合";
+"In tonalità" = "调性相合";
+"Salvata come «%@»" = "已保存为“%@”";
+"Salva come nuova playlist" = "存为新的播放列表";
+"La playlist originale resta com'è; la nuova ha tutti i suoi brani." = "原播放列表保持不变；新列表包含其全部歌曲。";
+
+/* Smart collections (Library) */
+"Scaricati" = "已下载";
+"Preferiti che ascolti poco" = "很少听的收藏";
+"Gli ultimi %lld brani che hai avviato, dal più recente, presi dalla cronologia." = "你最近开始播放的 %lld 首歌曲，按时间由近到远，来自播放记录。";
+"I brani scaricati il cui file è su questo dispositivo, dal più recente." = "文件在此设备上的已下载歌曲，按时间由近到远。";
+"Preferiti con al massimo un ascolto di almeno 30 secondi dal %@: da quel giorno Seaglass registra gli ascolti su questo dispositivo." = "自 %@ 起最多播放过一次（至少 30 秒）的收藏：从那天起 Seaglass 在此设备上记录收听。";
+"Su questo dispositivo non ci sono ancora ascolti registrati: compaiono i preferiti che non sono nella cronologia." = "此设备上尚无收听记录：显示不在播放记录中的收藏。";
+"Si aggiorna da sola su questo dispositivo." = "在此设备上自动更新。";
+"Solo brani disponibili offline" = "仅离线可用的歌曲";
+"%lld di %lld sul dispositivo" = "设备上有 %lld / %lld 首";
+"Nessun brano disponibile offline" = "没有离线可用的歌曲";
+"Scarica questi brani per ascoltarli senza connessione." = "下载这些歌曲即可无网络收听。";
+"Ancora nessun ascolto" = "还没有收听记录";
+"Qui compaiono gli ultimi %lld brani che avvii, dal più recente." = "这里会显示你最近开始播放的 %lld 首歌曲，按时间由近到远。";
+"Nessun brano scaricato" = "没有已下载的歌曲";
+"Scarica brani, album o playlist: compaiono qui e si ascoltano anche offline." = "下载歌曲、专辑或播放列表：它们会显示在这里，离线也能播放。";
+"Metti il cuore ai brani: quelli che ascolti poco compariranno qui." = "为歌曲点亮爱心：你很少听的会显示在这里。";
+"Ascolti spesso tutti i tuoi preferiti" = "你的收藏都经常听";
+"Nessun preferito rientra nella regola qui sopra." = "没有收藏符合上面的规则。";
+"Raccolte intelligenti" = "智能合集";
+"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "它们会在设备上自动更新：打开即可查看各自的规则。";
+"Raccolta intelligente · %lld brani" = "智能合集 · %lld 首歌曲";
+
+/* Monthly recap */
+"Il tuo mese" = "你的这个月";
+"minuti di ascolto" = "分钟收听";
+"%lld ascolti · %lld artisti" = "%lld 次收听 · %lld 位艺人";
+"Artisti più ascoltati" = "最常听的艺人";
+"%lld ascolti" = "%lld 次";
+"Brano del mese" = "本月之歌";
+"Nuove scoperte" = "新发现";
+"Nessun artista nuovo questo mese" = "本月没有新艺人";
+"%lld artisti ascoltati per la prima volta" = "首次收听 %lld 位艺人";
+"Si contano dal mese dopo l'inizio dei dati." = "从数据开始后的下一个月起统计。";
+"Pochi ascolti, per ora" = "目前收听还不多";
+"%lld ascolti e %lld minuti questo mese: la classifica compare da %lld ascolti." = "本月收听 %lld 次、%lld 分钟：满 %lld 次后显示排行。";
+"Finora più di tutti: %@" = "目前听得最多：%@";
+"Ancora nessun ascolto questo mese" = "本月还没有收听";
+"Il riepilogo si riempie con la musica che ascolti in Seaglass." = "回顾会随着你在 Seaglass 中收听的音乐逐渐丰富。";
+"Ascolti registrati su questo dispositivo dal %@." = "自 %@ 起在此设备上记录的收听。";
+"Mese" = "月份";
+"Riepilogo del mese" = "每月回顾";
+"Salva immagine…" = "存储图片…";
+"Salva nelle Foto" = "存储到照片";
+"Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "仅限此设备上记录的数据：收听满 30 秒才算一次（不足一分钟的歌曲为一半时长），从中断处继续播放的歌曲只算一次，暂停和在歌曲内跳转不会增加次数。演示不计入。";
+"L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "在你选择分享或保存之前，图片只留在设备上。";
+"Immagine salvata nelle Foto." = "图片已存储到照片。";
+"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "把本月收听做成快拍尺寸的卡片，可保存或分享。";
+"Scheda da salvare o condividere" = "可保存或分享的卡片";
+
+/* Spotify sync */
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "请在“资料库 › 从你的 Spotify 账户导入”中重新登录 Spotify。";
+"Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify 没有返回完整的播放列表：稍后重试。";
+"Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "已在 Seaglass 中：将被关联并更新，不会再复制一份";
+"Tieni sincronizzate con Spotify" = "与 Spotify 保持同步";
+"Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "打开 Seaglass 时（最多每 6 小时一次，或在播放列表中点按“立即同步”），在 Spotify 上添加的歌曲也会添加到这里，在 Spotify 上移除的歌曲也会移除。你在 Seaglass 中的修改会保留；Spotify 上不会做任何更改。";
+"Sincronizza ora con Spotify" = "立即与 Spotify 同步";
+"Scollega da Spotify" = "取消与 Spotify 的关联";
+"Sincronizzazione in corso…" = "正在同步…";
+"Non ancora sincronizzata" = "尚未同步";
+"Aggiornata %@" = "更新于%@";
+"Sincronizzata con Spotify" = "已与 Spotify 同步";
+
+/* Updater: GitHub rate limit */
+"GitHub limita le richieste da questa rete: riprova più tardi." = "GitHub 正在限制来自此网络的请求：请稍后再试。";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "添加 Spotify 收听记录…";
+"Album %lld di %lld: %@" = "专辑 %lld/%lld：%@";
+"Album salvati" = "已保存的专辑";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "已保存的专辑：在 YouTube Music 上找到 %lld/%lld 张";
+"Album · %@" = "专辑 · %@";
+"Artista %lld di %lld: %@" = "艺人 %lld/%lld：%@";
+"Artisti che segui" = "你关注的艺人";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "关注的艺人：在 YouTube Music 上找到 %lld/%lld 位";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "向 Spotify 申请你的数据（账户 › 隐私：“扩展的流媒体播放记录”或账户数据），在“文件”中打开收到的 zip，然后选择收听记录的 JSON 文件。它们只保留在此设备上。";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly、Release Radar 和每日推荐每周都会变化：保持同步后，它们在 Seaglass 中也会随之更新。";
+"Elimina gli ascolti importati da Spotify" = "删除从 Spotify 导入的播放记录";
+"Fatte per te da Spotify" = "Spotify 为你打造";
+"Già collegati ai Preferiti: verranno aggiornati" = "已关联到“收藏”：将会更新";
+"Importa la selezione (%lld)" = "导入所选内容（%lld）";
+"Lettura della cronologia…" = "正在读取收听记录…";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "你也会在 Seaglass 中关注他们，主页的推荐将从他们出发。";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "如果 YouTube Music 上有同名播客，你会在 Seaglass 中关注它们。";
+"Nessun album salvato" = "没有已保存的专辑";
+"Nessun artista seguito" = "没有关注的艺人";
+"Podcast %lld di %lld: %@" = "播客 %lld/%lld：%@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "关注的播客：在 YouTube Music 上找到 %lld/%lld 个";
+"Preferiti: %lld brani aggiunti" = "收藏：已添加 %lld 首歌曲";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "这些文件不包含 Spotify 播放记录：请选择 StreamingHistory 或 Streaming_History_Audio 文件。";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "本月包含从你的 Spotify 收听记录导入的播放。";
+"Salva nella libreria" = "保存到资料库";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "在专辑页面点按“存储”，或从你的 Spotify 账户导入。";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "在艺人页面点按“关注”，或从你的 Spotify 账户导入。";
+"Togli dagli album salvati" = "从已保存的专辑中移除";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "如果 YouTube Music 上有同一艺人的同一张专辑，它们会进入资料库的专辑。";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "它们会进入 Seaglass 的“收藏”，与你已有的收藏放在一起。";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "已从 Spotify 收听记录添加 %lld 次播放。";
+
+/* Spotify import summary */
+"Importato da Spotify" = "已从 Spotify 导入";
+
+/* Spotify error with the failing request */
+"Spotify non ha risposto correttamente (%@). Riprova più tardi." = "Spotify 没有正确响应（%@）。请稍后再试。";
+
+/* Spotify import summary: liked songs failed */
+"Brani che ti piacciono: %@" = "已点赞的歌曲：%@";
+
+/* Seaglass spatial audio, loudness, crossfeed */
+"Audio spaziale Seaglass" = "Seaglass 空间音频";
+"Ampiezza" = "宽度";
+"Loudness dinamica" = "动态响度补偿";
+"Crossfeed per cuffie" = "耳机交叉馈送";
+"Suono" = "声音";
+"Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio." = "Seaglass 空间音频会把每首歌重新混成五个声道（人声在中间，乐器在前方，环境声在后方），供 iOS 空间音频使用，需要支持空间音频的耳机。每首歌第一次播放时会用几秒钟准备，期间按原样播放；准备时 AutoMix 会暂停。这不是杜比全景声：歌曲本身是立体声，这里是把它们在空间中展开。";
+"Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "动态响度补偿会在音量较低时增强低音和高音，让耳朵听到的效果接近大音量时。耳机交叉馈送会把每个声道的一点声音送到另一只耳朵，就像用音箱听一样：遇到某件乐器只在一侧发声的唱片时，不容易疲劳。";
+"Spazio Seaglass" = "Seaglass 空间";
+"Spazio Seaglass %@" = "Seaglass 空间 %@";
+
+/* Headphone correction, treble restoration, night mode */
+"Correzione cuffie" = "耳机校正";
+"Modello cuffie" = "耳机型号";
+"Nessuna cuffia collegata" = "未连接耳机";
+"Non riconosciute" = "未识别";
+"Restauro alti" = "高音修复";
+"Modalità notte" = "夜间模式";
+"Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi." = "耳机校正会根据 AutoEq 发布的测量数据，让你的耳机型号声音更中性。高音修复只在高音缺失时，重建 128 kbps 流媒体在 16 kHz 以上截掉的高音。夜间模式会拉近轻柔和响亮段落的音量差，让你在低音量下聆听也不会被吓到。";
+"Cuffie collegate" = "已连接的耳机";
+"Collega le cuffie per scegliere il modello." = "连接耳机以选择型号。";
+"Riconosci dal nome" = "按名称识别";
+"Nome non riconosciuto" = "无法识别名称";
+"Nessuna correzione" = "不校正";
+"Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "这些曲线来自 AutoEq 及其收录的测量数据（oratory1990、Rtings 等）：它们会把每个型号调向大多数听众偏好的频响。此选择仅适用于这副耳机，并会被记住。";
+
+/* Car mode */
+"Modalità auto" = "车载模式";
+"Auto collegata" = "已连接的汽车";
+"Nessuna auto collegata" = "未连接汽车";
+"Dispositivo collegato" = "已连接的设备";
+"È un'auto" = "这是汽车";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "Seaglass 会通过 CarPlay 或蓝牙名称识别汽车。如果识别有误，请在这里更正：你的选择会为这台设备记住。";
+"Posto di guida" = "驾驶座";
+"Guida a sinistra" = "左舵";
+"Guida a destra" = "右舵";
+"Tutti i posti" = "所有座位";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "驾驶者离自己一侧的扬声器更近，人声听起来像是从车门传出：Seaglass 会让这一侧晚一毫秒多一点发声，让人声回到仪表台中央。如果是后排乘客在听，请选择“所有座位”。";
+"Rumore della strada" = "路噪补偿";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "以比夜间模式更柔和的方式拉近轻柔和响亮段落的音量差，让轻柔段落在行车噪音中依然清晰可闻。开启夜间模式时，以夜间模式为准。";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "车载模式会在车内（通过 CarPlay 或蓝牙）自动开启：为驾驶者把人声放回中央，让轻柔段落保持清晰，并留出少许余量，避免蓝牙失真。在车内，动态响度补偿和 Seaglass 空间音频保持关闭。";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "存储为预设";
+"Rinomina preset" = "重新命名预设";
+"I tuoi preset" = "你的预设";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "拖动一个点来修改此预设：更改会自动存储。";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "在预设上向左轻扫，即可重新命名或删除。";
+"Il mio preset %lld" = "我的预设 %lld";
+"Nello stile Onda il colore è l'acquamarina." = "在波浪风格中，主色为海蓝色。";
+"Onda ha la stessa disposizione di Classico, in rosa, con angoli più morbidi e l'AutoMix messo in risalto nella coda." = "波浪与经典布局相同，采用粉色和更圆润的边角，并在队列中突出显示 AutoMix。";
+"Aperitivo" = "暖场";
+"Pista" = "舞池";
+"Modalità serata" = "派对模式";
+"Spenta" = "关闭";
+"Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani, la durata dei mix in battute e il tipo di passaggio cambiano con il momento della serata. È separata da AutoMix: spenta, AutoMix resta com'è. Accesa, le transizioni sono quelle di AutoMix dal vivo, qualunque cosa sia scelta in Transizioni." = "像 DJ 打造一整晚那样推动 AutoMix：歌曲顺序、以小节计的混音长度和过渡方式都会随派对的阶段而变化。它独立于 AutoMix：关闭时，AutoMix 保持原样；开启时，无论“过渡”中选择了什么，都使用 AutoMix 的实时混音来过渡。";
+"Segui la serata" = "跟随派对进程";
+"%lld h" = "%lld 小时";
+"Adesso" = "现在";
+"Ricomincia da Aperitivo" = "从暖场重新开始";
+"Momento della serata" = "派对阶段";
+"Segui la serata: all'inizio Aperitivo, poi Pista, e nell'ultimo quarto Picco, che resta finché non la spegni." = "跟随派对进程：开始是暖场，然后是舞池，最后四分之一是高峰，并一直保持到你关闭派对模式。";
+"Aperitivo: mix lunghi e morbidi, fino a 32 battute quando il ritmo lo permette, con i bassi che passano piano." = "暖场：长而柔和的混音，节奏允许时最长 32 小节，低音缓缓交接。";
+"Pista: mix a tempo da 8 a 16 battute, con scambio dei bassi, filtri ed eco scelti da come sale o scende l'energia." = "舞池：8 到 16 小节的对拍混音，根据能量的升降选择低音交换、滤波和回声。";
+"Picco: mix brevi e decisi, da 4 a 8 battute, con filtri che si aprono, eco in uscita e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "高峰：4 到 8 小节的短促有力的混音，滤波器打开、回声收尾；歌曲节奏相差太远无法对拍时，在强拍上直接切换。";
+"Riordina la coda" = "重新排列队列";
+"Riordina ora" = "立即重新排列";
+"Ordine dei brani" = "歌曲顺序";
+"I prossimi brani vengono messi in ordine come in un set: BPM vicini, tonalità compatibili ed energia che sale a ondate. Il prossimo brano e quelli aggiunti con Riproduci dopo restano dove sono, e così i brani non ancora analizzati. Spento, la coda resta com'è." = "接下来的歌曲会像 DJ 的一套曲目一样排序：BPM 相近、调性兼容、能量波浪式上升。下一首歌以及用“接下来播放”添加的歌曲保持原位，尚未分析的歌曲也一样。关闭时，队列保持原样。";
+"Analisi dei brani in coda: %lld di %lld" = "正在分析队列中的歌曲：%lld/%lld";
+"Coda riordinata: %lld brani" = "队列已重新排列：%lld 首歌曲";
+"Coda riordinata: %lld brani su %lld. Gli altri restano al loro posto finché non vengono analizzati." = "队列已重新排列：%lld 首（共 %lld 首）。其他歌曲在分析完成前保持原位。";
+"Niente da riordinare: dopo il prossimo brano ce ne sono meno di due." = "无需重新排列：下一首之后不足两首歌曲。";
+"I brani in coda non sono ancora analizzati: si riordinano quelli scaricati, i tuoi e quelli già ascoltati." = "队列中的歌曲尚未分析：只会重新排列已下载的、你自己的以及已听过的歌曲。";
+"La coda è cambiata nel frattempo: riprova." = "队列在此期间已更改：请重试。";
+"Il tuo mix di oggi" = "今天的混音";

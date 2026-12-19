@@ -37,8 +37,6 @@
 "%@ · fermo a %@" = "%@ · توقف عند %@";
 "Riprendi %@" = "استئناف %@";
 "Accesso rapido" = "وصول سريع";
-"Riscopri" = "أعد الاكتشاف";
-"Top del mese" = "الأفضل هذا الشهر";
 "I tuoi mix del giorno" = "مزيجاتك اليومية";
 "Mix %lld" = "مزيج %lld";
 "Mix %lld · %@" = "مزيج %lld · %@";
@@ -313,7 +311,6 @@
 "Modifica chiavi API" = "تعديل مفاتيح API";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "أدخل مفتاح Last.fm API والسر المشترك في الإعدادات.";
 "Risposta non valida da Last.fm." = "استجابة غير صالحة من Last.fm.";
-"Su Last.fm non ci sono ancora abbastanza ascolti per creare un mix." = "لا توجد بعد مرات استماع كافية على Last.fm لإنشاء مزيج.";
 "Autorizzazione non completata: nella pagina di Last.fm tocca \"Yes, allow access\" e riprova." = "لم يكتمل التفويض: في صفحة Last.fm اضغط «Yes, allow access» وحاول مرة أخرى.";
 "errore sconosciuto" = "خطأ غير معروف";
 "Brani scaricati" = "الأغاني المنزّلة";
@@ -852,3 +849,259 @@
 "Tutte le date" = "كل المواعيد";
 "Date e biglietti da Ticketmaster." = "المواعيد والتذاكر من Ticketmaster.";
 "Rinviato" = "مؤجَّل";
+
+/* Importing playlists from the user's Spotify account */
+"Importa dal tuo account Spotify" = "الاستيراد من حسابك على Spotify";
+"Account Spotify" = "حساب Spotify";
+"Completa l'accesso a Spotify qui sotto." = "أكمل تسجيل الدخول إلى Spotify أدناه.";
+"Seaglass non vede la tua password: l'accesso avviene nella pagina di Spotify. L'accesso con Google potrebbe non funzionare qui: usa email e password." = "لا يرى Seaglass كلمة مرورك: يتم تسجيل الدخول في صفحة Spotify نفسها. قد لا يعمل تسجيل الدخول عبر Google هنا: استخدم البريد الإلكتروني وكلمة المرور.";
+"Lettura delle playlist da Spotify…" = "جارٍ قراءة قوائم التشغيل من Spotify…";
+"Accesso a Spotify annullato." = "تم إلغاء تسجيل الدخول إلى Spotify.";
+"Spotify non ha risposto correttamente. Riprova più tardi." = "لم يستجب Spotify بشكل صحيح. حاول مرة أخرى لاحقًا.";
+"Non ci sono playlist nel tuo account Spotify." = "لا توجد قوائم تشغيل في حسابك على Spotify.";
+"Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "اختر قوائم التشغيل لنسخها إلى Seaglass. يتم البحث عن كل أغنية في YouTube Music.";
+"Playlist %lld di %lld: %@" = "قائمة التشغيل %lld من %lld: %@";
+"Esci da Spotify" = "تسجيل الخروج من Spotify";
+"%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "تم استيراد %lld من قوائم التشغيل. افتح قائمة تشغيل لمراجعة الأغاني التي لم يتم العثور عليها.";
+"Il brano in riproduzione, con i suoi comandi." = "الأغنية قيد التشغيل مع عناصر التحكم بها.";
+"La tua playlist" = "قائمة التشغيل الخاصة بك";
+"Widget" = "الأدوات";
+
+/* AutoMix demo (Home) */
+"Preparazione della demo…" = "جارٍ تحضير العرض التجريبي…";
+"Creazione dei brani demo…" = "جارٍ إنشاء الأغاني التجريبية…";
+"Analisi dei brani demo…" = "جارٍ تحليل الأغاني التجريبية…";
+"L'analisi dei brani demo non è riuscita." = "تعذّر تحليل الأغاني التجريبية.";
+"AutoMix non ha trovato un passaggio per i brani demo." = "لم يجد AutoMix انتقالًا للأغاني التجريبية.";
+"Ascolta due volte la stessa coppia di brani: prima uno dopo l'altro, poi con AutoMix. Stessi brani, stesso volume: cambia solo il passaggio." = "استمع إلى الأغنيتين نفسيهما مرتين: أولًا واحدة تلو الأخرى، ثم مع AutoMix. الأغاني نفسها والصوت نفسه: يتغير الانتقال فقط.";
+"Prova AutoMix" = "جرّب AutoMix";
+"Passaggio normale" = "انتقال عادي";
+"Con AutoMix" = "مع AutoMix";
+"Un brano dopo l'altro, come senza transizioni" = "أغنية تلو الأخرى، كما بلا انتقالات";
+"Il mix che AutoMix prepara per questi brani" = "المزيج الذي يحضّره AutoMix لهاتين الأغنيتين";
+"Durata %@ · il passaggio a %@" = "المدة %@ · الانتقال عند %@";
+"Il passaggio inizia tra %lld s" = "يبدأ الانتقال بعد %lld ث";
+"Passaggio in corso" = "الانتقال جارٍ";
+"Ora suona %@" = "يُشغَّل الآن %@";
+"Ferma" = "إيقاف";
+"Ascolta: %@" = "استمع: %@";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "تُنشأ الأغاني التجريبية على جهازك: يعمل العرض دون حساب ودون Premium ودون اتصال، ولا يظهر في السجل.";
+"Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "ما كنت تستمع إليه متوقف مؤقتًا، وسيُستأنف من حيث توقف عند الإغلاق.";
+"Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "بإعدادات AutoMix الخاصة بك لا تُمزج هاتان الأغنيتان: يستخدم العرض الإعدادات الافتراضية.";
+"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "AutoMix على أغانيك جزء من Premium: العرض المجاني يقتصر على الأغاني التجريبية.";
+"Lo stesso passaggio, normale e mixato. Anche offline." = "الانتقال نفسه، عاديًا وممزوجًا. حتى دون اتصال.";
+
+/* Ordina per il mix (playlists) */
+"Ordina per il mix" = "رتّب للمزج";
+"Ordine" = "الترتيب";
+"Fluido" = "سلس";
+"Energia crescente" = "طاقة متصاعدة";
+"Brani vicini per tempo, tonalità ed energia: ogni passaggio il più morbido possibile." = "أغانٍ متقاربة في الإيقاع والمقام والطاقة متجاورة: كل انتقال سلس قدر الإمكان.";
+"Dal brano più calmo al più energico, misurati dall'analisi di AutoMix." = "من الأغنية الأهدأ إلى الأكثر حيوية، كما يقيسها تحليل AutoMix.";
+"Ordine suggerito" = "الترتيب المقترح";
+"Senza analisi" = "دون تحليل";
+"Questi brani non sono sul dispositivo o non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato. Scaricali per includerli." = "هذه الأغاني ليست على الجهاز أو لا يمكن تحليلها: تبقى في النهاية بترتيب قائمة التشغيل، ولا تُختلق أي قيمة. نزّلها لتضمينها.";
+"Analisi dei brani sul dispositivo: %lld di %lld" = "جارٍ تحليل الأغاني على الجهاز: %lld من %lld";
+"Analizzati %lld brani di %lld" = "تم تحليل %lld من %lld أغنية";
+"Passaggi a tempo: %lld di %lld (prima %lld)" = "انتقالات على الإيقاع: %lld من %lld (قبل: %lld)";
+"Passaggi in tonalità: %lld di %lld (prima %lld)" = "انتقالات على المقام: %lld من %lld (قبل: %lld)";
+"Senza Premium i passaggi si ascoltano un brano dopo l'altro; con AutoMix li senti mixati." = "بدون Premium تُسمع الانتقالات أغنية تلو الأخرى؛ ومع AutoMix تسمعها ممزوجة.";
+"Non scaricato" = "غير منزّلة";
+"Analisi non riuscita" = "فشل التحليل";
+"Tempo incerto" = "الإيقاع غير واضح";
+"Tonalità incerta" = "المقام غير واضح";
+"Energia %lld su 5" = "الطاقة %lld من 5";
+"Passaggio non disponibile" = "الانتقال غير متاح";
+"Preparazione del passaggio…" = "جارٍ تحضير الانتقال…";
+"In ascolto del passaggio" = "يُشغَّل الانتقال";
+"Ascolta il passaggio" = "استمع إلى الانتقال";
+"A tempo" = "على الإيقاع";
+"In tonalità" = "على المقام";
+"Salvata come «%@»" = "حُفظت باسم «%@»";
+"Salva come nuova playlist" = "احفظ كقائمة تشغيل جديدة";
+"La playlist originale resta com'è; la nuova ha tutti i suoi brani." = "تبقى قائمة التشغيل الأصلية كما هي؛ والجديدة تضم كل أغانيها.";
+
+/* Smart collections (Library) */
+"Scaricati" = "المنزّلة";
+"Preferiti che ascolti poco" = "مفضلات نادرًا ما تستمع إليها";
+"Gli ultimi %lld brani che hai avviato, dal più recente, presi dalla cronologia." = "آخر %lld أغنية بدأت تشغيلها، الأحدث أولًا، من السجل.";
+"I brani scaricati il cui file è su questo dispositivo, dal più recente." = "الأغاني المنزّلة التي يوجد ملفها على هذا الجهاز، الأحدث أولًا.";
+"Preferiti con al massimo un ascolto di almeno 30 secondi dal %@: da quel giorno Seaglass registra gli ascolti su questo dispositivo." = "مفضلات استُمع إليها مرة واحدة على الأكثر لمدة 30 ثانية أو أكثر منذ %@: منذ ذلك اليوم يسجّل Seaglass مرات الاستماع على هذا الجهاز.";
+"Su questo dispositivo non ci sono ancora ascolti registrati: compaiono i preferiti che non sono nella cronologia." = "لا توجد بعد مرات استماع مسجّلة على هذا الجهاز: تظهر المفضلات غير الموجودة في السجل.";
+"Si aggiorna da sola su questo dispositivo." = "تتحدّث تلقائيًا على هذا الجهاز.";
+"Solo brani disponibili offline" = "الأغاني المتاحة دون اتصال فقط";
+"%lld di %lld sul dispositivo" = "%lld من %lld على الجهاز";
+"Nessun brano disponibile offline" = "لا توجد أغانٍ متاحة دون اتصال";
+"Scarica questi brani per ascoltarli senza connessione." = "نزّل هذه الأغاني لتستمع إليها دون اتصال.";
+"Ancora nessun ascolto" = "لا استماع بعد";
+"Qui compaiono gli ultimi %lld brani che avvii, dal più recente." = "تظهر هنا آخر %lld أغنية تبدأ تشغيلها، الأحدث أولًا.";
+"Nessun brano scaricato" = "لا توجد أغانٍ منزّلة";
+"Scarica brani, album o playlist: compaiono qui e si ascoltano anche offline." = "نزّل أغاني أو ألبومات أو قوائم تشغيل: تظهر هنا وتعمل دون اتصال أيضًا.";
+"Metti il cuore ai brani: quelli che ascolti poco compariranno qui." = "ضع قلبًا على الأغاني: ستظهر هنا تلك التي نادرًا ما تستمع إليها.";
+"Ascolti spesso tutti i tuoi preferiti" = "تستمع كثيرًا إلى كل مفضلاتك";
+"Nessun preferito rientra nella regola qui sopra." = "لا توجد مفضلة تنطبق عليها القاعدة أعلاه.";
+"Raccolte intelligenti" = "مجموعات ذكية";
+"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "تتحدّث تلقائيًا على الجهاز: افتح إحداها لترى قاعدتها.";
+"Raccolta intelligente · %lld brani" = "مجموعة ذكية · %lld أغنية";
+
+/* Monthly recap */
+"Il tuo mese" = "شهرك";
+"minuti di ascolto" = "دقيقة استماع";
+"%lld ascolti · %lld artisti" = "%lld استماع · %lld فنان";
+"Artisti più ascoltati" = "الفنانون الأكثر استماعًا";
+"%lld ascolti" = "%lld استماع";
+"Brano del mese" = "أغنية الشهر";
+"Nuove scoperte" = "اكتشافات جديدة";
+"Nessun artista nuovo questo mese" = "لا فنانين جدد هذا الشهر";
+"%lld artisti ascoltati per la prima volta" = "%lld فنانين استُمع إليهم لأول مرة";
+"Si contano dal mese dopo l'inizio dei dati." = "تُحتسب بدءًا من الشهر التالي لبداية البيانات.";
+"Pochi ascolti, per ora" = "استماع قليل حتى الآن";
+"%lld ascolti e %lld minuti questo mese: la classifica compare da %lld ascolti." = "%lld استماع و%lld دقيقة هذا الشهر: يظهر الترتيب ابتداءً من %lld استماع.";
+"Finora più di tutti: %@" = "الأكثر حتى الآن: %@";
+"Ancora nessun ascolto questo mese" = "لا استماع هذا الشهر بعد";
+"Il riepilogo si riempie con la musica che ascolti in Seaglass." = "يمتلئ الملخص بالموسيقى التي تستمع إليها في Seaglass.";
+"Ascolti registrati su questo dispositivo dal %@." = "مرات استماع مسجّلة على هذا الجهاز منذ %@.";
+"Mese" = "الشهر";
+"Riepilogo del mese" = "ملخص الشهر";
+"Salva immagine…" = "حفظ الصورة…";
+"Salva nelle Foto" = "حفظ في الصور";
+"Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "بيانات مسجّلة على هذا الجهاز فقط: يُحتسب الاستماع من 30 ثانية فأكثر (نصف الأغنية إن كانت أقصر من دقيقة)، والأغنية المستأنفة من حيث توقفت تُحتسب مرة واحدة، ولا يضيف الإيقاف المؤقت أو التنقل داخل الأغنية مرات استماع. العروض التجريبية لا تُحتسب.";
+"L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "تبقى الصورة على جهازك إلى أن تختار مشاركتها أو حفظها.";
+"Immagine salvata nelle Foto." = "حُفظت الصورة في الصور.";
+"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "استماعك هذا الشهر في بطاقة بحجم القصص، لحفظها أو مشاركتها.";
+"Scheda da salvare o condividere" = "بطاقة للحفظ أو المشاركة";
+
+/* Spotify sync */
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "سجّل الدخول إلى Spotify من جديد من المكتبة › الاستيراد من حسابك على Spotify.";
+"Spotify non ha dato tutta la playlist: riprovo più tardi." = "لم يُرجع Spotify قائمة التشغيل كاملة: ستُعاد المحاولة لاحقًا.";
+"Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "موجودة في Seaglass: ستُربط وتُحدَّث دون نسخها من جديد";
+"Tieni sincronizzate con Spotify" = "إبقاؤها متزامنة مع Spotify";
+"Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "عند فتح Seaglass (مرة كل 6 ساعات على الأكثر، أو عبر «مزامنة الآن» في قائمة التشغيل) تُضاف هنا الأغاني المضافة في Spotify وتُزال الأغاني المحذوفة منه. تبقى تعديلاتك في Seaglass، ولا يتغيّر شيء في Spotify.";
+"Sincronizza ora con Spotify" = "زامن الآن مع Spotify";
+"Scollega da Spotify" = "فك الربط مع Spotify";
+"Sincronizzazione in corso…" = "جارٍ المزامنة…";
+"Non ancora sincronizzata" = "لم تُزامن بعد";
+"Aggiornata %@" = "حُدّثت %@";
+"Sincronizzata con Spotify" = "متزامنة مع Spotify";
+
+/* Updater: GitHub rate limit */
+"GitHub limita le richieste da questa rete: riprova più tardi." = "يحدّ GitHub من الطلبات القادمة من هذه الشبكة: حاول مرة أخرى لاحقًا.";
+
+/* Spotify library, liked songs, albums, artists, podcasts, history */
+"Aggiungi la cronologia di Spotify…" = "إضافة سجل Spotify…";
+"Album %lld di %lld: %@" = "الألبوم %lld من %lld: %@";
+"Album salvati" = "الألبومات المحفوظة";
+"Album salvati: %lld di %lld trovati su YouTube Music" = "الألبومات المحفوظة: عُثر على %lld من %lld في YouTube Music";
+"Album · %@" = "ألبوم · %@";
+"Artista %lld di %lld: %@" = "الفنان %lld من %lld: %@";
+"Artisti che segui" = "الفنانون الذين تتابعهم";
+"Artisti seguiti: %lld di %lld trovati su YouTube Music" = "الفنانون المتابَعون: عُثر على %lld من %lld في YouTube Music";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "اطلب بياناتك من Spotify (الحساب › الخصوصية: «سجل البث الموسّع» أو بيانات الحساب)، وافتح ملف zip الذي يصلك في تطبيق الملفات واختر ملفات JSON الخاصة بالسجل. تبقى على هذا الجهاز.";
+"Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "تتغير Discover Weekly وRelease Radar وDaily Mix كل أسبوع: إذا أبقيتها متزامنة، تتغير في Seaglass أيضًا.";
+"Elimina gli ascolti importati da Spotify" = "حذف مرات الاستماع المستوردة من Spotify";
+"Fatte per te da Spotify" = "صنعها Spotify من أجلك";
+"Già collegati ai Preferiti: verranno aggiornati" = "مرتبطة بالمفضلة بالفعل: سيتم تحديثها";
+"Importa la selezione (%lld)" = "استيراد المحدد (%lld)";
+"Lettura della cronologia…" = "جارٍ قراءة السجل…";
+"Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli." = "ستتابعهم في Seaglass أيضًا، وستنطلق الصفحة الرئيسية منهم في اقتراحاتها.";
+"Li seguirai in Seaglass, se YouTube Music ha un podcast con lo stesso nome." = "ستتابعها في Seaglass إذا كان في YouTube Music بودكاست بالاسم نفسه.";
+"Nessun album salvato" = "لا توجد ألبومات محفوظة";
+"Nessun artista seguito" = "لا يوجد فنانون متابَعون";
+"Podcast %lld di %lld: %@" = "البودكاست %lld من %lld: %@";
+"Podcast seguiti: %lld di %lld trovati su YouTube Music" = "البودكاست المتابَعة: عُثر على %lld من %lld في YouTube Music";
+"Preferiti: %lld brani aggiunti" = "المفضلة: أُضيفت %lld أغنية";
+"Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "لا تحتوي هذه الملفات على مرات استماع من Spotify: اختر ملفات StreamingHistory أو Streaming_History_Audio.";
+"Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "يتضمن هذا الشهر مرات استماع مستوردة من سجلك في Spotify.";
+"Salva nella libreria" = "حفظ في المكتبة";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "اضغط حفظ في صفحة ألبوم، أو استوردها من حسابك في Spotify.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "اضغط متابعة في صفحة فنان، أو استوردهم من حسابك في Spotify.";
+"Togli dagli album salvati" = "إزالة من الألبومات المحفوظة";
+"Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "تُضاف إلى ألبومات المكتبة إذا كان في YouTube Music الألبوم نفسه للفنان نفسه.";
+"Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "تُضاف إلى مفضلة Seaglass مع ما لديك بالفعل.";
+"%lld ascolti aggiunti dalla cronologia di Spotify." = "أُضيفت %lld مرة استماع من سجل Spotify.";
+
+/* Spotify import summary */
+"Importato da Spotify" = "تم الاستيراد من Spotify";
+
+/* Spotify error with the failing request */
+"Spotify non ha risposto correttamente (%@). Riprova più tardi." = "لم يستجب Spotify بشكل صحيح (%@). حاول مرة أخرى لاحقًا.";
+
+/* Spotify import summary: liked songs failed */
+"Brani che ti piacciono: %@" = "الأغاني التي أعجبتك: %@";
+
+/* Seaglass spatial audio, loudness, crossfeed */
+"Audio spaziale Seaglass" = "الصوت المكاني من Seaglass";
+"Ampiezza" = "الاتساع";
+"Loudness dinamica" = "تعويض الجهارة الديناميكي";
+"Crossfeed per cuffie" = "التغذية المتقاطعة للسماعات";
+"Suono" = "الصوت";
+"Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio." = "يعيد الصوت المكاني من Seaglass مزج كل أغنية على خمس قنوات (الصوت في الوسط، والآلات في الأمام، والأجواء في الخلف) للصوت المكاني في iOS، مع سماعات تدعمه. تُجهَّز كل أغنية في المرة الأولى خلال بضع ثوانٍ بينما تُشغَّل كما هي، ويتوقف AutoMix في هذه الأثناء. هذا ليس Dolby Atmos: الأغاني ستيريو، وهنا تُفتح في الفضاء.";
+"Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "يعزز تعويض الجهارة الديناميكي الجهير والترددات العالية عندما يكون مستوى الصوت منخفضًا، كما تسمعها الأذن عند مستوى صوت مرتفع. وتنقل التغذية المتقاطعة للسماعات قليلًا من كل قناة إلى الأذن الأخرى، كما مع مكبرات الصوت: إرهاق أقل مع التسجيلات التي تعزف فيها آلة من جانب واحد فقط.";
+"Spazio Seaglass" = "فضاء Seaglass";
+"Spazio Seaglass %@" = "فضاء Seaglass %@";
+
+/* Headphone correction, treble restoration, night mode */
+"Correzione cuffie" = "تصحيح السماعات";
+"Modello cuffie" = "طراز السماعات";
+"Nessuna cuffia collegata" = "لا توجد سماعات متصلة";
+"Non riconosciute" = "غير معروفة";
+"Restauro alti" = "استعادة الترددات العالية";
+"Modalità notte" = "الوضع الليلي";
+"Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi." = "يجعل تصحيح السماعات صوت طراز سماعاتك محايدًا، باستخدام القياسات التي نشرها AutoEq. وتعيد استعادة الترددات العالية إنشاء الحدة التي يقطعها البث بمعدل 128 كيلوبت/ث فوق 16 كيلوهرتز، فقط عندما تكون مفقودة. ويقرّب الوضع الليلي بين المقاطع الهادئة والصاخبة، لتستمع بصوت منخفض دون أن تُفاجأ.";
+"Cuffie collegate" = "السماعات المتصلة";
+"Collega le cuffie per scegliere il modello." = "صِل السماعات لاختيار الطراز.";
+"Riconosci dal nome" = "التعرّف من الاسم";
+"Nome non riconosciuto" = "لم يتم التعرّف على الاسم";
+"Nessuna correzione" = "بلا تصحيح";
+"Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata." = "تأتي المنحنيات من AutoEq ومن القياسات التي ينقلها (oratory1990 وRtings وغيرهما): وهي تقرّب كل طراز من الاستجابة التي يفضّلها معظم المستمعين. ينطبق الاختيار على هذه السماعات ويُحفَظ.";
+
+/* Car mode */
+"Modalità auto" = "وضع السيارة";
+"Auto collegata" = "السيارة المتصلة";
+"Nessuna auto collegata" = "لا توجد سيارة متصلة";
+"Dispositivo collegato" = "الجهاز المتصل";
+"È un'auto" = "إنها سيارة";
+"Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "يتعرّف Seaglass على السيارة من CarPlay أو من اسم البلوتوث. إذا أخطأ، صحّح ذلك هنا: يُحفظ اختيارك لهذا الجهاز.";
+"Posto di guida" = "مقعد السائق";
+"Guida a sinistra" = "المقود على اليسار";
+"Guida a destra" = "المقود على اليمين";
+"Tutti i posti" = "كل المقاعد";
+"Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti." = "يكون السائق أقرب إلى مكبّرات الصوت في جهته، فيبدو الصوت كأنه يخرج من الباب: يجعلها Seaglass تعمل بعد أكثر بقليل من جزء من الألف من الثانية، فيعود الصوت إلى وسط لوحة القيادة. لمن يجلس في الخلف، اختر كل المقاعد.";
+"Rumore della strada" = "ضجيج الطريق";
+"Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella." = "يقرّب المقاطع الهادئة من الصاخبة بلطف أكبر من الوضع الليلي، لتبقى مسموعة فوق ضجيج الرحلة. عند تشغيل الوضع الليلي، يُطبَّق هو.";
+"Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti." = "يعمل وضع السيارة تلقائيًا داخل السيارة، عبر CarPlay أو البلوتوث: يضع الصوت في المنتصف بالنسبة إلى السائق، ويُبقي المقاطع الهادئة مسموعة، ويترك هامشًا صغيرًا ضد تشوّه البلوتوث. داخل السيارة يبقى تعويض الجهارة الديناميكي والصوت المكاني من Seaglass متوقفين.";
+
+/* Equalizer: saved presets */
+"Salva come preset" = "حفظ كإعداد مسبق";
+"Rinomina preset" = "إعادة تسمية الإعداد المسبق";
+"I tuoi preset" = "إعداداتك المسبقة";
+"Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "اسحب نقطة لتعديل هذا الإعداد المسبق: تُحفظ التغييرات تلقائيًا.";
+"Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "اسحب إعدادًا مسبقًا إلى اليسار لإعادة تسميته أو حذفه.";
+"Il mio preset %lld" = "إعدادي المسبق %lld";
+"Nello stile Onda il colore è l'acquamarina." = "في نمط موجة يكون اللون أزرق مخضرًا.";
+"Onda ha la stessa disposizione di Classico, in rosa, con angoli più morbidi e l'AutoMix messo in risalto nella coda." = "لنمط موجة تخطيط الكلاسيكي نفسه، باللون الوردي، مع زوايا أنعم وإبراز AutoMix في قائمة الانتظار.";
+"Aperitivo" = "الإحماء";
+"Pista" = "حلبة الرقص";
+"Modalità serata" = "وضع السهرة";
+"Spenta" = "متوقف";
+"Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani, la durata dei mix in battute e il tipo di passaggio cambiano con il momento della serata. È separata da AutoMix: spenta, AutoMix resta com'è. Accesa, le transizioni sono quelle di AutoMix dal vivo, qualunque cosa sia scelta in Transizioni." = "يدفع AutoMix إلى أبعد كمنسّق أغانٍ يبني سهرة كاملة: ترتيب الأغاني وطول المزج بالمازورات ونوع الانتقال تتغير مع لحظة السهرة. هو منفصل عن AutoMix: عند إيقافه يبقى AutoMix كما هو، وعند تشغيله تكون الانتقالات هي المزج المباشر في AutoMix، مهما كان الخيار في الانتقالات.";
+"Segui la serata" = "اتبع السهرة";
+"%lld h" = "%lld س";
+"Adesso" = "الآن";
+"Ricomincia da Aperitivo" = "ابدأ من جديد من الإحماء";
+"Momento della serata" = "لحظة السهرة";
+"Segui la serata: all'inizio Aperitivo, poi Pista, e nell'ultimo quarto Picco, che resta finché non la spegni." = "اتبع السهرة: في البداية الإحماء، ثم حلبة الرقص، وفي الربع الأخير الذروة، التي تبقى حتى توقف الوضع.";
+"Aperitivo: mix lunghi e morbidi, fino a 32 battute quando il ritmo lo permette, con i bassi che passano piano." = "الإحماء: مزج طويل وناعم، حتى 32 مازورة عندما يسمح الإيقاع، مع انتقال هادئ للباص.";
+"Pista: mix a tempo da 8 a 16 battute, con scambio dei bassi, filtri ed eco scelti da come sale o scende l'energia." = "حلبة الرقص: مزج متزامن مع الإيقاع من 8 إلى 16 مازورة، مع تبديل الباص والمرشحات والصدى بحسب صعود الطاقة أو هبوطها.";
+"Picco: mix brevi e decisi, da 4 a 8 battute, con filtri che si aprono, eco in uscita e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "الذروة: مزج قصير وحاسم من 4 إلى 8 مازورات، مع مرشحات تنفتح وصدى عند الخروج وقطع على الضربة الأولى عندما تكون الأغاني متباعدة جدًا لمزامنة الإيقاع.";
+"Riordina la coda" = "أعد ترتيب قائمة الانتظار";
+"Riordina ora" = "أعد الترتيب الآن";
+"Ordine dei brani" = "ترتيب الأغاني";
+"I prossimi brani vengono messi in ordine come in un set: BPM vicini, tonalità compatibili ed energia che sale a ondate. Il prossimo brano e quelli aggiunti con Riproduci dopo restano dove sono, e così i brani non ancora analizzati. Spento, la coda resta com'è." = "تُرتَّب الأغاني التالية كما في مجموعة منسّق الأغاني: إيقاعات BPM متقاربة ومفاتيح متوافقة وطاقة تتصاعد على شكل موجات. تبقى الأغنية التالية والأغاني المضافة بـ«تشغيل التالي» في مكانها، وكذلك الأغاني التي لم تُحلَّل بعد. عند الإيقاف تبقى قائمة الانتظار كما هي.";
+"Analisi dei brani in coda: %lld di %lld" = "جارٍ تحليل الأغاني في قائمة الانتظار: %lld من %lld";
+"Coda riordinata: %lld brani" = "أُعيد ترتيب قائمة الانتظار: %lld أغنية";
+"Coda riordinata: %lld brani su %lld. Gli altri restano al loro posto finché non vengono analizzati." = "أُعيد ترتيب قائمة الانتظار: %lld من %lld أغنية. تبقى الأغاني الأخرى في مكانها حتى يتم تحليلها.";
+"Niente da riordinare: dopo il prossimo brano ce ne sono meno di due." = "لا شيء لإعادة ترتيبه: بعد الأغنية التالية أقل من أغنيتين.";
+"I brani in coda non sono ancora analizzati: si riordinano quelli scaricati, i tuoi e quelli già ascoltati." = "الأغاني في قائمة الانتظار لم تُحلَّل بعد: يُعاد ترتيب الأغاني التي نزّلتها وأغانيك والتي استمعت إليها من قبل.";
+"La coda è cambiata nel frattempo: riprova." = "تغيّرت قائمة الانتظار في هذه الأثناء: حاول مرة أخرى.";
+"Il tuo mix di oggi" = "مزيجك لهذا اليوم";
