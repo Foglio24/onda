@@ -119,12 +119,16 @@ struct QueueView: View {
                 }
                 Spacer(minLength: 0)
                 Button { player.togglePlayPause() } label: {
-                    // White with a black symbol in the dark, black with a white one in the light.
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.body)
-                        .foregroundStyle(Color(uiColor: .systemBackground))
-                        .frame(width: 40, height: 40)
-                        .background(Color.primary, in: .circle)
+                    if style == .onda {
+                        OndaPlayDisc(symbol: player.isPlaying ? "pause.fill" : "play.fill", size: 40)
+                    } else {
+                        // White with a black symbol in the dark, black with a white one in the light.
+                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.body)
+                            .foregroundStyle(Color(uiColor: .systemBackground))
+                            .frame(width: 40, height: 40)
+                            .background(Color.primary, in: .circle)
+                    }
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(player.isPlaying ? Text("Pausa") : Text("Riproduci"))
@@ -138,13 +142,17 @@ struct QueueView: View {
     }
 
     private var classicSectionHeader: some View {
-        Label {
-            Text(player.shuffleEnabled ? "Riproduzione casuale da:" : "Prossimi brani")
-        } icon: {
-            if player.shuffleEnabled { Image(systemName: "shuffle") }
+        // Onda's title is heavier, with its little wave under it (as its pages' sections).
+        VStack(alignment: .leading, spacing: 3) {
+            Label {
+                Text(player.shuffleEnabled ? "Riproduzione casuale da:" : "Prossimi brani")
+            } icon: {
+                if player.shuffleEnabled { Image(systemName: "shuffle") }
+            }
+            .font(style == .onda ? .headline.weight(.heavy) : .subheadline.weight(.semibold))
+            .foregroundStyle(style == .onda ? ClassicPalette.primaryText : ClassicPalette.secondaryText)
+            if style == .onda { OndaTitleWave(width: 26) }
         }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(ClassicPalette.secondaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -214,8 +222,8 @@ struct QueueView: View {
         .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
     }
 
-    /// Onda's AutoMix card: the switch and what the next mix will do, on a card a step lighter than the
-    /// page, in a thin border of AutoMix's gradient (faint while AutoMix is off).
+    /// Onda's AutoMix card: the switch and what the next mix will do, on a very round card a step lighter
+    /// than the page, in a thin border of AutoMix's gradient (faint while AutoMix is off).
     private var ondaAutoMixCard: some View {
         let on = autoMix.wrappedValue
         return VStack(alignment: .leading, spacing: 6) {
@@ -244,11 +252,11 @@ struct QueueView: View {
                     .padding(.top, 2)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(ClassicPalette.surface, in: .rect(cornerRadius: 14, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(ClassicPalette.surface.opacity(0.86), in: .rect(cornerRadius: 24, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .strokeBorder(AutoMixGradient.linear, lineWidth: 1.5)
                 .opacity(on ? 1 : 0.35)
         }

@@ -298,6 +298,72 @@ struct OndaPlayerWaves: View {
     }
 }
 
+// MARK: Titles, buttons and cards
+
+/// The little wave of Onda's colours under a title, as under the Home's sections.
+struct OndaTitleWave: View {
+    var width: CGFloat = 30
+
+    var body: some View {
+        OndaSquiggle(amplitude: 2, wavelength: 8)
+            .stroke(OndaColors.linear, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+            .frame(width: width, height: 6)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A section title of a list (search results, recent searches, the queue): as the list draws it in
+/// Seaglass's style and in Classico, heavier and with Onda's little wave under it in Onda.
+struct FlatListHeader: View {
+    let title: LocalizedStringKey
+    @Environment(\.interfaceStyle) private var style
+
+    init(_ title: LocalizedStringKey) {
+        self.title = title
+    }
+
+    var body: some View {
+        if style == .onda {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.title3.weight(.heavy))
+                    .foregroundStyle(ClassicPalette.primaryText)
+                    .textCase(nil)
+                OndaTitleWave(width: 26)
+            }
+            .padding(.top, 6)
+        } else {
+            Text(title)
+        }
+    }
+}
+
+/// Onda's play button outside the player: a white symbol on the wave's gradient, glowing a little in its
+/// blue, as the player's own.
+struct OndaPlayDisc: View {
+    var symbol = "play.fill"
+    var size: CGFloat = 56
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.38, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background {
+                Circle()
+                    .fill(OndaColors.diagonal)
+                    .shadow(color: OndaColors.blue.opacity(0.4), radius: size * 0.2, y: size * 0.08)
+            }
+            .contentShape(.circle)
+    }
+}
+
+extension InterfaceStyle {
+    /// The corner of a card on the player and its sheets (lyrics' preview, next songs, the artist):
+    /// Classico's 12, Onda's very round 26.
+    var cardRadius: CGFloat { self == .onda ? 26 : 12 }
+}
+
 // MARK: Helpers
 
 extension View {

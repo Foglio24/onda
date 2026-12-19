@@ -394,12 +394,17 @@ struct PlayShuffleButtons: View {
             Button {
                 player.play(tracks, source: source, shuffled: false, playlist: playlist)
             } label: {
-                Image(systemName: "play.fill")
-                    .font(.title2)
-                    .foregroundStyle(.black)
-                    .frame(width: 56, height: 56)
-                    .background(ClassicPalette.accent, in: .circle)
-                    .contentShape(.circle)
+                if style == .onda {
+                    // Onda: white on the wave's gradient, as its player's play button.
+                    OndaPlayDisc(size: 56)
+                } else {
+                    Image(systemName: "play.fill")
+                        .font(.title2)
+                        .foregroundStyle(.black)
+                        .frame(width: 56, height: 56)
+                        .background(ClassicPalette.accent, in: .circle)
+                        .contentShape(.circle)
+                }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Riproduci"))
