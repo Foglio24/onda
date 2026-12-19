@@ -79,11 +79,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.core.tr
-import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlayerController
-import kotlinx.coroutines.launch
 
 private fun count(n: Int) = if (n == 1) tr("1 brano") else tr("%lld brani", n)
 
@@ -91,7 +89,6 @@ private fun count(n: Int) = if (n == 1) tr("1 brano") else tr("%lld brani", n)
 @Composable
 fun LibraryScreen() {
     val app = LocalApp.current
-    val scope = rememberCoroutineScope()
     val liked by Library.liked.collectAsStateWithLifecycle()
     val history by Library.history.collectAsStateWithLifecycle()
     val playlists by Library.playlists.collectAsStateWithLifecycle()
@@ -168,19 +165,7 @@ fun LibraryScreen() {
         }
     }
     if (importing) {
-        NameDialog(tr("Importa playlist"), "", tr("Importa"), label = tr("Link della playlist"), onDismiss = { importing = false }) { link ->
-            importing = false
-            val id = InnerTube.playlistId(link) ?: link.trim()
-            scope.launch {
-                runCatching { InnerTube.playlist(id) }
-                    .onSuccess { page ->
-                        val playlist = Library.createPlaylist(page.title.ifEmpty { tr("Playlist") }, page.tracks)
-                        app.toast(tr("Playlist importata"))
-                        app.open("local/${playlist.id}")
-                    }
-                    .onFailure { app.toast(it.message ?: tr("Playlist non disponibile")) }
-            }
-        }
+        ImportPlaylistDialog(onDismiss = { importing = false })
     }
 }
 

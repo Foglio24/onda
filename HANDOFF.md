@@ -447,7 +447,9 @@ on Android, nothing on Windows).
   timer while Last.fm isn't connected; `data/RecentSearches.kt` under `search.recentItems`, reading and still
   writing 0.7.0's `search.recent`; `SearchModel.type` searches 250 ms after the last key; `data/SongDetails.kt`
   and `ui/SongInfoScreen.kt`, route `song/{id}`; `LastFMCheck`, `RecentSearchesCheck`, `SongDetailsCheck`).
-- [ ] Link and file import (Spotify, Apple Music), local files (MediaStore).
+- [x] Link and file import (0.8.0: `data/PlaylistImport.kt` copied from Windows, `ui/ImportDialogs.kt`,
+  checked by `PlaylistImportCheck`; YouTube links free, the rest Premium).
+- [ ] Local files (MediaStore).
 - [x] Interface styles: Classico and Onda, light and dark mode (0.6.0: `data/Prefs.kt` `InterfaceStyle` and
   `AppearanceMode` under `theme.style` / `theme.mode`; `ui/Theme.kt` `Palette`/`Palettes` with the iPhone's
   colours, `StyledTheme`, `coverCorner`/`styleCorner`; `ui/FlatStyle.kt` the bars, mini players, profile menu,

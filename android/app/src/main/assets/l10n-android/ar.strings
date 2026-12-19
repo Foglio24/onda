@@ -27,3 +27,9 @@
 /* Android 0.7.0: Impostazioni › Audio › Suono (Android Auto takes CarPlay's place; no Audio spaziale Seaglass). */
 "Modalità auto si accende da sola in auto, con Android Auto o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica resta spenta." = "يعمل وضع السيارة تلقائيًا داخل السيارة، عبر Android Auto أو البلوتوث: يضع الصوت في المنتصف بالنسبة إلى السائق، ويُبقي المقاطع الهادئة مسموعة، ويترك هامشًا صغيرًا ضد تشوّه البلوتوث. داخل السيارة يبقى تعويض الجهارة الديناميكي متوقفًا.";
 "Seaglass riconosce l'auto da Android Auto o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "يتعرّف Seaglass على السيارة من Android Auto أو من اسم البلوتوث. إذا أخطأ، صحّح ذلك هنا: يُحفظ اختيارك لهذا الجهاز.";
+
+/* Playlist import from links and files (Android 0.8.0) */
+"Aggiunto a %@" = "تمت الإضافة إلى %@";
+"Importazione non riuscita" = "فشل الاستيراد";
+"Su exportify.net accedi con Spotify e scarica il CSV della playlist: contiene tutti i brani." = "على exportify.net، سجّل الدخول باستخدام Spotify ونزّل ملف CSV لقائمة التشغيل: يحتوي على كل الأغاني.";
+"Apri Exportify" = "فتح Exportify";

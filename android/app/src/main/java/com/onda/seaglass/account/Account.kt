@@ -35,7 +35,7 @@ import java.util.UUID
 /** The Premium features, as the iPhone's `PremiumFeature`; [onAndroid]: this app has it (the others are listed when it does). */
 enum class PremiumFeature(val key: String, val onAndroid: Boolean) {
     AUTOMIX("AutoMix", true),
-    PLAYLIST_LINKS("Importa playlist da link", false),
+    PLAYLIST_LINKS("Importa playlist da link", true),
     RECOGNITION("Riconosci un brano", false),
     LYRICS_TRANSLATION("Traduci i testi", true),
     KARAOKE("Karaoke AI", true),
