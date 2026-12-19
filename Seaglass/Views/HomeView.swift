@@ -68,7 +68,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if style == .onda, !Self.isMac {
+                if style == .onda {
                     ondaSections
                 } else if style.isFlat {
                     classicSections
@@ -258,10 +258,13 @@ struct HomeView: View {
                 let mixes = Recommendations.dailyMixes()
                 if let first = mixes.first {
                     OndaMixHero(mix: first, busy: busyItem == first.id) { playMix(first) }
+                        // A card, not a banner, on an iPad's or a Mac's wide page.
+                        .frame(maxWidth: 640, alignment: .leading)
                         .padding(.horizontal, 16)
                 }
                 if nowPlaying.isIdle, let point = player.resumePoint {
                     ResumeCard(point: point, accent: accent.color) { player.continueListening(point) }
+                        .frame(maxWidth: 640, alignment: .leading)
                         .padding(.horizontal, 16)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }

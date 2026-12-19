@@ -119,6 +119,8 @@ if [ "$kind" = "onda" ]; then
   shot onda-9-settings en 5 settings -theme.style onda -theme.mode dark
   shot onda-10-home-light en 10 home -theme.style onda -theme.mode light
   shot onda-11-library-light en 6 library-playlist -theme.style onda -theme.mode light
+  shot onda-11b-library-main-light en 6 library -theme.style onda -theme.mode light
+  shot onda-11c-settings-light en 5 settings -theme.style onda -theme.mode light
   shot onda-12-search-light en 5 search -theme.style onda -theme.mode light
   shot onda-13-queue-light en 7 player-demo -SeaglassPanel queue -theme.style onda -theme.mode light
   xcrun simctl shutdown "$device" || true

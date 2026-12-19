@@ -128,16 +128,27 @@ struct SettingsRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(interfaceStyle.isFlat ? ClassicPalette.accent : Color.primary)
-                .frame(width: 30, height: 30)
-                .background(
-                    interfaceStyle.isFlat
-                        ? AnyShapeStyle(ClassicPalette.elevated)
-                        : AnyShapeStyle(tint.opacity(0.15)),
-                    in: .rect(cornerRadius: 7)
-                )
+            if interfaceStyle == .onda {
+                // Onda: the symbol in white on a round drop of the row's colour, leaning to violet.
+                Image(systemName: symbol)
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(LinearGradient(colors: [tint, tint.mix(with: OndaColors.violet, by: 0.35)],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                                in: .circle)
+            } else {
+                Image(systemName: symbol)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(interfaceStyle.isFlat ? ClassicPalette.accent : Color.primary)
+                    .frame(width: 30, height: 30)
+                    .background(
+                        interfaceStyle.isFlat
+                            ? AnyShapeStyle(ClassicPalette.elevated)
+                            : AnyShapeStyle(tint.opacity(0.15)),
+                        in: .rect(cornerRadius: 7)
+                    )
+            }
             Text(title)
                 .foregroundStyle(interfaceStyle.isFlat ? ClassicPalette.primaryText : Color.primary)
             Spacer(minLength: 8)
@@ -858,7 +869,7 @@ private struct AppearanceSettingsView: View {
                 Text("Colore del tema")
             } footer: {
                 if style == .classic { Text("Nello stile Classico il colore è il verde.") }
-                if style == .onda { Text("Nello stile Onda il colore è il rosa.") }
+                if style == .onda { Text("Nello stile Onda il colore è l'acquamarina.") }
             }
             .disabled(style.isFlat)
 

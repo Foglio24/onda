@@ -287,7 +287,7 @@ struct NowPlayingView: View {
             classicTitleRow
             errorLabel
                 .padding(.top, 6)
-            PlayerScrubber(classic: true)
+            PlayerScrubber(classic: true, onda: style == .onda, waving: player.isPlaying)
                 .padding(.top, 14)
             controls
                 .padding(.top, 6)
@@ -306,7 +306,7 @@ struct NowPlayingView: View {
             }
             .frame(maxHeight: .infinity)
             .overlay(alignment: .bottomTrailing) { singControl }
-            PlayerScrubber(classic: true)
+            PlayerScrubber(classic: true, onda: style == .onda, waving: player.isPlaying)
             HStack {
                 Spacer()
                 playButton
@@ -505,6 +505,9 @@ struct NowPlayingView: View {
                     LinearGradient(colors: [player.artworkColor.mix(with: .black, by: 0.15), player.artworkColor.mix(with: .black, by: 0.6),
                                             ClassicPalette.background],
                                    startPoint: .top, endPoint: .bottom)
+                }
+                if style == .onda, panel != .lyrics {
+                    OndaPlayerWaves(tint: player.artworkColor)
                 }
             }
             .ignoresSafeArea()
@@ -989,7 +992,8 @@ struct NowPlayingView: View {
         Button { player.togglePlayPause() } label: {
             ZStack {
                 if player.isLoading {
-                    ProgressView().controlSize(.large).tint(style.isFlat ? Color(uiColor: .systemBackground) : .white)
+                    ProgressView().controlSize(.large)
+                        .tint(style.isFlat && style != .onda ? Color(uiColor: .systemBackground) : .white)
                 } else {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 44))
@@ -997,7 +1001,7 @@ struct NowPlayingView: View {
                 }
             }
             .frame(width: 76, height: 76)
-            .modifier(PlayButtonLook(classic: style.isFlat))
+            .modifier(PlayButtonLook(classic: style.isFlat, onda: style == .onda))
         }
     }
 
@@ -1250,7 +1254,7 @@ struct NowPlayingView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                PlayerScrubber(classic: style.isFlat)
+                PlayerScrubber(classic: style.isFlat, onda: style == .onda, waving: player.isPlaying)
                 badges
                 controls
                 errorLabel
@@ -1328,6 +1332,9 @@ private struct MacPlayerCloseButton: UIViewRepresentable {
 /// It is the only part of the player that follows the position, four times a second.
 private struct PlayerScrubber: View {
     var classic = false
+    /// Onda's line: the part played in the wave's colours, waving while the song plays.
+    var onda = false
+    var waving = false
     @EnvironmentObject private var progress: PlaybackProgress
     @State private var isScrubbing = false
     @State private var scrubTime: TimeInterval = 0
@@ -1342,16 +1349,31 @@ private struct PlayerScrubber: View {
                 let fraction = min(max(shown / duration, 0), 1)
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.primary.opacity(classic ? 0.3 : 0.25))
+                        .frame(height: onda ? (isScrubbing ? 8 : 4) : nil)
                     transitionMarkView(width: width, duration: duration, shown: shown)
-                    Capsule().fill(Color.primary).frame(width: max(classic ? 8 : 0, width * CGFloat(fraction)))
-                    if classic {
+                    if onda {
+                        // Still while paused or dragged; the wave itself doesn't travel, so nothing
+                        // redraws between the position's updates.
+                        OndaSquiggle(amplitude: waving && !isScrubbing ? 3.5 : 0, wavelength: 16)
+                            .stroke(OndaColors.linear, style: StrokeStyle(lineWidth: isScrubbing ? 6 : 4, lineCap: .round))
+                            .frame(width: max(8, width * CGFloat(fraction)), height: 14)
+                            .animation(.spring(response: 0.5, dampingFraction: 0.6), value: waving)
+                        Circle()
+                            .fill(.white)
+                            .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
+                            .frame(width: isScrubbing ? 20 : 14, height: isScrubbing ? 20 : 14)
+                            .offset(x: max(0, width * CGFloat(fraction) - (isScrubbing ? 10 : 7)))
+                    } else {
+                        Capsule().fill(Color.primary).frame(width: max(classic ? 8 : 0, width * CGFloat(fraction)))
+                    }
+                    if classic && !onda {
                         Circle()
                             .fill(Color.primary)
                             .frame(width: isScrubbing ? 16 : 12, height: isScrubbing ? 16 : 12)
                             .offset(x: max(0, width * CGFloat(fraction) - (isScrubbing ? 8 : 6)))
                     }
                 }
-                .frame(height: isScrubbing ? 12 : (classic ? 4 : 6))
+                .frame(height: onda ? 14 : (isScrubbing ? 12 : (classic ? 4 : 6)))
                 // The position comes four times a second: the bar glides between those at the
                 // screen's own rate (120 Hz on ProMotion) instead of stepping.
                 .animation(isScrubbing ? nil : .linear(duration: 0.25), value: shown)
@@ -1400,7 +1422,7 @@ private struct PlayerScrubber: View {
             let end = CGFloat(min(max(mark.end / duration, 0), 1)) * width
             Capsule()
                 .fill(LinearGradient(colors: [Color.cyan, Color.purple], startPoint: .leading, endPoint: .trailing))
-                .frame(width: max(4, end - start))
+                .frame(width: max(4, end - start), height: onda ? 6 : nil)
                 .offset(x: start)
                 .transition(.opacity)
                 .accessibilityHidden(true)
@@ -1585,9 +1607,22 @@ private extension Array {
 /// The play button: a glass disc in Seaglass's style; white with a black symbol in the classic one.
 private struct PlayButtonLook: ViewModifier {
     let classic: Bool
+    var onda = false
 
     func body(content: Content) -> some View {
-        if classic {
+        if onda {
+            // Onda: white on the wave's gradient, glowing a little in its blue.
+            content
+                .foregroundStyle(.white)
+                .tint(.white)
+                .scaleEffect(0.78)
+                .background {
+                    Circle()
+                        .fill(OndaColors.diagonal)
+                        .shadow(color: OndaColors.blue.opacity(0.45), radius: 14, y: 6)
+                        .padding(2)
+                }
+        } else if classic {
             // White with a black symbol in the dark, black with a white one in the light.
             content
                 .foregroundStyle(Color(uiColor: .systemBackground))

@@ -195,7 +195,7 @@ struct OndaPebble<S: Shape>: View {
     var body: some View {
         shape
             .fill(.ultraThinMaterial)
-            .overlay { shape.fill(ClassicPalette.surface.opacity(scheme == .dark ? 0.72 : 0.8)) }
+            .overlay { shape.fill(ClassicPalette.surface.opacity(scheme == .dark ? 0.9 : 0.86)) }
             .shadow(color: .black.opacity(scheme == .dark ? 0.45 : 0.12), radius: 18, y: 8)
     }
 }
@@ -273,6 +273,28 @@ private struct OndaProgressRing: View {
                 .animation(.linear(duration: 0.25), value: share)
         }
         .padding(1.5)
+    }
+}
+
+/// The waves at the foot of Onda's player: two in the cover's colour, one in the wave's gradient,
+/// rising from the bottom edge. Still, as the pages' waves.
+struct OndaPlayerWaves: View {
+    let tint: Color
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        if !reduceTransparency {
+            ZStack(alignment: .bottom) {
+                OndaWave(depth: 0.45, swell: 0.12, phase: 0.1).fill(tint.opacity(0.22))
+                OndaWave(depth: 0.6, swell: 0.1, phase: 0.55).fill(OndaColors.diagonal).opacity(0.14)
+                OndaWave(depth: 0.75, swell: 0.08, phase: 0.85).fill(tint.opacity(0.18))
+            }
+            .rotationEffect(.degrees(180))
+            .frame(height: 240)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 }
 

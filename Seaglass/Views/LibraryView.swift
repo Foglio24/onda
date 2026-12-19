@@ -35,7 +35,9 @@ struct LibraryView: View {
     @State private var filePlaylists: [PlaylistImportSource] = []
     /// Classic library filter chip (nil = everything).
     @State private var filter: LibraryFilter?
+    /// The other way of showing the library than the style's own (Classico: the list; Onda: the grid).
     @State private var gridView = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private enum LibraryFilter: Hashable {
         case playlists, albums, artists, podcasts, local
@@ -43,6 +45,14 @@ struct LibraryView: View {
 
     /// The classic style, on the iPhone, the iPad and the Mac alike.
     private var classicPhone: Bool { style.isFlat }
+
+    /// Covers in a grid: Onda shows them so unless asked for the list; Classico only when asked.
+    private var showsGrid: Bool { style == .onda ? !gridView : gridView }
+
+    /// Favourites' heart: violet as the common streaming apps' in Classico, the violet of the wave in Onda.
+    private var likedTint: Color {
+        style == .onda ? OndaColors.violet : Color(red: 0.45, green: 0.20, blue: 0.85)
+    }
 
     var body: some View {
         NavigationStack {
@@ -276,7 +286,7 @@ struct LibraryView: View {
             }
             .classicRows(true)
 
-            if gridView {
+            if showsGrid {
                 Section {
                     classicGrid
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 16, trailing: 16))
@@ -303,7 +313,7 @@ struct LibraryView: View {
                     pinned: true
                 ) {
                     SymbolArtwork(symbol: "heart.fill",
-                                  tint: Color(red: 0.45, green: 0.20, blue: 0.85))
+                                  tint: likedTint)
                 }
             }
             NavigationLink { DownloadsView() } label: {
@@ -408,13 +418,15 @@ struct LibraryView: View {
     }
 
     private var classicGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12),
-                            GridItem(.flexible(), spacing: 12)], spacing: 16) {
+        // Onda's covers are bigger, in cards: two to a row on the phone.
+        let count = style == .onda ? (sizeClass == .regular ? 4 : 2) : 3
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: count),
+                         spacing: style == .onda ? 12 : 16) {
             if shows(.playlists) {
                 NavigationLink { TrackCollectionView(collection: .liked) } label: {
                     classicGridCell(title: String(localized: "Brani che ti piacciono")) {
                         SymbolArtwork(symbol: "heart.fill",
-                                      tint: Color(red: 0.45, green: 0.20, blue: 0.85))
+                                      tint: likedTint)
                     }
                 }
                 .buttonStyle(.plain)
@@ -472,16 +484,23 @@ struct LibraryView: View {
     }
 
     private func classicGridCell<Artwork: View>(title: String, @ViewBuilder artwork: () -> Artwork) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let onda = style == .onda
+        return VStack(alignment: .leading, spacing: onda ? 10 : 8) {
             artwork()
                 .aspectRatio(1, contentMode: .fit)
-                .clipShape(.rect(cornerRadius: 4))
+                .clipShape(.rect(cornerRadius: onda ? 18 : 4, style: .continuous))
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(onda ? .subheadline.weight(.bold) : .caption.weight(.semibold))
                 .foregroundStyle(ClassicPalette.primaryText)
-                .lineLimit(2)
+                .lineLimit(onda ? 1 : 2)
+                .padding(.horizontal, onda ? 4 : 0)
         }
+        .padding(onda ? 10 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Onda's cover sits in a card of its own.
+        .background {
+            if onda { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(ClassicPalette.surface) }
+        }
     }
 
     private var classicFilters: some View {
@@ -523,12 +542,12 @@ struct LibraryView: View {
             Button {
                 gridView.toggle()
             } label: {
-                Image(systemName: gridView ? "list.bullet" : "square.grid.2x2")
+                Image(systemName: showsGrid ? "list.bullet" : "square.grid.2x2")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(ClassicPalette.primaryText)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(gridView ? "Elenco" : "Griglia"))
+            .accessibilityLabel(Text(showsGrid ? "Elenco" : "Griglia"))
         }
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
@@ -547,7 +566,7 @@ struct LibraryView: View {
         HStack(spacing: 12) {
             artwork()
                 .frame(width: 64, height: 64)
-                .clipShape(.rect(cornerRadius: 4))
+                .clipShape(.rect(cornerRadius: style == .onda ? 18 : 4, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.body.weight(.semibold))
