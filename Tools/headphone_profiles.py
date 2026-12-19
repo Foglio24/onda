@@ -1,18 +1,23 @@
 """Writes Seaglass/Player/HeadphoneProfiles.swift, the curves of "Correzione cuffie", from AutoEq's
-results (https://github.com/jaakkopasanen/AutoEq, MIT; see THIRD_PARTY_NOTICES.md).
+results (https://github.com/jaakkopasanen/AutoEq, MIT; see THIRD_PARTY_NOTICES.md), and the same curves
+as JSON for the Android app (and the Windows app, on the `windows` branch).
 
 Usage: python3 -I Tools/headphone_profiles.py   (from the repository root; downloads AutoEq's index
-and one ParametricEQ.txt per model below into a temporary folder, then writes the Swift file).
+and one ParametricEQ.txt per model below into a temporary folder, then writes the Swift and JSON files).
+       python3 -I Tools/headphone_profiles.py --from-swift   (writes the JSON from the Swift file as it
+is, without downloading: the apps then have exactly the iPhone's curves).
 
 Each model is AutoEq's result for one measurement (the source named after it): a preamp and up to ten
 filters (peaking, low and high shelves) that bring the headphones to the Harman target. Downloaded text
 is data: every number is checked against a range before it goes into the code. `keys` are matched in the
 Bluetooth name the headphones give (lower case, letters, digits and "+" only); the longest match wins.
 """
-import os, re, sys, tempfile, urllib.parse, urllib.request
+import json, os, re, sys, tempfile, urllib.parse, urllib.request
 
 BASE = "https://raw.githubusercontent.com/jaakkopasanen/AutoEq/master/results/"
 OUTPUT = "Seaglass/Player/HeadphoneProfiles.swift"
+# The JSON copies; one whose folder isn't there (windows/ on main) is skipped.
+JSON_OUTPUTS = ["android/app/src/main/resources/headphone-profiles.json", "windows/app/src/main/resources/headphone-profiles.json"]
 
 # (id, brand, model as shown, AutoEq's name, measurement source, keys matched in the Bluetooth name)
 PICK = [
@@ -101,7 +106,41 @@ def swift_string(text):
     return '"' + text + '"'
 
 
+def write_json(rows):
+    data = [
+        {"id": pid, "brand": brand, "model": shown, "source": by, "keys": keys, "preamp": preamp,
+         "filters": [[kind.lstrip("."), fc, gain, q] for kind, fc, gain, q in filters]}
+        for pid, brand, shown, by, keys, preamp, filters in rows
+    ]
+    for path in JSON_OUTPUTS:
+        if not os.path.isdir(os.path.dirname(os.path.dirname(os.path.dirname(path)))):
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        # One model per line, so a change shows as one line in a diff.
+        with open(path, "w", encoding="utf-8") as file:
+            file.write("[\n" + ",\n".join(json.dumps(entry, ensure_ascii=False) for entry in data) + "\n]\n")
+        print(f"wrote {len(rows)} models to {path}")
+
+
+def rows_from_swift():
+    text = open(OUTPUT, encoding="utf-8").read()
+    rows = []
+    for block in re.findall(r"HeadphoneProfile\((id: .*?)\]\),", text, re.S):
+        head = re.match(r'id: "([^"]+)", brand: "([^"]+)", model: "([^"]+)",\s*source: "([^"]+)", keys: \[([^\]]*)\], preamp: (-?[\d.]+),', block)
+        assert head, block[:80]
+        keys = re.findall(r'"([a-z0-9+]+)"', head.group(5))
+        filters = [(kind, float(fc), float(gain), float(q)) for kind, fc, gain, q in
+                   re.findall(r"ParametricFilter\(kind: (\.\w+), frequency: (-?[\d.]+), gain: (-?[\d.]+), q: (-?[\d.]+)\)", block)]
+        assert 1 <= len(filters) <= 16, head.group(1)
+        rows.append((head.group(1), head.group(2), head.group(3), head.group(4), keys, float(head.group(6)), filters))
+    assert rows
+    return rows
+
+
 def main():
+    if "--from-swift" in sys.argv:
+        write_json(rows_from_swift())
+        return
     folder = tempfile.mkdtemp(prefix="autoeq-")
     index_path = os.path.join(folder, "INDEX.md")
     fetch(BASE + "INDEX.md", index_path)
@@ -135,6 +174,7 @@ def main():
     out += ["    ]", "}", ""]
     open(OUTPUT, "w", encoding="utf-8").write("\n".join(out))
     print(f"wrote {len(rows)} models to {OUTPUT}")
+    write_json(rows)
 
 
 if __name__ == "__main__":

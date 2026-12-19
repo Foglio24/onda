@@ -23,3 +23,7 @@
 "Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su tutti i tuoi dispositivi e usare Premium." = "サインインすると、プレイリスト、お気に入り、履歴、設定を保存して、すべてのデバイスで使えるようになり、Premium も利用できます。";
 "Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium は Patreon での Seaglass のメンバーシップです。Seaglass のウェブサイトで有効化・管理でき、すべてのデバイスで使えます。";
 "Classico è piatto, in verde, come le app di streaming più diffuse: Home, Cerca e La tua libreria in basso, con il mini player sopra e le impostazioni dietro il profilo." = "クラシックはフラットで緑を基調とし、一般的なストリーミングアプリのようなスタイルです。下部にホーム・検索・マイライブラリ、その上にミニプレーヤーがあり、設定はプロフィールの中にあります。";
+
+/* Android 0.7.0: Impostazioni › Audio › Suono (Android Auto takes CarPlay's place; no Audio spaziale Seaglass). */
+"Modalità auto si accende da sola in auto, con Android Auto o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica resta spenta." = "カーモードは車内（Android AutoまたはBluetooth）で自動的にオンになります。運転する人に合わせて声を中央に定位させ、静かな部分を聞こえやすく保ち、Bluetoothでの歪みに備えて少し余裕を残します。車内ではダイナミックラウドネスはオフのままです。";
+"Seaglass riconosce l'auto da Android Auto o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo." = "SeaglassはAndroid AutoまたはBluetoothの名前から車を認識します。間違っている場合はここで修正してください。選択はこのデバイスごとに記憶されます。";
