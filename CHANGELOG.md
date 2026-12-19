@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.46.0 (2026-12-19)
+
+### Changed
+- **Onda has a look of its own** (iPhone, iPad and Mac; Settings › Aspetto › Stile dell'interfaccia). It was Classico in pink; now it looks like neither Seaglass nor Classico:
+  - The colours of the sea at night: a deep blue page (a pearl white in the light mode), with still waves of aqua, blue and violet at the top of every page. The theme's colour is aquamarine.
+  - Rounded type throughout, and very round covers and cards.
+  - The tabs float at the bottom in a capsule, symbols only, with a little wave under the one you're on; the mini player floats above them as a pebble, its round cover inside a ring that fills as the song plays.
+  - A new Home: the day and the greeting, the day's first mix as a big card on the wave's colours with its covers fanned out, the other mixes as round bubbles, the moods as capsules, the songs played last in circles. The Mac and the iPad have it too.
+  - La tua libreria shows its playlists, albums and artists as a grid of cards (the list is one tap away, as before).
+  - In the player the progress line waves while the song plays and lies flat when it stops, the play button is round on the wave's colours, and waves of the cover's colour rise at its foot.
+  - Section titles carry a small wave, and the settings' icons are round drops of colour.
+  - Nothing in it moves continuously, so it costs no more battery than Classico. Classico and Seaglass haven't changed. Android has no interface styles yet.
+
+### Fixed
+- **La tua libreria's grid** (Classico and Onda) no longer shows a little arrow beside every cover, which also made the covers narrower.
+
 ## 1.45.0 (2026-12-18)
 
 ### Added

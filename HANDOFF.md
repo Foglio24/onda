@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.45.0 (build 115) | `v1.45.0`, the repository's "Latest"; AltStore source at 1.45.0 / 115 | `main` |
+| iPhone, iPad, Mac | 1.46.0 (build 116) | `v1.46.0`, the repository's "Latest"; AltStore source at 1.46.0 / 116 | `main` |
 | Android | 0.5.0 (versionCode 10) on `main`, **not released**: waits for the release key (below); 0.4.4 was never published | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.4 | `windows-v1.5.4` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -118,11 +118,12 @@ description should name Windows and the homepage should be the website.
 1.44.0 (the owner saw a redesign as mockups on a Design canvas, "Seaglass Nero", and asked for it as a third
 look, with a light mode too): **Onda** (`InterfaceStyle.onda`, stored as "onda" under `theme.style`). It reuses
 Classico's flat layout: every layout check is `style.isFlat`, never `== .classic`, except where Onda keeps
-Seaglass's way on purpose (the player's heart rather than Classico's plus, the pink liked-songs tile). Colours come
+Seaglass's way on purpose (the player's heart rather than Classico's plus; the liked-songs tile is the wave's
+violet since 1.46.0). Colours come
 from `FlatPalette` (`.classic`, `.onda`); `ClassicPalette`'s statics read the active one, so a view that uses them
 must also read `\.interfaceStyle` from its environment, or it isn't drawn again when the style moves from one flat
 style to the other. Corners: `coverRadius`, `radius(flat:seaglass:)` and `flatRadius`. The theme's colour is
-fixed in both flat styles (green, pink), which also spares every view from following the accent picker. Onda adds
+fixed in both flat styles (green; Onda's pink, aquamarine since 1.46.0), which also spares every view from following the accent picker. Onda adds
 the AutoMix card at the top of the queue (`QueueView.ondaAutoMixCard`, `AutoMixGradient`). Screenshots:
 `ui-preview.yml` with kind `onda` (iPhone and Mac, dark and light).
 1.45.0: **Modalità serata** (the owner asked for a DJ's evening on top of AutoMix, "without breaking the
@@ -151,6 +152,19 @@ Also in 1.45.0: the lyrics' preview under the player's cover (`NowPlayingView.pl
 height (`lyricLinesHeight`, scaled with the text size), kept empty when there is nothing to show, and
 `PlayerLyricLines` picks the largest font that fits (`ViewThatFits`). The owner saw the cover resize, and
 glitch, at every line: keep the cover's size independent of the lines. Screenshots `15d`–`15f` show it.
+1.46.0: **Onda redrawn as a look of its own.** The owner found 1.44.0's Onda "literally Classico in purple" and
+asked for something new, unlike both other styles. It keeps the flat layout's pages and checks (`isFlat`), but
+draws them its own way (`Seaglass/Views/OndaStyle.swift`, `OndaHome.swift`): ocean colours (`FlatPalette.onda`,
+`OndaColors`: aqua, blue, violet; aqua is the fixed theme colour, deeper in the light mode), rounded type for the
+whole app (`InterfaceStyleModifier`'s `fontDesign`), still waves at the top of every page (`OndaBackdrop` through
+`FlatBackground` and `AmbientBackground`; fixed height from the screen's top so the pinned header shows the same
+slice, plain with Reduce Transparency), a floating dock and a pebble mini player with a progress ring
+(`OndaBottomBar`), its own Home on iPhone, iPad and Mac (`HomeView.ondaSections`: the day's first mix as
+`OndaMixHero`, the others as `OndaMixBubble`, moods as `OndaMoodChip` in `OndaFlowLayout`, recent songs in
+circles), the library as a grid of cards by default (`LibraryView.showsGrid`), the player's line waving while it
+plays (`PlayerScrubber` with `onda`; the wave doesn't travel, so nothing redraws between position updates), a
+gradient play button and waves of the cover's colour at the player's foot, round settings icons. Nothing moves
+continuously anywhere in it, for the battery. Classico is untouched.
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 

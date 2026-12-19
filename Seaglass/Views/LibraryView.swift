@@ -276,32 +276,40 @@ struct LibraryView: View {
     }
 
     /// Classic: filter pills, Recenti + grid toggle, dense list like the common streaming apps.
-    private var classicBody: some View {
-        List {
-            Section {
-                classicFilters
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 4, trailing: 0))
-                classicSortRow
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
-            }
-            .classicRows(true)
-
-            if showsGrid {
-                Section {
+    @ViewBuilder private var classicBody: some View {
+        if showsGrid {
+            // The grid outside a list: in one, every cover's link had a disclosure arrow beside it.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    classicFilters
+                        .padding(.top, 8)
+                        .padding(.bottom, 4)
+                    classicSortRow
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
                     classicGrid
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 16, trailing: 16))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 16)
+                }
+            }
+        } else {
+            List {
+                Section {
+                    classicFilters
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 4, trailing: 0))
+                    classicSortRow
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
                 }
                 .classicRows(true)
-            } else {
+
                 Section {
                     classicListRows
                 }
                 .classicRows(true)
             }
+            .modifier(ClassicList(classic: true))
         }
-        .modifier(ClassicList(classic: true))
     }
 
     @ViewBuilder private var classicListRows: some View {
