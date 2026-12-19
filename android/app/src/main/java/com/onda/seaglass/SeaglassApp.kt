@@ -28,6 +28,8 @@ class SeaglassApp : Application(), SingletonImageLoader.Factory {
         // After the account: Last.fm keeps its secret and session in the SecureStore it sets up.
         com.onda.seaglass.data.LastFM.init(this)
         com.onda.seaglass.data.Downloads.init(this)
+        // The phone's own music, read only if the user has allowed it.
+        com.onda.seaglass.data.LocalMusic.init(this)
         Recommendations.init(this)
         com.onda.seaglass.playback.automix.AutoMixLibrary.init(this)
         PlayerController.init(this)

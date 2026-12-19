@@ -33,3 +33,10 @@
 "Importazione non riuscita" = "فشل الاستيراد";
 "Su exportify.net accedi con Spotify e scarica il CSV della playlist: contiene tutti i brani." = "على exportify.net، سجّل الدخول باستخدام Spotify ونزّل ملف CSV لقائمة التشغيل: يحتوي على كل الأغاني.";
 "Apri Exportify" = "فتح Exportify";
+
+/* The phone's own music, Libreria › File locali (Android 0.8.0) */
+"Apri le impostazioni" = "فتح الإعدادات";
+"Consenti a Seaglass di leggere la musica del telefono: i brani restano dove sono e Seaglass li riproduce da lì, senza copiarli." = "اسمح لـ Seaglass بقراءة الموسيقى على هاتفك: تبقى الأغاني في مكانها ويشغّلها Seaglass من هناك دون نسخها.";
+"Consenti l'accesso alla musica" = "السماح بالوصول إلى الموسيقى";
+"Copia la tua musica sul telefono, ad esempio nella cartella Music: appare qui da sola." = "انسخ موسيقاك إلى الهاتف، مثلًا إلى مجلد Music: ستظهر هنا تلقائيًا.";
+"Lettura della musica del telefono…" = "جارٍ قراءة الموسيقى على الهاتف…";

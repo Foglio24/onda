@@ -40,6 +40,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -94,6 +95,9 @@ fun LibraryScreen() {
     val playlists by Library.playlists.collectAsStateWithLifecycle()
     val downloads by com.onda.seaglass.data.Downloads.items.collectAsStateWithLifecycle()
     val events by com.onda.seaglass.data.ListeningLog.events.collectAsStateWithLifecycle()
+    val localTracks by com.onda.seaglass.data.LocalMusic.tracks.collectAsStateWithLifecycle()
+    val localState by com.onda.seaglass.data.LocalMusic.state.collectAsStateWithLifecycle()
+    val localAllowed = localState != com.onda.seaglass.data.LocalMusic.State.NEEDS_PERMISSION
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -118,6 +122,10 @@ fun LibraryScreen() {
                 ) { app.open("downloads") }
                 ListDivider()
                 ShortcutRow(tr("Cronologia"), Icons.Rounded.Schedule, SystemColors.orange, "${history.size}") { app.open("history") }
+                ListDivider()
+                ShortcutRow(tr("File locali"), Icons.Rounded.PhoneAndroid, SystemColors.green, if (localAllowed) "${localTracks.size}" else "") {
+                    app.open("device-music")
+                }
             }
         }
         item {
@@ -268,6 +276,12 @@ private fun FlatLibrary(
                             SymbolArtwork(Icons.Rounded.Schedule, SystemColors.orange, it)
                         }
                     }
+                    item {
+                        val localTracks by com.onda.seaglass.data.LocalMusic.tracks.collectAsStateWithLifecycle()
+                        FlatLibraryRow(tr("File locali"), tr("%lld brani", localTracks.size), corner, onClick = { app.open("device-music") }) {
+                            SymbolArtwork(Icons.Rounded.PhoneAndroid, SystemColors.green, it)
+                        }
+                    }
                     items(SmartCollection.entries, key = { "smart" + it.key }) { kind ->
                         FlatLibraryRow(
                             kind.title, tr("Raccolta intelligente · %lld brani", kind.tracks(liked, history, downloads, events).size), corner,
@@ -416,6 +430,8 @@ fun TrackListPage(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     /** A line under the title (a smart collection's rule). */
     detail: String? = null,
+    /** Under the empty page's message: what to do about it (allowing the phone's music). */
+    emptyAction: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -430,6 +446,7 @@ fun TrackListPage(
             }
             if (tracks.isEmpty()) {
                 item { Message(emptyTitle, emptyDetail) }
+                if (emptyAction != null) item { emptyAction() }
             } else {
                 item {
                     Text(count(tracks.size), color = Secondary, modifier = Modifier.padding(horizontal = 16.dp))

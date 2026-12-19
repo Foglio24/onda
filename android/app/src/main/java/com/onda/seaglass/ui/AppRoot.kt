@@ -212,6 +212,7 @@ fun AppRoot(launch: State<Launch?>) {
                         composable("equalizer") { EqualizerScreen() }
                         composable("liked") { LikedScreen() }
                         composable("history") { HistoryScreen() }
+                        composable("device-music") { LocalFilesScreen() }
                         composable("smart/{kind}", listOf(navArgument("kind") { type = NavType.StringType })) {
                             SmartCollectionScreen(it.arguments?.getString("kind").orEmpty())
                         }

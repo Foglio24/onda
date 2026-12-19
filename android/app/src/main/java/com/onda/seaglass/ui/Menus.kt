@@ -105,7 +105,9 @@ fun TrackMenu(
                 PlayerController.addToQueue(track)
                 app.toast(tr("Aggiunto alla coda"))
             })
-            MenuItem(Icons.Rounded.Radio, tr("Avvia radio"), act { PlayerController.playRadio(track) })
+            // The phone's own songs aren't on YouTube: no radio, download, artist page, details or link.
+            val youTube = !com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)
+            if (youTube) MenuItem(Icons.Rounded.Radio, tr("Avvia radio"), act { PlayerController.playRadio(track) })
             MenuItem(
                 if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 tr(if (isLiked) "Togli dai preferiti" else "Aggiungi ai preferiti"),
@@ -115,15 +117,17 @@ fun TrackMenu(
                 },
             )
             MenuItem(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Aggiungi a playlist…"), act { app.addToPlaylist(track) })
-            when {
-                download?.isComplete == true -> MenuItem(Icons.Rounded.DeleteOutline, tr("Rimuovi download"), act { Downloads.remove(track) })
-                download?.isActive == true -> MenuItem(Icons.Rounded.Close, tr("Annulla download"), act { Downloads.remove(track) })
-                else -> MenuItem(Icons.Rounded.Download, tr("Scarica"), act { Downloads.download(listOf(track)) })
+            if (youTube) {
+                when {
+                    download?.isComplete == true -> MenuItem(Icons.Rounded.DeleteOutline, tr("Rimuovi download"), act { Downloads.remove(track) })
+                    download?.isActive == true -> MenuItem(Icons.Rounded.Close, tr("Annulla download"), act { Downloads.remove(track) })
+                    else -> MenuItem(Icons.Rounded.Download, tr("Scarica"), act { Downloads.download(listOf(track)) })
+                }
+                MenuItem(Icons.Rounded.Person, tr("Vai all'artista"), act { onArtist(track) })
+                track.albumId?.let { albumId -> MenuItem(Icons.Rounded.Album, tr("Vai all'album"), act { app.open("album/$albumId") }) }
+                MenuItem(Icons.Rounded.Info, tr("Informazioni sul brano"), act { SongInfo.open(app, track) })
+                MenuItem(Icons.Rounded.Share, tr("Condividi"), act { onShare(track) })
             }
-            MenuItem(Icons.Rounded.Person, tr("Vai all'artista"), act { onArtist(track) })
-            track.albumId?.let { albumId -> MenuItem(Icons.Rounded.Album, tr("Vai all'album"), act { app.open("album/$albumId") }) }
-            MenuItem(Icons.Rounded.Info, tr("Informazioni sul brano"), act { SongInfo.open(app, track) })
-            MenuItem(Icons.Rounded.Share, tr("Condividi"), act { onShare(track) })
             if (playlistId != null && playlistIndex != null) {
                 MenuItem(Icons.Rounded.Delete, tr("Rimuovi"), act { Library.removeTrack(playlistIndex, playlistId) }, Destructive)
             }

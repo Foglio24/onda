@@ -191,6 +191,8 @@ object PlayerController {
     /** A song and then a radio of similar ones (what a tap on a search result does). */
     fun playRadio(track: Track) {
         play(listOf(track))
+        // The phone's own songs aren't on YouTube: no radio after them.
+        if (com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)) return
         PlaybackEvents.radioLoading.value = true
         scope.launch {
             val radio = runCatching { InnerTube.radio(track.videoId) }.getOrDefault(emptyList())

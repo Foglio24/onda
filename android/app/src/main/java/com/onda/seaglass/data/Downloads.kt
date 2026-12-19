@@ -113,7 +113,8 @@ object Downloads {
     }
 
     fun download(tracks: List<Track>) {
-        for (track in tracks) {
+        // The phone's own songs are on the phone already (and aren't on YouTube).
+        for (track in tracks.filterNot { LocalMusic.isLocal(it.videoId) }) {
             val existing = _items.value[track.videoId]
             if (existing != null && !existing.isFailed) continue
             val request = DownloadRequest.Builder(track.videoId, streamUri(track.videoId))

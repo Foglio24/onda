@@ -254,7 +254,10 @@ class PlaybackService : MediaSessionService() {
             player.mediaItemCount - 1 - player.currentMediaItemIndex
         }
         if (remaining >= 2) return
-        val seed = player.currentMediaItem?.mediaId ?: return
+        // The radio follows the last YouTube song of the queue (the phone's own songs aren't on YouTube).
+        val seed = (player.currentMediaItemIndex downTo 0).asSequence()
+            .map { player.getMediaItemAt(it).mediaId }
+            .firstOrNull { !com.onda.seaglass.data.LocalMusic.isLocal(it) } ?: return
         extending = true
         PlaybackEvents.radioLoading.value = true
         scope.launch {

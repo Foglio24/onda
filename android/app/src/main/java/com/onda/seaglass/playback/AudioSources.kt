@@ -10,6 +10,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.ContentDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.offline.Download
@@ -22,12 +23,16 @@ import com.onda.seaglass.R
 import com.onda.seaglass.core.Http
 import com.onda.seaglass.data.AudioQuality
 import com.onda.seaglass.data.Downloads
+import com.onda.seaglass.data.LocalMusic
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.Streams
 import kotlinx.coroutines.runBlocking
 
-/** Songs play from `seaglass://<videoId>`: the link to the audio is looked up only when it's needed. */
-fun streamUri(videoId: String): Uri = Uri.parse("seaglass://$videoId")
+/**
+ * Songs play from `seaglass://<videoId>`: the link to the audio is looked up only when it's needed.
+ * A song of the phone's own music (see [LocalMusic]) plays from its file in the media library.
+ */
+fun streamUri(videoId: String): Uri = LocalMusic.contentUri(videoId) ?: Uri.parse("seaglass://$videoId")
 
 /** `seaglass://<videoId>` becomes the song's YouTube link at [quality] (on a loading thread), read in 1 MB ranges. */
 @OptIn(UnstableApi::class)
@@ -54,7 +59,8 @@ fun downloadDataSourceFactory(): DataSource.Factory = youTubeDataSourceFactory {
 
 /**
  * Where the player reads audio: a downloaded song from the phone, any other from YouTube at the
- * streaming quality. A song still downloading streams, so two renditions never mix.
+ * streaming quality. A song still downloading streams, so two renditions never mix. The phone's own
+ * music is read from its file.
  */
 @OptIn(UnstableApi::class)
 fun audioDataSourceFactory(): DataSource.Factory {
@@ -69,24 +75,38 @@ fun audioDataSourceFactory(): DataSource.Factory {
     return DataSource.Factory { SwitchingDataSource({ offline.createDataSource() }, streaming.createDataSource()) }
 }
 
-/** Opens each song from the phone when it's downloaded, otherwise from YouTube. */
+/** Opens each song from the phone when it's downloaded or the phone's own, otherwise from YouTube. */
 @OptIn(UnstableApi::class)
 private class SwitchingDataSource(makeOffline: () -> DataSource, private val streaming: DataSource) : DataSource {
     private val offline by lazy(makeOffline)
+    /** The phone's own music: a file of the media library (`content://`). */
+    private val phone by lazy { ContentDataSource(requireNotNull(LocalMusic.context) { "LocalMusic not initialised" }) }
     private val listeners = mutableListOf<TransferListener>()
+    /** The phone's sources that have the listeners already (each is given them when first opened). */
+    private val wired = mutableSetOf<DataSource>()
     private var current: DataSource? = null
 
     override fun addTransferListener(transferListener: TransferListener) {
         listeners += transferListener
         streaming.addTransferListener(transferListener)
+        wired.forEach { it.addTransferListener(transferListener) }
     }
 
     override fun open(dataSpec: DataSpec): Long {
         val videoId = dataSpec.uri.host
         val downloaded = dataSpec.uri.scheme == "seaglass" && videoId != null && Downloads.isComplete(videoId)
-        val source = if (downloaded) offline.also { o -> listeners.forEach(o::addTransferListener); listeners.clear() } else streaming
+        val source = when {
+            dataSpec.uri.scheme == "content" -> wire(phone)
+            downloaded -> wire(offline)
+            else -> streaming
+        }
         current = source
         return source.open(dataSpec)
+    }
+
+    private fun wire(source: DataSource): DataSource {
+        if (wired.add(source)) listeners.forEach(source::addTransferListener)
+        return source
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int = current!!.read(buffer, offset, length)

@@ -456,7 +456,11 @@ on Android, nothing on Windows).
   and `ui/SongInfoScreen.kt`, route `song/{id}`; `LastFMCheck`, `RecentSearchesCheck`, `SongDetailsCheck`).
 - [x] Link and file import (0.8.0: `data/PlaylistImport.kt` copied from Windows, `ui/ImportDialogs.kt`,
   checked by `PlaylistImportCheck`; YouTube links free, the rest Premium).
-- [ ] Local files (MediaStore).
+- [x] Local files (0.8.0: `data/LocalMusic.kt` reads Android's media library (`MediaStore`, READ_MEDIA_AUDIO or
+  READ_EXTERNAL_STORAGE up to Android 12) and keeps it current with a debounced `ContentObserver`; a phone song's id
+  is `local:<MediaStore id>`, played from its `content://` URI by `SwitchingDataSource`'s `ContentDataSource`;
+  `ui/LocalFilesScreen.kt`, route `device-music`; search's "Sul dispositivo"; `LocalMusicCheck`. AutoMix's
+  analysis, karaoke, radio, downloads and sharing skip `local:` ids, so phone songs blend with the plain transition.)
 - [x] Interface styles: Classico and Onda, light and dark mode (0.6.0: `data/Prefs.kt` `InterfaceStyle` and
   `AppearanceMode` under `theme.style` / `theme.mode`; `ui/Theme.kt` `Palette`/`Palettes` with the iPhone's
   colours, `StyledTheme`, `coverCorner`/`styleCorner`; `ui/FlatStyle.kt` the bars, mini players, profile menu,

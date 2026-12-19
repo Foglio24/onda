@@ -33,3 +33,10 @@
 "Importazione non riuscita" = "読み込みに失敗しました";
 "Su exportify.net accedi con Spotify e scarica il CSV della playlist: contiene tutti i brani." = "exportify.net で Spotify にサインインし、プレイリストの CSV をダウンロードしてください。すべての曲が入っています。";
 "Apri Exportify" = "Exportify を開く";
+
+/* The phone's own music, Libreria › File locali (Android 0.8.0) */
+"Apri le impostazioni" = "設定を開く";
+"Consenti a Seaglass di leggere la musica del telefono: i brani restano dove sono e Seaglass li riproduce da lì, senza copiarli." = "Seaglass にスマートフォンの音楽の読み取りを許可してください。曲は元の場所に置いたまま、Seaglass がそこから再生します。コピーはしません。";
+"Consenti l'accesso alla musica" = "音楽へのアクセスを許可";
+"Copia la tua musica sul telefono, ad esempio nella cartella Music: appare qui da sola." = "音楽をスマートフォンにコピーしてください（例：Music フォルダ）。自動的にここに表示されます。";
+"Lettura della musica del telefono…" = "スマートフォンの音楽を読み込み中…";
