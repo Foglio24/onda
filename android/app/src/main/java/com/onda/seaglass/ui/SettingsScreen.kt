@@ -121,6 +121,7 @@ fun SettingsScreen() {
     val downloaded = downloads.values.count { it.isComplete }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current)) {
         item { ScreenTitle(tr("Impostazioni")) }
+        item { AccountCard() }
         item {
             Group {
                 TopicRow(Icons.Rounded.GraphicEq, tr("Audio"), audio) { app.open("settings/audio") }
@@ -279,7 +280,13 @@ private fun PlaybackSettings() {
     ) {
         SongTransition.entries.forEachIndexed { index, option ->
             if (index > 0) Divider()
-            ChoiceRow(option.title, transition == option) { Prefs.transition.set(option) }
+            ChoiceRow(option.title, transition == option) {
+                if (option == SongTransition.AUTOMIX) {
+                    com.onda.seaglass.account.Account.withPremium(com.onda.seaglass.account.PremiumFeature.AUTOMIX) { Prefs.transition.set(option) }
+                } else {
+                    Prefs.transition.set(option)
+                }
+            }
         }
         if (transition == SongTransition.CROSSFADE) {
             Divider()
@@ -461,7 +468,7 @@ private fun <T> OptionsDialog(title: String, options: List<Pair<T, String>>, sel
 }
 
 @Composable
-private fun Group(title: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Group(title: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         if (title != null) {
             Text(
@@ -477,10 +484,10 @@ private fun Group(title: String? = null, footer: String? = null, content: @Compo
 }
 
 @Composable
-private fun Divider() = HorizontalDivider(Modifier.padding(start = 16.dp), color = Color.White.copy(alpha = 0.08f))
+internal fun Divider() = HorizontalDivider(Modifier.padding(start = 16.dp), color = Color.White.copy(alpha = 0.08f))
 
 @Composable
-private fun TopicRow(icon: ImageVector, title: String, summary: String = "", onClick: () -> Unit) {
+internal fun TopicRow(icon: ImageVector, title: String, summary: String = "", onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -501,7 +508,7 @@ private fun TopicRow(icon: ImageVector, title: String, summary: String = "", onC
 }
 
 @Composable
-private fun ToggleRow(title: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun ToggleRow(title: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(enabled = enabled) { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -515,7 +522,7 @@ private fun ToggleRow(title: String, checked: Boolean, enabled: Boolean = true, 
 }
 
 @Composable
-private fun ChoiceRow(title: String, selected: Boolean, onClick: () -> Unit) {
+internal fun ChoiceRow(title: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -526,7 +533,7 @@ private fun ChoiceRow(title: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ValueRow(title: String, value: String, tint: Color = Color.White, onClick: () -> Unit) {
+internal fun ValueRow(title: String, value: String, tint: Color = Color.White, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,

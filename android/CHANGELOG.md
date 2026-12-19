@@ -1,5 +1,11 @@
 # Changelog (Android)
 
+## 0.5.0 (2026-12-19)
+
+### Added
+- **The Seaglass account**, as on the iPhone: Settings starts with the account. "Accedi o crea un account" opens the account page in the browser and comes back to the app signed in. Signed in, the liked songs, playlists and history are kept in sync with the account, a few seconds after they change and when the app opens, so the same library is on the iPhone, the iPad, the Mac, the computer and the phone. As on the other apps, only what was removed on another device since the last sync is removed here: a library emptied elsewhere, or songs the account doesn't take, never empty this phone. The account page shows the email, the plan and the last sync, with "Sincronizza ora", "Gestisci account" and "Esci" (the library stays on the phone). The sign-in is kept encrypted with a key in the phone's keystore and isn't copied to backups. Deliberate difference: the iPhone's preferences travel with the account but aren't applied on Android, whose settings are different; they are kept as they are for the other devices.
+- **Seaglass Premium**, as on the iPhone: AutoMix, the translation of the lyrics and the AI karaoke are part of Premium (the membership on Patreon, activated on the Seaglass website), and a short window says so when one of them is chosen without it. Without Premium, an AutoMix setting plays as crossfade. Premium stays active offline for 30 days after it was last confirmed.
+
 ## 0.4.4 (2026-12-15)
 
 ### Changed

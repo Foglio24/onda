@@ -15,3 +15,10 @@
 "%@ non accetta l'audio bit-perfect a %@ kHz" = "%@ doesn't accept bit-perfect audio at %@ kHz";
 "Cuffie" = "Headphones";
 "Altoparlante del telefono" = "Phone speaker";
+
+/* The Seaglass account. */
+"Impossibile aprire il browser." = "Couldn’t open the browser.";
+"La libreria è troppo grande per l'account." = "The library is too large for the account.";
+"Sincronizzazione non riuscita." = "Sync failed.";
+"Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su tutti i tuoi dispositivi e usare Premium." = "Sign in to save your playlists, favorites, history and preferences, find them on all your devices and use Premium.";
+"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium is the Seaglass membership on Patreon: it's activated and managed on the Seaglass website and works on all your devices.";

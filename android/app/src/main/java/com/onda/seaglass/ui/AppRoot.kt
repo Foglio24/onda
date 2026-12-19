@@ -165,6 +165,7 @@ fun AppRoot(launch: State<Launch?>) {
                             SettingsPage(it.arguments?.getString("page").orEmpty())
                         }
                         composable("downloads") { DownloadsScreen() }
+                        composable("account") { AccountScreen() }
                         composable("equalizer") { EqualizerScreen() }
                         composable("liked") { LikedScreen() }
                         composable("history") { HistoryScreen() }
@@ -251,6 +252,7 @@ fun AppRoot(launch: State<Launch?>) {
                     )
                 }
                 picker?.let { track -> PlaylistPicker(track, onDismiss = { picker = null }) }
+                PremiumDialog()
             }
         }
     }
@@ -290,7 +292,7 @@ private suspend fun handleLaunch(
             tab("settings")
             nav.navigate("equalizer")
         }
-        "settings/audio", "settings/playback", "settings/storage" -> {
+        "settings/audio", "settings/playback", "settings/storage", "account" -> {
             tab("settings")
             nav.navigate(scene)
         }

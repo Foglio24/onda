@@ -15,3 +15,10 @@
 "%@ non accetta l'audio bit-perfect a %@ kHz" = "%@ 不接受 %@ kHz 的比特完美音频";
 "Cuffie" = "耳机";
 "Altoparlante del telefono" = "手机扬声器";
+
+/* The Seaglass account. */
+"Impossibile aprire il browser." = "无法打开浏览器。";
+"La libreria è troppo grande per l'account." = "资料库太大，账户无法保存。";
+"Sincronizzazione non riuscita." = "同步失败。";
+"Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su tutti i tuoi dispositivi e usare Premium." = "登录以保存播放列表、收藏、历史记录和偏好设置，在你的所有设备上找到它们并使用 Premium。";
+"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium 是 Seaglass 在 Patreon 上的订阅：在 Seaglass 网站上开通和管理，适用于你的所有设备。";

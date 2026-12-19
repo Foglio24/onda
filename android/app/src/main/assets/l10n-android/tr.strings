@@ -15,3 +15,10 @@
 "%@ non accetta l'audio bit-perfect a %@ kHz" = "%@, %@ kHz'de bit-perfect sesi kabul etmiyor";
 "Cuffie" = "Kulaklık";
 "Altoparlante del telefono" = "Telefon hoparlörü";
+
+/* The Seaglass account. */
+"Impossibile aprire il browser." = "Tarayıcı açılamadı.";
+"La libreria è troppo grande per l'account." = "Kitaplık hesap için çok büyük.";
+"Sincronizzazione non riuscita." = "Eşzamanlama başarısız.";
+"Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su tutti i tuoi dispositivi e usare Premium." = "Çalma listelerini, favorilerini, geçmişini ve tercihlerini kaydetmek, tüm cihazlarında bulmak ve Premium'u kullanmak için giriş yap.";
+"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium, Patreon'daki Seaglass üyeliğidir: Seaglass web sitesinde etkinleştirilir ve yönetilir, tüm cihazlarında geçerlidir.";

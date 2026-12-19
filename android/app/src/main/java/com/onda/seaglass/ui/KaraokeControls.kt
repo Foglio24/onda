@@ -64,7 +64,11 @@ fun KaraokeButton() {
                 .size(48.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = if (mode != KaraokeMode.OFF) 0.18f else 0f))
-                .clickable { open = true },
+                .clickable {
+                    // Karaoke AI is Premium, as on the iPhone (turning it off always works).
+                    if (mode != KaraokeMode.OFF || com.onda.seaglass.account.Account.unlocks()) open = true
+                    else com.onda.seaglass.account.Account.premiumPrompt.value = com.onda.seaglass.account.PremiumFeature.KARAOKE
+                },
             contentAlignment = Alignment.Center,
         ) {
             Icon(

@@ -1,0 +1,370 @@
+package com.onda.seaglass.account
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import com.onda.seaglass.core.Http
+import com.onda.seaglass.core.HttpException
+import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.Library
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.File
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
+import java.util.UUID
+
+/** The Premium features, as the iPhone's `PremiumFeature`; [onAndroid]: this app has it (the others are listed when it does). */
+enum class PremiumFeature(val key: String, val onAndroid: Boolean) {
+    AUTOMIX("AutoMix", true),
+    PLAYLIST_LINKS("Importa playlist da link", false),
+    RECOGNITION("Riconosci un brano", false),
+    LYRICS_TRANSLATION("Traduci i testi", true),
+    KARAOKE("Karaoke AI", true),
+    TEMPO("Tempo", false);
+
+    val title: String get() = tr(key)
+}
+
+/**
+ * The Seaglass account, as on the iPhone (Account.swift) and Windows: the app signs in through the
+ * account page in the browser, which hands back a one-time code on `com.onda.player.auth:/callback`
+ * that only the verifier this app made can exchange (PKCE). The token is kept with [SecureStore].
+ * The library syncs with the account, merged by [LibraryMerge]. Everything else is managed on the page.
+ */
+object Account {
+    const val ORIGIN = "https://account.mystudioappweb.com"
+    const val CALLBACK = "com.onda.player.auth:/callback"
+
+    data class Details(val email: String, val name: String?, val plan: String?, val premium: Boolean, val emailVerified: Boolean = true)
+
+    sealed interface Sync {
+        data object Idle : Sync
+        data object Syncing : Sync
+        data class Failed(val message: String) : Sync
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private lateinit var app: Context
+    private lateinit var stateFile: File
+
+    private val _signedIn = MutableStateFlow(false)
+    val signedIn: StateFlow<Boolean> = _signedIn
+    private val _details = MutableStateFlow<Details?>(null)
+    val details: StateFlow<Details?> = _details
+    private val _sync = MutableStateFlow<Sync>(Sync.Idle)
+    val sync: StateFlow<Sync> = _sync
+    private val _lastSync = MutableStateFlow<Long?>(null)
+    val lastSync: StateFlow<Long?> = _lastSync
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+    private val _premiumEnabled = MutableStateFlow(false)
+    /** Premium can be bought (the service says so): only then are Premium features locked, as on the iPhone. */
+    val premiumEnabled: StateFlow<Boolean> = _premiumEnabled
+    private val _waiting = MutableStateFlow(false)
+    /** The browser is open on the sign-in page. */
+    val waiting: StateFlow<Boolean> = _waiting
+    /** The feature whose Premium explanation is shown (null: none). */
+    val premiumPrompt = MutableStateFlow<PremiumFeature?>(null)
+
+    private val syncLock = Mutex()
+    @Volatile private var applying = false
+    private var watcher: Job? = null
+
+    private val token: String? get() = SecureStore.get("account.token")
+
+    fun init(context: Context) {
+        app = context.applicationContext
+        SecureStore.init(app)
+        stateFile = File(app.filesDir, "account-sync.json")
+        _signedIn.value = token != null
+        val stored = readState()
+        _lastSync.value = stored.optLong("lastSync").takeIf { it > 0 }
+        // The last answers, so an offline launch locks and unlocks as before.
+        _premiumEnabled.value = stored.optBoolean("premiumEnabled", false)
+        if (stored.optBoolean("premium", false) && _signedIn.value && recent(stored.optLong("refreshedAt"))) {
+            _details.value = Details("", null, null, premium = true)
+        }
+        scope.launch { refreshStatus() }
+        if (_signedIn.value) {
+            scope.launch {
+                refresh()
+                sync()
+            }
+        }
+        watchLibrary()
+    }
+
+    // MARK: Signing in
+
+    fun signIn() {
+        val verifier = random()
+        val state = random()
+        // Kept encrypted, not in memory only: Android may close the app while the browser is open.
+        SecureStore.set("account.pending", JSONObject().put("verifier", verifier).put("state", state).toString())
+        val challenge = base64url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
+        val url = "$ORIGIN/v1/auth/start?challenge=${encode(challenge)}&state=${encode(state)}"
+        _error.value = null
+        _waiting.value = true
+        if (!open(url)) {
+            _waiting.value = false
+            _error.value = tr("Impossibile aprire il browser.")
+        }
+    }
+
+    /** The page's callback, handed to the app by Android (MainActivity's `com.onda.player.auth` link). */
+    fun handleCallback(link: String) {
+        if (!link.startsWith(CALLBACK)) return
+        val query = link.substringAfter('?', "").split('&').mapNotNull { part ->
+            val pieces = part.split('=', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+            pieces[0] to java.net.URLDecoder.decode(pieces[1], "UTF-8")
+        }.toMap()
+        val pending = SecureStore.get("account.pending")?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val verifier = pending?.optString("verifier")?.takeIf { it.isNotEmpty() }
+        // Only the sign-in this app started: its state, once.
+        if (verifier == null || query["state"] != pending.optString("state")) return
+        val code = query["code"] ?: return
+        SecureStore.set("account.pending", null)
+        scope.launch {
+            try {
+                val body = JSONObject().put("code", code).put("verifier", verifier).toString()
+                val response = JSONObject(send("v1/auth/exchange", "POST", body, null))
+                val received = response.optString("token").takeIf { it.isNotEmpty() } ?: throw IllegalStateException()
+                SecureStore.set("account.token", received)
+                if (SecureStore.get("account.token") != received) throw IllegalStateException()
+                writeState(JSONObject().put("accountId", response.optString("accountId")).put("premiumEnabled", _premiumEnabled.value))
+                _signedIn.value = true
+                _waiting.value = false
+                refresh()
+                sync()
+            } catch (e: Exception) {
+                _waiting.value = false
+                _error.value = tr("Accesso non riuscito. Riprova.")
+            }
+        }
+    }
+
+    /** Back from the browser without signing in: the button works again. */
+    fun browserClosed() {
+        if (!_signedIn.value) _waiting.value = false
+    }
+
+    /**
+     * CI's screenshots (a scene opened on the emulator, see MainActivity): the Premium features are
+     * shown working, as the iPhone's LaunchScene does. Never on a real phone.
+     */
+    @Volatile var screenshots = false
+
+    /**
+     * Whether a Premium feature can be used: Premium isn't on sale, or this account has it as the
+     * service last confirmed within 30 days (so it works offline), as on the iPhone.
+     */
+    fun unlocks(): Boolean = screenshots || !_premiumEnabled.value || (_signedIn.value && _details.value?.premium == true)
+
+    private fun recent(time: Long) = time > 0 && System.currentTimeMillis() - time < 30L * 86_400_000
+
+    /** Runs [action] when the feature is unlocked; otherwise explains Premium, as on the iPhone. */
+    fun withPremium(feature: PremiumFeature, action: () -> Unit) {
+        if (unlocks()) action() else premiumPrompt.value = feature
+    }
+
+    private suspend fun refreshStatus() {
+        runCatching {
+            val enabled = JSONObject(send("v1/status", "GET", null, null)).optBoolean("premiumEnabled", false)
+            _premiumEnabled.value = enabled
+            writeState(readState().put("premiumEnabled", enabled))
+        }
+    }
+
+    suspend fun refresh() {
+        val token = token ?: return
+        try {
+            val account = JSONObject(send("v1/account", "GET", null, token))
+            val profile = account.optJSONObject("profile")
+            val membership = account.optJSONObject("membership")
+            val name = profile?.optString("displayName")?.takeIf { it.isNotBlank() }
+                ?: listOfNotNull(profile?.optString("firstName"), profile?.optString("lastName"))
+                    .filter { it.isNotBlank() }.joinToString(" ").ifBlank { null }
+            _details.value = Details(
+                email = account.optString("email"),
+                name = name,
+                plan = membership?.optString("status")?.takeIf { it.isNotBlank() },
+                premium = membership?.optBoolean("premium") == true,
+                emailVerified = account.optBoolean("emailVerified", true),
+            )
+            writeState(readState().put("premium", _details.value?.premium == true).put("refreshedAt", System.currentTimeMillis()))
+        } catch (e: HttpException) {
+            if (e.status == 401) endSession()
+        } catch (_: Exception) {
+        }
+    }
+
+    fun refreshNow() {
+        scope.launch {
+            refreshStatus()
+            refresh()
+        }
+    }
+
+    /** The account page in the browser, signed in (a link that works once, within a minute); [premium] opens its Premium part. */
+    fun openAccountPage(premium: Boolean = false) {
+        scope.launch {
+            val token = token
+            val body = JSONObject().apply { if (premium) put("view", "premium") }.toString()
+            val url = token?.let {
+                runCatching { JSONObject(send("v1/auth/web-link", "POST", body, it)).optString("url") }.getOrNull()
+            }?.takeIf { it.startsWith("$ORIGIN/") } ?: "$ORIGIN/account"
+            open(url)
+        }
+    }
+
+    fun signOut() {
+        val token = token
+        scope.launch {
+            if (token != null) runCatching { send("v1/session", "DELETE", null, token) }
+            endSession()
+        }
+    }
+
+    private fun endSession() {
+        SecureStore.set("account.token", null)
+        _signedIn.value = false
+        _details.value = null
+        // The library stays on this phone; only the record of what was last agreed goes.
+        writeState(JSONObject().put("premiumEnabled", _premiumEnabled.value))
+    }
+
+    // MARK: Sync
+
+    /** Liked songs and playlists go up a few seconds after they change; the history with them. */
+    @OptIn(FlowPreview::class)
+    private fun watchLibrary() {
+        watcher?.cancel()
+        watcher = scope.launch {
+            combine(Library.liked, Library.playlists, Library.history) { _, _, _ -> }
+                .drop(1)
+                .debounce(4_000)
+                .collect { if (!applying && _signedIn.value) sync() }
+        }
+    }
+
+    fun syncNow() {
+        scope.launch { sync() }
+    }
+
+    private suspend fun sync() = syncLock.withLock {
+        val token = token ?: return@withLock
+        _sync.value = Sync.Syncing
+        try {
+            val stored = readState()
+            val accountId = stored.optString("accountId")
+            // A write that crossed another device's is merged again with the newer library.
+            for (attempt in 0 until 3) {
+                val remoteRecord = JSONObject(send("v1/sync/library", "GET", null, token)).optJSONObject("record")
+                // A library deleted from the account (no data) is like none: this phone's goes up again.
+                val remote = remoteRecord?.let { LibrarySnapshot.fromJson(it.optJSONObject("data")) }
+                val revision = remoteRecord?.optInt("revision") ?: 0
+                val base = stored.optJSONObject("base")?.takeIf { stored.optString("baseAccount") == accountId }
+                    ?.let { LibrarySnapshot.fromJson(it) }
+                val current = withContext(Dispatchers.Main) { Library.snapshot() }
+                val local = current.copy(preferences = remote?.preferences)
+                val merged = LibraryMerge.merge(local, base, remote)
+                // Changed on this phone while the account answered: merged again with the new library.
+                if (!merged.sameAs(local) && !apply(current, merged)) continue
+                val upload = LibraryMerge.uploadable(merged)
+                if (remote != null && remote.sameAs(upload)) {
+                    remember(remote, accountId)
+                    break
+                }
+                val body = JSONObject().put("revision", revision).put("operationId", UUID.randomUUID().toString())
+                    .put("data", upload.toJson()).toString()
+                if (body.length >= 1_900_000) throw IllegalStateException(tr("La libreria è troppo grande per l'account."))
+                val saved = try {
+                    JSONObject(send("v1/sync/library/library", "PUT", body, token))
+                } catch (e: HttpException) {
+                    // Another device wrote first: merged again with its library.
+                    if (e.status == 409) null else throw e
+                }
+                if (saved != null) {
+                    remember(LibrarySnapshot.fromJson(saved.optJSONObject("data") ?: upload.toJson()), accountId)
+                    break
+                }
+            }
+            finish()
+        } catch (e: HttpException) {
+            if (e.status == 401) endSession()
+            _sync.value = Sync.Failed(tr("Sincronizzazione non riuscita."))
+        } catch (e: Exception) {
+            _sync.value = Sync.Failed(e.message ?: tr("Sincronizzazione non riuscita."))
+        }
+    }
+
+    private fun finish() {
+        val now = System.currentTimeMillis()
+        _lastSync.value = now
+        writeState(readState().put("lastSync", now))
+        _sync.value = Sync.Idle
+    }
+
+    private suspend fun apply(expected: LibrarySnapshot, merged: LibrarySnapshot): Boolean = withContext(Dispatchers.Main) {
+        applying = true
+        try {
+            Library.applySync(expected, merged)
+        } finally {
+            applying = false
+        }
+    }
+
+    private fun remember(record: LibrarySnapshot, accountId: String) {
+        writeState(readState().put("base", record.toJson()).put("baseAccount", accountId))
+    }
+
+    // MARK: Requests and storage
+
+    private fun open(url: String): Boolean = runCatching {
+        app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.isSuccess
+
+    private fun send(path: String, method: String, body: String?, token: String?): String {
+        val builder = Request.Builder().url("$ORIGIN/$path").header("Accept", "application/json")
+        if (token != null) builder.header("Authorization", "Bearer $token")
+        val requestBody = body?.toRequestBody("application/json".toMediaType())
+        builder.method(method, requestBody ?: if (method == "POST" || method == "PUT") "".toRequestBody() else null)
+        Http.client.newCall(builder.build()).execute().use { response ->
+            if (!response.isSuccessful) throw HttpException(response.code)
+            return response.body.string()
+        }
+    }
+
+    @Synchronized private fun readState(): JSONObject = runCatching { JSONObject(stateFile.readText()) }.getOrElse { JSONObject() }
+
+    @Synchronized private fun writeState(state: JSONObject) {
+        runCatching {
+            val temporary = File(stateFile.parentFile, stateFile.name + ".tmp")
+            temporary.writeText(state.toString())
+            java.nio.file.Files.move(temporary.toPath(), stateFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+
+    private fun random(): String = base64url(ByteArray(32).also { SecureRandom().nextBytes(it) })
+    private fun base64url(bytes: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    private fun encode(text: String) = URLEncoder.encode(text, "UTF-8")
+}

@@ -429,6 +429,11 @@ private fun LyricsPanel(track: Track, position: () -> Long) {
             showTranslation = false
             return
         }
+        // Translating lyrics is Premium, as on the iPhone.
+        if (!com.onda.seaglass.account.Account.unlocks()) {
+            com.onda.seaglass.account.Account.premiumPrompt.value = com.onda.seaglass.account.PremiumFeature.LYRICS_TRANSLATION
+            return
+        }
         showTranslation = true
         if (translation != null || status == tr("Traduzione…")) return
         scope.launch {

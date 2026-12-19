@@ -36,7 +36,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.45.0 (build 115) | `v1.45.0`, the repository's "Latest"; AltStore source at 1.45.0 / 115 | `main` |
-| Android | 0.4.4 (versionCode 9) on `main`, **not released**: waits for the release key (below) | `android-v0.4.3` | `main`, `android/` |
+| Android | 0.5.0 (versionCode 10) on `main`, **not released**: waits for the release key (below); 0.4.4 was never published | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.4 | `windows-v1.5.4` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
@@ -394,3 +394,41 @@ released as a new `windows-v` minor version.
   dispatch `altstore-source.yml` and check the source shows the new version.
 - **Android**: bump `versionCode` (must increase) and `versionName` + `android/CHANGELOG.md`;
   dispatch `android.yml` with `release=true`; check `android-v…` is not "Latest".
+
+## 9. Parity with the iPhone app (owner's request of 2026-12-19)
+
+The owner asked for Android and Windows to match the iPhone app, **in features and in looks**, and to keep
+going until they do. It is a long job (the iPhone app is about 50,000 lines, Android 10,000, Windows 14,000):
+work through the lists below in order, release each step (Android: `android.yml`, still waiting for the release
+key, so its steps pile up on `main` until the key is there; Windows: `windows.yml` on the `windows` branch),
+and tick the items here as they land. Write each piece once in Kotlin where it can serve both (Windows was
+ported from Android and shares its models, InnerTube, lyrics and AutoMix analysis; Windows already has the
+account, Last.fm, link import, recent searches, local music and Spotify import that Android lacks, so those go
+from Windows to Android). Platform-only iPhone features are left out on purpose and say so in the changelogs:
+Apple's spatial audio (Audio spaziale Seaglass writes a 5.0 file for AirPods), the Mac's menu bar, AirPlay,
+iOS widgets (Android gets its own home-screen widget), CarPlay (Modalità auto becomes Android Auto/car Bluetooth
+on Android, nothing on Windows).
+
+**Android** (from 0.4.4):
+- [x] Seaglass account, Premium locks and library sync (0.5.0: `account/` from Windows, sign-in in the browser
+  with the `com.onda.player.auth` scheme, token encrypted with an Android Keystore key in `SecureStore`;
+  `LibraryMergeCheck`; `L10nCheck` checks every `tr(...)` key against the tables).
+- [ ] The Seaglass browsing look of iOS 1.36.19–1.36.21: Home's greeting card, the moods grid, Library as
+  coloured rows, Settings as grouped cards with the account at the top, the tab bar with the mini player.
+- [ ] Last.fm, recent searches with covers, results while typing, link and file import (Spotify, Apple Music),
+  song info, local files (MediaStore).
+- [ ] Interface styles: Classico and Onda, light and dark mode.
+- [ ] Sound: saved equalizer presets, Loudness dinamica, Crossfeed, Correzione cuffie, Restauro alti,
+  Modalità notte, Modalità auto (car Bluetooth / Android Auto).
+- [ ] Smart collections, monthly recap, listening log, Ordina per il mix, Prova AutoMix, AutoMix's options
+  (Avanti, Segna il mix, Radio automatica), the lyrics' preview in the player, Modalità serata.
+- [ ] Podcasts, song recognition, a home-screen widget, "what's new", Spotify account import and sync, saved
+  albums and followed artists.
+
+**Windows** (from 1.5.4, on `windows`):
+- [ ] Windows media controls (SMTC), the lyrics' preview in the player, saved equalizer presets, light mode.
+- [ ] Interface styles: Seaglass and Onda beside today's Spotify-like window (Classico).
+- [ ] Sound features (shared DSP with Android), smart collections, monthly recap, Ordina per il mix,
+  Prova AutoMix, Modalità serata.
+- [ ] Song recognition (microphone), podcasts, Spotify sync, saved albums and artists, "what's new", the
+  playlists' Mix.
