@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.46.2",
+          "buildVersion": "118",
+          "date": "2026-12-19T15:06:59Z",
+          "localizedDescription": "Changed\n- Onda reaches the pages it had missed (iPhone, iPad and Mac). They still looked like Classico:\n  - Search: the search field is a rounded pebble that lights up with the wave's colours while you type, the section titles (Artista, Brani, Ricerche recenti, Sfoglia tutto) carry the little wave, and the genre and mood tiles are on soft gradients of their colour with a wave across them.\n  - The queue: its sheet has Onda's sea behind it, the title carries the wave, the play button is round on the wave's colours, and the AutoMix card and the Shuffle and Timer buttons are round; a button that is on takes the wave's colours.\n  - The lyrics: rounded type, and the player's waves behind them. The lyrics' card under the player has the wave in its title and behind it, and \"Mostra testo\" is a capsule on the wave's colours; the card of the next songs matches.\n  - Cronologia, Preferiti and Download open with a head of their own: the page's symbol on the wave's colours, its name with the little wave, how many songs it holds, and round play and shuffle buttons.\n  - The cards of the Home's concerts and new releases are as round as the rest.\n- Classico and Seaglass haven't changed.\n\nElsewhere\n- The iPhone's sound (Crossfeed, Correzione cuffie, Restauro alti, Modalità notte and the saved equalizer curves) is on Windows (1.7.0) and Android (0.7.0, with Loudness dinamica and Modalità auto through Android Auto).",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.46.2/Seaglass.ipa",
+          "size": 47929970,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.46.1",
           "buildVersion": "117",
           "date": "2026-12-19T14:06:17Z",
@@ -496,6 +505,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.46.2",
+      "identifier": "release-1.46.2",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-19T15:06:59Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.46.2",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.46.1",
       "identifier": "release-1.46.1",
