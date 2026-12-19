@@ -48,6 +48,7 @@ import com.onda.seaglass.data.PlaylistImport
 import com.onda.seaglass.data.PlaylistImportFile
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.ui.LocalPalette
+import com.onda.seaglass.ui.coverShape
 import com.onda.seaglass.ui.typing
 import com.onda.seaglass.ui.Nav
 import com.onda.seaglass.ui.PillButton
@@ -316,7 +317,7 @@ private fun CheckRow(outcome: PlaylistImport.Outcome, entry: PlaylistImport.Entr
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RemoteImage(track.resized(120), Modifier.size(36.dp), RoundedCornerShape(4.dp))
+                        RemoteImage(track.resized(120), Modifier.size(36.dp), coverShape(8.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(track.title, color = palette.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

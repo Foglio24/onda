@@ -62,10 +62,13 @@ object Prefs {
 
     /** null: Windows's language. */
     val language = text("app.language", null)
-    /** "system", "dark" or "light". */
+    /** "Modalità": "system" (as Windows, "Automatica" on the iPhone), "dark" or "light". */
     val theme = Setting("app.theme", "system") { s, k, d -> s.string(k) ?: d }
-    /** "seaglass" or "classic", as the iPhone app's Aspetto. */
-    val style = Setting("app.style", "seaglass") { s, k, d -> s.string(k) ?: d }
+    /**
+     * "Stile dell'interfaccia": "seaglass", "classic" or "onda", as the iPhone app's Aspetto. Earlier
+     * versions never wrote it (their window was the classic one), so the default keeps that look.
+     */
+    val style = Setting("app.style", "classic") { s, k, d -> s.string(k) ?: d }
     val accent = Setting("app.accent", "pink") { s, k, d -> s.string(k) ?: d }
 
     val volume = double("player.volume", 0.8)

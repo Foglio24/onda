@@ -75,6 +75,9 @@ the lyrics translation; each language's model is downloaded from Google the firs
 - A Java runtime from [Eclipse Temurin](https://adoptium.net) (GPL-2.0 with the Classpath Exception),
   bundled by jpackage.
 - Installed with [Inno Setup](https://jrsoftware.org/isinfo.php) (Inno Setup License).
+- [Nunito](https://github.com/googlefonts/nunito) (The Nunito Project Authors, SIL Open Font License 1.1):
+  the rounded type of the Onda style, as the iPhone's rounded system type. Its licence is beside it
+  (`windows/app/src/main/resources/licenses/Nunito-OFL.txt`).
 
 ## Used at build time only (not included in the app)
 - [coremltools](https://github.com/apple/coremltools) (BSD-3-Clause), [PyTorch](https://github.com/pytorch/pytorch)

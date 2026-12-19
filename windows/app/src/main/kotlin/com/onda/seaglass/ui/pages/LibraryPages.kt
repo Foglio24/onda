@@ -56,6 +56,8 @@ import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.LocalMusic
 import com.onda.seaglass.ui.EmptyState
 import com.onda.seaglass.ui.LocalPalette
+import com.onda.seaglass.ui.styleShape
+import com.onda.seaglass.ui.coverShape
 import com.onda.seaglass.ui.typing
 import com.onda.seaglass.ui.Nav
 import com.onda.seaglass.ui.PageHeader
@@ -110,8 +112,8 @@ fun PlaylistsPage() {
         } else {
             FlowRow(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 playlists.forEach { playlist ->
-                    Column(Modifier.width(184.dp).clip(RoundedCornerShape(10.dp)).clickable { Nav.open(Route.Playlist(playlist.id)) }.padding(8.dp)) {
-                        RemoteImage(playlist.tracks.firstOrNull()?.resized(400), Modifier.size(168.dp), RoundedCornerShape(8.dp))
+                    Column(Modifier.width(184.dp).clip(styleShape(10.dp, 16.dp)).clickable { Nav.open(Route.Playlist(playlist.id)) }.padding(8.dp)) {
+                        RemoteImage(playlist.tracks.firstOrNull()?.resized(400), Modifier.size(168.dp), coverShape(14.dp))
                         Text(playlist.name, color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                         Text(tr("%lld brani", playlist.tracks.size), color = palette.secondary, fontSize = 12.sp)
                     }
@@ -193,7 +195,7 @@ fun DownloadsPage() {
         if (done.isNotEmpty()) Row(Modifier.padding(bottom = 12.dp)) { PlayShuffleButtons(done, tr("Scaricati")) }
         active.forEach { item ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                RemoteImage(item.track.resized(120), Modifier.size(40.dp), RoundedCornerShape(5.dp))
+                RemoteImage(item.track.resized(120), Modifier.size(40.dp), coverShape(8.dp))
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(item.track.title, color = palette.text, fontSize = 14.sp, maxLines = 1)
                     if (item.state == Downloads.State.FAILED) Text(tr("Download non riuscito"), color = palette.secondary, fontSize = 12.sp)

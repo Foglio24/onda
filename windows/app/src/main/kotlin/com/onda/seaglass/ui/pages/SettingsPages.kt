@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -67,11 +68,14 @@ import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.SongCache
 import com.onda.seaglass.ui.Accent
 import com.onda.seaglass.ui.LocalPalette
+import com.onda.seaglass.ui.styleShape
 import com.onda.seaglass.ui.typing
 import com.onda.seaglass.ui.Nav
 import com.onda.seaglass.ui.PillButton
 import com.onda.seaglass.ui.Route
 import com.onda.seaglass.ui.SectionHeader
+import com.onda.seaglass.ui.Style
+import com.onda.seaglass.ui.titleWeight
 import com.onda.seaglass.ui.ThinSlider
 import com.onda.seaglass.update.AppUpdater
 import com.onda.seaglass.WindowsIntegration
@@ -81,7 +85,7 @@ import kotlinx.coroutines.launch
 @Composable
 private fun Group(content: @Composable ColumnScope.() -> Unit) {
     val palette = LocalPalette.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(palette.card).padding(horizontal = 16.dp, vertical = 6.dp), content = content)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(palette.style.corner(10.dp, 18.dp))).background(palette.card).padding(horizontal = 16.dp, vertical = 6.dp), content = content)
 }
 
 @Composable
@@ -168,6 +172,8 @@ fun SettingsPage() {
     val language by Prefs.language.state.collectAsState()
     val theme by Prefs.theme.state.collectAsState()
     val accent by Prefs.accent.state.collectAsState()
+    val styleKey by Prefs.style.state.collectAsState()
+    val style = Style.of(styleKey)
     val quality by Prefs.quality.state.collectAsState()
     val normalize by Prefs.normalizeVolume.state.collectAsState()
     val transition by Prefs.transition.state.collectAsState()
@@ -195,7 +201,7 @@ fun SettingsPage() {
     val details by Account.details.collectAsState()
     var languageChanged by remember { mutableStateOf(false) }
     Page {
-        Text(tr("Impostazioni"), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = palette.text)
+        Text(tr("Impostazioni"), fontSize = 34.sp, fontWeight = palette.titleWeight, color = palette.text)
 
         SectionHeader(tr("Account"))
         Group {
@@ -213,12 +219,31 @@ fun SettingsPage() {
                 languageChanged = true
             }
             if (languageChanged) Text(tr("La lingua cambia al prossimo avvio di Seaglass."), color = palette.accent, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
-            Choice(tr("Tema"), theme, listOf("system" to tr("Sistema"), "dark" to tr("Scuro"), "light" to tr("Chiaro"))) { Prefs.theme.value = it }
-            SettingRow(tr("Colore")) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // As the iPhone's Aspetto: the style, light or dark, and the theme's colour (fixed in the flat styles).
+            Choice(
+                tr("Stile dell'interfaccia"), style, Style.entries.map { it to it.title },
+                detail = when (style) {
+                    Style.SEAGLASS -> tr("Seaglass è in vetro, nel colore del tema: la libreria e il player galleggiano sulla pagina.")
+                    Style.CLASSIC -> tr("Classico è piatto, in verde, come le app di streaming più diffuse: la libreria a sinistra, la pagina al centro e il player in basso.")
+                    Style.ONDA -> tr("Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine e forme arrotondate.")
+                },
+            ) { Prefs.style.value = it.key }
+            Choice(
+                tr("Modalità"), theme, listOf("system" to tr("Automatica"), "light" to tr("Chiara"), "dark" to tr("Scura")),
+                detail = tr("Automatica segue Windows, chiara o scura."),
+            ) { Prefs.theme.value = it }
+            SettingRow(
+                tr("Colore del tema"),
+                when (style) {
+                    Style.SEAGLASS -> null
+                    Style.CLASSIC -> tr("Nello stile Classico il colore è il verde.")
+                    Style.ONDA -> tr("Nello stile Onda il colore è l'acquamarina.")
+                },
+            ) {
+                Row(Modifier.alpha(if (style.isFlat) 0.4f else 1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Accent.entries.forEach { option ->
                         Box(
-                            Modifier.size(22.dp).clip(CircleShape).background(option.color).clickable { Prefs.accent.value = option.key },
+                            Modifier.size(22.dp).clip(CircleShape).background(option.color).clickable(enabled = !style.isFlat) { Prefs.accent.value = option.key },
                             contentAlignment = Alignment.Center,
                         ) { if (option.key == accent) Icon(Icons.Rounded.Check, null, Modifier.size(14.dp), tint = if (option.color.luminance() > 0.4f) Color.Black else Color.White) }
                     }
@@ -345,7 +370,7 @@ private fun EqualizerSection() {
         // where it should go); the gain over the point while it moves.
         var dragging by remember { mutableStateOf<Int?>(null) }
         val line = if (state.isOn) palette.accent else palette.tertiary
-        BoxWithConstraints(Modifier.fillMaxWidth().height(200.dp).padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).background(palette.page)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(200.dp).padding(top = 8.dp).clip(styleShape(8.dp, 14.dp)).background(palette.page)) {
             val bandAt = { x: Float, width: Float -> ((x / width) * EqualizerBands.COUNT).toInt().coerceIn(0, EqualizerBands.COUNT - 1) }
             fun gainAt(y: Float, height: Float): Float {
                 val zero = height / 2

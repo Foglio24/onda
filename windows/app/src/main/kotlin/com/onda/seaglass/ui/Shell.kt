@@ -119,8 +119,8 @@ private val PAGE_MIN = 420.dp
  */
 @Composable
 fun Shell() {
-    val palette = LocalPalette.current
-    Box(Modifier.fillMaxSize().background(palette.window)) {
+    Box(Modifier.fillMaxSize()) {
+        WindowBackground()
         Column(Modifier.fillMaxSize()) {
             TopBar()
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
@@ -132,7 +132,7 @@ fun Shell() {
                 val rightWidth = if (showRight) right.dp.coerceIn(RIGHT_MIN, maxOf(RIGHT_MIN, minOf(RIGHT_MAX, total - PAGE_MIN - COLLAPSED - 16.dp))) else 0.dp
                 val leftWidth = if (Nav.libraryCollapsed) COLLAPSED else left.dp.coerceIn(LIBRARY_MIN, maxOf(LIBRARY_MIN, minOf(LIBRARY_MAX, total - PAGE_MIN - rightWidth - 16.dp)))
                 Row(Modifier.fillMaxSize()) {
-                    Panel(Modifier.width(leftWidth)) { LibraryPanel(collapsed = Nav.libraryCollapsed) }
+                    Panel(Modifier.width(leftWidth), page = false) { LibraryPanel(collapsed = Nav.libraryCollapsed) }
                     Splitter(
                         onDrag = { dx ->
                             if (Nav.libraryCollapsed) {
@@ -148,13 +148,13 @@ fun Shell() {
                         },
                         onDragEnd = { Prefs.leftPanelWidth.value = if (Nav.libraryCollapsed) COLLAPSED.value.toDouble() else left.coerceAtLeast(LIBRARY_MIN.value).toDouble() },
                     )
-                    Panel(Modifier.weight(1f)) { MainPanel() }
+                    Panel(Modifier.weight(1f), page = true) { MainPanel() }
                     if (showRight) {
                         Splitter(
                             onDrag = { dx -> right = (right - dx).coerceIn(RIGHT_MIN.value, RIGHT_MAX.value) },
                             onDragEnd = { Prefs.rightPanelWidth.value = right.toDouble() },
                         )
-                        Panel(Modifier.width(rightWidth)) { RightPanel() }
+                        Panel(Modifier.width(rightWidth), page = false) { RightPanel() }
                     }
                 }
             }
@@ -165,7 +165,7 @@ fun Shell() {
         Nav.toast?.let { toast ->
             Box(Modifier.fillMaxSize().padding(bottom = 110.dp), contentAlignment = Alignment.BottomCenter) {
                 Row(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).padding(start = 18.dp, end = if (toast.action != null) 8.dp else 18.dp),
+                    Modifier.clip(RoundedCornerShape(LocalPalette.current.style.corner(8.dp, 20.dp))).background(Color.White).padding(start = 18.dp, end = if (toast.action != null) 8.dp else 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(toast.message, color = Color.Black, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 10.dp))
@@ -185,11 +185,24 @@ fun Shell() {
     }
 }
 
-/** One of the three panels: dark grey, rounded, on the window's black. */
+/**
+ * One of the three panels. In the flat styles: dark grey (Onda: deep blue), rounded, on the window's
+ * black, the page with its own background (Onda's waves). In Seaglass the library and the panel on the
+ * right float as glass on the window's wash, and the page lies on the wash itself, as on the Mac.
+ */
 @Composable
-private fun Panel(modifier: Modifier, content: @Composable () -> Unit) {
+private fun Panel(modifier: Modifier, page: Boolean, content: @Composable () -> Unit) {
     val palette = LocalPalette.current
-    Box(modifier.fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(palette.page)) { content() }
+    val shape = RoundedCornerShape(palette.panelCorner)
+    when {
+        palette.style == Style.SEAGLASS && page -> Box(modifier.fillMaxHeight().clip(shape)) { content() }
+        palette.style == Style.SEAGLASS -> Box(modifier.fillMaxHeight().glass(shape)) { content() }
+        page -> Box(modifier.fillMaxHeight().clip(shape)) {
+            PanelBackground()
+            content()
+        }
+        else -> Box(modifier.fillMaxHeight().clip(shape).background(palette.sidebar)) { content() }
+    }
 }
 
 /** The gap between two panels: dragging it moves the border (the cursor shows it can). */
@@ -215,7 +228,7 @@ private fun Splitter(onDrag: (Float) -> Unit, onDragEnd: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (hovered) Box(Modifier.width(2.dp).fillMaxHeight().padding(vertical = 8.dp).background(Color(0x66FFFFFF)))
+        if (hovered) Box(Modifier.width(2.dp).fillMaxHeight().padding(vertical = 8.dp).background(LocalPalette.current.text.copy(alpha = 0.4f)))
     }
 }
 
@@ -246,7 +259,7 @@ private fun TopBar() {
 @Composable
 private fun Logo() {
     val palette = LocalPalette.current
-    Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(palette.accent), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(32.dp).clip(RoundedCornerShape(palette.style.corner(8.dp, 10.dp).coerceAtMost(12.dp))).background(palette.accent), contentAlignment = Alignment.Center) {
         Icon(Icons.Rounded.LibraryMusic, "Seaglass", Modifier.size(20.dp), tint = palette.onAccent)
     }
 }
@@ -259,9 +272,11 @@ fun RoundButton(
 ) {
     val palette = LocalPalette.current
     Hoverable { hovered ->
+        // Seaglass's are glass on the wash; the flat styles' a grey (Onda: blue-grey) disc.
+        val idle = if (palette.style == Style.SEAGLASS) palette.card else palette.elevated
         Box(
             Modifier.size(size).clip(CircleShape)
-                .background(if (hovered && enabled) palette.cardHover else palette.elevated)
+                .background(if (hovered && enabled) palette.cardHover else idle)
                 .clickable(enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
@@ -289,7 +304,7 @@ private fun SearchField() {
     Hoverable { hovered ->
         Row(
             Modifier.widthIn(min = 280.dp, max = 480.dp).width(440.dp).height(48.dp).clip(RoundedCornerShape(50))
-                .background(if (hovered) palette.cardHover else palette.elevated)
+                .background(if (hovered) palette.cardHover else palette.field)
                 .border(2.dp, if (focused) palette.text else Color.Transparent, RoundedCornerShape(50))
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -338,13 +353,8 @@ private fun SearchField() {
 
 @Composable
 private fun MainPanel() {
-    val palette = LocalPalette.current
+    // The page's background is its panel's (see Panel): the wash in Seaglass, plain in Classico, Onda's waves.
     Box(Modifier.fillMaxSize()) {
-        // The accent's glow at the top of every page, as Spotify colours its headers.
-        Box(
-            Modifier.fillMaxWidth().height(320.dp)
-                .background(Brush.verticalGradient(listOf(palette.accent.copy(alpha = if (palette.dark) 0.28f else 0.16f), Color.Transparent))),
-        )
         Box(Modifier.fillMaxSize().padding(top = 8.dp)) {
             when (val route = Nav.current) {
                 Route.Home -> HomePage()
@@ -391,8 +401,10 @@ private fun LibraryPanel(collapsed: Boolean) {
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var importingSpotify by remember { mutableStateOf(false) }
+    // Seaglass names the library's parts as the iPhone's Seaglass style does ("Libreria", "Preferiti").
+    val seaglass = palette.style == Style.SEAGLASS
     val entries = buildList {
-        add(LibraryEntry("liked", tr("Brani preferiti"), tr("Playlist · %lld brani", liked.size), Route.Liked, icon = Icons.Rounded.Favorite,
+        add(LibraryEntry("liked", tr(if (seaglass) "Preferiti" else "Brani preferiti"), tr("Playlist · %lld brani", liked.size), Route.Liked, icon = Icons.Rounded.Favorite,
             tile = Brush.linearGradient(listOf(Color(0xFF450AF5), Color(0xFFC4EFD9)))))
         add(LibraryEntry("downloads", tr("Scaricati"), tr("%lld brani", downloads.size), Route.Downloads, icon = Icons.Rounded.Download,
             tile = Brush.linearGradient(listOf(Color(0xFF0D7A4E), Color(0xFF2BD47F)))))
@@ -421,7 +433,7 @@ private fun LibraryPanel(collapsed: Boolean) {
                     Icon(Icons.Rounded.LibraryMusic, tr(if (collapsed) "Espandi la libreria" else "Riduci la libreria"), Modifier.size(24.dp), tint = if (hovered) palette.text else palette.secondary)
                     if (!collapsed) {
                         Spacer(Modifier.width(10.dp))
-                        Text(tr("La tua libreria"), color = if (hovered) palette.text else palette.secondary, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                        Text(tr(if (seaglass) "Libreria" else "La tua libreria"), color = if (hovered) palette.text else palette.secondary, fontWeight = palette.titleWeight, fontSize = 15.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -470,37 +482,59 @@ private fun LibraryPanel(collapsed: Boolean) {
     if (importingSpotify) com.onda.seaglass.ui.pages.SpotifyImportDialog { importingSpotify = false }
 }
 
+/**
+ * A line of the library. Flat styles: its cover or coloured tile, a lighter fill while open or under
+ * the pointer, as the common streaming apps. Seaglass: the part's symbol in the theme's colour (or the
+ * playlist's cover), lit in that colour with a mark at its edge while open, as the Mac's glass sidebar.
+ */
 @Composable
 private fun LibraryRow(entry: LibraryEntry, collapsed: Boolean, selected: Boolean, playing: Boolean) {
     val palette = LocalPalette.current
+    val seaglass = palette.style == Style.SEAGLASS
     Hoverable { hovered ->
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
-                .background(if (selected) palette.cardHover else if (hovered) palette.card else Color.Transparent)
-                .clickable { Nav.section(entry.route) }
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.Start,
-        ) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
-                when {
-                    entry.artwork != null -> RemoteImage(entry.artwork, Modifier.fillMaxSize())
-                    entry.tile != null -> Box(Modifier.fillMaxSize().background(entry.tile), contentAlignment = Alignment.Center) {
-                        Icon(entry.icon ?: Icons.Rounded.LibraryMusic, null, Modifier.size(22.dp), tint = Color.White)
+        val fill = when {
+            seaglass && selected -> palette.accent.copy(alpha = 0.15f)
+            seaglass -> palette.text.copy(alpha = if (hovered) 0.06f else 0f)
+            selected -> palette.cardHover
+            hovered -> palette.card
+            else -> Color.Transparent
+        }
+        Box {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(palette.style.corner(6.dp, 14.dp)))
+                    .background(fill)
+                    .clickable { Nav.section(entry.route) }
+                    .padding(horizontal = 8.dp, vertical = if (seaglass) 4.dp else 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.Start,
+            ) {
+                val side = if (seaglass) 44.dp else 48.dp
+                val shape = coverShape(8.dp)
+                Box(Modifier.size(side).clip(shape), contentAlignment = Alignment.Center) {
+                    when {
+                        entry.artwork != null -> RemoteImage(entry.artwork, Modifier.fillMaxSize())
+                        seaglass && entry.tile != null ->
+                            Icon(entry.icon ?: Icons.Rounded.LibraryMusic, null, Modifier.size(26.dp), tint = palette.accent)
+                        entry.tile != null -> Box(Modifier.fillMaxSize().background(entry.tile), contentAlignment = Alignment.Center) {
+                            Icon(entry.icon ?: Icons.Rounded.LibraryMusic, null, Modifier.size(22.dp), tint = Color.White)
+                        }
+                        else -> Box(Modifier.fillMaxSize().background(palette.cardHover), contentAlignment = Alignment.Center) {
+                            Icon(entry.icon ?: Icons.Rounded.LibraryMusic, null, Modifier.size(22.dp), tint = palette.secondary)
+                        }
                     }
-                    else -> Box(Modifier.fillMaxSize().background(palette.cardHover), contentAlignment = Alignment.Center) {
-                        Icon(entry.icon ?: Icons.Rounded.LibraryMusic, null, Modifier.size(22.dp), tint = palette.secondary)
+                }
+                if (!collapsed) {
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.title, color = if (selected || playing) palette.accent else palette.text, fontSize = 15.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(entry.subtitle, color = palette.secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                    if (playing) Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(16.dp), tint = palette.accent)
                 }
             }
-            if (!collapsed) {
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(entry.title, color = if (playing) palette.accent else palette.text, fontSize = 15.sp, fontWeight = FontWeight.Medium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(entry.subtitle, color = palette.secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (playing) Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(16.dp), tint = palette.accent)
+            if (seaglass && selected) {
+                Box(Modifier.align(Alignment.CenterStart).width(3.dp).height(22.dp).clip(RoundedCornerShape(50)).background(palette.accent))
             }
         }
     }

@@ -1,5 +1,18 @@
 # Seaglass for Windows changelog
 
+## 1.6.0 (2026-12-19)
+
+### Added
+- **The iPhone's three interface styles**, in Impostazioni › Aspetto › Stile dell'interfaccia:
+  - **Seaglass** is glass in the theme's colour, as on the Mac. The library floats on the left and the panel on the right, over a wash of the theme's colour, and the player is a glass capsule at the bottom, with a thin progress line under the song.
+  - **Classico** is the look Seaglass for Windows had until now: flat and green, with the library on the left, the page in the middle and the player at the bottom.
+  - **Onda** has Classico's layout with a look of its own. It uses the sea's colours (aquamarine, blue and violet), waves behind the pages and the full player, a wavy progress line, a wave under each section's title, the rounded Nunito type and rounder corners.
+- **Each style in light and dark**, in Impostazioni › Aspetto › Modalità (Automatica, Chiara or Scura; Automatica follows Windows). As on the iPhone, the Seaglass full player stays dark on the cover's colours, while Classico's and Onda's turn light in the light mode. "Colore del tema" colours Seaglass; Classico is always green and Onda aquamarine.
+
+### Differences from the iPhone
+- Seaglass for Windows starts in Classico, the look it always had, and an existing installation keeps it. The iPhone starts in Seaglass.
+- The bar at the top (back, forward, search and the account) stays in every style. The Seaglass player keeps the Windows bar's buttons (karaoke, tempo, timer, full screen), and its progress line can be clicked to jump.
+
 ## 1.5.4 (2026-12-15)
 
 ### Changed

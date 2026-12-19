@@ -9,6 +9,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -97,7 +98,11 @@ fun Hoverable(modifier: Modifier = Modifier, content: @Composable (hovered: Bool
 fun SectionHeader(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = palette.text, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 20.sp, fontWeight = palette.titleWeight, color = palette.text)
+            // Onda's titles carry a little wave of its colours, as on the iPhone.
+            if (palette.style == Style.ONDA) OndaTitleWave(Modifier.padding(top = 4.dp))
+        }
         if (action != null && onAction != null) {
             Text(action, color = palette.accent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onAction))
         }
@@ -108,9 +113,12 @@ fun SectionHeader(title: String, action: String? = null, onAction: (() -> Unit)?
 @Composable
 fun PillButton(label: String, icon: ImageVector? = null, prominent: Boolean = false, onClick: () -> Unit) {
     val palette = LocalPalette.current
+    // Seaglass's quiet buttons are glass on the page; the flat styles' a grey (or, in Onda, blue-grey) pill.
+    val quiet = if (palette.style == Style.SEAGLASS) palette.card else palette.cardHover
     Row(
         Modifier.clip(RoundedCornerShape(50))
-            .background(if (prominent) palette.accent else palette.cardHover)
+            .background(if (prominent) palette.accent else quiet)
+            .then(if (palette.style == Style.SEAGLASS && !prominent) Modifier.border(1.dp, palette.separator, RoundedCornerShape(50)) else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -144,10 +152,10 @@ fun PageHeader(
 ) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp), verticalAlignment = Alignment.Bottom) {
-        RemoteImage(artwork, Modifier.size(200.dp), if (round) CircleShape else RoundedCornerShape(10.dp))
+        RemoteImage(artwork, Modifier.size(200.dp), if (round) CircleShape else coverShape(22.dp))
         Spacer(Modifier.width(24.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, fontSize = 34.sp, fontWeight = palette.titleWeight, color = palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) Text(subtitle, fontSize = 17.sp, color = palette.accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
             if (!detail.isNullOrBlank()) Text(detail, fontSize = 13.sp, color = palette.secondary, modifier = Modifier.padding(top = 4.dp))
             // In a narrow page the buttons go on to a second line rather than squeezing their labels.
@@ -184,7 +192,7 @@ fun TrackRow(
     var menu by remember { mutableStateOf(false) }
     Hoverable { hovered ->
         Row(
-            Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(8.dp))
+            Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(palette.style.corner(8.dp, 12.dp)))
                 .background(if (hovered) palette.cardHover else Color.Transparent)
                 .combinedClickable(onDoubleClick = { play() }, onClick = {})
                 .onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed) menu = true }
@@ -203,9 +211,9 @@ fun TrackRow(
             }
             if (showArtwork) {
                 Box(contentAlignment = Alignment.Center) {
-                    RemoteImage(track.resized(120), Modifier.size(40.dp), RoundedCornerShape(5.dp))
+                    RemoteImage(track.resized(120), Modifier.size(40.dp), coverShape(8.dp))
                     if (hovered && number == null) {
-                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x88000000)).clickable { play() }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(40.dp).clip(coverShape(8.dp)).background(Color(0x88000000)).clickable { play() }, contentAlignment = Alignment.Center) {
                             Icon(Icons.Rounded.PlayArrow, tr("Riproduci"), tint = Color.White)
                         }
                     }
@@ -300,7 +308,7 @@ fun ItemCard(item: MusicItem, size: Dp = 168.dp, onClick: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Hoverable { hovered ->
         Column(
-            Modifier.width(size + 16.dp).clip(RoundedCornerShape(10.dp))
+            Modifier.width(size + 16.dp).clip(RoundedCornerShape(palette.style.corner(10.dp, 16.dp)))
                 .background(if (hovered) palette.cardHover else Color.Transparent)
                 .clickable(onClick = onClick)
                 .onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed && item.track != null) menu = true }
@@ -308,7 +316,7 @@ fun ItemCard(item: MusicItem, size: Dp = 168.dp, onClick: () -> Unit) {
         ) {
             val round = item.kind == MusicItem.Kind.ARTIST
             Box {
-                RemoteImage(item.artworkUrl, Modifier.size(size), if (round) CircleShape else RoundedCornerShape(8.dp))
+                RemoteImage(item.artworkUrl, Modifier.size(size), if (round) CircleShape else coverShape(14.dp))
                 item.track?.let { TrackMenu(it, menu, { menu = false }) }
             }
             Text(item.title, color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
@@ -324,14 +332,14 @@ fun TrackCard(track: Track, size: Dp = 168.dp, onClick: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Hoverable { hovered ->
         Column(
-            Modifier.width(size + 16.dp).clip(RoundedCornerShape(10.dp))
+            Modifier.width(size + 16.dp).clip(RoundedCornerShape(palette.style.corner(10.dp, 16.dp)))
                 .background(if (hovered) palette.cardHover else Color.Transparent)
                 .clickable(onClick = onClick)
                 .onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed) menu = true }
                 .padding(8.dp),
         ) {
             Box(contentAlignment = Alignment.BottomEnd) {
-                RemoteImage(track.resized(400), Modifier.size(size), RoundedCornerShape(8.dp))
+                RemoteImage(track.resized(400), Modifier.size(size), coverShape(14.dp))
                 if (hovered) {
                     // As Spotify's: a round play button in the accent, on the cover's corner.
                     Box(Modifier.padding(8.dp).size(44.dp).clip(CircleShape).background(palette.accent), contentAlignment = Alignment.Center) {
@@ -412,7 +420,7 @@ fun SaveToDialog() {
                 }) { liked = !liked }
                 playlists.forEach { playlist ->
                     Choice(playlist.name, playlist.id in chosen, {
-                        RemoteImage(playlist.tracks.firstOrNull()?.resized(120), Modifier.size(36.dp), RoundedCornerShape(4.dp))
+                        RemoteImage(playlist.tracks.firstOrNull()?.resized(120), Modifier.size(36.dp), coverShape(8.dp))
                     }) { chosen = if (playlist.id in chosen) chosen - playlist.id else chosen + playlist.id }
                 }
             }
@@ -460,7 +468,7 @@ fun AddToPlaylistDialog() {
                             }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RemoteImage(playlist.tracks.firstOrNull()?.resized(120), Modifier.size(36.dp), RoundedCornerShape(4.dp))
+                            RemoteImage(playlist.tracks.firstOrNull()?.resized(120), Modifier.size(36.dp), coverShape(8.dp))
                             Spacer(Modifier.width(10.dp))
                             Text(playlist.name, color = palette.text)
                         }

@@ -2,7 +2,15 @@
 
 package com.onda.seaglass.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -85,13 +93,96 @@ import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.model.formatDuration
 
-/**
- * The bar at the bottom of the window, as Spotify's: the song (its cover opens the full player)
- * with its heart, the controls over the song's progress, and the panels, Tempo, the sleep timer,
- * the volume and the full player on the right.
- */
+/** The bar at the bottom of the window: Seaglass's floating glass one, or the flat styles' along the edge. */
 @Composable
 fun PlayerBar() {
+    if (LocalPalette.current.style == Style.SEAGLASS) SeaglassPlayerBar() else FlatPlayerBar()
+}
+
+/**
+ * Seaglass's bar, as the Mac app's in its style: a capsule of glass floating over the bottom of the
+ * window with the controls first, then the song (its cover, its name, "artist — album" and a thin line
+ * for its progress; a click opens the full player), then the panels, Tempo, the sleep timer and the
+ * volume.
+ */
+@Composable
+private fun SeaglassPlayerBar() {
+    val palette = LocalPalette.current
+    val state by Player.state.collectAsState()
+    val track = state.current
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 10.dp).height(76.dp)
+            .glass(RoundedCornerShape(50)).padding(horizontal = 22.dp),
+    ) {
+        val compact = maxWidth < 1150.dp
+        val icon = if (compact) 18 else 20
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Controls(small = true)
+            Row(
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(enabled = track != null) { Nav.fullPlayer = true }.padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (track != null) {
+                    RemoteImage(track.resized(226), Modifier.size(54.dp), coverShape(8.dp))
+                } else {
+                    Box(Modifier.size(54.dp).clip(coverShape(8.dp)).background(palette.card), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.MusicNote, null, Modifier.size(24.dp), tint = palette.secondary)
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.widthIn(max = 380.dp)) {
+                    Text(track?.title ?: tr("Niente in riproduzione"), color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val subtitle = state.error ?: track?.let { song -> song.album?.takeIf { it.isNotBlank() }?.let { "${song.artist} — $it" } ?: song.artist }
+                    if (subtitle != null) {
+                        Text(subtitle, color = if (state.error != null) Color(0xFFFF7A7A) else palette.secondary, fontSize = 13.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (track != null) SongLine(Modifier.fillMaxWidth().padding(top = 5.dp))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                BarButton(Icons.Rounded.SpeakerNotes, tr("Testo"), active = Nav.panel == Nav.Panel.LYRICS, size = icon) { Nav.togglePanel(Nav.Panel.LYRICS) }
+                BarButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), active = Nav.panel == Nav.Panel.QUEUE, size = icon) { Nav.togglePanel(Nav.Panel.QUEUE) }
+                BarButton(Icons.Rounded.ViewSidebar, tr("In riproduzione"), active = Nav.panel == Nav.Panel.NOW_PLAYING, size = icon) { Nav.togglePanel(Nav.Panel.NOW_PLAYING) }
+                BarDivider()
+                KaraokeButton(size = icon)
+                TempoButton(size = icon)
+                SleepTimerButton(state.sleepAt > 0 || state.sleepAtEnd, size = icon)
+                BarDivider()
+                VolumeControl(width = if (compact) 72.dp else 110.dp, iconSize = icon)
+                BarButton(Icons.Rounded.OpenInFull, tr("Schermo intero"), size = icon - 2, enabled = track != null) { Nav.fullPlayer = true }
+            }
+        }
+    }
+}
+
+/** The song's progress under its name in Seaglass's bar: a thin line, clicked to move in the song. */
+@Composable
+private fun SongLine(modifier: Modifier = Modifier) {
+    val palette = LocalPalette.current
+    val state by Player.state.collectAsState()
+    val position by Player.position.collectAsState()
+    val duration = state.duration
+    val fraction = if (duration > 0) (position / duration).toFloat().coerceIn(0f, 1f) else 0f
+    Box(
+        modifier.height(8.dp).pointerInput(duration) {
+            detectTapGestures { offset -> if (duration > 0) Player.seek((offset.x / size.width).coerceIn(0f, 1f) * duration) }
+        },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50)).background(palette.text.copy(alpha = 0.15f)))
+        Box(Modifier.fillMaxWidth(fraction).height(3.dp).clip(RoundedCornerShape(50)).background(palette.text.copy(alpha = 0.6f)))
+    }
+}
+
+/**
+ * The flat styles' bar at the bottom of the window, as the common streaming apps': the song (its
+ * cover opens the full player) with its heart, the controls over the song's progress, and the panels,
+ * Tempo, the sleep timer, the volume and the full player on the right.
+ */
+@Composable
+private fun FlatPlayerBar() {
     val palette = LocalPalette.current
     val state by Player.state.collectAsState()
     val liked by Library.liked.collectAsState()
@@ -107,7 +198,7 @@ fun PlayerBar() {
             if (track != null) {
                 Hoverable { hovered ->
                     Box(contentAlignment = Alignment.TopEnd) {
-                        RemoteImage(track.resized(226), Modifier.size(56.dp).clickable { Nav.fullPlayer = true }, RoundedCornerShape(4.dp))
+                        RemoteImage(track.resized(226), Modifier.size(56.dp).clickable { Nav.fullPlayer = true }, coverShape(8.dp))
                         if (hovered) {
                             Box(Modifier.padding(4.dp).size(22.dp).clip(CircleShape).background(Color(0xCC000000)).clickable { Nav.fullPlayer = true }, contentAlignment = Alignment.Center) {
                                 Icon(Icons.Rounded.OpenInFull, tr("Schermo intero"), Modifier.size(13.dp), tint = Color.White)
@@ -180,17 +271,32 @@ fun Controls(small: Boolean, light: Boolean = false) {
         BarButton(Icons.Rounded.SkipPrevious, tr("Precedente"), light = light, size = skip, enabled = hasSong, emphasised = true) { Player.previous() }
         Hoverable { hovered ->
             val scale = if (hovered && hasSong) 1.05f else 1f
+            // The bar's play: a plain symbol in Seaglass (as the Mac's), a disc of the text's colour in the flat
+            // styles; the full player's in Onda is a disc of its wave's gradient, glowing blue.
+            val plain = small && !light && palette.style == Style.SEAGLASS
+            val wave = !small && palette.style == Style.ONDA
+            val glow = OndaColors.blue.copy(alpha = 0.45f)
             Box(
-                Modifier.size(play * scale).clip(CircleShape).background(if (light) Color.White else palette.text).clickable(enabled = hasSong) { Player.toggle() },
+                Modifier.size(play * scale)
+                    .then(if (wave) Modifier.shadow(14.dp, CircleShape, ambientColor = glow, spotColor = glow) else Modifier)
+                    .clip(CircleShape)
+                    .then(
+                        when {
+                            wave -> Modifier.background(Brush.linearGradient(OndaColors.wave))
+                            plain -> Modifier
+                            else -> Modifier.background(if (light) Color.White else palette.text)
+                        },
+                    )
+                    .clickable(enabled = hasSong) { Player.toggle() },
                 contentAlignment = Alignment.Center,
             ) {
-                val tint = if (light) Color.Black else palette.page
+                val tint = if (wave) Color.White else if (plain) palette.text else if (light) Color.Black else palette.page
                 if (state.isLoading) {
                     CircularProgressIndicator(Modifier.size(play * 0.5f), color = tint, strokeWidth = 2.dp)
                 } else {
                     Icon(
                         if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr(if (state.isPlaying) "Pausa" else "Riproduci"),
-                        Modifier.size(play * 0.6f), tint = tint,
+                        Modifier.size(play * if (plain) 0.95f else 0.6f), tint = tint,
                     )
                 }
             }
@@ -262,14 +368,17 @@ private fun SleepTimerButton(active: Boolean, light: Boolean = false, size: Int 
 }
 
 @Composable
-fun FullPlayerSleepTimer() {
+fun FullPlayerSleepTimer(light: Boolean = true) {
     val state by Player.state.collectAsState()
-    SleepTimerButton(state.sleepAt > 0 || state.sleepAtEnd, light = true)
+    SleepTimerButton(state.sleepAt > 0 || state.sleepAtEnd, light = light)
 }
 
-/** The song's progress: drag or click to move in it; the times either side. */
+/**
+ * The song's progress: drag or click to move in it; the times either side. [wavy]: Onda's full
+ * player's, a line of its wave's colours that waves while the song plays and lies flat in a pause.
+ */
 @Composable
-fun Scrubber(modifier: Modifier = Modifier, light: Boolean = false) {
+fun Scrubber(modifier: Modifier = Modifier, light: Boolean = false, wavy: Boolean = false) {
     val palette = LocalPalette.current
     val state by Player.state.collectAsState()
     val position by Player.position.collectAsState()
@@ -312,11 +421,22 @@ fun Scrubber(modifier: Modifier = Modifier, light: Boolean = false) {
         ) {
             val track = if (light) Color.White.copy(alpha = 0.3f) else if (palette.dark) Color(0xFF4D4D4D) else Color(0xFFC9C9CF)
             val fill = if (hovered || dragging != null) palette.accent else if (light) Color.White else palette.text
-            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(track))
-            Box(Modifier.fillMaxWidth(fraction).height(4.dp).clip(RoundedCornerShape(2.dp)).background(fill))
+            if (wavy) {
+                val amplitude by animateFloatAsState(if (state.isPlaying && dragging == null) 3.5f else 0f, spring(dampingRatio = 0.6f, stiffness = 200f))
+                Canvas(Modifier.fillMaxWidth().height(16.dp)) {
+                    val middle = size.height / 2
+                    val line = 4.dp.toPx()
+                    drawRoundRect(track, topLeft = Offset(0f, middle - line / 2), size = Size(size.width, line), cornerRadius = CornerRadius(line / 2))
+                    val played = (size.width * fraction).coerceAtLeast(6.dp.toPx())
+                    squiggle(Brush.horizontalGradient(OndaColors.wave, 0f, played), amplitude = amplitude.dp.toPx(), wavelength = 16.dp.toPx(), width = played, strokeWidth = line)
+                }
+            } else {
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(track))
+                Box(Modifier.fillMaxWidth(fraction).height(4.dp).clip(RoundedCornerShape(2.dp)).background(fill))
+            }
             if (markAt != null) Box(Modifier.padding(start = (maxWidth * markAt - 1.dp).coerceAtLeast(0.dp)).width(2.dp).height(10.dp).clip(RoundedCornerShape(1.dp)).background(palette.accent))
-            if (hovered || dragging != null) {
-                Box(Modifier.padding(start = (maxWidth * fraction - 6.dp).coerceAtLeast(0.dp)).size(12.dp).clip(CircleShape).background(if (light) Color.White else palette.text))
+            if (hovered || dragging != null || wavy) {
+                Box(Modifier.padding(start = (maxWidth * fraction - 6.dp).coerceAtLeast(0.dp)).size(12.dp).clip(CircleShape).background(if (light || wavy) Color.White else palette.text))
             }
         }
         Spacer(Modifier.width(8.dp))

@@ -33,6 +33,7 @@ import com.onda.seaglass.spotify.SpotifyBrowser
 import com.onda.seaglass.spotify.SpotifyImport
 import com.onda.seaglass.spotify.SpotifyPlaylist
 import com.onda.seaglass.ui.LocalPalette
+import com.onda.seaglass.ui.coverShape
 import com.onda.seaglass.ui.Nav
 import com.onda.seaglass.ui.RemoteImage
 import com.onda.seaglass.ui.Route
@@ -101,7 +102,7 @@ fun SpotifyImportDialog(onDismiss: () -> Unit) {
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Checkbox(checked, onCheckedChange = { selected = if (it) selected + playlist.uri else selected - playlist.uri })
-                                RemoteImage(playlist.imageUrl, Modifier.size(40.dp), RoundedCornerShape(4.dp))
+                                RemoteImage(playlist.imageUrl, Modifier.size(40.dp), coverShape(8.dp))
                                 Column(Modifier.padding(start = 10.dp)) {
                                     Text(playlist.name, color = palette.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     playlist.owner?.let { Text(it, color = palette.secondary, fontSize = 12.sp, maxLines = 1) }

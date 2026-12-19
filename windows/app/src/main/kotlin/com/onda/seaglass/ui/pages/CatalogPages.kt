@@ -73,6 +73,8 @@ import com.onda.seaglass.model.formatDuration
 import com.onda.seaglass.ui.EmptyState
 import com.onda.seaglass.ui.ItemCard
 import com.onda.seaglass.ui.LocalPalette
+import com.onda.seaglass.ui.styleShape
+import com.onda.seaglass.ui.coverShape
 import com.onda.seaglass.ui.forWhiteText
 import com.onda.seaglass.ui.Nav
 import com.onda.seaglass.ui.PageHeader
@@ -140,7 +142,7 @@ fun HomePage() {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 history.take(6).forEachIndexed { index, track ->
                     Row(
-                        Modifier.width(300.dp).height(60.dp).clip(RoundedCornerShape(8.dp)).background(palette.card)
+                        Modifier.width(300.dp).height(60.dp).clip(styleShape(8.dp, 16.dp)).background(palette.card)
                             .clickable { Player.play(history, index, tr("Cronologia")) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -160,7 +162,7 @@ fun HomePage() {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Recommendations.moods.forEach { mood ->
                 Box(
-                    Modifier.width(180.dp).height(84.dp).clip(RoundedCornerShape(8.dp)).background(Color(mood.tint).forWhiteText())
+                    Modifier.width(180.dp).height(84.dp).clip(styleShape(6.dp, 16.dp)).background(Color(mood.tint).forWhiteText())
                         .clickable {
                             scope.launch {
                                 runCatching { Recommendations.moodTracks(mood) }
@@ -271,7 +273,7 @@ private fun RecentSearchRow(entry: RecentSearches.Entry) {
     }
     Hoverable { hovered ->
         Row(
-            Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(8.dp))
+            Modifier.fillMaxWidth().height(60.dp).clip(styleShape(8.dp, 12.dp))
                 .background(if (hovered) palette.cardHover else Color.Transparent)
                 .clickable { open() }
                 .onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed) menu = true }
@@ -284,7 +286,7 @@ private fun RecentSearchRow(entry: RecentSearches.Entry) {
                         Icon(Icons.Rounded.Search, null, tint = palette.secondary)
                     }
                     RecentSearches.Kind.ARTIST -> RemoteImage(entry.artworkUrl, Modifier.size(44.dp), CircleShape)
-                    else -> RemoteImage(entry.artworkUrl, Modifier.size(44.dp), RoundedCornerShape(5.dp))
+                    else -> RemoteImage(entry.artworkUrl, Modifier.size(44.dp), coverShape(8.dp))
                 }
                 val track = entry.track
                 if (track != null) {

@@ -37,7 +37,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.46.0 (build 116) | `v1.46.0`, the repository's "Latest"; AltStore source at 1.46.0 / 116 | `main` |
 | Android | 0.5.0 (versionCode 10) on `main`, **not released**: waits for the release key (below); 0.4.4 was never published | `android-v0.4.3` | `main`, `android/` |
-| Windows | 1.5.4 | `windows-v1.5.4` (not Latest) | branch **`windows`**, `windows/` |
+| Windows | 1.6.0 | `windows-v1.6.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
@@ -115,6 +115,12 @@ Windows 1.5.4 has the new icons, and only them (`windows/app/src/main/resources`
 `Tools/Brand/make.py`): main wasn't merged into `windows` for it, because that merge conflicts in README.md,
 SECURITY.md, HANDOFF.md and site/index.html. This session couldn't change the repository's settings either: the
 description should name Windows and the homepage should be the website.
+Windows 1.6.0 (the owner asked for Windows and Android to match the iPhone in the looks too): the three
+interface styles and each one's light mode (`ui/Theme.kt`: `Style`, `Palette`, `palette()`; `ui/StyleViews.kt`:
+the Seaglass wash and glass, Onda's waves, the shapes). The style is stored as `app.style` ("seaglass",
+"classic", "onda"); earlier versions never wrote it, and its default is "classic", the look Windows always
+had. Layout checks are `style.isFlat`, as on the iPhone. Corners go through `coverShape()`/`styleShape()`, colours
+through `LocalPalette`, never fixed values. Main was merged into `windows` for it (merge commit `eed5328`).
 1.44.0 (the owner saw a redesign as mockups on a Design canvas, "Seaglass Nero", and asked for it as a third
 look, with a light mode too): **Onda** (`InterfaceStyle.onda`, stored as "onda" under `theme.style`). It reuses
 Classico's flat layout: every layout check is `style.isFlat`, never `== .classic`, except where Onda keeps
@@ -270,6 +276,7 @@ Build and check, from `windows/` (JDK 21):
 
 ```sh
 ./gradlew :app:test                               # all tests; add -Plive=true for YouTube Music
+./gradlew :app:test --tests '*StyleScreenshotTest*' -Pshots=/tmp/shots   # every style, dark and light, as PNGs
 ./gradlew :app:runDev -Phome=/tmp/sg -Pheadless=true   # run with its own profile, no sound card
 ```
 
@@ -311,7 +318,7 @@ released as a new `windows-v` minor version.
 5. **Playlist import from Spotify and Apple Music links** (Premium; Windows imports only YouTube
    Music links now): `Seaglass/Services/PlaylistImporter.swift`, `PlaylistImportFile.swift`,
    `Views/PlaylistImportReview.swift`.
-6. **Classic style's player cards** (artist, events, credits; the window itself is already Spotify-like):
+6. **Classic style's player cards** (artist, events, credits; the three styles themselves are there since 1.6.0):
    `Seaglass/Views/InterfaceStyle.swift`, `ClassicSongCards.swift`.
 7. Smaller gaps: "what's new" after an update (`Services/ReleaseNotes.swift`), the playlist mix
    views (`Views/MixViews.swift`), and AutoMix quality: Windows uses Android's analysis; the
@@ -440,8 +447,10 @@ on Android, nothing on Windows).
   albums and followed artists.
 
 **Windows** (from 1.5.4, on `windows`):
-- [ ] Windows media controls (SMTC), the lyrics' preview in the player, saved equalizer presets, light mode.
-- [ ] Interface styles: Seaglass and Onda beside today's Spotify-like window (Classico).
+- [ ] Windows media controls (SMTC), the lyrics' preview in the player, saved equalizer presets.
+- [x] Interface styles: Seaglass, Classico (the old window) and Onda, each light and dark (1.6.0: `ui/Theme.kt`
+  `Style`, `Palette`, `palette()`; `ui/StyleViews.kt`; stored as `app.style`, default "classic"; Nunito in
+  `resources/fonts`; `StyleScreenshotTest` draws every style with `-Pshots=<folder>`).
 - [ ] Sound features (shared DSP with Android), smart collections, monthly recap, Ordina per il mix,
   Prova AutoMix, Modalità serata.
 - [ ] Song recognition (microphone), podcasts, Spotify sync, saved albums and artists, "what's new", the

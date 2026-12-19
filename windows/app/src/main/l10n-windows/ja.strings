@@ -154,3 +154,9 @@
 
 /* Windows 1.5.0: karaoke (the other karaoke text is the iPhone's). */
 "Karaoke: download del modello %@" = "カラオケ：モデルをダウンロード中 %@";
+
+/* Windows 1.6.0: the interface styles (Settings › Aspetto). */
+"Seaglass è in vetro, nel colore del tema: la libreria e il player galleggiano sulla pagina." = "Seaglass はテーマカラーのガラス調で、ライブラリとプレーヤーがページの上に浮かびます。";
+"Classico è piatto, in verde, come le app di streaming più diffuse: la libreria a sinistra, la pagina al centro e il player in basso." = "クラシックはフラットで緑を基調とし、一般的なストリーミングアプリのようなスタイルです。ライブラリは左、ページは中央、プレーヤーバーは下にあります。";
+"Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine e forme arrotondate." = "ウェーブはクラシックと同じレイアウトで、独自の見た目を持ちます。海の色（アクアマリン、ブルー、バイオレット）、ページの背後の波、丸みのある形。";
+"Automatica segue Windows, chiara o scura." = "「自動」は Windows のライト／ダークに合わせます。";

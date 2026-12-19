@@ -106,6 +106,9 @@ tasks.test {
     systemProperty("seaglass.live", findProperty("live") ?: "false")
     // Tests never touch a real profile (settings, library, caches): they get their own folder.
     systemProperty("seaglass.home", layout.buildDirectory.dir("test-home").get().asFile.path)
+    // Pictures of the interface styles (StyleScreenshotTest): -Pshots=<folder> saves them there.
+    (findProperty("shots") as String?)?.let { systemProperty("seaglass.shots", it) }
+    (findProperty("shotsLanguage") as String?)?.let { systemProperty("seaglass.shots.language", it) }
 }
 
 compose.desktop {

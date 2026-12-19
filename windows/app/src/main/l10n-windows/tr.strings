@@ -154,3 +154,9 @@
 
 /* Windows 1.5.0: karaoke (the other karaoke text is the iPhone's). */
 "Karaoke: download del modello %@" = "Karaoke: model indiriliyor %@";
+
+/* Windows 1.6.0: the interface styles (Settings › Aspetto). */
+"Seaglass è in vetro, nel colore del tema: la libreria e il player galleggiano sulla pagina." = "Seaglass camdan, tema renginde: kitaplık ve oynatıcı sayfanın üzerinde süzülür.";
+"Classico è piatto, in verde, come le app di streaming più diffuse: la libreria a sinistra, la pagina al centro e il player in basso." = "Klasik; düz ve yeşil renktedir, en yaygın müzik yayın uygulamaları gibidir: kitaplık solda, sayfa ortada ve oynatıcı çubuğu altta.";
+"Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine e forme arrotondate." = "Dalga, Klasik ile aynı düzene sahiptir ama kendine özgü bir görünümü vardır: denizin renkleri (akuamarin, mavi ve mor), sayfaların arkasında dalgalar ve yuvarlak şekiller.";
+"Automatica segue Windows, chiara o scura." = "Otomatik, Windows'u izler: açık ya da koyu.";
