@@ -45,7 +45,27 @@ struct ShortcutTile<Artwork: View>: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        if style.isFlat { classic } else { seaglass }
+        if style == .onda { onda } else if style.isFlat { classic } else { seaglass }
+    }
+
+    /// Onda: a pebble of the card colour, the cover rounded inside it.
+    private var onda: some View {
+        HStack(spacing: 10) {
+            artwork
+                .frame(width: 50, height: 50)
+                .clipShape(.rect(cornerRadius: 15, style: .continuous))
+            Text(title)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(ClassicPalette.primaryText)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            if busy { ProgressView().controlSize(.small).padding(.trailing, 6) }
+        }
+        .padding(6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ClassicPalette.surface, in: .rect(cornerRadius: 22, style: .continuous))
+        .contentShape(.rect(cornerRadius: 22))
     }
 
     /// Flat and grey, the cover against the left edge, the name in bold: the common streaming apps' shortcut.
@@ -110,7 +130,8 @@ struct ResumeCard: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        if style.isFlat {
+        // Onda keeps the wide card, on its own colours.
+        if style == .classic {
             // Flat square cover card with the song under it, as "Continua ad ascoltare".
             Button(action: action) {
                 VStack(alignment: .leading, spacing: 8) {

@@ -68,7 +68,9 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if style.isFlat {
+                if style == .onda, !Self.isMac {
+                    ondaSections
+                } else if style.isFlat {
                     classicSections
                 } else if Self.isMac {
                     macSections
@@ -244,6 +246,131 @@ struct HomeView: View {
         .padding(.bottom, 16)
     }
 
+    /// Onda's Home: the day and the greeting, the day's first mix as a big card on the wave's colours,
+    /// the other mixes as round bubbles, the shortcuts as pebbles, the moods as capsules, the songs
+    /// played last in circles. The Tutti / Musica / Podcast filters are the header's, as in Classico.
+    private var ondaSections: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            if homeFilter == .podcasts {
+                classicPodcasts
+            } else {
+                ondaWelcome
+                let mixes = Recommendations.dailyMixes()
+                if let first = mixes.first {
+                    OndaMixHero(mix: first, busy: busyItem == first.id) { playMix(first) }
+                        .padding(.horizontal, 16)
+                }
+                if nowPlaying.isIdle, let point = player.resumePoint {
+                    ResumeCard(point: point, accent: accent.color) { player.continueListening(point) }
+                        .padding(.horizontal, 16)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                if mixes.count > 1 { ondaMixBubbles(Array(mixes.dropFirst())) }
+                let shortcuts = Array(self.shortcuts.prefix(6))
+                if !shortcuts.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ClassicSectionHeader(title: "Accesso rapido")
+                        tileGrid(shortcuts, columns: sizeClass == .regular ? 3 : 2) { shortcutTile($0) }
+                            .padding(.horizontal, 16)
+                    }
+                }
+                ondaMoods
+                if !quickPicks.isEmpty { classicQuickPicks.transition(.opacity) }
+                AutoMixDemoCard()
+                    .padding(.horizontal, 16)
+                if !library.history.isEmpty { ondaRecent }
+            }
+        }
+        .padding(.top, 4)
+        .padding(.bottom, 16)
+        .animation(.smooth(duration: 0.35), value: quickPicks.isEmpty)
+        .animation(.smooth(duration: 0.35), value: nowPlaying.isIdle)
+    }
+
+    /// The day in aqua, small and spaced, over the greeting in big rounded type.
+    private var ondaWelcome: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            // The date as the system writes it in the user's language (no text of ours to translate).
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                .font(.caption.weight(.heavy))
+                .tracking(1.2)
+                .textCase(.uppercase)
+                .foregroundStyle(ClassicPalette.accent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(greeting)
+                .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                .foregroundStyle(ClassicPalette.primaryText)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
+    }
+
+    private func ondaMixBubbles(_ mixes: [DailyMix]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ClassicSectionHeader(title: "I tuoi mix del giorno")
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(mixes) { mix in
+                        Button { playMix(mix) } label: { OndaMixBubble(mix: mix, busy: busyItem == mix.id) }
+                            .buttonStyle(.browsePress)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private var ondaMoods: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ClassicSectionHeader(title: "Mood")
+            OndaFlowLayout(spacing: 10) {
+                ForEach(orderedMoods) { mood in
+                    Button { playMood(mood) } label: {
+                        OndaMoodChip(title: mood.title, symbol: mood.symbol, tint: mood.tint, busy: busyItem == mood.id)
+                    }
+                    .buttonStyle(.browsePress)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
+    private var ondaRecent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ClassicSectionHeader(title: "Ascoltati di recente") { showAllRecent = true }
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    ForEach(library.history.prefix(20)) { track in
+                        Button { player.playRadio(from: track) } label: {
+                            VStack(spacing: 8) {
+                                ArtworkView(track: track, size: 96, cornerRadius: 48)
+                                    .clipShape(.circle)
+                                Text(track.title)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(ClassicPalette.primaryText)
+                                    .lineLimit(1)
+                            }
+                            .frame(width: 96)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.browsePress)
+                        .contextMenu { TrackMenu(track: track) }
+                        .accessibilityLabel(Text(track.title))
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
     private var classicQuickPicks: some View {
         VStack(alignment: .leading, spacing: 12) {
             ClassicSectionHeader(title: "Scelti per te")
@@ -365,8 +492,10 @@ struct HomeView: View {
     @ViewBuilder private func artwork(of shortcut: HomeShortcut) -> some View {
         switch shortcut {
         // Purple heart tile in classic, as the common streaming apps' liked songs.
+        // Onda's heart is the violet of its wave.
         case .liked: SymbolArtwork(symbol: "heart.fill",
-                                   tint: style == .classic ? Color(red: 0.45, green: 0.20, blue: 0.85) : .pink)
+                                   tint: style == .classic ? Color(red: 0.45, green: 0.20, blue: 0.85)
+                                       : style == .onda ? OndaColors.violet : .pink)
         case .downloads: SymbolArtwork(symbol: "arrow.down.circle.fill", tint: .blue)
         case .playlist(let playlist): PlaylistArtwork(playlist: playlist, cornerRadius: 0)
         }

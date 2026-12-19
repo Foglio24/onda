@@ -87,13 +87,13 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background {
                 if classic {
-                    ClassicPalette.background.ignoresSafeArea()
+                    FlatBackground()
                 } else {
                     BrowseBackground()
                 }
             }
             .navigationTitle("Impostazioni")
-            .toolbarBackground(classic ? ClassicPalette.background : Color.clear, for: .navigationBar)
+            .toolbarBackground(interfaceStyle == .classic ? ClassicPalette.background : Color.clear, for: .navigationBar)
             // Opened directly only by the CI screenshots (see `LaunchScene`).
             .navigationDestination(isPresented: $showEqualizer) { EqualizerView() }
             .navigationDestination(isPresented: $showAccount) { AccountSettingsView() }
@@ -177,12 +177,12 @@ private struct SettingsPageChrome: ViewModifier {
             .scrollContentBackground(.hidden)
             .background {
                 if classic {
-                    ClassicPalette.background.ignoresSafeArea()
+                    FlatBackground()
                 } else {
                     BrowseBackground()
                 }
             }
-            .toolbarBackground(classic ? ClassicPalette.background : Color.clear, for: .navigationBar)
+            .toolbarBackground(interfaceStyle == .classic ? ClassicPalette.background : Color.clear, for: .navigationBar)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
     }

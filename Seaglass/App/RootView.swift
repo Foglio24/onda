@@ -794,7 +794,8 @@ private struct ClassicTabs: View {
     @Binding var selection: AppTab
 
     var body: some View {
-        let reserved = ClassicBottomBar.reserved(hasSong: player.current != nil)
+        let hasSong = player.current != nil
+        let reserved = style == .onda ? OndaBottomBar.reserved(hasSong: hasSong) : ClassicBottomBar.reserved(hasSong: hasSong)
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house.fill", value: AppTab.home) {
                 HomeView().classicTabPage(reserving: reserved)
@@ -809,10 +810,16 @@ private struct ClassicTabs: View {
                 SettingsView().classicTabPage(reserving: reserved)
             }
         }
-        .overlay(alignment: .bottom) { ClassicBottomBar(selection: $selection) }
+        .overlay(alignment: .bottom) {
+            if style == .onda {
+                OndaBottomBar(selection: $selection)
+            } else {
+                ClassicBottomBar(selection: $selection)
+            }
+        }
         // Over the tabs and the mini player too, as the common streaming apps' profile menu.
         .overlay { ClassicProfileDrawer() }
-        .background(ClassicPalette.background.ignoresSafeArea())
+        .background { FlatBackground() }
         .onChange(of: router.pendingTab) { _, tab in
             guard let tab else { return }
             selection = tab

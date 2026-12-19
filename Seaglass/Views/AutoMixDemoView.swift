@@ -134,7 +134,7 @@ struct AutoMixDemoView: View {
                 .animation(.smooth(duration: 0.3), value: model.phase)
             }
             .background {
-                if style.isFlat { ClassicPalette.background.ignoresSafeArea() } else { BrowseBackground() }
+                if style.isFlat { FlatBackground() } else { BrowseBackground() }
             }
             .navigationTitle("Prova AutoMix")
             .navigationBarTitleDisplayMode(.inline)

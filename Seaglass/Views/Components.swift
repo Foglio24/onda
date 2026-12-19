@@ -89,10 +89,10 @@ struct AmbientBackground: View {
 
     var body: some View {
         if style.isFlat {
-            // Plain, as the common streaming apps' pages: a wash of the cover's colour showed as a band
-            // under the pinned header, in the light mode above all. On a Mac, the page's panel.
-            (ProcessInfo.processInfo.isMacCatalystApp ? ClassicPalette.panel : ClassicPalette.background)
-                .ignoresSafeArea()
+            // Without the cover's colour, as the common streaming apps' pages: a wash of it showed as a
+            // band under the pinned header, in the light mode above all. Classico's page is plain;
+            // Onda's has its waves, which stay the same whatever plays. On a Mac, the page's panel.
+            FlatBackground(mac: ProcessInfo.processInfo.isMacCatalystApp)
         } else {
             seaglass
         }

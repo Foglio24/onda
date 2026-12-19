@@ -25,7 +25,7 @@ enum AccentChoice: String, CaseIterable, Identifiable {
     }
 
     var color: Color {
-        // The flat styles have their own colour, whatever the theme's (Classico green, Onda pink), read
+        // The flat styles have their own colour, whatever the theme's (Classico green, Onda aqua), read
         // here so every view that tints with the theme's colour follows it.
         if InterfaceStyle.current.isFlat {
             return ClassicPalette.accent

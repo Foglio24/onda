@@ -337,7 +337,7 @@ struct MonthlyRecapView: View {
                 .frame(maxWidth: .infinity)
             }
             .background {
-                if style.isFlat { ClassicPalette.background.ignoresSafeArea() } else { BrowseBackground() }
+                if style.isFlat { FlatBackground() } else { BrowseBackground() }
             }
             .navigationTitle("Riepilogo del mese")
             .navigationBarTitleDisplayMode(.inline)

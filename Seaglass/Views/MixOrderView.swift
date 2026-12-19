@@ -244,7 +244,7 @@ struct MixOrderView: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background {
-                if classic { ClassicPalette.background.ignoresSafeArea() } else { BrowseBackground() }
+                if classic { FlatBackground() } else { BrowseBackground() }
             }
             .safeAreaInset(edge: .bottom) { saveBar }
             .navigationTitle("Ordina per il mix")

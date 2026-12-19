@@ -4,9 +4,10 @@ import UIKit
 /// How the whole app looks, chosen in Settings › Aspetto. Seaglass: Liquid Glass, the theme's colour and
 /// the cover's colours behind every page. Classico: black and flat, in green, laid out as the most common
 /// streaming apps are (on the phone: Home, Cerca and La tua libreria along the bottom with the mini player
-/// above them; on the Mac: the same look for the sidebar and the player bar). Onda: Classico's layout in
-/// Seaglass's pink, on a softer near-black (or white), with rounder corners and AutoMix drawn in its own
-/// gradient. The same app, features and pages in all three; only how they look changes.
+/// above them; on the Mac: the same look for the sidebar and the player bar). Onda: the sea at night (or
+/// a pearl white by day), waves of aqua, blue and violet at the top of its pages, rounded type and very
+/// round shapes, the tabs and the mini player floating as pebbles, a Home of its own and a player whose
+/// line waves while it plays. The same app, features and pages in all three; only how they look changes.
 enum InterfaceStyle: String, CaseIterable, Identifiable {
     case seaglass, classic, onda
 
@@ -20,34 +21,35 @@ enum InterfaceStyle: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Classico and Onda share the flat layout (the bottom bar, the mini player, the profile menu, the
-    /// pills, the Mac's three panels); only their colours and corners differ.
+    /// Classico and Onda share the flat layout (the profile menu, the pills, the Mac's three panels); Onda
+    /// draws it in its own way (see `OndaStyle.swift`).
     var isFlat: Bool { self != .seaglass }
 
     /// A cover's corner radius: as asked in Seaglass's style; nearly square (6 points at most) in the
-    /// classic one, as covers are in the common streaming apps; a little rounder (10 at most) in Onda.
+    /// classic one, as covers are in the common streaming apps; round in Onda (14 at least, never more
+    /// than a third of the cover's side, which the views don't know: 14 to 22).
     func coverRadius(_ radius: CGFloat) -> CGFloat {
         switch self {
         case .seaglass: return radius
         case .classic: return min(radius, 6)
-        case .onda: return min(radius, 10)
+        case .onda: return min(max(radius * 1.4, 14), 22)
         }
     }
 
-    /// Any other corner: `seaglass` in Seaglass's style, `flat` in Classico, and in Onda twice the flat one
-    /// (8 points at least), never rounder than the rounder of the two.
+    /// Any other corner: `seaglass` in Seaglass's style, `flat` in Classico, and in Onda the rounder of
+    /// the two, and at least twice the flat one.
     func radius(flat: CGFloat, seaglass: CGFloat) -> CGFloat {
         switch self {
         case .seaglass: return seaglass
         case .classic: return flat
-        case .onda: return min(flatRadius(flat), max(seaglass, flat))
+        case .onda: return max(flatRadius(flat), seaglass)
         }
     }
 
-    /// A corner of the flat layout's own views: as Classico draws it, twice as round in Onda (8 points
-    /// at least).
+    /// A corner of the flat layout's own views: as Classico draws it, more than twice as round in Onda
+    /// (12 points at least).
     func flatRadius(_ classic: CGFloat) -> CGFloat {
-        self == .onda ? max(classic * 2, 8) : classic
+        self == .onda ? max(classic * 2.5, 12) : classic
     }
 
     /// The style chosen, read where no view's environment is at hand (a colour worked out in a model).
@@ -114,21 +116,22 @@ struct FlatPalette {
         separator: adaptive(dark: UIColor(white: 1, alpha: 0.12), light: UIColor(white: 0, alpha: 0.10)),
         accent: Color(red: 0.114, green: 0.725, blue: 0.329))
 
-    /// Onda: a near-black with a touch of violet in the dark (white with the same touch in the light), cards
-    /// a step lighter (or darker), a softer grey for the secondary text, Seaglass's pink.
+    /// Onda: the deep blue of the sea at night (in the light, a pearl white with the same blue in it),
+    /// cards a step lighter (or white), a blue-grey for the secondary text, and aqua, the first colour
+    /// of its wave (deeper in the light, so it reads on white).
     static let onda = FlatPalette(
-        background: adaptive(dark: rgb(0.043, 0.043, 0.047), light: rgb(0.988, 0.984, 0.992)),
-        surface: adaptive(dark: rgb(0.086, 0.086, 0.094), light: rgb(0.949, 0.945, 0.957)),
-        elevated: adaptive(dark: rgb(0.122, 0.118, 0.133), light: rgb(0.914, 0.910, 0.925)),
-        pill: adaptive(dark: rgb(0.160, 0.157, 0.173), light: rgb(0.902, 0.894, 0.918)),
-        primaryText: adaptive(dark: .white, light: rgb(0.043, 0.043, 0.047)),
-        uiPrimaryText: UIColor { $0.userInterfaceStyle == .dark ? .white : UIColor(red: 0.043, green: 0.043, blue: 0.047, alpha: 1) },
-        secondaryText: adaptive(dark: gray(0.655), light: rgb(0.404, 0.400, 0.424)),
-        window: adaptive(dark: rgb(0.020, 0.020, 0.024), light: rgb(0.910, 0.906, 0.922)),
-        panel: adaptive(dark: rgb(0.071, 0.071, 0.078), light: .white),
-        field: adaptive(dark: .white, light: rgb(0.925, 0.922, 0.937)),
-        separator: adaptive(dark: UIColor(white: 1, alpha: 0.10), light: UIColor(white: 0, alpha: 0.09)),
-        accent: Color(red: 1.0, green: 0.31, blue: 0.6))
+        background: adaptive(dark: rgb(0.024, 0.043, 0.094), light: rgb(0.953, 0.969, 0.984)),
+        surface: adaptive(dark: rgb(0.071, 0.110, 0.204), light: .white),
+        elevated: adaptive(dark: rgb(0.098, 0.141, 0.247), light: rgb(0.902, 0.929, 0.965)),
+        pill: adaptive(dark: rgb(0.122, 0.169, 0.286), light: rgb(0.886, 0.914, 0.953)),
+        primaryText: adaptive(dark: .white, light: rgb(0.039, 0.063, 0.133)),
+        uiPrimaryText: UIColor { $0.userInterfaceStyle == .dark ? .white : UIColor(red: 0.039, green: 0.063, blue: 0.133, alpha: 1) },
+        secondaryText: adaptive(dark: rgb(0.604, 0.651, 0.753), light: rgb(0.357, 0.404, 0.502)),
+        window: adaptive(dark: rgb(0.016, 0.027, 0.063), light: rgb(0.890, 0.918, 0.949)),
+        panel: adaptive(dark: rgb(0.039, 0.063, 0.129), light: .white),
+        field: adaptive(dark: rgb(0.925, 0.945, 0.973), light: rgb(0.902, 0.929, 0.965)),
+        separator: adaptive(dark: UIColor(white: 1, alpha: 0.08), light: UIColor(red: 0.039, green: 0.063, blue: 0.133, alpha: 0.08)),
+        accent: adaptive(dark: rgb(0.180, 0.902, 0.839), light: rgb(0.0, 0.659, 0.627)))
 
     private static func gray(_ white: CGFloat) -> UIColor { UIColor(white: white, alpha: 1) }
 
@@ -151,7 +154,7 @@ enum ClassicPalette {
     static var surface: Color { active.surface }
     static var elevated: Color { active.elevated }
     static var pill: Color { active.pill }
-    /// The text on the pages: white in the dark, black (Onda: near-black) in the light.
+    /// The text on the pages: white in the dark, black (Onda: a blue so deep it reads as black) in the light.
     static var primaryText: Color { active.primaryText }
     /// The same for UIKit's views (the output button).
     static var uiPrimaryText: UIColor { active.uiPrimaryText }
@@ -165,15 +168,14 @@ enum ClassicPalette {
     static var field: Color { active.field }
     /// Lines between rows.
     static var separator: Color { active.separator }
-    /// Classico's green, or Onda's pink: the theme's colour is fixed in both.
+    /// Classico's green, or Onda's aqua: the theme's colour is fixed in both.
     static var accent: Color { active.accent }
 }
 
-/// AutoMix's own colours in Onda, coral to pink to violet: a mix running, the next song coming in.
+/// AutoMix's own colours in Onda, its wave's aqua to blue to violet: a mix running, the next song
+/// coming in.
 enum AutoMixGradient {
-    static let colors = [Color(red: 1.0, green: 0.54, blue: 0.36),
-                         Color(red: 1.0, green: 0.31, blue: 0.6),
-                         Color(red: 0.6, green: 0.36, blue: 0.94)]
+    static var colors: [Color] { OndaColors.wave }
     static var linear: LinearGradient {
         LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
     }
@@ -187,6 +189,8 @@ struct InterfaceStyleModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.interfaceStyle, style)
+            // Onda's type is the rounded one, everywhere, as its shapes.
+            .fontDesign(style == .onda ? .rounded : nil)
             .preferredColorScheme(mode.colorScheme)
     }
 }
@@ -375,14 +379,24 @@ private struct ClassicMiniProgress: View {
 struct ProfileButton: View {
     @EnvironmentObject private var router: AppRouter
     @ObservedObject private var account = AccountService.shared
+    @Environment(\.interfaceStyle) private var style
 
     var body: some View {
         Button { router.showProfileMenu = true } label: {
-            Text(Self.letter(for: account))
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.black)
-                .frame(width: 32, height: 32)
-                .background(Self.avatarTint(for: Self.letter(for: account)), in: .circle)
+            if style == .onda {
+                // Onda's avatar: the letter in white on the wave's gradient.
+                Text(Self.letter(for: account))
+                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(width: 34, height: 34)
+                    .background(OndaColors.diagonal, in: .circle)
+            } else {
+                Text(Self.letter(for: account))
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.black)
+                    .frame(width: 32, height: 32)
+                    .background(Self.avatarTint(for: Self.letter(for: account)), in: .circle)
+            }
         }
         .accessibilityLabel(Text("Profilo"))
     }
@@ -582,12 +596,14 @@ struct ClassicPill: View {
     let action: () -> Void
 
     var body: some View {
+        let onda = style == .onda
         Button(action: action) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(selected ? Color.black : ClassicPalette.primaryText)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
+                .font(.subheadline.weight(onda ? .bold : .semibold))
+                // Onda's aqua carries its deep blue, in both modes.
+                .foregroundStyle(selected ? (onda ? OndaColors.ink : Color.black) : ClassicPalette.primaryText)
+                .padding(.horizontal, onda ? 16 : 14)
+                .padding(.vertical, onda ? 9 : 8)
                 .background(selected ? ClassicPalette.accent : ClassicPalette.pill, in: .capsule)
                 .contentShape(.capsule)
         }
@@ -625,21 +641,31 @@ struct ClassicSectionHeader: View {
     var showAll: (() -> Void)? = nil
 
     var body: some View {
+        let onda = style == .onda
         HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.title2.bold())
-                .foregroundStyle(ClassicPalette.primaryText)
+            // Onda's titles are heavier, with a little wave of its colours under them.
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(onda ? .title2.weight(.heavy) : .title2.bold())
+                    .foregroundStyle(ClassicPalette.primaryText)
+                if onda {
+                    OndaSquiggle(amplitude: 2, wavelength: 8)
+                        .stroke(OndaColors.linear, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .frame(width: 30, height: 6)
+                        .accessibilityHidden(true)
+                }
+            }
             Spacer(minLength: 8)
             if let showAll {
                 Button(action: showAll) {
                     Text("Mostra tutto")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(ClassicPalette.secondaryText)
+                        .foregroundStyle(onda ? ClassicPalette.accent : ClassicPalette.secondaryText)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, onda ? 20 : 16)
     }
 }
 
