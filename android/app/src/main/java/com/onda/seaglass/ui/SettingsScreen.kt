@@ -455,7 +455,11 @@ private fun PlaybackSettings() {
 @Composable
 private fun LyricsSettings() {
     val target by Prefs.translationTarget.flow.collectAsStateWithLifecycle()
+    val inPlayer by Prefs.lyricsInPlayer.flow.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf(false) }
+    Group(footer = tr("La riga che si sta cantando, e la prossima, sotto la copertina del player. L'anteprima sotto il player resta.")) {
+        ToggleRow(tr("Anteprima nel player"), inPlayer) { Prefs.lyricsInPlayer.set(it) }
+    }
     Group(tr("Traduci i testi"), footer = tr("La traduzione avviene sul dispositivo, anche offline.")) {
         ValueRow(tr("Traduci in"), LyricsTranslator.languageName(target.ifEmpty { LyricsTranslator.target() })) { picking = true }
     }

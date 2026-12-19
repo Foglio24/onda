@@ -27,7 +27,8 @@ import java.text.Normalizer
  * (what is in Music, Download and the other folders it reads), played from where they are. Seaglass
  * only reads them, with the permission the user gives: it never writes, copies, moves or deletes them,
  * and the files never leave the phone (a song's title and artist go only where any song's do: the
- * lyrics lookup, Last.fm when it is connected, and the library sync when the song is liked or saved).
+ * lyrics lookup, the artist's card under the classic player, Last.fm when it is connected, and the
+ * library sync when the song is liked or saved).
  *
  * A song's ID is `local:<the media library's number>`, so it never looks like a YouTube video ID: the
  * player reads it from the phone (see `streamUri`), and what only works for YouTube songs (downloads,

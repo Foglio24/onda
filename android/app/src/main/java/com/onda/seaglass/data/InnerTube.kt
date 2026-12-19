@@ -199,6 +199,7 @@ object InnerTube {
             topSongs = topSongs,
             songsPlaylistId = songsPlaylistId,
             shelves = shelves,
+            monthlyListeners = J.text(header.opt("monthlyListenerCount"))?.takeIf { it.isNotBlank() },
         )
     }
 

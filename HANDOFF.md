@@ -471,8 +471,13 @@ on Android, nothing on Windows).
   package, run by `SoundAudioProcessor` after the equalizer; `SoundSettings` reads the route from `AudioManager`
   (Android Auto by the car UI mode, a car's Bluetooth by `CarNames` or "È un'auto") and the music volume; the
   iPhone's preference keys; `SoundProcessingCheck`, `SoundPathCheck`).
+- [x] The lyrics' preview in the player (0.8.0: `ui/PlayerCards.kt`: `PlayerLyrics`, one LRCLIB lookup per song
+  shared by the lyrics page and both previews; `PlayerLyricLines` under the cover with `lyrics.inPlayer`; the classic
+  player's cards `LyricsPreviewCard`, `UpNextCard`, `SongCards` (artist with `ArtistPage.monthlyListeners`, credits
+  with `SongDetails.people`) under `NowPlaying.kt`'s `ClassicPlayerPage`, whose `NestedScrollConnection` lets the
+  player be pulled down at the top; CI screenshots 24b and 27b. Not yet: the concerts card.)
 - [ ] Smart collections, monthly recap, listening log, Ordina per il mix, Prova AutoMix, AutoMix's options
-  (Avanti, Segna il mix, Radio automatica), the lyrics' preview in the player, Modalità serata.
+  (Avanti, Segna il mix, Radio automatica), Modalità serata, the concerts card under the player.
 - [ ] Podcasts, song recognition, a home-screen widget, "what's new", Spotify account import and sync, saved
   albums and followed artists.
 

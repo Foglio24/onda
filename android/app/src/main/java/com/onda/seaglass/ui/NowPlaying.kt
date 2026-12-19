@@ -112,7 +112,6 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
-import com.onda.seaglass.data.Lyrics
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsTranslator
 import com.onda.seaglass.data.Prefs
@@ -126,6 +125,15 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Velocity
 
 private enum class Panel { ARTWORK, LYRICS, QUEUE }
 
@@ -155,6 +163,46 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
     val drag = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val velocity = remember { VelocityTracker() }
+    var screenHeight by remember { mutableFloatStateOf(1f) }
+    val close by rememberUpdatedState(onClose)
+    /** Let go after a pull of [distance]: closes past a quarter of the screen or with a flick, else springs back. */
+    fun release(distance: Float, speed: Float) {
+        if (distance > screenHeight * 0.25f || (speed > 1500f && distance > 0f)) {
+            close()
+        } else {
+            scope.launch { drag.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
+        }
+    }
+    // The classic player scrolls down to its cards: pulled down at its top, the player follows the finger as
+    // from anywhere else; scrolled into the cards, a drag down scrolls back first.
+    val pullDown = remember {
+        object : NestedScrollConnection {
+            var pulled = 0f
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (pulled <= 0f || available.y >= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                val used = maxOf(available.y, -pulled)
+                pulled += used
+                val to = pulled
+                scope.launch { drag.snapTo(to) }
+                return Offset(0f, used)
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                pulled += available.y
+                val to = pulled
+                scope.launch { drag.snapTo(to) }
+                return Offset(0f, available.y)
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pulled <= 0f) return Velocity.Zero
+                val distance = pulled
+                pulled = 0f
+                release(distance, available.y)
+                return available
+            }
+        }
+    }
+    val lyrics = rememberPlayerLyrics(track)
 
     // Read only by the timeline and the lyrics, so the rest of the player doesn't redraw with it.
     val positionState = remember { mutableLongStateOf(PlayerController.positionMs) }
@@ -170,6 +218,7 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
+            .onSizeChanged { screenHeight = it.height.toFloat().coerceAtLeast(1f) }
             .graphicsLayer {
                 translationY = drag.value
                 val progress = (drag.value / size.height).coerceIn(0f, 1f)
@@ -180,14 +229,7 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragStart = { velocity.resetTracking() },
-                    onDragEnd = {
-                        val speed = velocity.calculateVelocity().y
-                        if (drag.value > size.height * 0.25f || (speed > 1500f && drag.value > 0f)) {
-                            onClose()
-                        } else {
-                            scope.launch { drag.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
-                        }
-                    },
+                    onDragEnd = { release(drag.value, velocity.calculateVelocity().y) },
                     onDragCancel = { scope.launch { drag.animateTo(0f) } },
                 ) { change, amount ->
                     change.consume()
@@ -206,16 +248,20 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                     if (wide) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                                PanelContent(panel, track, position, state)
+                                PanelContent(panel, track, position, state, lyrics) { panel = Panel.LYRICS }
                             }
                             Spacer(Modifier.width(32.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                                 Controls(track, position, state, panel) { panel = if (panel == it) Panel.ARTWORK else it }
                             }
                         }
+                    } else if (LocalStyle.current.isFlat && panel == Panel.ARTWORK) {
+                        ClassicPlayerPage(track, position, state, lyrics, pullDown, Modifier.weight(1f)) {
+                            panel = if (panel == it) Panel.ARTWORK else it
+                        }
                     } else {
                         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                            PanelContent(panel, track, position, state)
+                            PanelContent(panel, track, position, state, lyrics) { panel = Panel.LYRICS }
                         }
                         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp)) {
                             Controls(track, position, state, panel) { panel = if (panel == it) Panel.ARTWORK else it }
@@ -223,6 +269,73 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The classic styles' player, laid out as the common streaming apps': the cover and the controls fill the
+ * screen, and it scrolls down to the lyrics' preview, the next songs, the artist and the credits, as on the
+ * iPhone. The scroll is as wide as the screen with the margins inside it, so it never clips the cover's
+ * shadow; scrolled, the page fades out under the header.
+ */
+/** For the CI screenshots: the next classic player opens scrolled down to its cards. */
+internal object PlayerLaunch {
+    @Volatile var showCards = false
+}
+
+@Composable
+private fun ClassicPlayerPage(
+    track: Track,
+    position: () -> Long,
+    state: PlayerController.State,
+    lyrics: PlayerLyrics,
+    pullDown: NestedScrollConnection,
+    modifier: Modifier = Modifier,
+    onPanel: (Panel) -> Unit,
+) {
+    val scroll = rememberScrollState()
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val page = maxHeight
+        LaunchedEffect(Unit) {
+            if (PlayerLaunch.showCards) {
+                PlayerLaunch.showCards = false
+                // Once the cards have loaded (the lyrics, the artist), to the foot of the page.
+                delay(6_000)
+                scroll.scrollTo(scroll.maxValue)
+            }
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val fade = minOf(24.dp.toPx(), scroll.value.toFloat())
+                    if (fade > 0f) {
+                        drawRect(
+                            Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = fade),
+                            size = Size(size.width, fade), blendMode = BlendMode.DstIn,
+                        )
+                    }
+                }
+                .nestedScroll(pullDown)
+                .verticalScroll(scroll)
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Column(Modifier.height(page)) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    PanelContent(Panel.ARTWORK, track, position, state, lyrics) { onPanel(Panel.LYRICS) }
+                }
+                Column(Modifier.padding(bottom = 12.dp)) {
+                    Controls(track, position, state, Panel.ARTWORK, onPanel)
+                }
+            }
+            LyricsPreviewCard(lyrics, position) { onPanel(Panel.LYRICS) }
+            UpNextCard(state.upNext) { onPanel(Panel.QUEUE) }
+            SongCards(track)
+            Spacer(Modifier.height(6.dp))
         }
     }
 }
@@ -312,13 +425,21 @@ private fun TopBar(onClose: () -> Unit, track: Track, modifier: Modifier = Modif
 }
 
 @Composable
-private fun PanelContent(panel: Panel, track: Track, position: () -> Long, state: PlayerController.State) {
+private fun PanelContent(
+    panel: Panel,
+    track: Track,
+    position: () -> Long,
+    state: PlayerController.State,
+    lyrics: PlayerLyrics,
+    onOpenLyrics: () -> Unit,
+) {
+    val inPlayer by Prefs.lyricsInPlayer.flow.collectAsStateWithLifecycle()
     AnimatedContent(panel, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "panel") { shown ->
         when (shown) {
-            Panel.ARTWORK -> {
+            Panel.ARTWORK -> Column(Modifier.fillMaxSize()) {
                 val scale by animateFloatAsState(if (state.isPlaying) 1f else 0.86f, label = "artwork")
                 val corner = RoundedCornerShape(coverCorner(18.dp))
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Artwork(
                         track.largeArtwork,
                         Modifier
@@ -330,8 +451,11 @@ private fun PanelContent(panel: Panel, track: Track, position: () -> Long, state
                         corner,
                     )
                 }
+                // "Anteprima nel player": its room stays, empty, while there are no synced lyrics, so the cover
+                // keeps its size from one song to the next.
+                if (inPlayer) PlayerLyricLines(lyrics.lyrics, position, onOpenLyrics, Modifier.padding(top = 16.dp))
             }
-            Panel.LYRICS -> LyricsPanel(track, position)
+            Panel.LYRICS -> LyricsPanel(lyrics, position)
             Panel.QUEUE -> QueuePanel(state)
         }
     }
@@ -556,58 +680,17 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
 }
 
 @Composable
-private fun LyricsPanel(track: Track, position: () -> Long) {
-    val (load, _) = rememberLoad(track.videoId) { Lyrics.lyrics(track) }
-    val lyrics = (load as? Load.Done)?.value
-    val scope = rememberCoroutineScope()
-    // "Mostra traduzione": each line with its translation below, made on the phone.
-    var showTranslation by remember(track.videoId) { mutableStateOf(false) }
-    var translation by remember(track.videoId) { mutableStateOf<List<String>?>(null) }
-    var status by remember(track.videoId) { mutableStateOf<String?>(null) }
-    val lines = when (lyrics) {
-        is LyricsState.Synced -> lyrics.lines.map { it.text }
-        is LyricsState.Plain -> lyrics.text.lines()
-        else -> emptyList()
-    }
-    fun toggle() {
-        if (showTranslation) {
-            showTranslation = false
-            return
-        }
-        // Translating lyrics is Premium, as on the iPhone.
-        if (!com.onda.seaglass.account.Account.unlocks()) {
-            com.onda.seaglass.account.Account.premiumPrompt.value = com.onda.seaglass.account.PremiumFeature.LYRICS_TRANSLATION
-            return
-        }
-        showTranslation = true
-        if (translation != null || status == tr("Traduzione…")) return
-        scope.launch {
-            runCatching {
-                LyricsTranslator.translate(lines) { step ->
-                    status = when (step) {
-                        LyricsTranslator.Progress.DownloadingModel -> tr("Download della lingua…")
-                        LyricsTranslator.Progress.Translating -> tr("Traduzione…")
-                    }
-                }
-            }.onSuccess {
-                translation = it
-                status = null
-                LyricsTranslator.translateOnOpen.value = false
-            }.onFailure {
-                status = it.message ?: tr("Traduzione non disponibile")
-                showTranslation = false
-                LyricsTranslator.translateOnOpen.value = false
-            }
-        }
-    }
+private fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
+    val lyrics = holder.lyrics
+    val lines = holder.lines
     LaunchedEffect(lines.isNotEmpty()) {
         // (Kept until a translation ends, so a song skipped meanwhile doesn't lose the check.)
-        if (lines.isNotEmpty() && LyricsTranslator.translateOnOpen.value) toggle()
+        if (lines.isNotEmpty() && LyricsTranslator.translateOnOpen.value && !holder.showTranslation) holder.toggle()
     }
     Box(Modifier.fillMaxSize()) {
-        val shown = translation.takeIf { showTranslation }
+        val shown = holder.shownTranslation
         when (lyrics) {
-            null -> Loading(Modifier.align(Alignment.Center))
+            null, LyricsState.Loading -> Loading(Modifier.align(Alignment.Center))
             is LyricsState.Synced -> SyncedLyrics(lyrics, position, shown)
             is LyricsState.Plain -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 56.dp)) {
                 lines.forEachIndexed { index, line ->
@@ -623,15 +706,15 @@ private fun LyricsPanel(track: Track, position: () -> Long) {
             Column(Modifier.align(Alignment.TopEnd).padding(top = 4.dp), horizontalAlignment = Alignment.End) {
                 GlassSurface(corner = 18.dp) {
                     Row(
-                        Modifier.clickable { toggle() }.padding(horizontal = 14.dp, vertical = 8.dp),
+                        Modifier.clickable { holder.toggle() }.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Rounded.Translate, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(tr(if (showTranslation) "Nascondi traduzione" else "Mostra traduzione"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr(if (holder.showTranslation) "Nascondi traduzione" else "Mostra traduzione"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
-                status?.let {
+                holder.status?.let {
                     Text(it, fontSize = 12.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp, end = 4.dp))
                 }
             }

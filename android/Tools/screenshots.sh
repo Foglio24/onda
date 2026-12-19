@@ -95,9 +95,11 @@ shot 21-classic-library 10 --es scene library --es style classic --es mode dark
 shot 22-classic-player 25 --es scene player --es query "'Daft Punk Get Lucky'" --es style classic --es mode dark
 shot 23-classic-home-light 25 --es scene mini --es style classic --es mode light
 shot 24-classic-player-light 25 --es scene player --es query "'Daft Punk Get Lucky'" --es style classic --es mode light
+shot 24b-classic-player-cards 35 --es scene player-below --es query "'Daft Punk Get Lucky'" --es style classic --es mode dark
 shot 25-onda-home 25 --es scene mini --es style onda --es mode dark
 shot 26-onda-library 10 --es scene library --es style onda --es mode dark
 shot 27-onda-player 25 --es scene player --es query "'Daft Punk Get Lucky'" --es style onda --es mode dark
+shot 27b-onda-player-cards 35 --es scene player-below --es query "'Daft Punk Get Lucky'" --es style onda --es mode dark
 shot 28-onda-home-light 25 --es scene mini --es style onda --es mode light
 shot 29-onda-search-light 15 --es scene search --es query "'Daft Punk'" --es style onda --es mode light
 shot 30-onda-appearance 14 --es scene settings/appearance --es style onda --es mode dark

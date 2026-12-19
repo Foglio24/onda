@@ -352,8 +352,10 @@ private suspend fun handleLaunch(
             tab("settings")
             nav.navigate(scene)
         }
-        "player", "lyrics", "queue", "translate", "mini" -> {
+        "player", "lyrics", "queue", "translate", "mini", "player-below" -> {
             if (scene == "translate") com.onda.seaglass.data.LyricsTranslator.translateOnOpen.value = true
+            // The classic player scrolled down to its cards (see `ClassicPlayerPage`).
+            if (scene == "player-below") PlayerLaunch.showCards = true
             val query = request.query ?: "Daft Punk Get Lucky"
             val song = runCatching { InnerTube.searchSongs(query).firstOrNull() }.getOrNull() ?: return
             PlayerController.playRadio(song)
