@@ -1,5 +1,20 @@
 # Changelog (Android)
 
+## 0.7.0 (2026-12-19)
+
+### Added
+- **Settings › Audio › Suono**, the iPhone's own sound, worked out in the app after the equalizer:
+  - **Loudness dinamica** strengthens bass and treble when the volume is low, as the ear hears them at a high volume. It follows the music volume.
+  - **Crossfeed per cuffie** brings a little of each channel to the other ear, as from loudspeakers, for records where an instrument plays on one side only. It works with headphones (wired, Bluetooth, and USB ones it recognizes), not on the speaker.
+  - **Correzione cuffie** makes 53 popular headphone models sound neutral, with the curves AutoEq computed from published measurements. "Modello cuffie" recognizes the model from the headphones' name, or lets you pick it; the choice is remembered for each pair.
+  - **Restauro alti** gives back, softly, the top octave that 128 kbps streams cut above 16 kHz, only when it is missing.
+  - **Modalità notte** brings quiet passages up and loud ones down, for listening at a low volume.
+  - **Modalità auto** comes on by itself in the car, with Android Auto or a car's Bluetooth (recognized by its name, or marked in "È un'auto"): it brings the voice back to the middle of the dashboard for the driver ("Posto di guida"), keeps quiet passages audible over the road ("Rumore della strada") and leaves a little headroom against the Bluetooth's distortion.
+- **Your own equalizer curves**, as on the iPhone: "Salva come preset" keeps the curve with a name, in "I tuoi preset"; each one can be renamed or deleted from its ⋮ menu. Moving a point of a saved curve changes that curve.
+
+### Notes
+- With bit-perfect output on, the sound settings rest, as the equalizer does. Deliberate differences: the car is recognized by Android Auto instead of CarPlay; there is no "Audio spaziale Seaglass" (Apple's spatial audio).
+
 ## 0.6.0 (2026-12-19)
 
 ### Added

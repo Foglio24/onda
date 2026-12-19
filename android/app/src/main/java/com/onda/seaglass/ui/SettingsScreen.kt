@@ -1,5 +1,8 @@
 package com.onda.seaglass.ui
 
+import com.onda.seaglass.playback.SoundSettings
+import com.onda.seaglass.playback.HeadphoneProfile
+import com.onda.seaglass.playback.CarSeat
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -180,6 +183,8 @@ fun SettingsPage(page: String) {
         "appearance" -> tr("Aspetto")
         "storage" -> tr("Spazio")
         "updates" -> tr("Aggiornamenti")
+        "headphones" -> tr("Modello cuffie")
+        "car" -> tr("Modalità auto")
         else -> tr("Informazioni")
     }
     Box(Modifier.fillMaxSize()) {
@@ -198,6 +203,8 @@ fun SettingsPage(page: String) {
                         "appearance" -> AppearanceSettings()
                         "storage" -> StorageSettings()
                         "updates" -> UpdateSettings()
+                        "headphones" -> HeadphoneModelSettings()
+                        "car" -> CarModeSettings()
                         else -> AboutSettings()
                     }
                 }
@@ -228,8 +235,9 @@ private fun AudioSettings() {
     val app = LocalApp.current
     val equalizer by com.onda.seaglass.playback.Equalizer.state.collectAsStateWithLifecycle()
     Group {
-        ValueRow(tr("Equalizzatore"), if (equalizer.isOn) equalizer.preset.title else tr("Disattivato")) { app.open("equalizer") }
+        ValueRow(tr("Equalizzatore"), if (equalizer.isOn) equalizer.title else tr("Disattivato")) { app.open("equalizer") }
     }
+    SoundGroup()
     Group(tr("Formato"), footer = if (AudioSupport.dolby) null else tr("Questo telefono non decodifica il Dolby.")) {
         ToggleRow(tr("Dolby quando disponibile"), dolby && AudioSupport.dolby, enabled = AudioSupport.dolby) { Prefs.preferDolby.set(it) }
         Divider()
@@ -265,6 +273,118 @@ private fun AudioSettings() {
             onSelect = { choice.set(it) },
             onDismiss = { picking = null },
         )
+    }
+}
+
+/** Seaglass's own sound, as on the iPhone: Loudness dinamica, the crossfeed, the headphone correction, the treble restoration, the night and the car modes. */
+@Composable
+private fun SoundGroup() {
+    val app = LocalApp.current
+    val switches by SoundSettings.switches.collectAsStateWithLifecycle()
+    val route by SoundSettings.route.collectAsStateWithLifecycle()
+    val footer = listOf(
+        tr("Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo."),
+        tr("Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi."),
+        tr("Modalità auto si accende da sola in auto, con Android Auto o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica resta spenta."),
+    ).joinToString("\n\n")
+    Group(tr("Suono"), footer = footer) {
+        ToggleRow(tr("Loudness dinamica"), switches.loudness) { on -> SoundSettings.set { it.copy(loudness = on) } }
+        Divider()
+        ToggleRow(tr("Crossfeed per cuffie"), switches.crossfeed) { on -> SoundSettings.set { it.copy(crossfeed = on) } }
+        Divider()
+        ToggleRow(tr("Correzione cuffie"), switches.headphoneCorrection) { on -> SoundSettings.set { it.copy(headphoneCorrection = on) } }
+        if (switches.headphoneCorrection) {
+            Divider()
+            val model = route.profile?.name ?: if (route.headphones == null) tr("Nessuna cuffia collegata") else tr("Non riconosciute")
+            ValueRow(tr("Modello cuffie"), model) { app.open("settings/headphones") }
+        }
+        Divider()
+        ToggleRow(tr("Restauro alti"), switches.restoreTreble) { on -> SoundSettings.set { it.copy(restoreTreble = on) } }
+        Divider()
+        ToggleRow(tr("Modalità notte"), switches.nightMode) { on -> SoundSettings.set { it.copy(nightMode = on) } }
+        Divider()
+        ToggleRow(tr("Modalità auto"), switches.carMode) { on -> SoundSettings.set { it.copy(carMode = on) } }
+        if (switches.carMode) {
+            Divider()
+            ValueRow(tr("Auto collegata"), route.car?.name ?: tr("Nessuna auto collegata")) { app.open("settings/car") }
+        }
+    }
+}
+
+/** "Modello cuffie": which model the headphones in use are, remembered for each pair; "Riconosci dal nome" leaves it to their name. */
+@Composable
+private fun HeadphoneModelSettings() {
+    val route by SoundSettings.route.collectAsStateWithLifecycle()
+    val connected = route.headphones
+    Group {
+        if (connected != null) {
+            ValueRow(tr("Cuffie collegate"), connected.name) {}
+        } else {
+            Text(tr("Collega le cuffie per scegliere il modello."), color = Secondary, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp))
+        }
+    }
+    fun choose(choice: String) { if (connected != null) SoundSettings.choose(choice) }
+    fun chosen(choice: String) = connected != null && route.choice == choice
+    Group(footer = tr("Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata.")) {
+        val recognized = connected?.let { HeadphoneProfile.match(it.name) }
+        Row(
+            Modifier.fillMaxWidth().clickable(enabled = connected != null) { choose(SoundSettings.AUTOMATIC) }.padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Riconosci dal nome"), fontSize = 16.sp, color = if (connected != null) Ink else Secondary)
+                when {
+                    recognized != null -> Text(recognized.name, fontSize = 13.sp, color = Secondary)
+                    connected != null -> Text(tr("Nome non riconosciuto"), fontSize = 13.sp, color = Secondary)
+                }
+            }
+            RadioButton(
+                selected = chosen(SoundSettings.AUTOMATIC), onClick = { choose(SoundSettings.AUTOMATIC) }, enabled = connected != null,
+                colors = RadioButtonDefaults.colors(selectedColor = LocalAccent.current),
+            )
+        }
+        Divider()
+        ChoiceRow(tr("Nessuna correzione"), chosen(SoundSettings.NO_CORRECTION)) { choose(SoundSettings.NO_CORRECTION) }
+    }
+    for (brand in HeadphoneProfile.brands) {
+        Group(brand) {
+            HeadphoneProfile.all.filter { it.brand == brand }.forEachIndexed { index, profile ->
+                if (index > 0) Divider()
+                ChoiceRow(profile.model, chosen(profile.id)) { choose(profile.id) }
+            }
+        }
+    }
+}
+
+/** "Modalità auto": the car connected (and whether a Bluetooth device is one), the driver's seat and the road's compression. */
+@Composable
+private fun CarModeSettings() {
+    val switches by SoundSettings.switches.collectAsStateWithLifecycle()
+    val route by SoundSettings.route.collectAsStateWithLifecycle()
+    val car = route.car
+    val bluetooth = route.bluetooth
+    Group(footer = tr("Seaglass riconosce l'auto da Android Auto o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo.")) {
+        when {
+            car != null && car.isAndroidAuto -> ValueRow(tr("Auto collegata"), car.name) {}
+            bluetooth != null -> {
+                ValueRow(tr("Dispositivo collegato"), bluetooth.name) {}
+                Divider()
+                ToggleRow(tr("È un'auto"), car != null) { SoundSettings.setIsCar(it) }
+            }
+            else -> Text(tr("Nessuna auto collegata"), color = Secondary, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp))
+        }
+    }
+    Group(
+        tr("Posto di guida"),
+        footer = tr("Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti."),
+    ) {
+        listOf(CarSeat.LEFT to tr("Guida a sinistra"), CarSeat.RIGHT to tr("Guida a destra"), CarSeat.ALL to tr("Tutti i posti")).forEachIndexed { index, (seat, title) ->
+            if (index > 0) Divider()
+            ChoiceRow(title, switches.carSeat == seat) { SoundSettings.set { it.copy(carSeat = seat) } }
+        }
+    }
+    Group(footer = tr("Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella.")) {
+        ToggleRow(tr("Rumore della strada"), switches.roadNoise) { on -> SoundSettings.set { it.copy(roadNoise = on) } }
     }
 }
 

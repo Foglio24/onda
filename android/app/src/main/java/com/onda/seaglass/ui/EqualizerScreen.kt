@@ -23,7 +23,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -61,6 +68,7 @@ import com.onda.seaglass.playback.BitPerfect
 import com.onda.seaglass.playback.Equalizer
 import com.onda.seaglass.playback.EqualizerBands
 import com.onda.seaglass.playback.EqualizerPreset
+import com.onda.seaglass.playback.UserEqualizerPreset
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.pow
@@ -126,7 +134,7 @@ fun EqualizerContent() {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()).padding(12.dp)) {
             Column {
                 Text(
-                    state.preset.title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
+                    state.title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
                     color = if (state.isOn) Ink else Secondary,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -136,7 +144,48 @@ fun EqualizerContent() {
                 }
             }
         }
-        Text(tr("Trascina un punto in su o in giù per creare il tuo equalizzatore."), color = Secondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        Text(
+            if (state.userPreset == null) {
+                tr("Trascina un punto in su o in giù per creare il tuo equalizzatore.")
+            } else {
+                tr("Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole.")
+            },
+            color = Secondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        // The curve playing, kept under a name as on the iPhone ("I tuoi preset").
+        var naming by remember { mutableStateOf<Naming?>(null) }
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor())
+                .clickable { naming = Naming(null, UserEqualizerPreset.suggestedName(state.userPresets)) }
+                .padding(horizontal = 16.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.AddCircleOutline, null, tint = accent)
+            Spacer(Modifier.width(12.dp))
+            Text(tr("Salva come preset"), fontSize = 16.sp, color = accent)
+        }
+        if (state.userPresets.isNotEmpty()) {
+            Text(
+                tr("I tuoi preset").uppercase(L10n.locale), fontSize = 13.sp, color = Secondary, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+            )
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor())) {
+                state.userPresets.forEachIndexed { index, preset ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), color = LocalPalette.current.separator)
+                    UserPresetRow(
+                        preset, selected = state.isOn && state.userPresetId == preset.id,
+                        onRename = { naming = Naming(preset.id, preset.name) },
+                    )
+                }
+            }
+        }
+        naming?.let { current ->
+            NamingDialog(current, onDismiss = { naming = null }) { name ->
+                val id = current.presetId
+                if (id == null) Equalizer.saveCurve(name) else Equalizer.renameUserPreset(id, name)
+                naming = null
+            }
+        }
 
         Text(
             tr("Preset").uppercase(L10n.locale), fontSize = 13.sp, color = Secondary, fontWeight = FontWeight.SemiBold,
@@ -152,11 +201,60 @@ fun EqualizerContent() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(preset.title, Modifier.weight(1f), fontSize = 16.sp)
-                    if (state.isOn && state.preset == preset) Icon(Icons.Rounded.Check, null, tint = accent)
+                    if (state.isOn && state.userPresetId == null && state.preset == preset) Icon(Icons.Rounded.Check, null, tint = accent)
                 }
             }
         }
     }
+}
+
+/** The name being typed: for the curve playing ([presetId] null) or to rename a saved one. */
+private data class Naming(val presetId: String?, val name: String)
+
+/** A saved curve: a tap plays it, its menu renames or deletes it. */
+@Composable
+private fun UserPresetRow(preset: UserEqualizerPreset, selected: Boolean, onRename: () -> Unit) {
+    val accent = LocalAccent.current
+    var menu by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clickable { Equalizer.selectUserPreset(preset.id) }.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(preset.name, Modifier.weight(1f), fontSize = 16.sp)
+        if (selected) Icon(Icons.Rounded.Check, null, tint = accent)
+        Box {
+            androidx.compose.material3.IconButton(onClick = { menu = true }) {
+                Icon(Icons.Rounded.MoreVert, tr("Altro"), tint = Secondary)
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(tr("Rinomina")) }, onClick = { menu = false; onRename() })
+                DropdownMenuItem(text = { Text(tr("Elimina")) }, onClick = { menu = false; Equalizer.deleteUserPreset(preset.id) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun NamingDialog(naming: Naming, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember(naming) { mutableStateOf(naming.name) }
+    val accent = LocalAccent.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = DialogColor,
+        title = { Text(if (naming.presetId == null) tr("Salva come preset") else tr("Rinomina preset")) },
+        text = {
+            OutlinedTextField(
+                value = name, onValueChange = { name = it.take(UserEqualizerPreset.MAX_NAME_LENGTH) },
+                label = { Text(tr("Nome")) }, singleLine = true,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(name) }, enabled = UserEqualizerPreset.cleaned(name) != null) {
+                Text(tr("Salva"), color = if (UserEqualizerPreset.cleaned(name) != null) accent else Secondary)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Annulla"), color = Ink) } },
+    )
 }
 
 /** The curve the six bands make (the filters' real response), with a point to drag on each band. */

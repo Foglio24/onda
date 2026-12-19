@@ -11,6 +11,7 @@ struct ClassicSongCards: View {
     @StateObject private var model = ClassicSongCardsModel()
     @ObservedObject private var location = NearbyLocation.shared
     @EnvironmentObject private var router: AppRouter
+    @Environment(\.interfaceStyle) private var style
     @State private var bioExpanded = false
     @State private var showEvents = false
 
@@ -91,7 +92,7 @@ struct ClassicSongCards: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.primary.opacity(0.1))
-        .clipShape(.rect(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: style.cardRadius, style: .continuous))
     }
 
     private func openArtist() {
@@ -123,7 +124,7 @@ struct ClassicSongCards: View {
                 }
             }
             FilledPhoto(url: model.artist?.artworkURL ?? track.largeArtworkURL, height: 150)
-                .clipShape(.rect(cornerRadius: 8))
+                .clipShape(.rect(cornerRadius: style.flatRadius(8), style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(artistName)
                     .font(.subheadline.weight(.bold))
@@ -151,7 +152,7 @@ struct ClassicSongCards: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.1), in: .rect(cornerRadius: 12))
+        .background(Color.primary.opacity(0.1), in: .rect(cornerRadius: style.cardRadius, style: .continuous))
     }
 
     static func scopeLabel(_ scope: LiveEventSelection.Scope) -> String? {
@@ -234,7 +235,7 @@ struct ClassicSongCards: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.1), in: .rect(cornerRadius: 12))
+        .background(Color.primary.opacity(0.1), in: .rect(cornerRadius: style.cardRadius, style: .continuous))
     }
 
     // MARK: Pieces

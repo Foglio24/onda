@@ -115,25 +115,11 @@ struct SearchView: View {
 
     private var classicSearchChrome: some View {
         HStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.black.opacity(0.7))
-                TextField("Cosa vuoi ascoltare?", text: $query)
-                    .focused($classicSearchFocused)
-                    .onChange(of: classicSearchFocused) { _, focused in
-                        if focused { showsRecent = true }
-                    }
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.search)
-                    .foregroundStyle(.black)
-                    .tint(ClassicPalette.accent)
-                    .onSubmit { remember(query) }
+            if style == .onda {
+                ondaSearchField
+            } else {
+                classicSearchField
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 11)
-            .background(ClassicPalette.field, in: .rect(cornerRadius: style == .onda ? 12 : 8))
-            .environment(\.colorScheme, .light)
             if showsRecent || !query.isEmpty {
                 Button("Annulla") {
                     query = ""
@@ -147,6 +133,59 @@ struct SearchView: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 10)
+    }
+
+    /// Classico's field: white on the dark page (light grey on the light one), black text.
+    private var classicSearchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.black.opacity(0.7))
+            TextField("Cosa vuoi ascoltare?", text: $query)
+                .focused($classicSearchFocused)
+                .onChange(of: classicSearchFocused) { _, focused in
+                    if focused { showsRecent = true }
+                }
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .foregroundStyle(.black)
+                .tint(ClassicPalette.accent)
+                .onSubmit { remember(query) }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 11)
+        .background(ClassicPalette.field, in: .rect(cornerRadius: 8))
+        .environment(\.colorScheme, .light)
+    }
+
+    /// Onda's field: a pebble of its card colour in the page's own mode, the glass in aqua, ringed with
+    /// the wave's gradient while typing.
+    private var ondaSearchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(ClassicPalette.accent)
+            TextField("Cosa vuoi ascoltare?", text: $query)
+                .focused($classicSearchFocused)
+                .onChange(of: classicSearchFocused) { _, focused in
+                    if focused { showsRecent = true }
+                }
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .foregroundStyle(ClassicPalette.primaryText)
+                .tint(ClassicPalette.accent)
+                .onSubmit { remember(query) }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background { OndaPebble(shape: Capsule()) }
+        .overlay {
+            Capsule()
+                .strokeBorder(OndaColors.linear, lineWidth: 1.5)
+                .opacity(classicSearchFocused ? 1 : 0)
+        }
+        .animation(.easeInOut(duration: 0.2), value: classicSearchFocused)
     }
 
     /// Musica / Podcast as the first browse row (tapping starts that search).
@@ -175,7 +214,7 @@ struct SearchView: View {
                     .buttonStyle(.plain)
                     .listRowBackground(Color.clear)
             } header: {
-                Text("Artista")
+                FlatListHeader("Artista")
             }
         }
         if !localResults.isEmpty {
@@ -188,7 +227,7 @@ struct SearchView: View {
                     .listRowBackground(Color.clear)
                 }
             } header: {
-                Text("Sul dispositivo")
+                FlatListHeader("Sul dispositivo")
             }
         }
         if !layout.songs.isEmpty {
@@ -211,7 +250,7 @@ struct SearchView: View {
                     .listRowBackground(Color.clear)
                 }
             } header: {
-                if !catalog.isEmpty { Text("Brani") }
+                if !catalog.isEmpty { FlatListHeader("Brani") }
             }
         }
         if !layout.playlists.isEmpty {
@@ -246,7 +285,7 @@ struct SearchView: View {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
         } header: {
-            Text(title)
+            FlatListHeader(title)
         }
     }
 
@@ -279,7 +318,7 @@ struct SearchView: View {
                     recentRow(entry)
                 }
             } header: {
-                Text("Ricerche recenti")
+                FlatListHeader("Ricerche recenti")
             }
         }
     }
@@ -421,7 +460,7 @@ struct SearchView: View {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
         } header: {
-            Text("Sfoglia tutto")
+            FlatListHeader("Sfoglia tutto")
         } footer: {
             if !style.isFlat {
                 VStack(alignment: .leading, spacing: 4) {
@@ -582,6 +621,7 @@ struct RecentSearch: Codable, Hashable, Identifiable {
 private struct RecentSearchRow: View {
     let entry: RecentSearch
     var trailing: AnyView? = nil
+    @Environment(\.interfaceStyle) private var style
 
     var body: some View {
         HStack(spacing: 12) {
@@ -619,10 +659,10 @@ private struct RecentSearchRow: View {
                 .font(.title3)
                 .foregroundStyle(.secondary)
                 .frame(width: 48, height: 48)
-                .background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 6))
+                .background(Color.primary.opacity(0.08), in: .rect(cornerRadius: style.coverRadius(6)))
         } else {
             CachedImage(url: entry.artworkURL, pixels: 144) { Rectangle().fill(.quaternary) }
-                .clipShape(entry.kind == .artist ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 6)))
+                .clipShape(entry.kind == .artist ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: style.coverRadius(6))))
         }
     }
 }
@@ -700,7 +740,16 @@ private struct BrowseTileView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if style.isFlat {
+            if style == .onda {
+                // The genre's colour drawn into the sea: from it to a deeper mix with the wave's blue and
+                // violet, with a wave of light rising from the foot.
+                LinearGradient(colors: [tile.tint.mix(with: OndaColors.blue, by: 0.18),
+                                        tile.tint.mix(with: OndaColors.violet, by: 0.35).mix(with: OndaColors.ink, by: 0.25)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                OndaWave(depth: 0.42, swell: 0.16, phase: tile.query.count.isMultiple(of: 2) ? 0.2 : 0.65)
+                    .fill(.white.opacity(0.13))
+                    .rotationEffect(.degrees(180))
+            } else if style.isFlat {
                 tile.tint
             } else {
                 LinearGradient(colors: [tile.tint, tile.tint.opacity(0.65)],

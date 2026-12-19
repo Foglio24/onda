@@ -120,10 +120,11 @@ class PlaybackService : MediaSessionService() {
         scope.launch {
             Prefs.normalizeVolume.flow.collect { applyVolume() }
         }
-        // Bit-perfect output passes the samples as they are: no equalizer then.
+        // Bit-perfect output passes the samples as they are: no equalizer or sound processing then.
         scope.launch {
             BitPerfect.status.collect {
                 Equalizer.bypass = it is BitPerfect.Status.Active
+                SoundAudioProcessor.bypass = it is BitPerfect.Status.Active
                 karaokeProcessor.bypass = it is BitPerfect.Status.Active
             }
         }

@@ -19,6 +19,7 @@ class SeaglassApp : Application(), SingletonImageLoader.Factory {
         L10n.load(this)
         Prefs.init(this)
         com.onda.seaglass.playback.Equalizer.init(this)
+        com.onda.seaglass.playback.SoundSettings.init(this)
         com.onda.seaglass.data.Network.init(this)
         Library.init(this)
         com.onda.seaglass.data.ListeningLog.init(this)

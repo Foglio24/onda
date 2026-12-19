@@ -129,19 +129,22 @@ private struct SyncedLyrics: View, Equatable {
                 VStack(alignment: .leading, spacing: 26 * textScale) {
                     ForEach(lines) { line in
                         let active = line.id == currentID
-                        // The classic style: sung lines white, the ones to come dark, all sharp and
-                        // the same size, as the common streaming apps.
+                        // The flat styles: sung lines white, the ones to come dimmer, all sharp and the
+                        // same size, as the common streaming apps. Classico dims them to dark; Onda to a
+                        // see-through white, in its rounded type.
                         let sung = currentID.map { line.id <= $0 } ?? false
                         let classic = interfaceStyle.isFlat
+                        let design: Font.Design = interfaceStyle == .classic ? .default : .rounded
+                        let upcoming = interfaceStyle == .onda ? Color.white.opacity(0.42) : Color.black.opacity(0.55)
                         VStack(alignment: .leading, spacing: 6) {
                             Text(line.text.isEmpty ? "♪" : line.text)
-                                .font(.system(size: size.points * textScale, weight: .bold, design: classic ? .default : .rounded))
-                                .foregroundStyle(classic ? (sung ? Color.white : Color.black.opacity(0.55))
+                                .font(.system(size: size.points * textScale, weight: .bold, design: design))
+                                .foregroundStyle(classic ? (sung ? Color.white : upcoming)
                                                          : Color.white.opacity(active ? 1 : inactiveOpacity))
                             if let translated = translations[line.id] {
                                 Text(translated)
-                                    .font(.system(size: size.points * textScale * 0.6, weight: .semibold, design: classic ? .default : .rounded))
-                                    .foregroundStyle(classic ? (sung ? Color.white.opacity(0.8) : Color.black.opacity(0.45))
+                                    .font(.system(size: size.points * textScale * 0.6, weight: .semibold, design: design))
+                                    .foregroundStyle(classic ? (sung ? Color.white.opacity(0.8) : upcoming.opacity(0.8))
                                                              : Color.white.opacity(active ? 0.7 : inactiveOpacity * 0.8))
                             }
                         }

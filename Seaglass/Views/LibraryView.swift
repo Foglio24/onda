@@ -11,6 +11,8 @@ struct LibraryView: View {
     @ObservedObject private var local = LocalMusic.shared
     @ObservedObject private var catalog = SavedCatalog.shared
     @State private var showDownloads = false
+    /// Cronologia opened directly, only by CI (see `LaunchScene.opensHistory`).
+    @State private var showHistory = false
     /// Opened directly only by CI (see `LaunchScene.opensPlaylistInLibrary`).
     @State private var openedPlaylist: UUID?
     /// A smart collection opened directly, only by CI (see `LaunchScene.opensSmartCollection`).
@@ -70,8 +72,10 @@ struct LibraryView: View {
             .navigationBarTitleDisplayMode(classicPhone ? .inline : .large)
             // Opened directly only by the CI screenshots (see `LaunchScene`).
             .navigationDestination(isPresented: $showDownloads) { DownloadsView() }
+            .navigationDestination(isPresented: $showHistory) { TrackCollectionView(collection: .history) }
             .task {
                 if LaunchScene.opensDownloads { showDownloads = true }
+                if LaunchScene.opensHistory { showHistory = true }
                 if LaunchScene.opensPlaylistInLibrary { openedPlaylist = LaunchScene.longPlaylistID ?? library.playlists.first?.id }
                 if let kind = LaunchScene.opensSmartCollection { openedCollection = kind }
                 if LaunchScene.opensRecap { showRecap = true }
@@ -735,6 +739,15 @@ enum TrackCollection {
         case .history: return String(localized: "Cronologia")
         }
     }
+
+    /// The symbol of its tile in the library, on Onda's header.
+    var symbol: String {
+        switch self {
+        case .liked: return "heart.fill"
+        case .downloads: return "arrow.down.circle.fill"
+        case .history: return "clock.fill"
+        }
+    }
 }
 
 /// Preferiti, Download and Cronologia.
@@ -746,6 +759,7 @@ struct TrackCollectionView: View {
     @EnvironmentObject private var downloads: DownloadManager
     @State private var editMode: EditMode = .inactive
     @ObservedObject private var spotifySync = SpotifySync.shared
+    @Environment(\.interfaceStyle) private var style
 
     /// Preferiti linked to the liked songs on Spotify (see `SpotifySync`).
     private var spotifyLink: SpotifyLink? {
@@ -764,7 +778,11 @@ struct TrackCollectionView: View {
 
     var body: some View {
         List {
-            if !tracks.isEmpty {
+            if style == .onda {
+                ondaHeader
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else if !tracks.isEmpty {
                 PlayShuffleButtons(tracks: tracks, source: collection.title)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -779,6 +797,7 @@ struct TrackCollectionView: View {
                 }
                 .allowsHitTesting(!editMode.isEditing)
                 .listRowBackground(Color.clear)
+                .listRowSeparator(style == .onda ? .hidden : .automatic)
             }
             .onDelete(perform: delete)
             .onMove { source, destination in
@@ -795,7 +814,44 @@ struct TrackCollectionView: View {
             if tracks.isEmpty { emptyState }
         }
         .navigationTitle(collection.title)
-        .toolbar { collectionToolbar }
+        // Onda draws its own title on the page (below), so the bar shows none: the name isn't written twice.
+        // The navigation title stays for the back button's menu and VoiceOver.
+        .navigationBarTitleDisplayMode(style == .onda ? .inline : .automatic)
+        .toolbar {
+            if style == .onda {
+                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+            }
+            collectionToolbar
+        }
+    }
+
+    /// Onda's head of the page: the collection's symbol on the wave's gradient, its name with the little
+    /// wave under it and how many songs it holds, and play and shuffle.
+    private var ondaHeader: some View {
+        HStack(spacing: 14) {
+            Image(systemName: collection.symbol)
+                .font(.title2.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(width: 64, height: 64)
+                .background(OndaColors.diagonal, in: .rect(cornerRadius: 20, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(collection.title)
+                    .font(.title.weight(.heavy))
+                    .foregroundStyle(ClassicPalette.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                OndaTitleWave()
+                Text("\(tracks.count) brani")
+                    .font(.subheadline)
+                    .foregroundStyle(ClassicPalette.secondaryText)
+            }
+            Spacer(minLength: 8)
+            if !tracks.isEmpty {
+                PlayShuffleButtons(tracks: tracks, source: collection.title, fillsWidth: false)
+            }
+        }
+        .padding(.vertical, 6)
     }
 
     @ToolbarContentBuilder private var collectionToolbar: some ToolbarContent {

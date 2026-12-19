@@ -33,6 +33,9 @@ enum LaunchScene {
         scene?.hasPrefix("downloads") == true || opensStorage
     }
 
+    /// Library → Cronologia is opened at launch, on the demo songs played here.
+    static var opensHistory: Bool { scene == "history" }
+
     /// Library → Download → Spazio occupato is opened at launch.
     static var opensStorage: Bool { scene == "storage" }
 
@@ -258,6 +261,11 @@ enum LaunchScene {
             PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
             PlayerController.shared.progress.currentTime = 66
             router.openPlayer()
+        case "history":
+            // The demo songs in the history, the first one last heard, and the page opened.
+            for track in previewTracks.reversed() { Library.shared.recordPlay(track) }
+            PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
+            select(.library)
         case "library-playlist-end":
             PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
             let songs = (1...40).map { number in

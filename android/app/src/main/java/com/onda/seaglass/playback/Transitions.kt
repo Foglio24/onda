@@ -34,8 +34,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * A player whose audio passes through the [karaoke] (the main player's only), the equalizer and
- * [filter] (AutoMix's bass and high-pass filters).
+ * A player whose audio passes through the [karaoke] (the main player's only), the equalizer, Seaglass's
+ * own sound and [filter] (AutoMix's bass and high-pass filters).
  */
 @OptIn(UnstableApi::class)
 class FilteredRenderers(
@@ -45,8 +45,9 @@ class FilteredRenderers(
 ) : DefaultRenderersFactory(context) {
     override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
         DefaultAudioSink.Builder(context)
-            // The karaoke first (it works on the song as decoded), then the equalizer, then AutoMix's filters.
-            .setAudioProcessors(listOfNotNull(karaoke, EqualizerProcessor(), filter).toTypedArray())
+            // The karaoke first (it works on the song as decoded), then the equalizer and Seaglass's own sound
+            // (Impostazioni › Audio › Suono), then AutoMix's filters.
+            .setAudioProcessors(listOfNotNull(karaoke, EqualizerProcessor(), SoundAudioProcessor(), filter).toTypedArray())
             .setEnableFloatOutput(false)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
             .build()

@@ -35,8 +35,8 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.46.1 (build 117) | `v1.46.1`, the repository's "Latest"; AltStore source at 1.46.1 / 117 | `main` |
-| Android | 0.6.0 (versionCode 11) on `main`, **not released**: waits for the release key (below); 0.4.4 and 0.5.0 were never published | `android-v0.4.3` | `main`, `android/` |
+| iPhone, iPad, Mac | 1.46.2 (build 118) | `v1.46.2`, the repository's "Latest"; AltStore source at 1.46.2 / 118 | `main` |
+| Android | 0.7.0 (versionCode 12) on `main`, **not released**: waits for the release key (below); 0.4.4, 0.5.0 and 0.6.0 were never published | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.7.0 | `windows-v1.7.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
@@ -186,6 +186,15 @@ continuously anywhere in it, for the battery. Classico is untouched.
 three styles and their light mode reached Android 0.6.0 (`android/.../ui/FlatStyle.kt`, `Palettes.kt`; CI's
 screenshots 20–33 show them) and Windows 1.6.0 (branch `windows`: `ui/Theme.kt`, `ui/StyleViews.kt`; Windows
 starts in Classico, its old look). Both bundle Nunito (SIL OFL) for Onda's rounded type.
+Then the iPhone's sound reached Windows 1.7.0 (Crossfeed, Correzione cuffie, Restauro alti, Modalità notte and
+"I tuoi preset"; no Loudness dinamica or Modalità auto, as on the Mac) and Android 0.7.0 (all of it, Modalità
+auto by Android Auto or a car's Bluetooth), on one Kotlin DSP (`SoundProcessing.kt`) shared by the two apps; the
+53 AutoEq models are in `headphone-profiles.json` beside each, written by `Tools/headphone_profiles.py`.
+1.46.2 brings Onda to the pages that were still Classico: the search field (`SearchView.ondaSearchField`), the genre
+tiles, the queue sheet (`OndaSheetBackground`, `OndaPlayDisc`), the lyrics (rounded type, the player's waves behind
+them) and their card under the player, and an Onda head for Cronologia, Preferiti and Download
+(`TrackCollectionView.ondaHeader`). Section titles use `FlatListHeader` (`OndaTitleWave` under them in Onda); CI's
+Onda screenshots 14–17 show the new pages.
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 
@@ -458,8 +467,11 @@ on Android, nothing on Windows).
   colours, `StyledTheme`, `coverCorner`/`styleCorner`; `ui/FlatStyle.kt` the bars, mini players, profile menu,
   header, pills, Onda's waves; the flat Home, library, search and player beside Seaglass's in their screens.
   Onda's type is Nunito, `res/font/nunito.ttf`, licence in `assets/licenses/`. CI screenshots 20–33.)
-- [ ] Sound: saved equalizer presets, Loudness dinamica, Crossfeed, Correzione cuffie, Restauro alti,
-  Modalità notte, Modalità auto (car Bluetooth / Android Auto).
+- [x] Sound: saved equalizer presets, Loudness dinamica, Crossfeed, Correzione cuffie, Restauro alti,
+  Modalità notte, Modalità auto (0.7.0: `playback/SoundProcessing.kt`, the same file as Windows's but for its
+  package, run by `SoundAudioProcessor` after the equalizer; `SoundSettings` reads the route from `AudioManager`
+  (Android Auto by the car UI mode, a car's Bluetooth by `CarNames` or "È un'auto") and the music volume; the
+  iPhone's preference keys; `SoundProcessingCheck`, `SoundPathCheck`).
 - [ ] Smart collections, monthly recap, listening log, Ordina per il mix, Prova AutoMix, AutoMix's options
   (Avanti, Segna il mix, Radio automatica), the lyrics' preview in the player, Modalità serata.
 - [ ] Podcasts, song recognition, a home-screen widget, "what's new", Spotify account import and sync, saved
