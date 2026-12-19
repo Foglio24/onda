@@ -213,6 +213,7 @@ fun AppRoot(launch: State<Launch?>) {
                         composable("liked") { LikedScreen() }
                         composable("history") { HistoryScreen() }
                         composable("device-music") { LocalFilesScreen() }
+                        composable("recap") { MonthlyRecapScreen() }
                         composable("smart/{kind}", listOf(navArgument("kind") { type = NavType.StringType })) {
                             SmartCollectionScreen(it.arguments?.getString("kind").orEmpty())
                         }
@@ -340,6 +341,10 @@ private suspend fun handleLaunch(
             request.query?.let(SearchModel::search)
         }
         "library", "home" -> tab(scene)
+        "recap" -> {
+            tab("library")
+            nav.navigate("recap")
+        }
         "settings" -> if (Prefs.interfaceStyle.value.isFlat) nav.navigate("settings") else tab(scene)
         "profile" -> app.openProfile()
         "equalizer" -> {

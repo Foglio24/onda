@@ -478,8 +478,13 @@ on Android, nothing on Windows).
   player be pulled down at the top; CI screenshots 24b and 27b. Not yet: the concerts card.)
 - [x] Segna il mix sulla barra (0.8.0: `TransitionInfo.mark`, published by `Transitions.tick` from the chosen plan,
   drawn by the `Scrubber` a minute ahead; `player.transitionMark`, on by default as on the iPhone).
-- [ ] Smart collections, monthly recap, listening log, Ordina per il mix, Prova AutoMix, AutoMix's Avanti option,
-  Modalità serata, the concerts card under the player.
+- [x] Monthly recap (0.8.0: `data/MonthlyRecap.kt`, the iPhone's rules on `ListeningLog`'s plays, checked by
+  `MonthlyRecapCheck` with the iOS check's cases; `ui/MonthlyRecapScreen.kt`, route `recap`, the story card drawn
+  at 3 px per dp into a `GraphicsLayer` for a 1080 × 1920 PNG, shared through the `${applicationId}.files`
+  FileProvider (cache `recap/` only) or saved with MediaStore in Pictures/Seaglass; CI screenshot 07b).
+  The smart collections and the listening log were already there (0.5.0).
+- [ ] Ordina per il mix, Prova AutoMix, AutoMix's Avanti option, Modalità serata, the concerts card under the player,
+  Spotify's streaming history in the recap.
 - [ ] Podcasts, song recognition, a home-screen widget, "what's new", Spotify account import and sync, saved
   albums and followed artists.
 

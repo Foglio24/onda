@@ -63,6 +63,17 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- The monthly recap's image, shared with the app the user picks (read-only, for that share). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
+
         <!-- ONNX Runtime (the karaoke's model) would start sending usage data to Microsoft at launch:
              Seaglass sends nothing about its users anywhere, so that part of it is left out. -->
         <provider

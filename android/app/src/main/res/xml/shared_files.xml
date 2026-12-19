@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Seaglass may hand to another app through its FileProvider: only the monthly recap's image,
+     written to the cache just before it is shared. -->
+<paths>
+    <cache-path name="recap" path="recap/" />
+</paths>

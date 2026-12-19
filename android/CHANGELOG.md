@@ -11,10 +11,11 @@
 - **The classic player's cards**, as on the iPhone: in Classico and Onda the player scrolls down from the cover and the controls to "Anteprima del testo" (four lines around the one being sung, on the cover's colour, with the translation's switch and "Mostra testo"), "Prossimi brani" (the next three, "Apri la coda"), the artist (photo, monthly listeners, biography, "Vai all'artista") and "Riconoscimenti" (who made the song, "Mostra tutto"). Pulled down at its top, the player still closes; scrolled into the cards, a drag down scrolls back first.
 - **Anteprima nel player** (Settings › Testi): the line being sung and the next under the cover, in every style. Its room stays the same whatever the line, so the cover never jumps.
 - **Segna il mix sulla barra** (Settings › Riproduzione), as on the iPhone: less than a minute before the transition into the next song, the player's bar shows where it will happen (AutoMix's mix or the crossfade), in cyan and purple under the part already played. On by default; it can be turned off.
+- **Riepilogo del mese** (Libreria), as on the iPhone: the month's listening as a story card (1080 × 1920): the minutes, the listens and artists, the five most listened artists, the song of the month and the new discoveries, from what the listening log recorded on this phone. Choose the month, then share it through Android's menu or save it in the gallery (Pictures/Seaglass). A month with few listens or none says so.
 - **Informazioni sul brano**, in every song's ··· menu: the artist, the album, the release date (or when the video went up), the length, the plays on YouTube, the label and ℗, the credits (composers, producers, musicians…, in the app's language), the description of videos that aren't in the catalogue, the download's size and how loud YouTube measures the song and what "Volume uniforme" does with it; "Apri in YouTube Music" and "Condividi".
 
 ### Notes
-- The classic player's cards have no "Eventi dal vivo" yet (the iPhone's concerts card).
+- The classic player's cards have no "Eventi dal vivo" yet (the iPhone's concerts card), and the monthly recap can't add Spotify's streaming history yet.
 - Deliberate differences for phone songs: they blend into the next song with the plain transition, not AutoMix's beat-matched mix, and have no karaoke, radio, download, sharing or song info, which need the song on YouTube Music.
 
 ## 0.7.0 (2026-12-19)

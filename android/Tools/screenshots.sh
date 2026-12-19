@@ -50,6 +50,7 @@ shot 04-album 15 --es scene album --es query "'Random Access Memories'"
 shot 05-player 25 --es scene player --es query "'Daft Punk Get Lucky'"
 shot 06-lyrics 25 --es scene lyrics --es query "'Daft Punk Get Lucky'"
 shot 07-library 10 --es scene library
+shot 07b-recap 12 --es scene recap
 shot 08-settings 8 --es scene settings
 shot 08b-settings-audio 8 --es scene settings/audio
 shot 08c-settings-playback 8 --es scene settings/playback

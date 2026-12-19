@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -136,6 +137,11 @@ fun LibraryScreen() {
                         app.open("smart/${kind.key}")
                     }
                 }
+            }
+        }
+        item {
+            ListSection(null, tr("I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere.")) {
+                ShortcutRow(tr("Riepilogo del mese"), Icons.Rounded.BarChart, SystemColors.orange) { app.open("recap") }
             }
         }
         item {
@@ -287,6 +293,11 @@ private fun FlatLibrary(
                             kind.title, tr("Raccolta intelligente · %lld brani", kind.tracks(liked, history, downloads, events).size), corner,
                             onClick = { app.open("smart/${kind.key}") },
                         ) { SymbolArtwork(kind.icon, kind.tint, it) }
+                    }
+                }
+                item {
+                    FlatLibraryRow(tr("Riepilogo del mese"), tr("Scheda da salvare o condividere"), corner, onClick = { app.open("recap") }) {
+                        SymbolArtwork(Icons.Rounded.BarChart, SystemColors.orange, it)
                     }
                 }
                 items(playlists, key = { it.id }) { playlist ->
