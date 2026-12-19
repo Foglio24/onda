@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.46.2 (2026-12-19)
+
+### Changed
+- **Onda reaches the pages it had missed** (iPhone, iPad and Mac). They still looked like Classico:
+  - **Search**: the search field is a rounded pebble that lights up with the wave's colours while you type, the section titles (Artista, Brani, Ricerche recenti, Sfoglia tutto) carry the little wave, and the genre and mood tiles are on soft gradients of their colour with a wave across them.
+  - **The queue**: its sheet has Onda's sea behind it, the title carries the wave, the play button is round on the wave's colours, and the AutoMix card and the Shuffle and Timer buttons are round; a button that is on takes the wave's colours.
+  - **The lyrics**: rounded type, and the player's waves behind them. The lyrics' card under the player has the wave in its title and behind it, and "Mostra testo" is a capsule on the wave's colours; the card of the next songs matches.
+  - **Cronologia, Preferiti and Download** open with a head of their own: the page's symbol on the wave's colours, its name with the little wave, how many songs it holds, and round play and shuffle buttons.
+  - The cards of the Home's concerts and new releases are as round as the rest.
+- Classico and Seaglass haven't changed.
+
+### Elsewhere
+- The iPhone's sound (Crossfeed, Correzione cuffie, Restauro alti, Modalità notte and the saved equalizer curves) is on Windows (1.7.0) and Android (0.7.0, with Loudness dinamica and Modalità auto through Android Auto).
+
 ## 1.46.1 (2026-12-19)
 
 ### Fixed

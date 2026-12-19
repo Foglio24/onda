@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.46.1 (build 117) | `v1.46.1`, the repository's "Latest"; AltStore source at 1.46.1 / 117 | `main` |
+| iPhone, iPad, Mac | 1.46.2 (build 118) | `v1.46.2`, the repository's "Latest"; AltStore source at 1.46.2 / 118 | `main` |
 | Android | 0.7.0 (versionCode 12) on `main`, **not released**: waits for the release key (below); 0.4.4, 0.5.0 and 0.6.0 were never published | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.7.0 | `windows-v1.7.0` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -173,6 +173,11 @@ Then the iPhone's sound reached Windows 1.7.0 (Crossfeed, Correzione cuffie, Res
 "I tuoi preset"; no Loudness dinamica or Modalità auto, as on the Mac) and Android 0.7.0 (all of it, Modalità
 auto by Android Auto or a car's Bluetooth), on one Kotlin DSP (`SoundProcessing.kt`) shared by the two apps; the
 53 AutoEq models are in `headphone-profiles.json` beside each, written by `Tools/headphone_profiles.py`.
+1.46.2 brings Onda to the pages that were still Classico: the search field (`SearchView.ondaSearchField`), the genre
+tiles, the queue sheet (`OndaSheetBackground`, `OndaPlayDisc`), the lyrics (rounded type, the player's waves behind
+them) and their card under the player, and an Onda head for Cronologia, Preferiti and Download
+(`TrackCollectionView.ondaHeader`). Section titles use `FlatListHeader` (`OndaTitleWave` under them in Onda); CI's
+Onda screenshots 14–17 show the new pages.
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 

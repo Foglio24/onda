@@ -814,9 +814,15 @@ struct TrackCollectionView: View {
             if tracks.isEmpty { emptyState }
         }
         .navigationTitle(collection.title)
-        // Onda draws its own title on the page (below), so the bar keeps a small one.
+        // Onda draws its own title on the page (below), so the bar shows none: the name isn't written twice.
+        // The navigation title stays for the back button's menu and VoiceOver.
         .navigationBarTitleDisplayMode(style == .onda ? .inline : .automatic)
-        .toolbar { collectionToolbar }
+        .toolbar {
+            if style == .onda {
+                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+            }
+            collectionToolbar
+        }
     }
 
     /// Onda's head of the page: the collection's symbol on the wave's gradient, its name with the little
