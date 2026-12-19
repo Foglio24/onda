@@ -37,7 +37,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.46.3 (build 119) | `v1.46.3`, the repository's "Latest"; AltStore source at 1.46.3 / 119 | `main` |
 | Android | 0.8.0 (versionCode 13) on `main`, **not released**: waits for the release key (below); 0.4.4 to 0.7.0 were never published | `android-v0.4.3` | `main`, `android/` |
-| Windows | 1.7.0 | `windows-v1.7.0` (not Latest) | branch **`windows`**, `windows/` |
+| Windows | 1.8.0 | `windows-v1.8.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
@@ -494,6 +494,7 @@ on Android, nothing on Windows).
 - [x] Interface styles: Seaglass, Classico (the old window) and Onda, each light and dark (1.6.0: `ui/Theme.kt`
   `Style`, `Palette`, `palette()`; `ui/StyleViews.kt`; stored as `app.style`, default "classic"; Nunito in
   `resources/fonts`; `StyleScreenshotTest` draws every style with `-Pshots=<folder>`).
-- [ ] Smart collections, monthly recap, Ordina per il mix, Prova AutoMix, Modalità serata.
+- [x] The listening log, smart collections and monthly recap (1.8.0, below).
+- [ ] Ordina per il mix, Prova AutoMix, Modalità serata.
 - [ ] Song recognition (microphone), podcasts, Spotify sync, saved albums and artists, "what's new", the
   playlists' Mix.
