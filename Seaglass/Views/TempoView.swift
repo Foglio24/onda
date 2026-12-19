@@ -6,6 +6,14 @@ import SwiftUI
 struct TempoView: View {
     @EnvironmentObject private var player: PlayerController
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
+    @Environment(\.interfaceStyle) private var style
+
+    /// Onda draws the panel in its own way: its sea behind, round cards, the fader on the wave's colours.
+    private var onda: Bool { style == .onda }
+    /// What lights up (the key lock, the dot at 0): the accent, or Onda's aqua.
+    private var tint: Color { onda ? ClassicPalette.accent : accent.color }
+    /// The cards' colour in Onda; the system's elsewhere.
+    private var cardColor: Color? { onda ? ClassicPalette.surface.opacity(0.86) : nil }
 
     /// The playing song's own tempo, when AutoMix's analysis has measured it.
     private var bpm: Double? {
@@ -23,16 +31,17 @@ struct TempoView: View {
                         Button { player.setSongTempo(0) } label: {
                             Image(systemName: player.songTempo == 0 ? "circle.fill" : "circle")
                                 .font(.system(size: 12))
+                                .foregroundStyle(onda && player.songTempo == 0 ? tint : Color.primary)
                                 .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel(Text("Reimposta"))
-                        TempoFader(value: player.songTempo, limit: player.tempoLimit) { player.setSongTempo($0) }
+                        TempoFader(value: player.songTempo, limit: player.tempoLimit, onda: onda) { player.setSongTempo($0) }
                             .frame(width: 150, height: 230)
                         // The key lock: the note lit while voices keep their pitch.
                         Button { player.setKeyLock(!player.keyLock) } label: {
                             Image(systemName: "music.note")
                                 .font(.title2)
-                                .foregroundStyle(player.keyLock ? accent.color : Color.secondary)
+                                .foregroundStyle(player.keyLock ? tint : Color.secondary)
                                 .frame(width: 44, height: 44)
                         }
                         .accessibilityLabel(Text("Blocca tonalità"))
@@ -42,9 +51,11 @@ struct TempoView: View {
                     HStack(spacing: 48) {
                         Button { player.setSongTempo(player.songTempo - 0.001) } label: {
                             Image(systemName: "minus").font(.title2.weight(.semibold)).frame(width: 52, height: 36)
+                                .background(onda ? ClassicPalette.pill : Color.clear, in: .capsule)
                         }
                         Button { player.setSongTempo(player.songTempo + 0.001) } label: {
                             Image(systemName: "plus").font(.title2.weight(.semibold)).frame(width: 52, height: 36)
+                                .background(onda ? ClassicPalette.pill : Color.clear, in: .capsule)
                         }
                     }
                     .buttonStyle(.plain)
@@ -54,6 +65,7 @@ struct TempoView: View {
                 // The fader and its buttons the same way round in every language.
                 .environment(\.layoutDirection, .leftToRight)
                 .sensoryFeedback(.selection, trigger: player.songTempo == 0)
+                .listRowBackground(cardColor)
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Accelera o rallenta i brani fino al \(player.tempoLimit.formatted(.percent)), come il cursore del tempo di un'app da DJ. Resta così per tutti i brani finché non lo reimposti; i podcast hanno la loro velocità.")
@@ -64,10 +76,14 @@ struct TempoView: View {
                 Toggle(isOn: Binding(get: { player.keyLock }, set: { player.setKeyLock($0) })) {
                     Label("Blocca tonalità", systemImage: "music.note")
                 }
+                .tint(onda ? tint : nil)
+                .listRowBackground(cardColor)
             } footer: {
                 Text("La voce resta alla sua altezza a qualsiasi tempo. Disattivato, cambia con il tempo come su un giradischi: più veloce è più acuta, più lenta è più grave.")
             }
         }
+        .scrollContentBackground(onda ? .hidden : .automatic)
+        .background { if onda { FlatBackground() } }
         .navigationTitle("Tempo")
         .navigationBarTitleDisplayMode(.inline)
         // Measured for each song while the panel is open, and again once a song's stream is in (a
@@ -81,6 +97,8 @@ struct TempoView: View {
             if let bpm {
                 Text(verbatim: (bpm * (1 + player.songTempo)).formatted(.number.precision(.fractionLength(1))))
                     .font(.system(size: 44, weight: .semibold).monospacedDigit())
+                    // Onda writes the tempo in the wave's colours.
+                    .foregroundStyle(onda ? AnyShapeStyle(OndaColors.linear) : AnyShapeStyle(Color.primary))
                     .contentTransition(.numericText())
             } else if player.measuringBPM == player.current?.id {
                 // The song's BPM on its way (its analysis).
@@ -120,6 +138,8 @@ struct TempoView: View {
 private struct TempoFader: View {
     let value: Double
     let limit: Double
+    /// Onda's fader: the travel lit in the wave's colours from 0 to the handle, the handle on them.
+    var onda = false
     let onChange: (Double) -> Void
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
     @State private var dragStart: Double?
@@ -141,15 +161,23 @@ private struct TempoFader: View {
                         .position(x: width / 2, y: top + travel * CGFloat(notch) / 8)
                 }
                 Capsule()
-                    .fill(Color.black.opacity(0.55))
+                    .fill(Color.black.opacity(onda ? 0.35 : 0.55))
                     .frame(width: 7, height: travel + 6)
                     .position(x: width / 2, y: geometry.size.height / 2)
+                if onda {
+                    // From 0, in the middle, to the handle.
+                    let middle = geometry.size.height / 2
+                    Capsule()
+                        .fill(OndaColors.diagonal)
+                        .frame(width: 7, height: max(7, abs(position - middle) + 7))
+                        .position(x: width / 2, y: (position + middle) / 2)
+                }
                 Capsule()
-                    .fill(Color.white.opacity(0.92))
+                    .fill(onda ? AnyShapeStyle(OndaColors.diagonal) : AnyShapeStyle(Color.white.opacity(0.92)))
                     .overlay {
-                        Capsule().fill(accent.color).frame(width: 14, height: 4)
+                        Capsule().fill(onda ? Color.white : accent.color).frame(width: 14, height: 4)
                     }
-                    .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+                    .shadow(color: onda ? OndaColors.blue.opacity(0.45) : .black.opacity(0.35), radius: onda ? 8 : 4, y: onda ? 3 : 2)
                     .frame(width: width * 0.72, height: handleHeight)
                     .position(x: width / 2, y: position)
             }

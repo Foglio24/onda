@@ -136,16 +136,20 @@ private struct SyncedLyrics: View, Equatable {
                         let classic = interfaceStyle.isFlat
                         let design: Font.Design = interfaceStyle == .classic ? .default : .rounded
                         let upcoming = interfaceStyle == .onda ? Color.white.opacity(0.42) : Color.black.opacity(0.55)
+                        // Onda sings the current line in the wave's colours.
+                        let onda = interfaceStyle == .onda && active
                         VStack(alignment: .leading, spacing: 6) {
                             Text(line.text.isEmpty ? "♪" : line.text)
                                 .font(.system(size: size.points * textScale, weight: .bold, design: design))
-                                .foregroundStyle(classic ? (sung ? Color.white : upcoming)
-                                                         : Color.white.opacity(active ? 1 : inactiveOpacity))
+                                .foregroundStyle(onda ? AnyShapeStyle(OndaColors.linear)
+                                                 : classic ? AnyShapeStyle(sung ? Color.white : upcoming)
+                                                 : AnyShapeStyle(Color.white.opacity(active ? 1 : inactiveOpacity)))
                             if let translated = translations[line.id] {
                                 Text(translated)
                                     .font(.system(size: size.points * textScale * 0.6, weight: .semibold, design: design))
-                                    .foregroundStyle(classic ? (sung ? Color.white.opacity(0.8) : upcoming.opacity(0.8))
-                                                             : Color.white.opacity(active ? 0.7 : inactiveOpacity * 0.8))
+                                    .foregroundStyle(onda ? AnyShapeStyle(LinearGradient(colors: OndaColors.wave.map { $0.opacity(0.85) }, startPoint: .leading, endPoint: .trailing))
+                                                     : classic ? AnyShapeStyle(sung ? Color.white.opacity(0.8) : upcoming.opacity(0.8))
+                                                     : AnyShapeStyle(Color.white.opacity(active ? 0.7 : inactiveOpacity * 0.8)))
                             }
                         }
                         .blur(radius: !classic && style == .focus && !active ? 0.8 : 0)

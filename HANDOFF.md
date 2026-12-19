@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.46.2 (build 118) | `v1.46.2`, the repository's "Latest"; AltStore source at 1.46.2 / 118 | `main` |
+| iPhone, iPad, Mac | 1.46.3 (build 119) | `v1.46.3`, the repository's "Latest"; AltStore source at 1.46.3 / 119 | `main` |
 | Android | 0.8.0 (versionCode 13) on `main`, **not released**: waits for the release key (below); 0.4.4 to 0.7.0 were never published | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.7.0 | `windows-v1.7.0` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -178,6 +178,13 @@ tiles, the queue sheet (`OndaSheetBackground`, `OndaPlayDisc`), the lyrics (roun
 them) and their card under the player, and an Onda head for Cronologia, Preferiti and Download
 (`TrackCollectionView.ondaHeader`). Section titles use `FlatListHeader` (`OndaTitleWave` under them in Onda); CI's
 Onda screenshots 14–17 show the new pages.
+1.46.3 brings Onda to the lyrics full screen (`NowPlayingView.background`: the cover's colour mixed into
+`OndaColors.ink`, always dark, so `lightPlayer` is false there; `SyncedLyrics` writes the sung line with
+`OndaColors.linear`), the karaoke (`SingControl`, `KaraokePreparingCard`), the tempo panel (`TempoView`, `TempoFader`)
+and the player's buttons that are on (`PlayerButtonOn`). It fixes the cover's shadow, which the classic player's
+scroll view clipped inside the page's margins (the scroll view is now as wide as the screen, the margins inside it),
+and the search's pinned section headers in the flat styles (`FlatSection` makes the title the section's first row).
+CI's Onda screenshots 18–20 show tempo and the lyrics in the light mode.
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 
