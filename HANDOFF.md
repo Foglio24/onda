@@ -31,13 +31,13 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-18
+## 2. State on 2026-12-19
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.46.0 (build 116) | `v1.46.0`, the repository's "Latest"; AltStore source at 1.46.0 / 116 | `main` |
+| iPhone, iPad, Mac | 1.46.1 (build 117) | `v1.46.1`, the repository's "Latest"; AltStore source at 1.46.1 / 117 | `main` |
 | Android | 0.6.0 (versionCode 11) on `main`, **not released**: waits for the release key (below); 0.4.4 and 0.5.0 were never published | `android-v0.4.3` | `main`, `android/` |
-| Windows | 1.5.4 | `windows-v1.5.4` (not Latest) | branch **`windows`**, `windows/` |
+| Windows | 1.6.0 | `windows-v1.6.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
@@ -165,6 +165,10 @@ circles), the library as a grid of cards by default (`LibraryView.showsGrid`), t
 plays (`PlayerScrubber` with `onda`; the wave doesn't travel, so nothing redraws between position updates), a
 gradient play button and waves of the cover's colour at the player's foot, round settings icons. Nothing moves
 continuously anywhere in it, for the battery. Classico is untouched.
+1.46.1 fixes Onda's note in Settings › Aspetto, which still described 1.44.0's pink look. The same week the
+three styles and their light mode reached Android 0.6.0 (`android/.../ui/FlatStyle.kt`, `Palettes.kt`; CI's
+screenshots 20–33 show them) and Windows 1.6.0 (branch `windows`: `ui/Theme.kt`, `ui/StyleViews.kt`; Windows
+starts in Classico, its old look). Both bundle Nunito (SIL OFL) for Onda's rounded type.
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 
@@ -444,8 +448,10 @@ on Android, nothing on Windows).
   albums and followed artists.
 
 **Windows** (from 1.5.4, on `windows`):
-- [ ] Windows media controls (SMTC), the lyrics' preview in the player, saved equalizer presets, light mode.
-- [ ] Interface styles: Seaglass and Onda beside today's Spotify-like window (Classico).
+- [ ] Windows media controls (SMTC), the lyrics' preview in the player, saved equalizer presets.
+- [x] Interface styles: Seaglass, Classico (the old window) and Onda, each light and dark (1.6.0: `ui/Theme.kt`
+  `Style`, `Palette`, `palette()`; `ui/StyleViews.kt`; stored as `app.style`, default "classic"; Nunito in
+  `resources/fonts`; `StyleScreenshotTest` draws every style with `-Pshots=<folder>`).
 - [ ] Sound features (shared DSP with Android), smart collections, monthly recap, Ordina per il mix,
   Prova AutoMix, Modalità serata.
 - [ ] Song recognition (microphone), podcasts, Spotify sync, saved albums and artists, "what's new", the

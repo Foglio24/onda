@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.46.1 (2026-12-19)
+
+### Fixed
+- **Settings › Aspetto described Onda's old look** ("in pink, with softer corners"). Its note now says what Onda has been since 1.46.0: the colours of the sea, waves behind the pages, rounded shapes and a floating mini player. The note is fixed in every language.
+
+### Elsewhere
+- The three interface styles and their light mode are on Android (0.6.0) and Windows (1.6.0) too.
+
 ## 1.46.0 (2026-12-19)
 
 ### Changed
