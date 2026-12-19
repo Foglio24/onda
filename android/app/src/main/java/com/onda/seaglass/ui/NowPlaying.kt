@@ -598,7 +598,7 @@ private fun PanelButton(icon: ImageVector, description: String, selected: Boolea
  * or dragged, with a white knob.
  */
 @Composable
-private fun OndaLine(fraction: Float, scrubbing: Boolean) {
+private fun OndaLine(fraction: Float, scrubbing: Boolean, mark: Pair<Float, Float>?, markAlpha: Float) {
     val playing = PlayerController.state.collectAsStateWithLifecycle().value.isPlaying
     val amplitude by animateFloatAsState(if (playing && !scrubbing) 3.5f else 0f, spring(dampingRatio = 0.6f, stiffness = 200f), label = "wave")
     val track = Ink.copy(alpha = 0.25f)
@@ -611,6 +611,16 @@ private fun OndaLine(fraction: Float, scrubbing: Boolean) {
             track, topLeft = Offset(0f, middle - trackHeight / 2), size = Size(size.width, trackHeight),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2),
         )
+        mark?.let { (from, to) ->
+            val markHeight = 6.dp.toPx()
+            drawRoundRect(
+                Brush.horizontalGradient(MarkColors, from * size.width, to * size.width),
+                topLeft = Offset(from * size.width, middle - markHeight / 2),
+                size = Size(maxOf(4.dp.toPx(), (to - from) * size.width), markHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(markHeight / 2),
+                alpha = markAlpha,
+            )
+        }
         val played = (size.width * fraction).coerceAtLeast(8.dp.toPx())
         squiggle(
             Brush.horizontalGradient(OndaColors.wave, 0f, played), amplitude = amplitude.dp.toPx(), wavelength = 16.dp.toPx(),
@@ -623,6 +633,9 @@ private fun OndaLine(fraction: Float, scrubbing: Boolean) {
     }
 }
 
+/** The transition's mark on the bar: the iPhone's cyan to purple. */
+private val MarkColors = listOf(Color(0.39f, 0.82f, 1f), Color(0.75f, 0.35f, 0.95f))
+
 /** The song's progress: drag or tap to move through it; the audio format sits in the middle. */
 @Composable
 private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
@@ -631,6 +644,28 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
     var width by remember { mutableFloatStateOf(1f) }
     val fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
     val height by animateDpAsState(if (dragging != null) 10.dp else 6.dp, label = "scrubber")
+    // "Segna il mix sulla barra": where the transition into the next song will happen, from a minute before it,
+    // under the part already played, as on the iPhone.
+    val markOn by Prefs.transitionMark.flow.collectAsStateWithLifecycle()
+    val transition by com.onda.seaglass.playback.TransitionInfo.mark.collectAsStateWithLifecycle()
+    val mark = transition?.takeIf {
+        markOn && duration > 0 && it.key.substringAfter(':') == videoId && it.end > it.start && position / 1000.0 >= it.start - 60
+    }?.let { (it.start * 1000 / duration).toFloat().coerceIn(0f, 1f) to (it.end * 1000 / duration).toFloat().coerceIn(0f, 1f) }
+    val markAlpha by animateFloatAsState(if (mark != null) 1f else 0f, tween(600), label = "mark")
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    @Composable
+    fun MarkBar() {
+        val (from, to) = mark ?: return
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .offset { IntOffset((width * from).roundToInt(), 0) }
+                .width(with(density) { maxOf(4.dp.toPx(), (to - from) * width).toDp() })
+                .graphicsLayer { alpha = markAlpha }
+                .clip(CircleShape)
+                .background(Brush.horizontalGradient(MarkColors)),
+        )
+    }
     Box(
         Modifier
             .fillMaxWidth()
@@ -652,17 +687,19 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
         contentAlignment = Alignment.CenterStart,
     ) {
         when (LocalStyle.current) {
-            com.onda.seaglass.data.InterfaceStyle.ONDA -> OndaLine(fraction, scrubbing = dragging != null)
+            com.onda.seaglass.data.InterfaceStyle.ONDA -> OndaLine(fraction, scrubbing = dragging != null, mark, markAlpha)
             com.onda.seaglass.data.InterfaceStyle.CLASSIC -> {
                 // Classico: a thin line with a knob at where the song is.
                 val line by animateDpAsState(if (dragging != null) 12.dp else 4.dp, label = "line")
                 val knob by animateDpAsState(if (dragging != null) 16.dp else 12.dp, label = "knob")
                 Box(Modifier.fillMaxWidth().height(line).clip(CircleShape).background(Ink.copy(alpha = 0.3f))) {
+                    MarkBar()
                     Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Ink))
                 }
                 Box(Modifier.offset { IntOffset(((width * fraction) - (knob / 2).toPx()).coerceAtLeast(0f).roundToInt(), 0) }.size(knob).clip(CircleShape).background(Ink))
             }
             else -> Box(Modifier.fillMaxWidth().height(height).clip(CircleShape).background(Ink.copy(alpha = 0.2f))) {
+                MarkBar()
                 Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Ink.copy(alpha = 0.9f)))
             }
         }

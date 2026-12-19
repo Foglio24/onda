@@ -57,6 +57,11 @@ class FilteredRenderers(
 object TransitionInfo {
     val next = MutableStateFlow<String?>(null)
     val last = MutableStateFlow<String?>(null)
+    /** Where the playing song's transition will happen, for the player's bar (see [Mark]). */
+    val mark = MutableStateFlow<Mark?>(null)
+
+    /** The stretch of the song [key] (its place in the queue and ID) that the transition takes, in seconds. */
+    data class Mark(val key: String, val start: Double, val end: Double)
 }
 
 /**
@@ -137,6 +142,7 @@ class Transitions(
 
     fun release() {
         loop?.cancel()
+        TransitionInfo.mark.value = null
         analysing?.cancel()
         main.removeListener(listener)
         fader?.release()
@@ -161,6 +167,7 @@ class Transitions(
             planFor = null
             mix = null
             TransitionInfo.next.value = null
+            TransitionInfo.mark.value = null
         }
     }
 
@@ -196,15 +203,18 @@ class Transitions(
         val key = current?.let { "${main.currentMediaItemIndex}:${it.mediaId}" }
         if (preparedFor != null && preparedFor != key) stop()
         val mode = mode()
-        if (mode == SongTransition.OFF || current == null || !main.isPlaying || key == null || key == gaveUp) return
-        if (main.repeatMode == Player.REPEAT_MODE_ONE || !main.hasNextMediaItem()) return
+        // No transition for this song (it just ends, or goes on as on its album): nothing on the bar. While
+        // it's paused, the mark stays as it was.
+        if (mode == SongTransition.OFF || current == null || key == null || key == gaveUp) return clearMark()
+        if (!main.isPlaying) return
+        if (main.repeatMode == Player.REPEAT_MODE_ONE || !main.hasNextMediaItem()) return clearMark()
         val duration = main.duration
-        if (duration == C.TIME_UNSET || duration < 45_000) return
+        if (duration == C.TIME_UNSET || duration < 45_000) return clearMark()
         val nextIndex = main.nextMediaItemIndex
         val next = main.getMediaItemAt(nextIndex)
         if (sameAlbum(current, next)) {
             TransitionInfo.next.value = tr("come nell'album")
-            return
+            return clearMark()
         }
         val position = main.currentPosition / 1000.0
 
@@ -219,6 +229,8 @@ class Transitions(
         val chosen = locked ?: choose(mode, simple, position)
         val rendered = if (locked != null) lockedMix else mix?.takeIf { it.plan == chosen }
         TransitionInfo.next.value = if (mode == SongTransition.AUTOMIX) "${tr("AutoMix")} · ${chosen.description}" else chosen.description
+        // (An equal mark changes nothing, so the bar isn't redrawn at every tick.)
+        TransitionInfo.mark.value = TransitionInfo.Mark(key, chosen.outStart, chosen.outEnd)
         val handover = handoverTime(chosen, rendered)
         if (handover < position + 0.2 && phase == Phase.IDLE) {
             // Too late for this one (a seek near the end): the song ends as it is.
@@ -231,6 +243,10 @@ class Transitions(
             position >= handover -> handOver(chosen, rendered, nextIndex, current.mediaId)
             position >= syncFrom(handover, rendered) -> keepInStep()
         }
+    }
+
+    private fun clearMark() {
+        TransitionInfo.mark.value = null
     }
 
     /** AutoMix's plan when it can be made in time (a beat-matched one once its mix is rendered), else [simple]. */

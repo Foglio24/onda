@@ -476,8 +476,10 @@ on Android, nothing on Windows).
   player's cards `LyricsPreviewCard`, `UpNextCard`, `SongCards` (artist with `ArtistPage.monthlyListeners`, credits
   with `SongDetails.people`) under `NowPlaying.kt`'s `ClassicPlayerPage`, whose `NestedScrollConnection` lets the
   player be pulled down at the top; CI screenshots 24b and 27b. Not yet: the concerts card.)
-- [ ] Smart collections, monthly recap, listening log, Ordina per il mix, Prova AutoMix, AutoMix's options
-  (Avanti, Segna il mix, Radio automatica), Modalità serata, the concerts card under the player.
+- [x] Segna il mix sulla barra (0.8.0: `TransitionInfo.mark`, published by `Transitions.tick` from the chosen plan,
+  drawn by the `Scrubber` a minute ahead; `player.transitionMark`, on by default as on the iPhone).
+- [ ] Smart collections, monthly recap, listening log, Ordina per il mix, Prova AutoMix, AutoMix's Avanti option,
+  Modalità serata, the concerts card under the player.
 - [ ] Podcasts, song recognition, a home-screen widget, "what's new", Spotify account import and sync, saved
   albums and followed artists.
 

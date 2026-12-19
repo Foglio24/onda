@@ -180,6 +180,9 @@ object Prefs {
     /** "Traduci i testi": the language lyrics are translated into ("" = the app's language). */
     val translationTarget = Choice("lyrics.translationTarget", "", { it ?: "" }, { it })
 
+    /** "Segna il mix sulla barra": where the transition will happen, on the player's bar as it nears. */
+    val transitionMark = Flag("player.transitionMark", true)
+
     /** "Anteprima nel player": the line being sung and the next under the player's cover. */
     val lyricsInPlayer = Flag("lyrics.inPlayer", false)
 
@@ -188,7 +191,7 @@ object Prefs {
     fun init(context: Context) {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
-        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer).forEach { it.load(prefs) }
+        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark).forEach { it.load(prefs) }
         listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, translationTarget).forEach { it.load(prefs) }
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
     }

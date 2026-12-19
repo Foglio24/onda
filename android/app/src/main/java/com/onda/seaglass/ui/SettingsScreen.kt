@@ -444,6 +444,12 @@ private fun PlaybackSettings() {
             ValueRow(tr("Ultimo passaggio AutoMix"), it) {}
         }
     }
+    if (transition != SongTransition.OFF) {
+        val mark by Prefs.transitionMark.flow.collectAsStateWithLifecycle()
+        Group(footer = tr("Quando si avvicina, la barra di avanzamento del player mostra dove avverrà il mix.")) {
+            ToggleRow(tr("Segna il mix sulla barra"), mark) { Prefs.transitionMark.set(it) }
+        }
+    }
     Group(footer = tr("Quando la coda finisce, continua con brani simili.")) {
         ToggleRow(tr("Radio automatica"), autoRadio, onChange = Prefs::setAutoRadio)
     }
