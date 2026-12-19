@@ -1,7 +1,6 @@
 package com.onda.seaglass.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,14 +20,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.Umbrella
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -41,23 +50,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.DailyMix
+import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.ListeningLog
 import com.onda.seaglass.data.Mood
 import com.onda.seaglass.data.Recommendations
 import com.onda.seaglass.model.Track
+import com.onda.seaglass.model.formatDuration
 import com.onda.seaglass.playback.PlayerController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 /** The Home's picks, kept while the app is open. */
 private object HomeModel {
@@ -65,6 +81,10 @@ private object HomeModel {
     var loadedDay = -1L
 }
 
+/**
+ * The Home, laid out as the iPhone's: the day and the greeting on a card, where playback stopped,
+ * quick access, the day's mixes, the moods, "Scelti per te" and what was played lately.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
@@ -74,10 +94,14 @@ fun HomeScreen() {
     val liked by Library.liked.collectAsStateWithLifecycle()
     val playlists by Library.playlists.collectAsStateWithLifecycle()
     val history by Library.history.collectAsStateWithLifecycle()
+    val downloads by Downloads.items.collectAsStateWithLifecycle()
+    // The day's mixes follow the taste profile, which the log changes.
+    val events by ListeningLog.events.collectAsStateWithLifecycle()
     val quickPicks by HomeModel.quickPicks.collectAsStateWithLifecycle()
     var refreshing by remember { mutableStateOf(false) }
-    var busyMood by remember { mutableStateOf<String?>(null) }
+    var busyItem by remember { mutableStateOf<String?>(null) }
     val resume = remember(state.current == null) { if (state.current == null) PlayerController.resumePoint() else null }
+    val mixes = remember(Recommendations.today, liked, playlists, history.firstOrNull(), events.size, downloads.size) { Recommendations.dailyMixes() }
 
     LaunchedEffect(Recommendations.today, history.isEmpty()) {
         if (HomeModel.loadedDay != Recommendations.today || HomeModel.quickPicks.value.isEmpty()) {
@@ -86,19 +110,23 @@ fun HomeScreen() {
         }
     }
 
-    val hour = LocalTime.now().hour
-    val greeting = when (hour) {
-        in 5..12 -> tr("Buongiorno")
-        in 13..17 -> tr("Buon pomeriggio")
-        else -> tr("Buonasera")
+    /** One action at a time, with a spinner on what started it. */
+    fun perform(id: String, work: suspend () -> Unit) {
+        if (busyItem != null) return
+        busyItem = id
+        scope.launch {
+            runCatching { work() }.onFailure { app.toast(it.message ?: tr("Ricerca non riuscita")) }
+            busyItem = null
+        }
     }
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = {
             scope.launch {
                 refreshing = true
+                // New "Scelti per te"; the daily mixes stay the day's.
                 HomeModel.quickPicks.value = Recommendations.quickPicks(refresh = true)
                 refreshing = false
             }
@@ -108,28 +136,35 @@ fun HomeScreen() {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(30.dp),
         ) {
-            item { ScreenTitle(greeting) }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    // The navigation bar's title, small and centred, as on the iPhone.
+                    Text(
+                        tr("Home"), Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center,
+                        fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                    )
+                    Welcome()
+                }
+            }
             if (resume?.track != null) {
                 item {
-                    Column {
-                        SectionHeader(tr("Riprendi da dove eri"))
+                    Section(tr("Riprendi da dove eri")) {
                         ResumeCard(resume) { PlayerController.resume(resume) }
                     }
                 }
             }
             val shortcuts = buildList {
-                if (liked.isNotEmpty()) add(Shortcut(tr("Preferiti"), liked.first().mediumArtwork, Icons.Rounded.Favorite) { app.open("liked") })
-                playlists.take(4).forEach { playlist ->
-                    add(Shortcut(playlist.name, playlist.tracks.firstOrNull()?.mediumArtwork, null) { app.open("local/${playlist.id}") })
+                if (liked.isNotEmpty()) add(Shortcut("liked", tr("Preferiti"), null, Icons.Rounded.Favorite, SystemColors.pink) { app.open("liked") })
+                playlists.forEach { playlist -> add(Shortcut(playlist.id, playlist.name, playlist.tracks, null, Color.Unspecified) { app.open("local/${playlist.id}") }) }
+                if (downloads.values.any { it.isComplete }) {
+                    add(Shortcut("downloads", tr("Download"), null, Icons.Rounded.DownloadForOffline, SystemColors.blue) { app.open("downloads") })
                 }
-                if (history.isNotEmpty() && size < 6) add(Shortcut(tr("Cronologia"), null, Icons.Rounded.History) { app.open("history") })
-            }
+            }.take(6)
             if (shortcuts.isNotEmpty()) {
                 item {
-                    Column {
-                        SectionHeader(tr("Accesso rapido"))
+                    Section(tr("Accesso rapido")) {
                         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             shortcuts.chunked(2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -141,20 +176,34 @@ fun HomeScreen() {
                     }
                 }
             }
-            item {
-                Column {
-                    SectionHeader(tr("Mood"))
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(Recommendations.moods, key = { it.queries.first() }) { mood ->
-                            MoodTile(mood, busy = busyMood == mood.title) {
-                                if (busyMood != null) return@MoodTile
-                                busyMood = mood.title
-                                scope.launch {
-                                    runCatching { Recommendations.moodTracks(mood) }
-                                        .onSuccess { PlayerController.play(it) }
-                                        .onFailure { app.toast(it.message ?: tr("Ricerca non riuscita")) }
-                                    busyMood = null
+            if (mixes.isNotEmpty()) {
+                item {
+                    Section(tr("I tuoi mix del giorno")) {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            items(mixes, key = { it.id }) { mix ->
+                                DailyMixCard(mix, busy = busyItem == mix.id) {
+                                    perform(mix.id) {
+                                        val tracks = Recommendations.tracks(mix)
+                                        PlayerController.play(tracks)
+                                    }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                Section(tr("Mood")) {
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        orderedMoods().chunked(3).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                row.forEach { mood ->
+                                    val id = mood.queries.first()
+                                    MoodTile(mood, busy = busyItem == id, Modifier.weight(1f)) {
+                                        perform(id) { PlayerController.play(Recommendations.moodTracks(mood)) }
+                                    }
+                                }
+                                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
@@ -167,9 +216,8 @@ fun HomeScreen() {
             }
             if (history.isNotEmpty()) {
                 item {
-                    Column {
-                        SectionHeader(tr("Ascoltati di recente"), action = tr("Mostra tutto")) { app.open("history") }
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Section(tr("Ascoltati di recente")) {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             itemsIndexed(history.take(20), key = { index, track -> "$index" + track.videoId }) { _, track ->
                                 TrackCard(track) { PlayerController.playRadio(track) }
                             }
@@ -181,75 +229,162 @@ fun HomeScreen() {
     }
 }
 
-private data class Shortcut(val title: String, val artwork: String?, val icon: ImageVector?, val open: () -> Unit)
-
 @Composable
-private fun ShortcutTile(shortcut: Shortcut, modifier: Modifier = Modifier) {
-    val accent = LocalAccent.current
-    Row(
-        modifier
-            .height(56.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color.White.copy(alpha = 0.08f))
-            .clickable(onClick = shortcut.open),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (shortcut.icon != null) {
-            Box(
-                Modifier.size(56.dp).background(Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.5f)))),
-                contentAlignment = Alignment.Center,
-            ) { Icon(shortcut.icon, null, tint = Color.White) }
-        } else {
-            Artwork(shortcut.artwork, Modifier.size(56.dp), RoundedCornerShape(0.dp))
-        }
-        Text(
-            shortcut.title, Modifier.padding(horizontal = 10.dp), fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        BrowseHeading(title)
+        content()
     }
 }
 
+/** The day and the greeting on the Home's card. */
 @Composable
-private fun MoodTile(mood: Mood, busy: Boolean, onClick: () -> Unit) {
-    val tint = Color(mood.tint)
-    Box(
-        Modifier
-            .size(width = 140.dp, height = 84.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Brush.linearGradient(listOf(tint, tint.copy(alpha = 0.45f))))
-            .clickable(onClick = onClick)
-            .padding(12.dp),
+private fun Welcome() {
+    val greeting = when (LocalTime.now().hour) {
+        in 5..11 -> tr("Buongiorno")
+        in 12..17 -> tr("Buon pomeriggio")
+        else -> tr("Buonasera")
+    }
+    // The date as the system writes it in the app's language (no text of ours to translate).
+    val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", L10n.locale))
+    Column(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().browsePanel(featured = true),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(mood.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.align(Alignment.BottomStart))
-        if (busy) {
-            CircularProgressIndicator(Modifier.size(18.dp).align(Alignment.TopEnd), color = Color.White, strokeWidth = 2.dp)
+        Text(date.uppercase(L10n.locale), color = LocalAccent.current, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(greeting, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+    }
+}
+
+/** The moods that suit the time of day come first: energy in the morning, calm in the evening. */
+private fun orderedMoods(): List<Mood> {
+    val first = when (LocalTime.now().hour) {
+        in 5..11 -> listOf("upbeat energetic songs", "workout gym motivation songs", "lofi focus study")
+        in 12..17 -> listOf("lofi focus study", "party dance hits")
+        else -> listOf("chill relax songs", "sad songs")
+    }
+    val moods = Recommendations.moods
+    return first.mapNotNull { query -> moods.firstOrNull { it.queries.first() == query } } + moods.filter { it.queries.first() !in first }
+}
+
+/** The iPhone's symbol for each mood, by its first search. */
+private fun moodIcon(mood: Mood): ImageVector = when (mood.queries.first()) {
+    "chill relax songs" -> Icons.Rounded.Spa
+    "lofi focus study" -> Icons.Rounded.Psychology
+    "workout gym motivation songs" -> Icons.AutoMirrored.Rounded.DirectionsRun
+    "party dance hits" -> Icons.Rounded.Celebration
+    "sad songs" -> Icons.Rounded.Umbrella
+    "upbeat energetic songs" -> Icons.Rounded.Bolt
+    "hit italiane" -> Icons.Rounded.Mic
+    else -> Icons.Rounded.Radio
+}
+
+@Composable
+private fun MoodTile(mood: Mood, busy: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val tint = Color(mood.tint)
+    GlassSurface(modifier.pressable(onClick), corner = 18.dp, tint = tint.copy(alpha = 0.3f)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.height(22.dp), contentAlignment = Alignment.CenterStart) {
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                } else {
+                    Icon(moodIcon(mood), null, tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+            }
+            Text(mood.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+private data class Shortcut(
+    val id: String,
+    val title: String,
+    val tracks: List<Track>?,
+    val icon: ImageVector?,
+    val tint: Color,
+    val open: () -> Unit,
+)
+
+/** A quick access tile: glass, with the cover (or a coloured symbol) and the name. */
+@Composable
+private fun ShortcutTile(shortcut: Shortcut, modifier: Modifier = Modifier) {
+    GlassSurface(modifier.pressable(shortcut.open), corner = 16.dp) {
+        Row(Modifier.fillMaxWidth().padding(6.dp).padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            val cover = Modifier.size(50.dp).clip(RoundedCornerShape(10.dp))
+            if (shortcut.icon != null) {
+                SymbolArtwork(shortcut.icon, shortcut.tint, cover)
+            } else {
+                PlaylistArtwork(shortcut.tracks.orEmpty(), cover, corner = 10.dp)
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(shortcut.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** A daily mix: the mosaic of the artist's songs with a "Mix N" badge, and "<artist> e simili". */
+@Composable
+private fun DailyMixCard(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
+    Column(Modifier.width(150.dp).pressable(onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(150.dp)) {
+            PlaylistArtwork(mix.covers, Modifier.fillMaxSize(), corner = 18.dp)
+            Text(
+                tr("Mix %lld", mix.number), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(8.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+            if (busy) {
+                Box(
+                    Modifier.align(Alignment.Center).size(56.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)),
+                    contentAlignment = Alignment.Center,
+                ) { CircularProgressIndicator(Modifier.size(30.dp), color = Color.White, strokeWidth = 3.dp) }
+            }
+        }
+        Text(tr("%@ e simili", mix.artist), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 private fun TrackCard(track: Track, onClick: () -> Unit) {
-    Column(Modifier.width(140.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
-        Artwork(track.largeArtwork, Modifier.size(140.dp), RoundedCornerShape(10.dp))
+    Column(Modifier.width(112.dp).pressable(onClick)) {
+        Artwork(track.largeArtwork, Modifier.size(112.dp), RoundedCornerShape(12.dp))
         Spacer(Modifier.height(8.dp))
-        Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-        Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, color = Secondary)
+        Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = Secondary)
     }
 }
 
+/** The last song and where it stopped, with a button to carry on. */
 @Composable
 private fun ResumeCard(point: PlayerController.ResumePoint, onResume: () -> Unit) {
     val track = point.track ?: return
-    GlassSurface(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clickable(onClick = onResume), corner = 20.dp) {
+    val accent = LocalAccent.current
+    GlassSurface(Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressable(onResume), corner = 22.dp) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(track.mediumArtwork, Modifier.size(56.dp), RoundedCornerShape(10.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(track.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.artist, color = Secondary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Artwork(track.mediumArtwork, Modifier.size(68.dp), RoundedCornerShape(12.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(track.title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    tr("%@ · fermo a %@", track.artist, formatDuration(point.positionMs / 1000.0)),
+                    color = Secondary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                val length = track.duration ?: 0.0
+                if (length > 0) {
+                    LinearProgressIndicator(
+                        progress = { (point.positionMs / 1000.0 / length).toFloat().coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(4.dp).clip(CircleShape),
+                        color = accent, trackColor = Color.White.copy(alpha = 0.15f), drawStopIndicator = {},
+                    )
+                }
             }
+            Spacer(Modifier.width(14.dp))
             Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(LocalAccent.current),
+                Modifier.size(46.dp).clip(CircleShape).background(accent.gradient()),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.PlayArrow, tr("Riprendi %@", track.title), tint = Color.White) }
         }

@@ -30,6 +30,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
@@ -84,78 +87,66 @@ import com.onda.seaglass.playback.BitPerfect
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** Settings: a short list of topics, each with its own page, as in the iPhone app. */
+/** Settings: a short list of topics, each with its own page, laid out as the iPhone app's. */
 @Composable
 fun SettingsScreen() {
     val app = LocalApp.current
     val context = LocalContext.current
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val language = L10n.locale.getDisplayLanguage(L10n.locale).replaceFirstChar { it.titlecase(L10n.locale) }
-    // Each topic says what it holds and how it's set, so a page is opened only to change something.
+    // Each topic shows how it's set, as on the iPhone.
     val wifi by Prefs.wifiQuality.flow.collectAsStateWithLifecycle()
-    val cellular by Prefs.cellularQuality.flow.collectAsStateWithLifecycle()
-    val dolby by Prefs.preferDolby.flow.collectAsStateWithLifecycle()
-    val normalize by Prefs.normalizeVolume.flow.collectAsStateWithLifecycle()
     val transition by Prefs.transition.flow.collectAsStateWithLifecycle()
-    val seconds by Prefs.crossfadeSeconds.collectAsStateWithLifecycle()
-    val autoRadio by Prefs.autoRadio.collectAsStateWithLifecycle()
-    val target by Prefs.translationTarget.flow.collectAsStateWithLifecycle()
     val accent by Prefs.accent.collectAsStateWithLifecycle()
-    val artworkColors by Prefs.artworkColors.collectAsStateWithLifecycle()
+    val premiumEnabled by com.onda.seaglass.account.Account.premiumEnabled.collectAsStateWithLifecycle()
+    val signedIn by com.onda.seaglass.account.Account.signedIn.collectAsStateWithLifecycle()
+    val details by com.onda.seaglass.account.Account.details.collectAsStateWithLifecycle()
     val downloads by Downloads.items.collectAsStateWithLifecycle()
-    fun short(quality: AudioQuality) = quality.title.substringBefore(" · ")
-    val audio = listOfNotNull(
-        "${tr("Wi-Fi")} ${short(wifi)}",
-        "${tr("Rete cellulare")} ${short(cellular)}",
-        tr("Dolby quando disponibile").takeIf { dolby && AudioSupport.dolby },
-        tr("Volume uniforme").takeIf { normalize },
-        com.onda.seaglass.playback.Equalizer.state.value.let { if (it.isOn) "${tr("Equalizzatore")} ${it.preset.title}" else null },
-    ).joinToString(" · ")
-    val playback = listOfNotNull(
-        when (transition) {
-            SongTransition.CROSSFADE -> "${transition.title} ${tr("%lld s", seconds.roundToInt())}"
-            else -> transition.title
-        },
-        tr("Radio automatica").takeIf { autoRadio },
-    ).joinToString(" · ")
-    val downloaded = downloads.values.count { it.isComplete }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current)) {
+    val unlocked = remember(premiumEnabled, signedIn, details) { com.onda.seaglass.account.Account.unlocks() }
+    val bytes = remember(downloads) { Formatter.formatShortFileSize(context, Downloads.bytes) }
+    // AutoMix without Premium plays as crossfade, and says so.
+    val shownTransition = if (transition == SongTransition.AUTOMIX && !unlocked) SongTransition.CROSSFADE else transition
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
         item { ScreenTitle(tr("Impostazioni")) }
         item { AccountCard() }
         item {
-            Group {
-                TopicRow(Icons.Rounded.GraphicEq, tr("Audio"), audio) { app.open("settings/audio") }
-                Divider()
-                TopicRow(Icons.Rounded.PlayCircle, tr("Riproduzione"), playback) { app.open("settings/playback") }
-                Divider()
-                TopicRow(Icons.Rounded.Lyrics, tr("Testi"), "${tr("Traduci in")} ${LyricsTranslator.languageName(target.ifEmpty { LyricsTranslator.target() })}") {
-                    app.open("settings/lyrics")
-                }
-                Divider()
-                TopicRow(
-                    Icons.Rounded.Palette, tr("Aspetto"),
-                    listOfNotNull(accent.title, tr("Colori dalla copertina").takeIf { artworkColors }).joinToString(" · "),
-                ) { app.open("settings/appearance") }
-                Divider()
-                TopicRow(Icons.Rounded.Language, tr("Lingua"), language) { openLanguageSettings(context) }
+            ListSection {
+                SettingsRow(tr("Audio"), Icons.Rounded.GraphicEq, SystemColors.pink, short(wifi)) { app.open("settings/audio") }
+                ListDivider(58.dp)
+                SettingsRow(tr("Riproduzione"), Icons.Rounded.PlayArrow, SystemColors.orange, shownTransition.title) { app.open("settings/playback") }
+                ListDivider(58.dp)
+                SettingsRow(tr("Testi"), Icons.Rounded.FormatQuote, SystemColors.purple) { app.open("settings/lyrics") }
             }
         }
         item {
-            Group {
-                TopicRow(
-                    Icons.Rounded.Storage, tr("Spazio"),
-                    "${tr("Brani scaricati")}: $downloaded · ${Formatter.formatShortFileSize(context, Downloads.bytes)}",
-                ) { app.open("settings/storage") }
-                Divider()
-                TopicRow(Icons.Rounded.SystemUpdate, tr("Aggiornamenti"), tr("Hai la versione %@", BuildConfig.VERSION_NAME)) {
-                    app.open("settings/updates")
+            ListSection {
+                SettingsRow(tr("Aspetto"), Icons.Rounded.Brush, SystemColors.blue, accent.title) { app.open("settings/appearance") }
+                ListDivider(58.dp)
+                SettingsRow(tr("Lingua"), Icons.Rounded.Language, SystemColors.teal, language) { openLanguageSettings(context) }
+            }
+        }
+        item {
+            ListSection {
+                SettingsRow(tr("Spazio"), Icons.Rounded.Storage, SystemColors.gray, bytes) {
+                    app.open("settings/storage")
                 }
-                Divider()
-                TopicRow(Icons.Rounded.Info, tr("Informazioni"), tr("Codice sorgente su GitHub")) { app.open("settings/about") }
+                ListDivider(58.dp)
+                SettingsRow(tr("Aggiornamenti"), Icons.Rounded.SystemUpdate, SystemColors.green) { app.open("settings/updates") }
+            }
+        }
+        item {
+            ListSection {
+                SettingsRow(tr("Informazioni"), Icons.Rounded.Info, SystemColors.indigo, BuildConfig.VERSION_NAME) { app.open("settings/about") }
             }
         }
     }
 }
+
+private fun short(quality: AudioQuality) = quality.title.substringBefore(" · ")
 
 private fun openLanguageSettings(context: android.content.Context) {
     // Android 13 and later choose the app's language in the system settings.

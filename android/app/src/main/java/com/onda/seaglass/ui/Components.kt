@@ -285,24 +285,3 @@ fun GlassBackButton(modifier: Modifier = Modifier) {
         Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White)
     }
 }
-
-/** The background of the screens: tinted by the playing song's artwork, as on the iPhone. */
-@Composable
-fun AmbientBackground(modifier: Modifier = Modifier) {
-    val color by PlayerController.artworkColor.collectAsStateWithLifecycle()
-    val dynamic by com.onda.seaglass.data.Prefs.artworkColors.collectAsStateWithLifecycle()
-    val tint = (if (dynamic) color else null) ?: LocalAccent.current
-    val animated by androidx.compose.animation.animateColorAsState(tint, androidx.compose.animation.core.tween(800), label = "ambient")
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(Background)
-            .background(
-                Brush.verticalGradient(
-                    0f to animated.copy(alpha = 0.45f),
-                    0.35f to animated.copy(alpha = 0.12f),
-                    0.7f to Color.Transparent,
-                ),
-            ),
-    )
-}

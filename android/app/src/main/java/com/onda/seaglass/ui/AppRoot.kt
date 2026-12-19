@@ -147,7 +147,7 @@ fun AppRoot(launch: State<Launch?>) {
             Box(Modifier.fillMaxSize().background(Background)) {
                 // Two layers for the glass: the background, and the pages over it. The bars refract
                 // both; glass inside a page (the search field, buttons) refracts the background.
-                AmbientBackground(Modifier.hazeSource(hazeState, zIndex = -1f))
+                BrowseBackground(Modifier.hazeSource(hazeState, zIndex = -1f))
                 Box(Modifier.fillMaxSize().hazeSource(hazeState, zIndex = 0f)) {
                     NavHost(
                         navController = nav,
@@ -169,6 +169,9 @@ fun AppRoot(launch: State<Launch?>) {
                         composable("equalizer") { EqualizerScreen() }
                         composable("liked") { LikedScreen() }
                         composable("history") { HistoryScreen() }
+                        composable("smart/{kind}", listOf(navArgument("kind") { type = NavType.StringType })) {
+                            SmartCollectionScreen(it.arguments?.getString("kind").orEmpty())
+                        }
                         composable("local/{id}", listOf(navArgument("id") { type = NavType.StringType })) {
                             LocalPlaylistScreen(it.arguments?.getString("id").orEmpty())
                         }
@@ -338,10 +341,11 @@ private suspend fun handleLaunch(
 @Composable
 private fun TabBar(selected: String, onSelect: (String) -> Unit) {
     val tabs = listOf(
+        // The iPhone's order: Cerca last, on its own side of the bar.
         Tab("home", tr("Home"), Icons.Rounded.Home),
-        Tab("search", tr("Cerca"), Icons.Rounded.Search),
         Tab("library", tr("Libreria"), Icons.Rounded.LibraryMusic),
         Tab("settings", tr("Impostazioni"), Icons.Rounded.Settings),
+        Tab("search", tr("Cerca"), Icons.Rounded.Search),
     )
     val accent = LocalAccent.current
     GlassSurface(Modifier.fillMaxWidth().height(64.dp), corner = 32.dp) {

@@ -21,6 +21,7 @@ class SeaglassApp : Application(), SingletonImageLoader.Factory {
         com.onda.seaglass.playback.Equalizer.init(this)
         com.onda.seaglass.data.Network.init(this)
         Library.init(this)
+        com.onda.seaglass.data.ListeningLog.init(this)
         com.onda.seaglass.account.Account.init(this)
         com.onda.seaglass.data.Downloads.init(this)
         Recommendations.init(this)

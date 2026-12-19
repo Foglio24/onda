@@ -132,11 +132,13 @@ object Library {
 
     fun removeFromHistory(track: Track) {
         _history.value = _history.value.filterNot { it.videoId == track.videoId }
+        ListeningLog.remove(setOf(track.videoId))
         write("history.json", Track.listToJson(_history.value))
     }
 
     fun clearHistory() {
         _history.value = emptyList()
+        ListeningLog.remove()
         write("history.json", JSONArray())
     }
 
