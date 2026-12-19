@@ -31,13 +31,13 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-18
+## 2. State on 2026-12-19
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.46.0 (build 116) | `v1.46.0`, the repository's "Latest"; AltStore source at 1.46.0 / 116 | `main` |
-| Android | 0.5.0 (versionCode 10) on `main`, **not released**: waits for the release key (below); 0.4.4 was never published | `android-v0.4.3` | `main`, `android/` |
-| Windows | 1.6.0 | `windows-v1.6.0` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.46.1 (build 117) | `v1.46.1`, the repository's "Latest"; AltStore source at 1.46.1 / 117 | `main` |
+| Android | 0.6.0 (versionCode 11) on `main`, **not released**: waits for the release key (below); 0.4.4 and 0.5.0 were never published | `android-v0.4.3` | `main`, `android/` |
+| Windows | 1.7.0 | `windows-v1.7.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
@@ -121,6 +121,17 @@ the Seaglass wash and glass, Onda's waves, the shapes). The style is stored as `
 "classic", "onda"); earlier versions never wrote it, and its default is "classic", the look Windows always
 had. Layout checks are `style.isFlat`, as on the iPhone. Corners go through `coverShape()`/`styleShape()`, colours
 through `LocalPalette`, never fixed values. Main was merged into `windows` for it (merge commit `eed5328`).
+
+Windows 1.7.0: Impostazioni › Suono (Crossfeed per cuffie, Correzione cuffie with "Modello cuffie", Restauro
+alti, Modalità notte) and "I tuoi preset" in the equalizer. The DSP is `audio/SoundProcessing.kt`, a port of
+the iPhone's `SoundProcessing.swift` written to serve Android too (no allocation per block; `SoundParameters`
+is a `@Volatile` snapshot); `Engine` runs it after the equalizer only while a switch is on. `SoundSettings`
+turns the preferences and the chosen output into that snapshot. The headphone models are the iPhone's, in
+`resources/headphone-profiles.json`, written by `Tools/headphone_profiles.py` (`--from-swift` rewrites the JSON
+from the Swift file without downloading). Keys are the iPhone's: `audio.crossfeed`, `audio.headphoneCorrection`,
+`audio.headphoneModels` (output name → model id, "default" for the default output), `audio.restoreTreble`,
+`audio.nightMode`, `audio.equalizer.userPresets`, `audio.equalizer.userPreset`. No Loudness dinamica (as on the
+Mac) and no Modalità auto. `SoundProcessingTest` mirrors the iPhone's SoundCheck.
 1.44.0 (the owner saw a redesign as mockups on a Design canvas, "Seaglass Nero", and asked for it as a third
 look, with a light mode too): **Onda** (`InterfaceStyle.onda`, stored as "onda" under `theme.style`). It reuses
 Classico's flat layout: every layout check is `style.isFlat`, never `== .classic`, except where Onda keeps
@@ -171,6 +182,10 @@ circles), the library as a grid of cards by default (`LibraryView.showsGrid`), t
 plays (`PlayerScrubber` with `onda`; the wave doesn't travel, so nothing redraws between position updates), a
 gradient play button and waves of the cover's colour at the player's foot, round settings icons. Nothing moves
 continuously anywhere in it, for the battery. Classico is untouched.
+1.46.1 fixes Onda's note in Settings › Aspetto, which still described 1.44.0's pink look. The same week the
+three styles and their light mode reached Android 0.6.0 (`android/.../ui/FlatStyle.kt`, `Palettes.kt`; CI's
+screenshots 20–33 show them) and Windows 1.6.0 (branch `windows`: `ui/Theme.kt`, `ui/StyleViews.kt`; Windows
+starts in Classico, its old look). Both bundle Nunito (SIL OFL) for Onda's rounded type.
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 
@@ -434,11 +449,15 @@ on Android, nothing on Windows).
 - [x] Seaglass account, Premium locks and library sync (0.5.0: `account/` from Windows, sign-in in the browser
   with the `com.onda.player.auth` scheme, token encrypted with an Android Keystore key in `SecureStore`;
   `LibraryMergeCheck`; `L10nCheck` checks every `tr(...)` key against the tables).
-- [ ] The Seaglass browsing look of iOS 1.36.19–1.36.21: Home's greeting card, the moods grid, Library as
-  coloured rows, Settings as grouped cards with the account at the top, the tab bar with the mini player.
+- [x] The Seaglass browsing look of iOS 1.36.19–1.36.21: Home's greeting card, the moods grid, Library as
+  coloured rows, Settings as grouped cards with the account at the top, the tab bar with the mini player (0.5.0).
 - [ ] Last.fm, recent searches with covers, results while typing, link and file import (Spotify, Apple Music),
   song info, local files (MediaStore).
-- [ ] Interface styles: Classico and Onda, light and dark mode.
+- [x] Interface styles: Classico and Onda, light and dark mode (0.6.0: `data/Prefs.kt` `InterfaceStyle` and
+  `AppearanceMode` under `theme.style` / `theme.mode`; `ui/Theme.kt` `Palette`/`Palettes` with the iPhone's
+  colours, `StyledTheme`, `coverCorner`/`styleCorner`; `ui/FlatStyle.kt` the bars, mini players, profile menu,
+  header, pills, Onda's waves; the flat Home, library, search and player beside Seaglass's in their screens.
+  Onda's type is Nunito, `res/font/nunito.ttf`, licence in `assets/licenses/`. CI screenshots 20–33.)
 - [ ] Sound: saved equalizer presets, Loudness dinamica, Crossfeed, Correzione cuffie, Restauro alti,
   Modalità notte, Modalità auto (car Bluetooth / Android Auto).
 - [ ] Smart collections, monthly recap, listening log, Ordina per il mix, Prova AutoMix, AutoMix's options
@@ -447,11 +466,11 @@ on Android, nothing on Windows).
   albums and followed artists.
 
 **Windows** (from 1.5.4, on `windows`):
-- [ ] Windows media controls (SMTC), the lyrics' preview in the player, saved equalizer presets.
+- [ ] Windows media controls (SMTC), the lyrics' preview in the player.
+- [x] Saved equalizer presets and the sound features (1.7.0, below).
 - [x] Interface styles: Seaglass, Classico (the old window) and Onda, each light and dark (1.6.0: `ui/Theme.kt`
   `Style`, `Palette`, `palette()`; `ui/StyleViews.kt`; stored as `app.style`, default "classic"; Nunito in
   `resources/fonts`; `StyleScreenshotTest` draws every style with `-Pshots=<folder>`).
-- [ ] Sound features (shared DSP with Android), smart collections, monthly recap, Ordina per il mix,
-  Prova AutoMix, Modalità serata.
+- [ ] Smart collections, monthly recap, Ordina per il mix, Prova AutoMix, Modalità serata.
 - [ ] Song recognition (microphone), podcasts, Spotify sync, saved albums and artists, "what's new", the
   playlists' Mix.

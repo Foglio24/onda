@@ -38,6 +38,38 @@ enum class Accent(val key: String, val color: Color) {
         }
 }
 
+/**
+ * How the whole app looks (Impostazioni › Aspetto › Stile dell'interfaccia), as on the iPhone. Seaglass:
+ * glass and the theme's colour. Classico: flat and black (or white), in green, laid out as the most common
+ * streaming apps (Home, Cerca and La tua libreria along the bottom, the mini player above them, Settings in
+ * the profile menu). Onda: the same layout drawn its own way, in the colours of the sea at night.
+ */
+enum class InterfaceStyle(val key: String) {
+    SEAGLASS("seaglass"), CLASSIC("classic"), ONDA("onda");
+
+    /** Classico and Onda share the flat layout; only how they draw it differs. */
+    val isFlat: Boolean get() = this != SEAGLASS
+
+    val title: String
+        get() = when (this) {
+            SEAGLASS -> tr("Seaglass")
+            CLASSIC -> tr("Classico")
+            ONDA -> tr("Onda")
+        }
+}
+
+/** Light or dark, for the whole app: as the device (the default), or always one of the two. */
+enum class AppearanceMode(val key: String) {
+    AUTOMATIC("automatic"), LIGHT("light"), DARK("dark");
+
+    val title: String
+        get() = when (this) {
+            AUTOMATIC -> tr("Automatica")
+            LIGHT -> tr("Chiara")
+            DARK -> tr("Scura")
+        }
+}
+
 /** The iPhone app's audio qualities (Impostazioni → Audio). */
 enum class AudioQuality(val key: String) {
     /** The best YouTube has: Dolby or AAC 256 kbps when offered, otherwise Opus ~160 kbps. */
@@ -115,6 +147,10 @@ object Prefs {
     val accentChoice = Choice("theme.accent", Accent.PINK, { k -> Accent.entries.firstOrNull { it.key == k } ?: Accent.PINK }, { it.key })
     val accent: StateFlow<Accent> get() = accentChoice.flow
 
+    /** The look of the app, under the iPhone's keys. Unknown values (a newer version's) read as the default. */
+    val interfaceStyle = Choice("theme.style", InterfaceStyle.SEAGLASS, { k -> InterfaceStyle.entries.firstOrNull { it.key == k } ?: InterfaceStyle.SEAGLASS }, { it.key })
+    val appearanceMode = Choice("theme.mode", AppearanceMode.AUTOMATIC, { k -> AppearanceMode.entries.firstOrNull { it.key == k } ?: AppearanceMode.AUTOMATIC }, { it.key })
+
     /** "Colori dalla copertina": the background takes the colour of the song playing. */
     val artworkColorsFlag = Flag("theme.dynamicColors", true)
     val artworkColors: StateFlow<Boolean> get() = artworkColorsFlag.flow
@@ -154,7 +190,7 @@ object Prefs {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
         listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect).forEach { it.load(prefs) }
-        listOf(accentChoice, wifiQuality, cellularQuality, downloadQuality, transition, translationTarget).forEach { it.load(prefs) }
+        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, translationTarget).forEach { it.load(prefs) }
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
         _recentSearches.value = runCatching {
             val array = JSONArray(prefs.getString("search.recent", "[]"))

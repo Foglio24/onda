@@ -104,9 +104,9 @@ fun PillButton(title: String, icon: ImageVector, modifier: Modifier = Modifier, 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Icon(icon, null, tint = if (filled) Color.White else accent, modifier = Modifier.size(22.dp))
+            Icon(icon, null, tint = if (filled) LocalPalette.current.onAccent else accent, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(8.dp))
-            Text(title, fontWeight = FontWeight.SemiBold, color = if (filled) Color.White else accent, maxLines = 1)
+            Text(title, fontWeight = FontWeight.SemiBold, color = if (filled) LocalPalette.current.onAccent else accent, maxLines = 1)
         }
     }
     if (filled) {

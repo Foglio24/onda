@@ -1,5 +1,14 @@
 # Changelog (Android)
 
+## 0.6.0 (2026-12-19)
+
+### Added
+- **The iPhone's interface styles.** Settings › Aspetto › "Stile dell'interfaccia" chooses Seaglass (the glass, as until now), Classico (flat, in green, like the most popular streaming apps) or Onda (Classico's layout in a look of its own: the deep blue of the sea at night, still waves of aqua, blue and violet at the top of the pages, rounded type and shapes). In Classico and Onda the tabs are Home, Cerca and La tua libreria, and the settings are behind the profile: the round letter at the top of the main pages opens the profile menu, with Recenti and Impostazioni e privacy. Classico's mini player takes the cover's colour, over a bar that fades into the page; Onda's floats as a pebble, the round cover in a ring that fills as the song goes on, over a floating dock with a little wave under the chosen tab. Each style has its own Home (Classico: the quick access grid, "Continua ad ascoltare", "Recenti"; Onda: today's mix as a big card on the wave's colours, the other mixes as bubbles, the moods as capsules, the last songs in circles), library (Classico: a dense list with the filters, "Recenti" and a switch to the grid; Onda: the covers in cards, two to a row), settings rows and player (Classico: a flat play button and a line with a knob; Onda: a play button on the wave's gradient, a line that waves while the song plays and waves at the foot of the player).
+- **Light mode.** Settings › Aspetto › "Modalità": Automatica (follows the phone), Chiara or Scura, in every style. As on the iPhone, Seaglass's player stays dark, on the cover's colours, while Classico's and Onda's follow the mode.
+
+### Notes
+- Deliberate differences: Onda's rounded type is Nunito (bundled, under the SIL Open Font License), as Android has no rounded system font like the iPhone's; the Home has no "Podcast" filter and the library's filters are only "Playlist", until Android has podcasts, saved albums and artists and local files; Classico's mini player has no AirPlay button.
+
 ## 0.5.0 (2026-12-19)
 
 ### Changed

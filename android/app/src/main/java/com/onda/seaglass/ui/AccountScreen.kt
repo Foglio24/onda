@@ -234,17 +234,17 @@ private fun SignedIn() {
             ValueRow(tr("Gestisci account"), "", tint = LocalAccent.current) { Account.openAccountPage() }
         }
         Group {
-            ValueRow(tr("Esci"), "", tint = Color(0xFFFF6B6B)) { confirmSignOut = true }
+            ValueRow(tr("Esci"), "", tint = Destructive) { confirmSignOut = true }
         }
     }
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
-            containerColor = Color(0xFF1C1C24),
+            containerColor = DialogColor,
             title = { Text(tr("Uscire dall'account?")) },
             text = { Text(tr("La libreria resta su questo dispositivo, ma non si sincronizza più.")) },
             confirmButton = {
-                TextButton(onClick = { confirmSignOut = false; Account.signOut() }) { Text(tr("Esci"), color = Color(0xFFFF6B6B)) }
+                TextButton(onClick = { confirmSignOut = false; Account.signOut() }) { Text(tr("Esci"), color = Destructive) }
             },
             dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(tr("Annulla")) } },
         )
@@ -267,21 +267,21 @@ fun PremiumDialog() {
     LaunchedEffect(details?.premium) { if (details?.premium == true) Account.premiumPrompt.value = null }
     AlertDialog(
         onDismissRequest = { Account.premiumPrompt.value = null },
-        containerColor = Color(0xFF1C1C24),
+        containerColor = DialogColor,
         icon = { Icon(Icons.Rounded.WorkspacePremium, null, tint = accent, modifier = Modifier.size(44.dp)) },
         title = { Text(tr("Seaglass Premium"), fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(tr("%@ fa parte di Premium.", shown.title), fontWeight = FontWeight.SemiBold, color = Secondary)
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.07f)).padding(14.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Faint).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     PremiumFeature.entries.filter { it.onAndroid }.forEach { item ->
                         Text(
                             item.title, fontSize = 15.sp,
                             fontWeight = if (item == shown) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (item == shown) accent else Color.White,
+                            color = if (item == shown) accent else Ink,
                         )
                     }
                 }

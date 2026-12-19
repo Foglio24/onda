@@ -64,6 +64,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -75,6 +78,8 @@ import com.onda.seaglass.BuildConfig
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Accent
+import com.onda.seaglass.data.AppearanceMode
+import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.AudioQuality
 import com.onda.seaglass.data.AudioSupport
 import com.onda.seaglass.data.Downloads
@@ -98,6 +103,7 @@ fun SettingsScreen() {
     val wifi by Prefs.wifiQuality.flow.collectAsStateWithLifecycle()
     val transition by Prefs.transition.flow.collectAsStateWithLifecycle()
     val accent by Prefs.accent.collectAsStateWithLifecycle()
+    val style by Prefs.interfaceStyle.flow.collectAsStateWithLifecycle()
     val premiumEnabled by com.onda.seaglass.account.Account.premiumEnabled.collectAsStateWithLifecycle()
     val signedIn by com.onda.seaglass.account.Account.signedIn.collectAsStateWithLifecycle()
     val details by com.onda.seaglass.account.Account.details.collectAsStateWithLifecycle()
@@ -106,9 +112,12 @@ fun SettingsScreen() {
     val bytes = remember(downloads) { Formatter.formatShortFileSize(context, Downloads.bytes) }
     // AutoMix without Premium plays as crossfade, and says so.
     val shownTransition = if (transition == SongTransition.AUTOMIX && !unlocked) SongTransition.CROSSFADE else transition
+    // In the flat styles the settings open from the profile menu, over a tab, with a way back.
+    val pushed = style.isFlat
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current),
+        contentPadding = PaddingValues(top = top + (if (pushed) 52.dp else 0.dp), bottom = LocalBottomPadding.current),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item { ScreenTitle(tr("Impostazioni")) }
@@ -124,7 +133,7 @@ fun SettingsScreen() {
         }
         item {
             ListSection {
-                SettingsRow(tr("Aspetto"), Icons.Rounded.Brush, SystemColors.blue, accent.title) { app.open("settings/appearance") }
+                SettingsRow(tr("Aspetto"), Icons.Rounded.Brush, SystemColors.blue, if (style.isFlat) style.title else accent.title) { app.open("settings/appearance") }
                 ListDivider(58.dp)
                 SettingsRow(tr("Lingua"), Icons.Rounded.Language, SystemColors.teal, language) { openLanguageSettings(context) }
             }
@@ -143,6 +152,8 @@ fun SettingsScreen() {
                 SettingsRow(tr("Informazioni"), Icons.Rounded.Info, SystemColors.indigo, BuildConfig.VERSION_NAME) { app.open("settings/about") }
             }
         }
+    }
+    if (pushed) GlassBackButton(Modifier.padding(top = top + 8.dp, start = 12.dp))
     }
 }
 
@@ -328,11 +339,33 @@ private fun LyricsSettings() {
 @Composable
 private fun AppearanceSettings() {
     val accent by Prefs.accent.collectAsStateWithLifecycle()
+    val style by Prefs.interfaceStyle.flow.collectAsStateWithLifecycle()
+    val mode by Prefs.appearanceMode.flow.collectAsStateWithLifecycle()
     val artworkColors by Prefs.artworkColors.collectAsStateWithLifecycle()
-    Group {
-        Text(tr("Colore del tema"), fontSize = 16.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+    Group(
+        tr("Stile dell'interfaccia"),
+        footer = tr("Classico è piatto, in verde, come le app di streaming più diffuse: Home, Cerca e La tua libreria in basso, con il mini player sopra e le impostazioni dietro il profilo.") +
+            "\n" + tr("Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine, forme arrotondate e un mini player che galleggia."),
+    ) {
+        InterfaceStyle.entries.forEachIndexed { index, choice ->
+            if (index > 0) Divider()
+            ChoiceRow(choice.title, choice == style) { Prefs.interfaceStyle.set(choice) }
+        }
+    }
+    Group(tr("Modalità"), footer = tr("Automatica segue il dispositivo, chiara o scura. Il player resta scuro, sui colori della copertina.")) {
+        Segmented(AppearanceMode.entries, mode, { it.title }, Modifier.padding(10.dp)) { Prefs.appearanceMode.set(it) }
+    }
+    val flat = style.isFlat
+    Group(
+        tr("Colore del tema"),
+        footer = when (style) {
+            InterfaceStyle.CLASSIC -> tr("Nello stile Classico il colore è il verde.")
+            InterfaceStyle.ONDA -> tr("Nello stile Onda il colore è l'acquamarina.")
+            else -> null
+        },
+    ) {
         FlowRow(
-            Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+            Modifier.padding(16.dp).alpha(if (flat) 0.4f else 1f),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -341,15 +374,40 @@ private fun AppearanceSettings() {
                     Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(choice.color)
-                        .then(if (choice == accent) Modifier.border(2.dp, Color.White, CircleShape) else Modifier)
-                        .clickable { Prefs.setAccent(choice) },
+                        .background(choice.color.gradient())
+                        .then(if (choice == accent) Modifier.border(2.dp, Ink, CircleShape) else Modifier)
+                        .clickable(enabled = !flat) { Prefs.setAccent(choice) },
                     contentAlignment = Alignment.Center,
                 ) { if (choice == accent) Icon(Icons.Rounded.Check, choice.title, tint = Color.White, modifier = Modifier.size(18.dp)) }
             }
         }
-        Divider()
+    }
+    Group {
         ToggleRow(tr("Colori dalla copertina"), artworkColors, onChange = Prefs::setArtworkColors)
+    }
+}
+
+/** A segmented control, as the iPhone's: the choices side by side, the chosen one raised. */
+@Composable
+internal fun <T> Segmented(choices: List<T>, selected: T, title: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
+    val palette = LocalPalette.current
+    Row(
+        modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(10.dp)).background(Ink.copy(alpha = 0.07f)).padding(2.dp),
+    ) {
+        choices.forEach { choice ->
+            val on = choice == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (on) (if (palette.dark) palette.pill else Color.White) else Color.Transparent)
+                    .clickable { onSelect(choice) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(title(choice), fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -366,7 +424,7 @@ private fun StorageSettings() {
         ValueRow(tr("Spazio occupato"), Formatter.formatShortFileSize(context, Downloads.bytes)) {}
         if (downloads.isNotEmpty()) {
             Divider()
-            ValueRow(tr("Elimina tutti i download"), "", tint = Color(0xFFFF6B6B)) { confirm = true }
+            ValueRow(tr("Elimina tutti i download"), "", tint = Destructive) { confirm = true }
         }
     }
     Group {
@@ -383,10 +441,10 @@ private fun StorageSettings() {
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            containerColor = Color(0xFF1C1C24),
+            containerColor = DialogColor,
             title = { Text(tr("Eliminare tutti i brani scaricati?")) },
             confirmButton = {
-                TextButton(onClick = { Downloads.removeAll(); confirm = false }) { Text(tr("Elimina"), color = Color(0xFFFF6B6B)) }
+                TextButton(onClick = { Downloads.removeAll(); confirm = false }) { Text(tr("Elimina"), color = Destructive) }
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("Annulla")) } },
         )
@@ -439,7 +497,7 @@ private fun AboutSettings() {
 private fun <T> OptionsDialog(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1C1C24),
+        containerColor = DialogColor,
         title = { Text(title) },
         text = {
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
@@ -467,7 +525,7 @@ internal fun Group(title: String? = null, footer: String? = null, content: @Comp
                 modifier = Modifier.padding(start = 16.dp, bottom = 6.dp, top = 8.dp),
             )
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f)), content = content)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()), content = content)
         if (footer != null) {
             Text(footer, fontSize = 13.sp, color = Secondary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))
         }
@@ -475,7 +533,14 @@ internal fun Group(title: String? = null, footer: String? = null, content: @Comp
 }
 
 @Composable
-internal fun Divider() = HorizontalDivider(Modifier.padding(start = 16.dp), color = Color.White.copy(alpha = 0.08f))
+internal fun Divider() = HorizontalDivider(Modifier.padding(start = 16.dp), color = LocalPalette.current.separator)
+
+/** The card of a settings group: a faint white in Seaglass's dark, the page's card colour otherwise. */
+@Composable
+internal fun groupColor(): Color {
+    val palette = LocalPalette.current
+    return if (LocalStyle.current.isFlat || !palette.dark) palette.surface else Color.White.copy(alpha = 0.07f)
+}
 
 @Composable
 internal fun TopicRow(icon: ImageVector, title: String, summary: String = "", onClick: () -> Unit) {
@@ -504,7 +569,7 @@ internal fun ToggleRow(title: String, checked: Boolean, enabled: Boolean = true,
         Modifier.fillMaxWidth().clickable(enabled = enabled) { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, Modifier.weight(1f), fontSize = 16.sp, color = if (enabled) Color.White else Secondary)
+        Text(title, Modifier.weight(1f), fontSize = 16.sp, color = if (enabled) Ink else Secondary)
         Switch(
             checked = checked, onCheckedChange = onChange, enabled = enabled,
             colors = SwitchDefaults.colors(checkedTrackColor = LocalAccent.current),
@@ -524,7 +589,7 @@ internal fun ChoiceRow(title: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun ValueRow(title: String, value: String, tint: Color = Color.White, onClick: () -> Unit) {
+internal fun ValueRow(title: String, value: String, tint: Color = Color.Unspecified, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -70,6 +70,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.InnerTube
+import com.onda.seaglass.data.InterfaceStyle
+import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlaybackEvents
 import com.onda.seaglass.playback.PlayerController
@@ -96,8 +98,25 @@ fun AppRoot(launch: State<Launch?>) {
         var menu by remember { mutableStateOf<MenuRequest?>(null) }
         var picker by remember { mutableStateOf<Track?>(null) }
         var toast by remember { mutableStateOf<Toast?>(null) }
+        var profileOpen by remember { mutableStateOf(false) }
+        val style = LocalStyle.current
         val state by PlayerController.state.collectAsStateWithLifecycle()
         val error by PlaybackEvents.error.collectAsStateWithLifecycle()
+
+        val switchTab: (String) -> Unit = remember(nav) {
+            { route ->
+                if (route == tab) {
+                    nav.popBackStack(route, inclusive = false)
+                } else {
+                    tab = route
+                    nav.navigate(route) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            }
+        }
 
         val actions = remember(nav) {
             object : AppActions {
@@ -120,6 +139,13 @@ fun AppRoot(launch: State<Launch?>) {
                 override fun addToPlaylist(track: Track) {
                     picker = track
                 }
+                override fun openProfile() {
+                    profileOpen = true
+                }
+                override fun selectTab(route: String) {
+                    playerOpen = false
+                    switchTab(route)
+                }
             }
         }
 
@@ -137,7 +163,22 @@ fun AppRoot(launch: State<Launch?>) {
 
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val hasPlayer = state.current != null
-        val bottomPadding = navBottom + 8.dp + 64.dp + (if (hasPlayer) 72.dp else 0.dp) + 16.dp
+        // Room at the bottom of the pages for the bar and the mini player: Seaglass's floating glass,
+        // or the flat styles' bars (the iPhone's reserved heights).
+        val bottomPadding = if (style.isFlat) navBottom + flatReserved(style, hasPlayer) + 12.dp
+        else navBottom + 8.dp + 64.dp + (if (hasPlayer) 72.dp else 0.dp) + 16.dp
+        // The flat styles have no Settings tab: it is behind the profile, so a page opened there
+        // belongs to whatever tab is showing.
+        LaunchedEffect(style.isFlat) {
+            if (style.isFlat && tab == "settings") {
+                tab = "home"
+                nav.navigate("home") {
+                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+        }
 
         CompositionLocalProvider(
             LocalApp provides actions,
@@ -145,9 +186,11 @@ fun AppRoot(launch: State<Launch?>) {
             LocalBottomPadding provides bottomPadding,
         ) {
             Box(Modifier.fillMaxSize().background(Background)) {
+                // Seaglass's player is always dark; the flat styles' follows the mode.
+                SystemBarsFor(dark = if (playerOpen && hasPlayer && !style.isFlat) true else LocalPalette.current.dark)
                 // Two layers for the glass: the background, and the pages over it. The bars refract
                 // both; glass inside a page (the search field, buttons) refracts the background.
-                BrowseBackground(Modifier.hazeSource(hazeState, zIndex = -1f))
+                PageBackground(Modifier.hazeSource(hazeState, zIndex = -1f))
                 Box(Modifier.fillMaxSize().hazeSource(hazeState, zIndex = 0f)) {
                     NavHost(
                         navController = nav,
@@ -187,29 +230,28 @@ fun AppRoot(launch: State<Launch?>) {
                     }
                 }
 
-                Column(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .widthIn(max = 640.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = navBottom + 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    AnimatedVisibility(hasPlayer, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut()) {
-                        MiniPlayer(onOpen = { lyricsFirst = false; playerOpen = true })
-                    }
-                    TabBar(tab) { route ->
-                        if (route == tab) {
-                            nav.popBackStack(route, inclusive = false)
+                if (style.isFlat) {
+                    Box(Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp).fillMaxWidth()) {
+                        if (style == InterfaceStyle.ONDA) {
+                            OndaBottomBar(tab, navBottom, switchTab) { lyricsFirst = false; playerOpen = true }
                         } else {
-                            tab = route
-                            nav.navigate(route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            ClassicBottomBar(tab, navBottom, switchTab) { lyricsFirst = false; playerOpen = true }
                         }
+                    }
+                } else {
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .padding(bottom = navBottom + 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AnimatedVisibility(hasPlayer, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut()) {
+                            MiniPlayer(onOpen = { lyricsFirst = false; playerOpen = true })
+                        }
+                        TabBar(tab, switchTab)
                     }
                 }
 
@@ -219,13 +261,16 @@ fun AppRoot(launch: State<Launch?>) {
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut(),
                 ) {
-                    GlassSurface(corner = 22.dp, tint = Color.Black.copy(alpha = 0.25f)) {
+                    GlassSurface(corner = 22.dp, tint = if (LocalPalette.current.dark) Color.Black.copy(alpha = 0.25f) else null) {
                         Text(
-                            toast?.text.orEmpty(), color = Color.White, fontSize = 14.sp,
+                            toast?.text.orEmpty(), color = Ink, fontSize = 14.sp,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
                         )
                     }
                 }
+
+                // Over the tabs and the mini player too, as the common streaming apps' profile menu.
+                if (style.isFlat) ProfileDrawer(profileOpen) { profileOpen = false }
 
                 AnimatedVisibility(
                     playerOpen && hasPlayer,
@@ -268,6 +313,8 @@ private suspend fun handleLaunch(
     onTab: (String) -> Unit,
     onLyrics: (Boolean) -> Unit,
 ) {
+    request.style?.let { key -> InterfaceStyle.entries.firstOrNull { it.key == key } }?.let(Prefs.interfaceStyle::set)
+    request.mode?.let { key -> com.onda.seaglass.data.AppearanceMode.entries.firstOrNull { it.key == key } }?.let(Prefs.appearanceMode::set)
     request.route?.let { app.open(it) }
     request.videoId?.takeIf { request.scene == null }?.let { videoId ->
         runCatching { InnerTube.radio(videoId) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { radio ->
@@ -288,22 +335,26 @@ private suspend fun handleLaunch(
             tab("search")
             request.query?.let(SearchModel::search)
         }
-        "library", "settings" -> tab(scene)
+        "library", "home" -> tab(scene)
+        "settings" -> if (Prefs.interfaceStyle.value.isFlat) nav.navigate("settings") else tab(scene)
+        "profile" -> app.openProfile()
         "equalizer" -> {
             request.query?.let { key -> com.onda.seaglass.playback.EqualizerPreset.entries.firstOrNull { it.key == key } }
                 ?.let(com.onda.seaglass.playback.Equalizer::select)
             tab("settings")
             nav.navigate("equalizer")
         }
-        "settings/audio", "settings/playback", "settings/storage", "account" -> {
+        "settings/audio", "settings/playback", "settings/storage", "settings/appearance", "account" -> {
             tab("settings")
             nav.navigate(scene)
         }
-        "player", "lyrics", "queue", "translate" -> {
+        "player", "lyrics", "queue", "translate", "mini" -> {
             if (scene == "translate") com.onda.seaglass.data.LyricsTranslator.translateOnOpen.value = true
             val query = request.query ?: "Daft Punk Get Lucky"
             val song = runCatching { InnerTube.searchSongs(query).firstOrNull() }.getOrNull() ?: return
             PlayerController.playRadio(song)
+            // The Home with the mini player (the flat styles' bars).
+            if (scene == "mini") return
             onLyrics(scene == "lyrics" || scene == "translate")
             delay(1_500)
             app.openPlayer()
@@ -357,15 +408,15 @@ private fun TabBar(selected: String, onSelect: (String) -> Unit) {
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(28.dp))
-                        .background(if (isSelected) Color.White.copy(alpha = 0.12f) else Color.Transparent)
+                        .background(if (isSelected) Ink.copy(alpha = 0.1f) else Color.Transparent)
                         .clickable { onSelect(item.route) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(item.icon, null, tint = if (isSelected) accent else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(24.dp))
+                    Icon(item.icon, null, tint = if (isSelected) accent else Ink.copy(alpha = 0.85f), modifier = Modifier.size(24.dp))
                     Text(
                         item.title, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = if (isSelected) accent else Color.White.copy(alpha = 0.85f),
+                        color = if (isSelected) accent else Ink.copy(alpha = 0.85f),
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     )
                 }
@@ -426,7 +477,7 @@ private fun MiniPlayer(onOpen: () -> Unit) {
                 .fillMaxWidth()
                 .height(2.dp)
                 .clip(RoundedCornerShape(1.dp))
-                .background(Color.White.copy(alpha = 0.12f)),
+                .background(Ink.copy(alpha = 0.12f)),
         ) {
             Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(accent))
         }

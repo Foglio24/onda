@@ -1,5 +1,19 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.Arrangement
+
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -89,7 +103,9 @@ fun LibraryScreen() {
     val downloaded = downloads.values.count { it.isComplete }
     val active = downloads.values.count { it.isActive }
 
-    LazyColumn(
+    if (LocalStyle.current.isFlat) {
+        FlatLibrary(liked, history, playlists, downloads, events, onCreate = { creating = true }, onImport = { importing = true })
+    } else LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp),
@@ -165,6 +181,168 @@ fun LibraryScreen() {
                     .onFailure { app.toast(it.message ?: tr("Playlist non disponibile")) }
             }
         }
+    }
+}
+
+/**
+ * The flat styles' library, as the common streaming apps': the filter pills, "Recenti" with the switch
+ * between list and grid, then everything in one dense list (Classico) or in cards two to a row (Onda).
+ */
+@Composable
+private fun FlatLibrary(
+    liked: List<Track>,
+    history: List<Track>,
+    playlists: List<com.onda.seaglass.model.Playlist>,
+    downloads: Map<String, com.onda.seaglass.data.Downloads.Item>,
+    events: List<com.onda.seaglass.data.ListenEvent>,
+    onCreate: () -> Unit,
+    onImport: () -> Unit,
+) {
+    val app = LocalApp.current
+    val onda = LocalStyle.current == com.onda.seaglass.data.InterfaceStyle.ONDA
+    var playlistsOnly by rememberSaveable { mutableStateOf(false) }
+    // The other way of showing the library than the style's own (Classico: the list; Onda: the grid).
+    var otherView by rememberSaveable { mutableStateOf(false) }
+    val grid = if (onda) !otherView else otherView
+    var menu by remember { mutableStateOf(false) }
+    // Favourites' heart: violet as the common streaming apps' in Classico, the violet of the wave in Onda.
+    val likedTint = if (onda) OndaColors.violet else Color(0.45f, 0.20f, 0.85f)
+    val corner = RoundedCornerShape(if (onda) 18.dp else 4.dp)
+
+    Column(Modifier.fillMaxSize()) {
+        ClassicHeader(
+            tr("La tua libreria"),
+            trailing = {
+                IconButton(onClick = { app.selectTab("search") }) { Icon(Icons.Rounded.Search, tr("Cerca")) }
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.Add, tr("Nuova playlist")) }
+                    DropdownMenu(menu, onDismissRequest = { menu = false }, containerColor = DialogColor) {
+                        DropdownMenuItem(
+                            text = { Text(tr("Nuova playlist")) }, leadingIcon = { Icon(Icons.Rounded.Add, null) },
+                            onClick = { menu = false; onCreate() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(tr("Importa playlist")) }, leadingIcon = { Icon(Icons.Rounded.Link, null) },
+                            onClick = { menu = false; onImport() },
+                        )
+                    }
+                }
+            },
+        )
+        // The grid has its own margins: there the filters and the sort row start at its edge.
+        val filters: @Composable (Dp) -> Unit = { inset ->
+            Row(Modifier.padding(horizontal = inset).padding(top = 8.dp, bottom = 4.dp)) {
+                ClassicPill(tr("Playlist"), playlistsOnly) { playlistsOnly = !playlistsOnly }
+            }
+        }
+        val sortRow: @Composable (Dp) -> Unit = { inset ->
+            Row(Modifier.fillMaxWidth().padding(start = inset, end = (inset - 12.dp).coerceAtLeast(0.dp)), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.SwapVert, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(tr("Recenti"), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                IconButton(onClick = { otherView = !otherView }) {
+                    Icon(if (grid) Icons.AutoMirrored.Rounded.List else Icons.Rounded.GridView, tr(if (grid) "Elenco" else "Griglia"))
+                }
+            }
+        }
+        if (grid) {
+            LazyVerticalGrid(
+                GridCells.Adaptive(if (onda) 160.dp else 104.dp),
+                Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = LocalBottomPadding.current),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (onda) 12.dp else 16.dp),
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }) { filters(0.dp) }
+                item(span = { GridItemSpan(maxLineSpan) }) { sortRow(0.dp) }
+                item { FlatGridCell(tr("Brani che ti piacciono"), { app.open("liked") }) { SymbolArtwork(Icons.Rounded.Favorite, likedTint, it) } }
+                items(playlists, key = { it.id }) { playlist ->
+                    FlatGridCell(playlist.name, { app.open("local/${playlist.id}") }) { PlaylistArtwork(playlist.tracks, it, corner = 0.dp) }
+                }
+            }
+        } else {
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(bottom = LocalBottomPadding.current),
+            ) {
+                item { filters(16.dp) }
+                item { sortRow(16.dp) }
+                item {
+                    FlatLibraryRow(tr("Brani che ti piacciono"), tr("Playlist · %lld brani", liked.size), corner, pinned = true, onClick = { app.open("liked") }) {
+                        SymbolArtwork(Icons.Rounded.Favorite, likedTint, it)
+                    }
+                }
+                if (!playlistsOnly) {
+                    item {
+                        FlatLibraryRow(tr("Download"), tr("%lld brani", downloads.values.count { it.isComplete }), corner, onClick = { app.open("downloads") }) {
+                            SymbolArtwork(Icons.Rounded.DownloadForOffline, SystemColors.blue, it)
+                        }
+                    }
+                    item {
+                        FlatLibraryRow(tr("Cronologia"), tr("%lld brani", history.size), corner, onClick = { app.open("history") }) {
+                            SymbolArtwork(Icons.Rounded.Schedule, SystemColors.orange, it)
+                        }
+                    }
+                    items(SmartCollection.entries, key = { "smart" + it.key }) { kind ->
+                        FlatLibraryRow(
+                            kind.title, tr("Raccolta intelligente · %lld brani", kind.tracks(liked, history, downloads, events).size), corner,
+                            onClick = { app.open("smart/${kind.key}") },
+                        ) { SymbolArtwork(kind.icon, kind.tint, it) }
+                    }
+                }
+                items(playlists, key = { it.id }) { playlist ->
+                    FlatLibraryRow(playlist.name, tr("Playlist · %lld brani", playlist.tracks.size), corner, onClick = { app.open("local/${playlist.id}") }) {
+                        PlaylistArtwork(playlist.tracks, it, corner = 0.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A row of the flat library: the cover, the name in bold, what it is under it (a pin on the favourites). */
+@Composable
+private fun FlatLibraryRow(
+    title: String,
+    subtitle: String,
+    corner: androidx.compose.ui.graphics.Shape,
+    pinned: Boolean = false,
+    onClick: () -> Unit,
+    artwork: @Composable (Modifier) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        artwork(Modifier.size(64.dp).clip(corner))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (pinned) Icon(Icons.Rounded.PushPin, null, tint = LocalAccent.current, modifier = Modifier.size(12.dp))
+                Text(subtitle, color = Secondary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** A cover of the flat library's grid: plain in Classico, in a card of its own in Onda. */
+@Composable
+private fun FlatGridCell(title: String, onClick: () -> Unit, artwork: @Composable (Modifier) -> Unit) {
+    val onda = LocalStyle.current == com.onda.seaglass.data.InterfaceStyle.ONDA
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .pressable(onClick)
+            .then(if (onda) Modifier.clip(RoundedCornerShape(26.dp)).background(LocalPalette.current.surface).padding(10.dp) else Modifier),
+        verticalArrangement = Arrangement.spacedBy(if (onda) 10.dp else 8.dp),
+    ) {
+        artwork(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(if (onda) 18.dp else 4.dp)))
+        Text(
+            title, Modifier.padding(horizontal = if (onda) 4.dp else 0.dp),
+            fontSize = if (onda) 15.sp else 12.sp, fontWeight = if (onda) FontWeight.Bold else FontWeight.SemiBold,
+            maxLines = if (onda) 1 else 2, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -306,10 +484,10 @@ fun HistoryScreen() {
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            containerColor = Color(0xFF1C1C24),
+            containerColor = DialogColor,
             title = { Text(tr("Cancella cronologia ascolti")) },
             confirmButton = {
-                TextButton(onClick = { Library.clearHistory(); confirm = false }) { Text(tr("Svuota"), color = Color(0xFFFF6B6B)) }
+                TextButton(onClick = { Library.clearHistory(); confirm = false }) { Text(tr("Svuota"), color = Destructive) }
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("Annulla")) } },
         )
@@ -340,8 +518,8 @@ fun LocalPlaylistScreen(id: String) {
                     onClick = { menu = false; renaming = true },
                 )
                 DropdownMenuItem(
-                    text = { Text(tr("Elimina playlist"), color = Color(0xFFFF6B6B)) },
-                    leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Color(0xFFFF6B6B)) },
+                    text = { Text(tr("Elimina playlist"), color = Destructive) },
+                    leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Destructive) },
                     onClick = { menu = false; deleting = true },
                 )
             }
@@ -356,14 +534,14 @@ fun LocalPlaylistScreen(id: String) {
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
-            containerColor = Color(0xFF1C1C24),
+            containerColor = DialogColor,
             title = { Text(tr("Eliminare questa playlist?")) },
             confirmButton = {
                 TextButton(onClick = {
                     deleting = false
                     app.back()
                     Library.deletePlaylist(playlist.id)
-                }) { Text(tr("Elimina"), color = Color(0xFFFF6B6B)) }
+                }) { Text(tr("Elimina"), color = Destructive) }
             },
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Annulla")) } },
         )

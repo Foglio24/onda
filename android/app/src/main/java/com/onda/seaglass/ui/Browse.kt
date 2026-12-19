@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onda.seaglass.core.L10n
+import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.model.Track
 
 /** The iPhone's system colours in dark mode, for the coloured icons of lists and tiles. */
@@ -76,7 +78,7 @@ private fun lerp(a: Color, b: Color, t: Float) = Color(
 @Composable
 fun BrowseBackground(modifier: Modifier = Modifier) {
     val accent by animateColorAsState(LocalAccent.current, tween(450), label = "wash")
-    val strength = 0.30f
+    val strength = if (LocalPalette.current.dark) 0.30f else 0.16f
     Box(
         modifier
             .fillMaxSize()
@@ -100,9 +102,9 @@ fun Modifier.browsePanel(featured: Boolean = false): Modifier {
     val shape = RoundedCornerShape(if (featured) 28.dp else 22.dp)
     return this
         .clip(shape)
-        .background(Color(0xFF1C1C1E).copy(alpha = 0.82f))
+        .background(LocalPalette.current.surface)
         .background(Brush.linearGradient(listOf(accent.copy(alpha = if (featured) 0.2f else 0.09f), Color.Transparent)))
-        .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+        .border(1.dp, Ink.copy(alpha = if (LocalPalette.current.dark) 0.12f else 0.06f), shape)
         .padding(if (featured) 22.dp else 16.dp)
 }
 
@@ -113,7 +115,9 @@ fun Modifier.browsePanel(featured: Boolean = false): Modifier {
 @Composable
 fun Modifier.pressScale(interaction: MutableInteractionSource): Modifier {
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.965f else 1f, spring(dampingRatio = 0.72f, stiffness = 600f), label = "press")
+    // Only Seaglass's style sinks; the flat ones only dim, as on the iPhone.
+    val sinks = !LocalStyle.current.isFlat
+    val scale by animateFloatAsState(if (pressed && sinks) 0.965f else 1f, spring(dampingRatio = 0.72f, stiffness = 600f), label = "press")
     return graphicsLayer {
         scaleX = scale
         scaleY = scale
@@ -183,7 +187,7 @@ fun ListSection(header: String? = null, footer: String? = null, content: @Compos
             )
         }
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFF1C1C1E).copy(alpha = 0.82f)),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(LocalPalette.current.surface),
             content = content,
         )
         if (footer != null) {
@@ -193,7 +197,7 @@ fun ListSection(header: String? = null, footer: String? = null, content: @Compos
 }
 
 @Composable
-fun ListDivider(inset: Dp = 70.dp) = HorizontalDivider(Modifier.padding(start = inset), color = Color.White.copy(alpha = 0.08f))
+fun ListDivider(inset: Dp = 70.dp) = HorizontalDivider(Modifier.padding(start = inset), color = LocalPalette.current.separator)
 
 /**
  * A row of the library's sections: a coloured square with a white symbol, the title and, on the
@@ -226,15 +230,29 @@ fun ShortcutRow(
  */
 @Composable
 fun SettingsRow(title: String, icon: ImageVector, tint: Color, value: String? = null, onClick: () -> Unit) {
+    val style = LocalStyle.current
+    val palette = LocalPalette.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(tint.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+        when {
+            // Onda: the symbol in white on a round drop of the row's colour, leaning to violet.
+            style == InterfaceStyle.ONDA -> Box(
+                Modifier.size(30.dp).clip(CircleShape).background(Brush.linearGradient(listOf(tint, lerp(tint, OndaColors.violet, 0.35f)))),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(17.dp)) }
+            // Classico: the symbol in the theme's green on a grey square.
+            style.isFlat -> Box(
+                Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(palette.elevated),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = palette.accent, modifier = Modifier.size(18.dp)) }
+            else -> Box(
+                Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(tint.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, tint = Ink, modifier = Modifier.size(18.dp)) }
+        }
         Text(title, Modifier.weight(1f), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (value != null) Text(value, color = Secondary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Secondary.copy(alpha = 0.6f))

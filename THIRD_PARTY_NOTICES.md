@@ -58,6 +58,10 @@ All under the Apache License 2.0:
 Also in the Android app, under the MIT License: [ONNX Runtime](https://github.com/microsoft/onnxruntime)
 (Microsoft), which runs the karaoke's model on the phone. Its usage reporting is left out of the app.
 
+Also in the Android app, under the SIL Open Font License 1.1: [Nunito](https://github.com/googlefonts/nunito)
+(The Nunito Project Authors), the rounded type of the Onda style, as the iPhone's rounded system type;
+its licence is beside it (`android/app/src/main/assets/licenses/Nunito-OFL.txt`).
+
 Also in the Android app, under Google's [ML Kit terms](https://developers.google.com/ml-kit/terms):
 [ML Kit](https://developers.google.com/ml-kit) on-device translation and language identification, for
 the lyrics translation; each language's model is downloaded from Google the first time it's needed.
