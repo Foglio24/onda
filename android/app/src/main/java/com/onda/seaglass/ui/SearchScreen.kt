@@ -1,5 +1,7 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -118,16 +121,28 @@ fun SearchScreen() {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val app = LocalApp.current
 
+    // The flat styles: the header with the profile, and the common streaming apps' light search field.
+    val flat = LocalStyle.current.isFlat
+    Column(Modifier.fillMaxSize()) {
+    if (flat) ClassicHeader(tr("Cerca"))
     LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current),
+        Modifier.fillMaxWidth().weight(1f),
+        contentPadding = PaddingValues(top = if (flat) 0.dp else top, bottom = LocalBottomPadding.current),
     ) {
-        item { ScreenTitle(tr("Cerca")) }
+        if (!flat) item { ScreenTitle(tr("Cerca")) }
         item {
-            SearchField(text, onChange = { SearchModel.text.value = it }, onSearch = {
+            val onSearch = {
                 focus.clearFocus()
                 SearchModel.search(text)
-            }, onClear = SearchModel::clear)
+            }
+            if (flat) {
+                FlatSearchField(text, onChange = { SearchModel.text.value = it }, onSearch = onSearch, onCancel = {
+                    SearchModel.clear()
+                    focus.clearFocus()
+                })
+            } else {
+                SearchField(text, onChange = { SearchModel.text.value = it }, onSearch = onSearch, onClear = SearchModel::clear)
+            }
         }
         val shown = results
         when {
@@ -181,6 +196,47 @@ fun SearchScreen() {
             }
         }
     }
+    }
+}
+
+/** The flat styles' search field: light, with dark text in both modes, and "Annulla" beside it while it's in use. */
+@Composable
+private fun FlatSearchField(text: String, onChange: (String) -> Unit, onSearch: () -> Unit, onCancel: () -> Unit) {
+    val palette = LocalPalette.current
+    val corner = if (LocalStyle.current == com.onda.seaglass.data.InterfaceStyle.ONDA) 12.dp else 8.dp
+    Row(
+        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(corner)).background(palette.field).padding(start = 12.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.Search, null, tint = Color.Black.copy(alpha = 0.7f))
+            Spacer(Modifier.width(8.dp))
+            BasicTextField(
+                value = text,
+                onValueChange = onChange,
+                singleLine = true,
+                textStyle = LocalTextStyle.current.merge(TextStyle(color = Color.Black, fontSize = 17.sp)),
+                cursorBrush = SolidColor(palette.accent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                modifier = Modifier.weight(1f),
+                decorationBox = { field ->
+                    if (text.isEmpty()) Text(tr("Cosa vuoi ascoltare?"), color = Color.Black.copy(alpha = 0.5f), fontSize = 17.sp, maxLines = 1)
+                    field()
+                },
+            )
+            if (text.isNotEmpty()) {
+                IconButton(onClick = { onChange("") }) { Icon(Icons.Rounded.Close, tr("Svuota"), tint = Color.Black.copy(alpha = 0.5f)) }
+            }
+        }
+        if (text.isNotEmpty()) {
+            Text(tr("Annulla"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onCancel))
+        }
+    }
 }
 
 @Composable
@@ -193,7 +249,7 @@ private fun SearchField(text: String, onChange: (String) -> Unit, onSearch: () -
                 value = text,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 17.sp),
+                textStyle = LocalTextStyle.current.merge(TextStyle(color = Ink, fontSize = 17.sp)),
                 cursorBrush = SolidColor(LocalAccent.current),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSearch() }),

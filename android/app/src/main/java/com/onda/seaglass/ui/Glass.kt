@@ -25,33 +25,37 @@ val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 /**
  * Liquid glass, as on the iPhone: the content behind refracts and blurs through the material, with
  * a light rim. Android 13 and later draw the full material (refraction, specular light); Android 12
- * gets the frosted blur; older versions a translucent fill.
+ * gets the frosted blur; older versions a translucent fill. Light glass in the light mode. The flat
+ * styles have no glass: a flat surface a step off the page, as the iPhone's `styledSurface`.
  */
 @Composable
 fun Modifier.glass(
     corner: Dp = 28.dp,
-    tint: Color = Color.White.copy(alpha = 0.04f),
+    tint: Color? = null,
     clear: Boolean = false,
     state: HazeState? = LocalHazeState.current,
 ): Modifier {
+    val palette = LocalPalette.current
+    val flat = LocalStyle.current.isFlat
     val shape = remember(corner) { RoundedCornerShape(corner) }
-    val style = remember(corner, tint, clear) {
+    if (flat) return this.clip(shape).background(palette.elevated)
+    val dark = palette.dark
+    val glassTint = tint ?: if (dark) Color.White.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.3f)
+    val style = remember(corner, glassTint, clear, dark) {
         (if (clear) GlassStyle.clear else GlassStyle.regular).then {
             shape(RoundedCornerShape(corner))
-            tint(tint)
-            backgroundColor(Color(0x33101016))
+            tint(glassTint)
+            backgroundColor(if (dark) Color(0x33101016) else Color(0x40FFFFFF))
         }
     }
     val material = if (state != null) hazeGlass(input = HazeInput.Sources(state), style = style)
-    else background(Color(0xCC1C1C24), shape)
+    else background(if (dark) Color(0xCC1C1C24) else Color(0xCCF7F7FA), shape)
+    val rim = if (dark) listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f))
+    else listOf(Color.White.copy(alpha = 0.8f), Color.Black.copy(alpha = 0.06f))
     return this
         .then(material)
         .clip(shape)
-        .border(
-            width = 0.5.dp,
-            brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f))),
-            shape = shape,
-        )
+        .border(width = 0.5.dp, brush = Brush.verticalGradient(rim), shape = shape)
 }
 
 /** A glass surface holding [content]. */
@@ -59,7 +63,7 @@ fun Modifier.glass(
 fun GlassSurface(
     modifier: Modifier = Modifier,
     corner: Dp = 28.dp,
-    tint: Color = Color.White.copy(alpha = 0.04f),
+    tint: Color? = null,
     clear: Boolean = false,
     state: HazeState? = LocalHazeState.current,
     content: @Composable BoxScope.() -> Unit,

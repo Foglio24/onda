@@ -86,7 +86,7 @@ fun EqualizerSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color(0xF21A1A22),
+        containerColor = DialogColor.copy(alpha = 0.97f),
     ) {
         LazyColumn(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 12.dp)) {
             item {
@@ -107,7 +107,7 @@ fun EqualizerContent() {
     val bitPerfect by BitPerfect.status.collectAsStateWithLifecycle()
     val accent = LocalAccent.current
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f))) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor())) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Equalizzatore"), Modifier.weight(1f), fontSize = 16.sp)
                 Switch(
@@ -123,11 +123,11 @@ fun EqualizerContent() {
         }
         Text(note, color = Secondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
 
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f)).padding(12.dp)) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()).padding(12.dp)) {
             Column {
                 Text(
                     state.preset.title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
-                    color = if (state.isOn) Color.White else Secondary,
+                    color = if (state.isOn) Ink else Secondary,
                 )
                 Spacer(Modifier.height(8.dp))
                 // Frequencies run left to right in every language.
@@ -142,11 +142,11 @@ fun EqualizerContent() {
             tr("Preset").uppercase(L10n.locale), fontSize = 13.sp, color = Secondary, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 16.dp, top = 8.dp),
         )
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f))) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor())) {
             // "Personalizzato" once there is a curve of your own to go back to.
             val presets = EqualizerPreset.entries.filter { it != EqualizerPreset.CUSTOM || Equalizer.hasCustom || state.preset == it }
             presets.forEachIndexed { index, preset ->
-                if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), color = Color.White.copy(alpha = 0.08f))
+                if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), color = LocalPalette.current.separator)
                 Row(
                     Modifier.fillMaxWidth().clickable { Equalizer.select(preset) }.padding(horizontal = 16.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -163,6 +163,8 @@ fun EqualizerContent() {
 @Composable
 private fun Curve(gains: FloatArray, enabled: Boolean) {
     val accent = LocalAccent.current
+    val ink = Ink
+    val knob = Color.White
     var active by remember { mutableIntStateOf(-1) }
     var size by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
     val limit = EqualizerBands.LIMIT
@@ -194,15 +196,15 @@ private fun Curve(gains: FloatArray, enabled: Boolean) {
             size = this.size
             val w = this.size.width
             val h = this.size.height
-            val faint = Color.White.copy(alpha = 0.10f)
+            val faint = ink.copy(alpha = 0.10f)
             // 0 dB and ±6 dB lines.
             for (db in listOf(-6.0, 0.0, 6.0)) {
-                drawLine(if (db == 0.0) Color.White.copy(alpha = 0.22f) else faint, Offset(0f, y(db, h)), Offset(w, y(db, h)), strokeWidth = 1.dp.toPx())
+                drawLine(if (db == 0.0) ink.copy(alpha = 0.22f) else faint, Offset(0f, y(db, h)), Offset(w, y(db, h)), strokeWidth = 1.dp.toPx())
             }
             for (frequency in EqualizerBands.frequencies) {
                 drawLine(faint, Offset(x(frequency, w), 0f), Offset(x(frequency, w), h), strokeWidth = 1.dp.toPx())
             }
-            val color = if (enabled) accent else Color.White.copy(alpha = 0.35f)
+            val color = if (enabled) accent else ink.copy(alpha = 0.35f)
             val path = Path()
             val steps = 120
             for (i in 0..steps) {
@@ -222,7 +224,9 @@ private fun Curve(gains: FloatArray, enabled: Boolean) {
             drawPath(path, color, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
             EqualizerBands.frequencies.forEachIndexed { band, frequency ->
                 val center = Offset(x(frequency, w), y(gains[band].toDouble(), h))
-                drawCircle(Color.White, radius = if (band == active) 10.dp.toPx() else 7.dp.toPx(), center = center)
+                // A white knob, ringed in the light mode so it shows on the white card.
+                drawCircle(ink.copy(alpha = 0.18f), radius = if (band == active) 11.dp.toPx() else 8.dp.toPx(), center = center)
+                drawCircle(knob, radius = if (band == active) 10.dp.toPx() else 7.dp.toPx(), center = center)
                 drawCircle(color, radius = if (band == active) 6.dp.toPx() else 4.dp.toPx(), center = center)
             }
         }

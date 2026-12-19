@@ -6,7 +6,8 @@ import com.onda.seaglass.MainActivity
 
 /**
  * Why the app was opened: from the notification (the player), from a YouTube Music link, or, for
- * the screenshots made by CI, on a given screen (`--es scene search --es query "daft punk"`).
+ * the screenshots made by CI, on a given screen (`--es scene search --es query "daft punk"`), in a
+ * given look (`--es style onda --es mode light`).
  */
 data class Launch(
     val openPlayer: Boolean = false,
@@ -16,13 +17,19 @@ data class Launch(
     val videoId: String? = null,
     val scene: String? = null,
     val query: String? = null,
+    /** The interface style and the light or dark mode for the screenshots ("seaglass", "classic", "onda"; "light", "dark"). */
+    val style: String? = null,
+    val mode: String? = null,
     val id: String = System.nanoTime().toString(),
 ) {
     companion object {
         fun from(intent: Intent?): Launch? {
             intent ?: return null
             intent.getStringExtra("scene")?.let { scene ->
-                return Launch(scene = scene, query = intent.getStringExtra("query"), videoId = intent.getStringExtra("video"))
+                return Launch(
+                    scene = scene, query = intent.getStringExtra("query"), videoId = intent.getStringExtra("video"),
+                    style = intent.getStringExtra("style"), mode = intent.getStringExtra("mode"),
+                )
             }
             if (intent.getBooleanExtra(MainActivity.OPEN_PLAYER, false)) return Launch(openPlayer = true)
             val uri = intent.data ?: return null

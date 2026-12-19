@@ -36,7 +36,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.46.0 (build 116) | `v1.46.0`, the repository's "Latest"; AltStore source at 1.46.0 / 116 | `main` |
-| Android | 0.5.0 (versionCode 10) on `main`, **not released**: waits for the release key (below); 0.4.4 was never published | `android-v0.4.3` | `main`, `android/` |
+| Android | 0.6.0 (versionCode 11) on `main`, **not released**: waits for the release key (below); 0.4.4 and 0.5.0 were never published | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.5.4 | `windows-v1.5.4` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
@@ -427,11 +427,15 @@ on Android, nothing on Windows).
 - [x] Seaglass account, Premium locks and library sync (0.5.0: `account/` from Windows, sign-in in the browser
   with the `com.onda.player.auth` scheme, token encrypted with an Android Keystore key in `SecureStore`;
   `LibraryMergeCheck`; `L10nCheck` checks every `tr(...)` key against the tables).
-- [ ] The Seaglass browsing look of iOS 1.36.19–1.36.21: Home's greeting card, the moods grid, Library as
-  coloured rows, Settings as grouped cards with the account at the top, the tab bar with the mini player.
+- [x] The Seaglass browsing look of iOS 1.36.19–1.36.21: Home's greeting card, the moods grid, Library as
+  coloured rows, Settings as grouped cards with the account at the top, the tab bar with the mini player (0.5.0).
 - [ ] Last.fm, recent searches with covers, results while typing, link and file import (Spotify, Apple Music),
   song info, local files (MediaStore).
-- [ ] Interface styles: Classico and Onda, light and dark mode.
+- [x] Interface styles: Classico and Onda, light and dark mode (0.6.0: `data/Prefs.kt` `InterfaceStyle` and
+  `AppearanceMode` under `theme.style` / `theme.mode`; `ui/Theme.kt` `Palette`/`Palettes` with the iPhone's
+  colours, `StyledTheme`, `coverCorner`/`styleCorner`; `ui/FlatStyle.kt` the bars, mini players, profile menu,
+  header, pills, Onda's waves; the flat Home, library, search and player beside Seaglass's in their screens.
+  Onda's type is Nunito, `res/font/nunito.ttf`, licence in `assets/licenses/`. CI screenshots 20–33.)
 - [ ] Sound: saved equalizer presets, Loudness dinamica, Crossfeed, Correzione cuffie, Restauro alti,
   Modalità notte, Modalità auto (car Bluetooth / Android Auto).
 - [ ] Smart collections, monthly recap, listening log, Ordina per il mix, Prova AutoMix, AutoMix's options

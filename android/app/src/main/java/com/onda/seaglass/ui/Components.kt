@@ -67,6 +67,10 @@ interface AppActions {
     fun showMenu(track: Track, playlistId: String? = null, playlistIndex: Int? = null)
     fun toast(text: String)
     fun addToPlaylist(track: Track)
+    /** The flat styles' profile menu. */
+    fun openProfile() {}
+    /** Another tab, as a tap on it in the bar. */
+    fun selectTab(route: String) {}
 }
 
 val LocalApp = staticCompositionLocalOf<AppActions> { error("No app") }
@@ -91,10 +95,13 @@ fun Artwork(
     Box(
         modifier
             .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF2B2B36), Color(0xFF1A1A22)))),
+            .background(
+                if (LocalPalette.current.dark) Brush.linearGradient(listOf(Color(0xFF2B2B36), Color(0xFF1A1A22)))
+                else Brush.linearGradient(listOf(Color(0xFFE4E4EA), Color(0xFFD2D2DA))),
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(placeholder, null, tint = Color.White.copy(alpha = 0.3f), modifier = Modifier.fillMaxSize(0.4f))
+        Icon(placeholder, null, tint = Ink.copy(alpha = 0.3f), modifier = Modifier.fillMaxSize(0.4f))
         if (url != null) {
             AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
@@ -131,11 +138,12 @@ fun TrackRow(
             Spacer(Modifier.width(10.dp))
         }
         if (showArtwork) {
+            val corner = RoundedCornerShape(coverCorner(6.dp))
             Box {
-                Artwork(track.mediumArtwork, Modifier.size(50.dp), RoundedCornerShape(6.dp))
+                Artwork(track.mediumArtwork, Modifier.size(50.dp), corner)
                 if (isCurrent && number == null) {
                     Box(
-                        Modifier.size(50.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.45f)),
+                        Modifier.size(50.dp).clip(corner).background(Color.Black.copy(alpha = 0.45f)),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Rounded.GraphicEq, null, tint = accent) }
                 }
@@ -145,7 +153,7 @@ fun TrackRow(
         Column(Modifier.weight(1f)) {
             Text(
                 track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 16.sp,
-                color = if (isCurrent) accent else Color.White, fontWeight = FontWeight.Medium,
+                color = if (isCurrent) accent else Ink, fontWeight = FontWeight.Medium,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 DownloadBadge(track, Modifier.padding(end = 4.dp))
@@ -204,7 +212,7 @@ fun ItemCard(item: MusicItem, modifier: Modifier = Modifier, width: Dp = 150.dp)
         Artwork(
             item.artworkUrl,
             Modifier.fillMaxWidth().aspectRatio(1f),
-            if (round) CircleShape else RoundedCornerShape(10.dp),
+            if (round) CircleShape else RoundedCornerShape(coverCorner(10.dp)),
             if (round) Icons.Rounded.Person else Icons.Rounded.MusicNote,
         )
         Spacer(Modifier.height(8.dp))
@@ -229,7 +237,11 @@ fun ItemShelf(title: String, items: List<MusicItem>, cardWidth: Dp = 150.dp) {
 @Composable
 fun TrackGridShelf(title: String, tracks: List<Track>, onPlay: (Int) -> Unit) {
     Column {
-        SectionHeader(title)
+        if (LocalStyle.current.isFlat) {
+            ClassicSectionHeader(title, Modifier.padding(bottom = 12.dp))
+        } else {
+            SectionHeader(title)
+        }
         LazyHorizontalGrid(
             rows = GridCells.Fixed(4),
             modifier = Modifier.height(248.dp),
@@ -256,7 +268,7 @@ fun Message(title: String, detail: String? = null, modifier: Modifier = Modifier
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        Text(title, style = MaterialTheme.typography.titleMedium, color = Ink)
         if (detail != null) Text(detail, color = Secondary, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         if (action != null && onAction != null) TextButton(onClick = onAction) { Text(action, color = LocalAccent.current) }
     }

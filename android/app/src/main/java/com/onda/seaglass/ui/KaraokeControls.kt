@@ -63,7 +63,7 @@ fun KaraokeButton() {
             Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (mode != KaraokeMode.OFF) 0.18f else 0f))
+                .background(Ink.copy(alpha = if (mode != KaraokeMode.OFF) 0.18f else 0f))
                 .clickable {
                     // Karaoke AI is Premium, as on the iPhone (turning it off always works).
                     if (mode != KaraokeMode.OFF || com.onda.seaglass.account.Account.unlocks()) open = true
@@ -73,14 +73,14 @@ fun KaraokeButton() {
         ) {
             Icon(
                 if (mode == KaraokeMode.OFF) Icons.Rounded.Mic else mode.icon, tr("Karaoke AI"),
-                tint = if (mode != KaraokeMode.OFF) accent else Color.White, modifier = Modifier.size(24.dp),
+                tint = if (mode != KaraokeMode.OFF) accent else Ink, modifier = Modifier.size(24.dp),
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.widthIn(min = 220.dp)) {
-            Text(tr("Karaoke AI"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.6f),
+            Text(tr("Karaoke AI"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink.copy(alpha = 0.6f),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             (status as? KaraokeStatus.Failed)?.let {
-                Text(it.message, fontSize = 13.sp, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                Text(it.message, fontSize = 13.sp, color = Ink.copy(alpha = 0.8f), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             }
             for (choice in KaraokeMode.entries) {
                 DropdownMenuItem(
@@ -95,7 +95,7 @@ fun KaraokeButton() {
             }
             if (mode != KaraokeMode.OFF) {
                 HorizontalDivider()
-                Text(tr("Intensità"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.6f),
+                Text(tr("Intensità"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink.copy(alpha = 0.6f),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                 for ((label, value) in listOf(tr("Leggera") to 0.5f, tr("Media") to 0.75f, tr("Piena") to 1f)) {
                     DropdownMenuItem(
@@ -122,7 +122,7 @@ fun KaraokeBadge(modifier: Modifier = Modifier) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             when (val current = status) {
                 is KaraokeStatus.Downloading, is KaraokeStatus.Preparing -> {
-                    CircularProgressIndicator(Modifier.size(12.dp), color = Color.White, strokeWidth = 1.5.dp)
+                    CircularProgressIndicator(Modifier.size(12.dp), color = Ink, strokeWidth = 1.5.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(progressText(current), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }

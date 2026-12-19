@@ -824,7 +824,7 @@ private struct AppearanceSettingsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Classico è piatto, in verde, come le app di streaming più diffuse: sull'iPhone con Home, Cerca e La tua libreria e il mini player; sul Mac con la barra laterale e il player in basso.")
-                    Text("Onda ha la stessa disposizione di Classico, in rosa, con angoli più morbidi e l'AutoMix messo in risalto nella coda.")
+                    Text("Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine, forme arrotondate e un mini player che galleggia.")
                 }
             }
             Section {

@@ -79,7 +79,7 @@ fun TrackMenu(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheet,
-        containerColor = Color(0xF21A1A22),
+        containerColor = DialogColor.copy(alpha = 0.97f),
         dragHandle = null,
     ) {
         Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 8.dp)) {
@@ -91,7 +91,7 @@ fun TrackMenu(
                     Text(track.subtitle, color = Secondary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            HorizontalDivider(color = LocalPalette.current.separator)
             fun act(action: () -> Unit): () -> Unit = {
                 action()
                 onDismiss()
@@ -123,14 +123,14 @@ fun TrackMenu(
             track.albumId?.let { albumId -> MenuItem(Icons.Rounded.Album, tr("Vai all'album"), act { app.open("album/$albumId") }) }
             MenuItem(Icons.Rounded.Share, tr("Condividi"), act { onShare(track) })
             if (playlistId != null && playlistIndex != null) {
-                MenuItem(Icons.Rounded.Delete, tr("Rimuovi"), act { Library.removeTrack(playlistIndex, playlistId) }, Color(0xFFFF6B6B))
+                MenuItem(Icons.Rounded.Delete, tr("Rimuovi"), act { Library.removeTrack(playlistIndex, playlistId) }, Destructive)
             }
         }
     }
 }
 
 @Composable
-private fun MenuItem(icon: ImageVector, title: String, onClick: () -> Unit, tint: Color = Color.White) {
+private fun MenuItem(icon: ImageVector, title: String, onClick: () -> Unit, tint: Color = Ink) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -155,7 +155,7 @@ fun PlaylistPicker(track: Track, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1C1C24),
+        containerColor = DialogColor,
         title = { Text(tr("Aggiungi a playlist")) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
@@ -200,7 +200,7 @@ fun NameDialog(
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1C1C24),
+        containerColor = DialogColor,
         title = { Text(title) },
         text = {
             OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text(label) }, singleLine = true)

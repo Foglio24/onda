@@ -1,5 +1,10 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -124,9 +129,21 @@ import kotlin.math.roundToInt
 
 private enum class Panel { ARTWORK, LYRICS, QUEUE }
 
-/** The player, full screen: the artwork's colours behind glass controls, with lyrics and the queue. */
+/**
+ * The player, full screen, with lyrics and the queue. Seaglass's is always dark, the artwork's colours
+ * behind glass controls; the flat styles' follows the light or dark mode, from the cover's colour down
+ * to the page's, as on the iPhone.
+ */
 @Composable
 fun NowPlayingScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
+    val style = LocalStyle.current
+    val palette = LocalPalette.current
+    val playerPalette = remember(style, palette) { if (style.isFlat) palette else Palettes.seaglass(true, palette.accent) }
+    StyledTheme(style, playerPalette) { PlayerScreen(startWithLyrics, onClose) }
+}
+
+@Composable
+private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
     // Composed after the pages, so Back closes the player before it leaves a page.
     BackHandler(onBack = onClose)
     val state by PlayerController.state.collectAsStateWithLifecycle()
@@ -180,7 +197,7 @@ fun NowPlayingScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                 }
             },
     ) {
-        PlayerBackground(track, haze)
+        if (LocalStyle.current.isFlat) FlatPlayerBackground(panel == Panel.LYRICS) else PlayerBackground(track, haze)
         CompositionLocalProvider(LocalHazeState provides haze) {
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val wide = maxWidth > maxHeight && maxWidth >= 600.dp
@@ -234,19 +251,61 @@ private fun PlayerBackground(track: Track, haze: HazeState) {
     }
 }
 
+/**
+ * The flat styles' player background: from the cover's colour at the top down to the page's colour (to
+ * white in the light mode), nothing blurred; the lyrics on the cover's colour itself; and in Onda its
+ * waves at the foot, in the cover's colour and the wave's.
+ */
+@Composable
+private fun FlatPlayerBackground(lyrics: Boolean) {
+    val palette = LocalPalette.current
+    val cover by PlayerController.artworkColor.collectAsStateWithLifecycle()
+    val color by animateColorAsState(cover ?: Color(0xFF5A5A62), tween(800), label = "player")
+    val onda = LocalStyle.current == com.onda.seaglass.data.InterfaceStyle.ONDA
+    Box(
+        Modifier.fillMaxSize().background(palette.background).background(
+            when {
+                lyrics -> androidx.compose.ui.graphics.SolidColor(mixBlack(color, 0.2f))
+                palette.dark -> Brush.verticalGradient(listOf(mixBlack(color, 0.15f), mixBlack(color, 0.6f), palette.background))
+                else -> Brush.verticalGradient(listOf(mix(color, Color.White, 0.5f), mix(color, Color.White, 0.85f), Color.White))
+            },
+        ),
+    ) {
+        if (onda && !lyrics) {
+            Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp)) {
+                rotate(180f) {
+                    drawPath(ondaWave(size, 0.45f, 0.12f, 0.1f), color.copy(alpha = 0.22f))
+                    drawPath(ondaWave(size, 0.6f, 0.1f, 0.55f), Brush.linearGradient(OndaColors.wave, Offset.Zero, Offset(size.width, size.height)), alpha = 0.14f)
+                    drawPath(ondaWave(size, 0.75f, 0.08f, 0.85f), color.copy(alpha = 0.18f))
+                }
+            }
+        }
+    }
+}
+
+/** The player's buttons' surface: glass in Seaglass's style, a faint fill of the text's colour in the flat ones. */
+@Composable
+private fun PlayerChrome(modifier: Modifier, corner: androidx.compose.ui.unit.Dp, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    if (LocalStyle.current.isFlat) {
+        Box(modifier.clip(RoundedCornerShape(corner)).background(Ink.copy(alpha = 0.12f)), content = content)
+    } else {
+        GlassSurface(modifier, corner = corner, content = content)
+    }
+}
+
 @Composable
 private fun TopBar(onClose: () -> Unit, track: Track, modifier: Modifier = Modifier) {
     val app = LocalApp.current
     Row(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlassSurface(Modifier.size(44.dp), corner = 22.dp) {
+        PlayerChrome(Modifier.size(44.dp), corner = 22.dp) {
             IconButton(onClick = onClose, modifier = Modifier.fillMaxSize()) { Icon(Icons.Rounded.KeyboardArrowDown, null) }
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(width = 36.dp, height = 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f)))
+            Box(Modifier.size(width = 36.dp, height = 5.dp).clip(CircleShape).background(Ink.copy(alpha = 0.35f)))
             Spacer(Modifier.height(6.dp))
-            Text(tr("In riproduzione"), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold)
+            Text(tr("In riproduzione"), fontSize = 12.sp, color = Ink.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold)
         }
-        GlassSurface(Modifier.size(44.dp), corner = 22.dp) {
+        PlayerChrome(Modifier.size(44.dp), corner = 22.dp) {
             IconButton(onClick = { app.showMenu(track) }, modifier = Modifier.fillMaxSize()) { Icon(Icons.Rounded.MoreHoriz, tr("Altro")) }
         }
     }
@@ -258,6 +317,7 @@ private fun PanelContent(panel: Panel, track: Track, position: () -> Long, state
         when (shown) {
             Panel.ARTWORK -> {
                 val scale by animateFloatAsState(if (state.isPlaying) 1f else 0.86f, label = "artwork")
+                val corner = RoundedCornerShape(coverCorner(18.dp))
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Artwork(
                         track.largeArtwork,
@@ -266,8 +326,8 @@ private fun PanelContent(panel: Panel, track: Track, position: () -> Long, state
                             .fillMaxWidth()
                             .aspectRatio(1f)
                             .scale(scale)
-                            .shadow(24.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black, spotColor = Color.Black),
-                        RoundedCornerShape(18.dp),
+                            .shadow(24.dp, corner, ambientColor = Color.Black, spotColor = Color.Black),
+                        corner,
                     )
                 }
             }
@@ -296,14 +356,14 @@ private fun Controls(track: Track, position: () -> Long, state: PlayerController
                 modifier = Modifier.basicMarquee(),
             )
             Text(
-                track.artist, fontSize = 17.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                track.artist, fontSize = 17.sp, color = Ink.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clickable { track.artistId?.let { app.open("artist/$it") } ?: app.showMenu(track) },
             )
         }
         IconButton(onClick = { Library.toggleLike(track) }) {
             Icon(
                 if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                tr("Mi piace"), tint = if (isLiked) accent else Color.White, modifier = Modifier.size(28.dp),
+                tr("Mi piace"), tint = if (isLiked) accent else Ink, modifier = Modifier.size(28.dp),
             )
         }
     }
@@ -313,37 +373,25 @@ private fun Controls(track: Track, position: () -> Long, state: PlayerController
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = PlayerController::toggleShuffle) {
-                Icon(Icons.Rounded.Shuffle, tr("Casuale"), tint = if (state.shuffle) accent else Color.White.copy(alpha = 0.75f))
+                ToggleLook(Icons.Rounded.Shuffle, tr("Casuale"), state.shuffle)
             }
             IconButton(onClick = PlayerController::previous, modifier = Modifier.size(64.dp)) {
                 Icon(Icons.Rounded.SkipPrevious, tr("Brano precedente"), modifier = Modifier.size(44.dp))
             }
-            GlassSurface(Modifier.size(80.dp), corner = 40.dp, tint = Color.White.copy(alpha = 0.10f)) {
-                Box(Modifier.fillMaxSize().clickable(onClick = PlayerController::toggle), contentAlignment = Alignment.Center) {
-                    if (state.isBuffering && state.isPlaying) {
-                        CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
-                    } else {
-                        Icon(
-                            if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            tr("Riproduci o metti in pausa"), modifier = Modifier.size(48.dp),
-                        )
-                    }
-                }
-            }
+            PlayButton(state.isPlaying, state.isBuffering && state.isPlaying)
             IconButton(onClick = PlayerController::next, modifier = Modifier.size(64.dp)) {
                 Icon(Icons.Rounded.SkipNext, tr("Brano successivo"), modifier = Modifier.size(44.dp))
             }
             IconButton(onClick = PlayerController::cycleRepeat) {
-                Icon(
+                ToggleLook(
                     if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                    null,
-                    tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) accent else Color.White.copy(alpha = 0.75f),
+                    null, state.repeatMode != Player.REPEAT_MODE_OFF,
                 )
             }
         }
     }
     Spacer(Modifier.height(18.dp))
-    GlassSurface(Modifier.fillMaxWidth().height(56.dp), corner = 28.dp) {
+    PlayerChrome(Modifier.fillMaxWidth().height(56.dp), corner = 28.dp) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             PanelButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
             PanelButton(Icons.Rounded.Bedtime, tr("Timer di spegnimento"), timer != null) { timerDialog = true }
@@ -356,13 +404,98 @@ private fun Controls(track: Track, position: () -> Long, state: PlayerController
     if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
 }
 
+/**
+ * Play and pause, large: glass in Seaglass's style; in Classico a flat disc of the text's colour with the
+ * symbol in the page's; in Onda white on the wave's gradient, glowing a little in its blue.
+ */
+@Composable
+private fun PlayButton(playing: Boolean, buffering: Boolean) {
+    val style = LocalStyle.current
+    val palette = LocalPalette.current
+    val symbol: @Composable (Color, androidx.compose.ui.unit.Dp) -> Unit = { tint, size ->
+        if (buffering) {
+            CircularProgressIndicator(color = tint, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.75f))
+        } else {
+            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Riproduci o metti in pausa"), tint = tint, modifier = Modifier.size(size))
+        }
+    }
+    when (style) {
+        com.onda.seaglass.data.InterfaceStyle.ONDA -> {
+            val glow = OndaColors.blue.copy(alpha = 0.45f)
+            Box(
+                Modifier
+                    .size(80.dp)
+                    .padding(2.dp)
+                    .shadow(14.dp, CircleShape, ambientColor = glow, spotColor = glow)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(OndaColors.wave))
+                    .clickable(onClick = PlayerController::toggle),
+                contentAlignment = Alignment.Center,
+            ) { symbol(Color.White, 40.dp) }
+        }
+        com.onda.seaglass.data.InterfaceStyle.CLASSIC -> Box(
+            Modifier.size(80.dp).padding(4.dp).clip(CircleShape).background(palette.text).clickable(onClick = PlayerController::toggle),
+            contentAlignment = Alignment.Center,
+        ) { symbol(palette.background, 40.dp) }
+        else -> GlassSurface(Modifier.size(80.dp), corner = 40.dp, tint = Ink.copy(alpha = 0.10f)) {
+            Box(Modifier.fillMaxSize().clickable(onClick = PlayerController::toggle), contentAlignment = Alignment.Center) {
+                symbol(Ink, 48.dp)
+            }
+        }
+    }
+}
+
+/** Shuffle or repeat: the theme's colour when on (with a dot under it in the flat styles). */
+@Composable
+private fun ToggleLook(icon: ImageVector, description: String?, on: Boolean) {
+    val accent = LocalAccent.current
+    if (LocalStyle.current.isFlat) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, description, tint = if (on) accent else Ink.copy(alpha = 0.7f))
+            Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(if (on) accent else Color.Transparent))
+        }
+    } else {
+        Icon(icon, description, tint = if (on) accent else Ink.copy(alpha = 0.75f))
+    }
+}
+
 @Composable
 private fun PanelButton(icon: ImageVector, description: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = if (selected) 0.18f else 0f)).clickable(onClick = onClick),
+        Modifier.size(48.dp).clip(CircleShape).background(Ink.copy(alpha = if (selected) 0.18f else 0f)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, description, tint = if (selected) LocalAccent.current else Color.White, modifier = Modifier.size(24.dp))
+        Icon(icon, description, tint = if (selected) LocalAccent.current else Ink, modifier = Modifier.size(24.dp))
+    }
+}
+
+/**
+ * Onda's line: the part played in the wave's colours, waving while the song plays, still while it's paused
+ * or dragged, with a white knob.
+ */
+@Composable
+private fun OndaLine(fraction: Float, scrubbing: Boolean) {
+    val playing = PlayerController.state.collectAsStateWithLifecycle().value.isPlaying
+    val amplitude by animateFloatAsState(if (playing && !scrubbing) 3.5f else 0f, spring(dampingRatio = 0.6f, stiffness = 200f), label = "wave")
+    val track = Ink.copy(alpha = 0.25f)
+    val knob by animateDpAsState(if (scrubbing) 20.dp else 14.dp, label = "knob")
+    val stroke by animateDpAsState(if (scrubbing) 6.dp else 4.dp, label = "stroke")
+    Canvas(Modifier.fillMaxWidth().height(20.dp)) {
+        val middle = size.height / 2
+        val trackHeight = (if (scrubbing) 8.dp else 4.dp).toPx()
+        drawRoundRect(
+            track, topLeft = Offset(0f, middle - trackHeight / 2), size = Size(size.width, trackHeight),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2),
+        )
+        val played = (size.width * fraction).coerceAtLeast(8.dp.toPx())
+        squiggle(
+            Brush.horizontalGradient(OndaColors.wave, 0f, played), amplitude = amplitude.dp.toPx(), wavelength = 16.dp.toPx(),
+            width = played, strokeWidth = stroke.toPx(),
+        )
+        val radius = knob.toPx() / 2
+        val x = (size.width * fraction).coerceIn(radius, size.width - radius)
+        drawCircle(Color.Black.copy(alpha = 0.3f), radius + 1.dp.toPx(), Offset(x, middle + 1.dp.toPx()))
+        drawCircle(Color.White, radius, Offset(x, middle))
     }
 }
 
@@ -394,19 +527,31 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
             },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.fillMaxWidth().height(height).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))) {
-            Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Color.White.copy(alpha = 0.9f)))
+        when (LocalStyle.current) {
+            com.onda.seaglass.data.InterfaceStyle.ONDA -> OndaLine(fraction, scrubbing = dragging != null)
+            com.onda.seaglass.data.InterfaceStyle.CLASSIC -> {
+                // Classico: a thin line with a knob at where the song is.
+                val line by animateDpAsState(if (dragging != null) 12.dp else 4.dp, label = "line")
+                val knob by animateDpAsState(if (dragging != null) 16.dp else 12.dp, label = "knob")
+                Box(Modifier.fillMaxWidth().height(line).clip(CircleShape).background(Ink.copy(alpha = 0.3f))) {
+                    Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Ink))
+                }
+                Box(Modifier.offset { IntOffset(((width * fraction) - (knob / 2).toPx()).coerceAtLeast(0f).roundToInt(), 0) }.size(knob).clip(CircleShape).background(Ink))
+            }
+            else -> Box(Modifier.fillMaxWidth().height(height).clip(CircleShape).background(Ink.copy(alpha = 0.2f))) {
+                Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Ink.copy(alpha = 0.9f)))
+            }
         }
     }
     val shown = dragging?.let { (it * duration).toLong() } ?: position
     val label = remember(videoId, duration) { Streams.current(videoId)?.label }
     Row(Modifier.fillMaxWidth()) {
-        Text(formatDuration(shown / 1000.0), fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
+        Text(formatDuration(shown / 1000.0), fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
         Text(
-            label.orEmpty(), Modifier.weight(1f), fontSize = 11.sp, color = Color.White.copy(alpha = 0.45f),
+            label.orEmpty(), Modifier.weight(1f), fontSize = 11.sp, color = Ink.copy(alpha = 0.45f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.SemiBold,
         )
-        Text("-" + formatDuration(((duration - shown) / 1000.0).coerceAtLeast(0.0)), fontSize = 12.sp, color = Color.White.copy(alpha = 0.6f))
+        Text("-" + formatDuration(((duration - shown) / 1000.0).coerceAtLeast(0.0)), fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
     }
 }
 
@@ -468,7 +613,7 @@ private fun LyricsPanel(track: Track, position: () -> Long) {
                 lines.forEachIndexed { index, line ->
                     Text(line, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 30.sp)
                     shown?.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, fontSize = 16.sp, color = Color.White.copy(alpha = 0.6f), lineHeight = 22.sp)
+                        Text(it, fontSize = 16.sp, color = Ink.copy(alpha = 0.6f), lineHeight = 22.sp)
                     }
                 }
             }
@@ -487,7 +632,7 @@ private fun LyricsPanel(track: Track, position: () -> Long) {
                     }
                 }
                 status?.let {
-                    Text(it, fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp, end = 4.dp))
+                    Text(it, fontSize = 12.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp, end = 4.dp))
                 }
             }
         }
@@ -523,12 +668,12 @@ private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, trans
                         fontSize = 27.sp,
                         lineHeight = 34.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = alpha),
+                        color = Ink.copy(alpha = alpha),
                     )
                     translation?.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
                         Text(
                             it, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = alpha * 0.65f), modifier = Modifier.padding(top = 2.dp),
+                            color = Ink.copy(alpha = alpha * 0.65f), modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                 }
@@ -556,7 +701,7 @@ private fun QueuePanel(state: PlayerController.State) {
                 Text(it, fontSize = 13.sp, color = accent, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
             }
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Radio automatica"), Modifier.weight(1f), fontSize = 15.sp, color = Color.White.copy(alpha = 0.85f))
+                Text(tr("Radio automatica"), Modifier.weight(1f), fontSize = 15.sp, color = Ink.copy(alpha = 0.85f))
                 if (radioLoading) CircularProgressIndicator(Modifier.size(18.dp).padding(end = 8.dp), color = accent, strokeWidth = 2.dp)
                 Switch(
                     checked = autoRadio, onCheckedChange = Prefs::setAutoRadio,
@@ -604,11 +749,11 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
             Column {
                 listOf(15, 30, 45, 60).forEach { minutes ->
                     TextButton(onClick = { PlayerController.setSleepTimer(minutes); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(tr("%lld minuti", minutes), Modifier.fillMaxWidth(), color = Color.White)
+                        Text(tr("%lld minuti", minutes), Modifier.fillMaxWidth(), color = Ink)
                     }
                 }
                 TextButton(onClick = { PlayerController.setSleepTimer(-1); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr("Fine del brano"), Modifier.fillMaxWidth(), color = Color.White)
+                    Text(tr("Fine del brano"), Modifier.fillMaxWidth(), color = Ink)
                 }
                 if (timer != null) {
                     TextButton(onClick = { PlayerController.setSleepTimer(null); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
