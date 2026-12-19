@@ -1,5 +1,14 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.runtime.DisposableEffect
+import com.onda.seaglass.data.LastFM
 import com.onda.seaglass.playback.SoundSettings
 import com.onda.seaglass.playback.HeadphoneProfile
 import com.onda.seaglass.playback.CarSeat
@@ -113,6 +122,7 @@ fun SettingsScreen() {
     val downloads by Downloads.items.collectAsStateWithLifecycle()
     val unlocked = remember(premiumEnabled, signedIn, details) { com.onda.seaglass.account.Account.unlocks() }
     val bytes = remember(downloads) { Formatter.formatShortFileSize(context, Downloads.bytes) }
+    val lastfm by com.onda.seaglass.data.LastFM.username.collectAsStateWithLifecycle()
     // AutoMix without Premium plays as crossfade, and says so.
     val shownTransition = if (transition == SongTransition.AUTOMIX && !unlocked) SongTransition.CROSSFADE else transition
     // In the flat styles the settings open from the profile menu, over a tab, with a way back.
@@ -143,6 +153,8 @@ fun SettingsScreen() {
         }
         item {
             ListSection {
+                SettingsRow(tr("Last.fm"), Icons.Rounded.Sensors, SystemColors.red, lastfm ?: tr("Non connesso")) { app.open("settings/lastfm") }
+                ListDivider(58.dp)
                 SettingsRow(tr("Spazio"), Icons.Rounded.Storage, SystemColors.gray, bytes) {
                     app.open("settings/storage")
                 }
@@ -185,6 +197,7 @@ fun SettingsPage(page: String) {
         "updates" -> tr("Aggiornamenti")
         "headphones" -> tr("Modello cuffie")
         "car" -> tr("Modalità auto")
+        "lastfm" -> tr("Last.fm")
         else -> tr("Informazioni")
     }
     Box(Modifier.fillMaxSize()) {
@@ -205,6 +218,7 @@ fun SettingsPage(page: String) {
                         "updates" -> UpdateSettings()
                         "headphones" -> HeadphoneModelSettings()
                         "car" -> CarModeSettings()
+                        "lastfm" -> LastFMSettings()
                         else -> AboutSettings()
                     }
                 }
@@ -549,7 +563,7 @@ private fun StorageSettings() {
     }
     Group {
         ValueRow(tr("Cancella ricerche recenti"), "") {
-            Prefs.clearRecentSearches()
+            com.onda.seaglass.data.RecentSearches.clear()
             app.toast(tr("Fine"))
         }
         Divider()
@@ -634,6 +648,117 @@ private fun <T> OptionsDialog(title: String, options: List<Pair<T, String>>, sel
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Annulla")) } },
     )
+}
+
+/**
+ * Last.fm, as on the iPhone: the user's own API key and shared secret, then the account allowed on Last.fm's
+ * page in the browser. Coming back to the app from that page finishes the connection, as closing Safari's
+ * sheet does on the iPhone.
+ */
+@Composable
+private fun LastFMSettings() {
+    val context = LocalContext.current
+    val username by LastFM.username.collectAsStateWithLifecycle()
+    val pending by LastFM.pending.collectAsStateWithLifecycle()
+    val scrobbling by LastFM.scrobbling.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var editing by remember { mutableStateOf(!LastFM.hasCredentials) }
+    var key by remember { mutableStateOf(LastFM.apiKey) }
+    var secret by remember { mutableStateOf("") }
+    var working by remember { mutableStateOf(false) }
+    var alert by remember { mutableStateOf<String?>(null) }
+    // Set when Last.fm's page opens; the app going to the background and coming back finishes the connection.
+    var waiting by remember { mutableStateOf(false) }
+    var left by remember { mutableStateOf(false) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> if (waiting) left = true
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> if (waiting && left) {
+                    waiting = false
+                    left = false
+                    scope.launch { runCatching { LastFM.completeAuth() }.onFailure { alert = it.message } }
+                }
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    val footer = tr("Serve una API key gratuita di Last.fm. Un brano viene registrato dopo metà ascolto o 4 minuti.")
+    val name = username
+    when {
+        editing -> Group(footer = footer) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    key, { key = it }, label = { Text(tr("API key")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
+                )
+                OutlinedTextField(
+                    secret, { secret = it }, label = { Text(tr("Shared secret")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
+                )
+            }
+            Divider()
+            val ready = key.isNotBlank() && secret.isNotBlank()
+            ValueRow(tr("Salva chiavi"), "", tint = if (ready) LocalAccent.current else Secondary) {
+                if (ready) {
+                    LastFM.saveCredentials(key, secret)
+                    secret = ""
+                    editing = false
+                }
+            }
+            Divider()
+            ValueRow(tr("Crea una API key su last.fm"), "", tint = LocalAccent.current) {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.last.fm/api/account/create"))) }
+            }
+        }
+        name != null -> Group(footer = footer) {
+            ValueRow(tr("Account"), name) {}
+            Divider()
+            ToggleRow(tr("Scrobbling"), scrobbling) { LastFM.setScrobbling(it) }
+            if (pending > 0) {
+                Divider()
+                ValueRow(tr("Scrobble in attesa"), pending.toString()) {}
+            }
+            Divider()
+            ValueRow(tr("Disconnetti"), "", tint = Destructive) { LastFM.signOut() }
+        }
+        else -> Group(footer = footer) {
+            ValueRow(tr("Connetti account Last.fm"), if (working) "…" else "", tint = LocalAccent.current) {
+                if (working) return@ValueRow
+                working = true
+                scope.launch {
+                    runCatching { LastFM.beginAuth() }
+                        .onSuccess { url ->
+                            waiting = true
+                            left = false
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                                .onFailure { waiting = false }
+                        }
+                        .onFailure { alert = it.message }
+                    working = false
+                }
+            }
+            Divider()
+            ValueRow(tr("Modifica chiavi API"), "") {
+                key = LastFM.apiKey
+                editing = true
+            }
+        }
+    }
+    alert?.let { text ->
+        AlertDialog(
+            onDismissRequest = { alert = null },
+            title = { Text(tr("Last.fm")) },
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = { alert = null }) { Text(tr("OK")) } },
+        )
+    }
 }
 
 @Composable

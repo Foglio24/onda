@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
 import com.onda.seaglass.core.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import org.json.JSONArray
 
 /** The theme colours of the iPhone app's "Colore del tema". */
 enum class Accent(val key: String, val color: Color) {
@@ -181,9 +180,6 @@ object Prefs {
     /** "Traduci i testi": the language lyrics are translated into ("" = the app's language). */
     val translationTarget = Choice("lyrics.translationTarget", "", { it ?: "" }, { it })
 
-    private val _recentSearches = MutableStateFlow<List<String>>(emptyList())
-    val recentSearches: StateFlow<List<String>> = _recentSearches
-
     const val LONG_MIX_THRESHOLD = 15 * 60.0
 
     fun init(context: Context) {
@@ -192,10 +188,6 @@ object Prefs {
         listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect).forEach { it.load(prefs) }
         listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, translationTarget).forEach { it.load(prefs) }
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
-        _recentSearches.value = runCatching {
-            val array = JSONArray(prefs.getString("search.recent", "[]"))
-            (0 until array.length()).map { array.getString(it) }
-        }.getOrDefault(emptyList())
     }
 
     var visitorData: String?
@@ -213,19 +205,6 @@ object Prefs {
     fun setCrossfadeSeconds(seconds: Float) {
         crossfadeState.value = seconds
         prefs?.edit()?.putFloat("playback.crossfade", seconds)?.apply()
-    }
-
-    fun addRecentSearch(query: String) {
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) return
-        val list = (listOf(trimmed) + _recentSearches.value.filterNot { it.equals(trimmed, ignoreCase = true) }).take(12)
-        _recentSearches.value = list
-        prefs?.edit()?.putString("search.recent", JSONArray(list).toString())?.apply()
-    }
-
-    fun clearRecentSearches() {
-        _recentSearches.value = emptyList()
-        prefs?.edit()?.remove("search.recent")?.apply()
     }
 
     /** Where playback was, to offer "Riprendi da dove eri" after the app was closed. */

@@ -36,7 +36,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.46.2 (build 118) | `v1.46.2`, the repository's "Latest"; AltStore source at 1.46.2 / 118 | `main` |
-| Android | 0.7.0 (versionCode 12) on `main`, **not released**: waits for the release key (below); 0.4.4, 0.5.0 and 0.6.0 were never published | `android-v0.4.3` | `main`, `android/` |
+| Android | 0.8.0 (versionCode 13) on `main`, **not released**: waits for the release key (below); 0.4.4 to 0.7.0 were never published | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.7.0 | `windows-v1.7.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
@@ -442,8 +442,12 @@ on Android, nothing on Windows).
   `LibraryMergeCheck`; `L10nCheck` checks every `tr(...)` key against the tables).
 - [x] The Seaglass browsing look of iOS 1.36.19–1.36.21: Home's greeting card, the moods grid, Library as
   coloured rows, Settings as grouped cards with the account at the top, the tab bar with the mini player (0.5.0).
-- [ ] Last.fm, recent searches with covers, results while typing, link and file import (Spotify, Apple Music),
-  song info, local files (MediaStore).
+- [x] Last.fm, recent searches with covers, results while typing, song info (0.8.0: `data/LastFM.kt` from Windows,
+  secret and session in `SecureStore`, scrobbles decided by `ListeningLog` with one delayed wake-up per play, no
+  timer while Last.fm isn't connected; `data/RecentSearches.kt` under `search.recentItems`, reading and still
+  writing 0.7.0's `search.recent`; `SearchModel.type` searches 250 ms after the last key; `data/SongDetails.kt`
+  and `ui/SongInfoScreen.kt`, route `song/{id}`; `LastFMCheck`, `RecentSearchesCheck`, `SongDetailsCheck`).
+- [ ] Link and file import (Spotify, Apple Music), local files (MediaStore).
 - [x] Interface styles: Classico and Onda, light and dark mode (0.6.0: `data/Prefs.kt` `InterfaceStyle` and
   `AppearanceMode` under `theme.style` / `theme.mode`; `ui/Theme.kt` `Palette`/`Palettes` with the iPhone's
   colours, `StyledTheme`, `coverCorner`/`styleCorner`; `ui/FlatStyle.kt` the bars, mini players, profile menu,

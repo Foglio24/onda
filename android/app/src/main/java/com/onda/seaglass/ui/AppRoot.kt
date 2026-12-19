@@ -227,6 +227,9 @@ fun AppRoot(launch: State<Launch?>) {
                         composable("playlist/{id}", listOf(navArgument("id") { type = NavType.StringType })) {
                             PlaylistScreen(it.arguments?.getString("id").orEmpty())
                         }
+                        composable("song/{id}", listOf(navArgument("id") { type = NavType.StringType })) {
+                            SongInfoScreen(it.arguments?.getString("id").orEmpty())
+                        }
                     }
                 }
 
