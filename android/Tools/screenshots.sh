@@ -88,7 +88,8 @@ adb shell cmd locale set-app-locales "$pkg" --locales ""
 
 # The interface styles (Settings › Aspetto), dark and light: Classico and Onda with their own bars, mini
 # player, Home, library and player, Seaglass in the light. The style is kept between launches, so the
-# last shot puts Seaglass and the automatic mode back.
+# last shot puts Seaglass and the automatic mode back. A cold start can take the emulator's software
+# renderer about 9 s to draw its first frame, so even the quick scenes wait longer than that.
 shot 20-classic-home 25 --es scene mini --es style classic --es mode dark
 shot 21-classic-library 10 --es scene library --es style classic --es mode dark
 shot 22-classic-player 25 --es scene player --es query "'Daft Punk Get Lucky'" --es style classic --es mode dark
@@ -99,10 +100,10 @@ shot 26-onda-library 10 --es scene library --es style onda --es mode dark
 shot 27-onda-player 25 --es scene player --es query "'Daft Punk Get Lucky'" --es style onda --es mode dark
 shot 28-onda-home-light 25 --es scene mini --es style onda --es mode light
 shot 29-onda-search-light 15 --es scene search --es query "'Daft Punk'" --es style onda --es mode light
-shot 30-onda-appearance 8 --es scene settings/appearance --es style onda --es mode dark
-shot 31-onda-profile 8 --es scene profile --es style onda --es mode dark
+shot 30-onda-appearance 14 --es scene settings/appearance --es style onda --es mode dark
+shot 31-onda-profile 14 --es scene profile --es style onda --es mode dark
 shot 32-seaglass-home-light 20 --es scene home --es style seaglass --es mode light
-shot 33-seaglass-settings-light 8 --es scene settings --es style seaglass --es mode light
+shot 33-seaglass-settings-light 14 --es scene settings --es style seaglass --es mode light
 adb shell am start -W -S -n "$pkg/.MainActivity" --es scene home --es style seaglass --es mode automatic > /dev/null
 sleep 3
 
