@@ -160,3 +160,6 @@
 "Classico è piatto, in verde, come le app di streaming più diffuse: la libreria a sinistra, la pagina al centro e il player in basso." = "Classique est épuré, en vert, comme les applis de streaming les plus répandues : la bibliothèque à gauche, la page au centre et le lecteur en bas.";
 "Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine e forme arrotondate." = "Vague a la même disposition que Classique, avec un style bien à lui : les couleurs de la mer (aigue-marine, bleu et violet), des vagues derrière les pages et des formes arrondies.";
 "Automatica segue Windows, chiara o scura." = "Automatique suit Windows, clair ou sombre.";
+
+/* Windows 1.7.0: Settings › Suono (the iPhone's footer names Loudness dinamica, which Windows hasn't). */
+"Porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo." = "Envoie un peu de chaque canal dans l’autre oreille, comme avec des enceintes : moins de fatigue avec les disques où un instrument joue d’un seul côté.";

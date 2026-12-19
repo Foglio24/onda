@@ -54,6 +54,7 @@ fun main(args: Array<String>) {
     LocalMusic.init()
     Recommendations.init()
     Equalizer.load()
+    com.onda.seaglass.audio.SoundSettings.start()
     Player.init()
     NowPlayingLyrics.init()
     Account.init()

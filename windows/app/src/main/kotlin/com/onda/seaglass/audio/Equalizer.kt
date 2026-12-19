@@ -5,6 +5,7 @@ import com.onda.seaglass.core.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.log10
@@ -80,12 +81,74 @@ enum class EqualizerPreset(val key: String, val gains: FloatArray?) {
 }
 
 /**
- * The equalizer's settings (the player's equalizer button, or Settings), saved between launches
- * with the Android app's keys. The audio thread follows changes right away through [version] and
- * [activeGains], read once per block.
+ * A curve the user saved under a name ("I tuoi preset"), as on the iPhone: stored with its id, so a rename
+ * or a change of its points keeps it the same preset.
+ */
+data class UserEqualizerPreset(val id: String, val name: String, val gains: FloatArray) {
+    companion object {
+        const val MAX_NAME_LENGTH = 40
+
+        /** The name as typed, without spaces around it and at most 40 characters; null when nothing is left. */
+        fun cleaned(name: String): String? = name.trim().takeIf { it.isNotEmpty() }?.take(MAX_NAME_LENGTH)
+
+        /** Six gains within the equalizer's range, in half decibels, whatever was stored. */
+        fun cleaned(gains: FloatArray): FloatArray = FloatArray(EqualizerBands.COUNT) { band ->
+            val gain = gains.getOrNull(band)?.takeIf { it.isFinite() } ?: 0f
+            Math.round(gain.coerceIn(-EqualizerBands.LIMIT, EqualizerBands.LIMIT) * 2) / 2f
+        }
+
+        /** "Il mio preset 1", 2… the first not taken. */
+        fun suggestedName(after: List<UserEqualizerPreset>): String {
+            val taken = after.map { it.name }.toSet()
+            var number = 1
+            while (tr("Il mio preset %lld", number) in taken) number++
+            return tr("Il mio preset %lld", number)
+        }
+
+        /** The presets as stored (the iPhone's format). An entry that can't be read is left out and the others kept. */
+        fun decode(stored: Any?): List<UserEqualizerPreset> {
+            val array = when (stored) {
+                is JSONArray -> stored
+                is String -> runCatching { JSONArray(stored) }.getOrNull()
+                else -> null
+            } ?: return emptyList()
+            val seen = mutableSetOf<String>()
+            return (0 until array.length()).mapNotNull { index ->
+                val entry = array.optJSONObject(index) ?: return@mapNotNull null
+                val id = entry.optString("id").takeIf { it.isNotEmpty() && seen.add(it) } ?: return@mapNotNull null
+                val name = cleaned(entry.optString("name")) ?: return@mapNotNull null
+                val list = entry.optJSONArray("gains")
+                val gains = FloatArray(EqualizerBands.COUNT) { band -> list?.optDouble(band, 0.0)?.toFloat() ?: 0f }
+                UserEqualizerPreset(id, name, cleaned(gains))
+            }
+        }
+
+        fun encode(presets: List<UserEqualizerPreset>): JSONArray = JSONArray(presets.map { preset ->
+            JSONObject().put("id", preset.id).put("name", preset.name).put("gains", JSONArray(preset.gains.map { it.toDouble() }))
+        })
+    }
+}
+
+/**
+ * The equalizer's settings (the player's equalizer button, or Settings), saved between launches with the
+ * Android app's keys, and the curves saved under a name with the iPhone's. The audio thread follows changes
+ * right away through [version] and [activeGains], read once per block.
  */
 object Equalizer {
-    data class State(val isOn: Boolean = false, val preset: EqualizerPreset = EqualizerPreset.FLAT, val gains: FloatArray = FloatArray(6), val custom: FloatArray = FloatArray(6))
+    data class State(
+        val isOn: Boolean = false,
+        val preset: EqualizerPreset = EqualizerPreset.FLAT,
+        val gains: FloatArray = FloatArray(6),
+        val custom: FloatArray = FloatArray(6),
+        /** The curves saved under a name, in the order they were made. */
+        val userPresets: List<UserEqualizerPreset> = emptyList(),
+        /** The saved curve playing, if any (it then stands for [preset]): dragging a point changes it. */
+        val userPresetId: String? = null,
+    ) {
+        val userPreset: UserEqualizerPreset? get() = userPresetId?.let { id -> userPresets.firstOrNull { it.id == id } }
+        /** What the curve playing is called: the preset's name, or the one the user gave it. */
+        val title: String get() = userPreset?.name ?: preset.title
+    }
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
@@ -104,7 +167,11 @@ object Equalizer {
             val array = store.json("audio.equalizer.custom") as? JSONArray ?: JSONArray()
             FloatArray(EqualizerBands.COUNT) { array.optDouble(it, 0.0).toFloat() }
         }.getOrDefault(FloatArray(EqualizerBands.COUNT))
-        _state.value = State(store.boolean("audio.equalizer.on", false), preset, (preset.gains ?: custom).copyOf(), custom)
+        val userPresets = UserEqualizerPreset.decode(store.json("audio.equalizer.userPresets"))
+        // A saved curve that is no longer there (deleted on another version) falls back to the preset.
+        val chosen = store.string("audio.equalizer.userPreset")?.let { id -> userPresets.firstOrNull { it.id == id } }
+        val gains = (chosen?.gains ?: preset.gains ?: custom).copyOf()
+        _state.value = State(store.boolean("audio.equalizer.on", false), preset, gains, custom, userPresets, chosen?.id)
         publish()
     }
 
@@ -112,18 +179,61 @@ object Equalizer {
 
     fun select(preset: EqualizerPreset) {
         val current = _state.value
-        update(current.copy(isOn = true, preset = preset, gains = (preset.gains ?: current.custom).copyOf()))
+        update(current.copy(isOn = true, preset = preset, gains = (preset.gains ?: current.custom).copyOf(), userPresetId = null))
     }
 
-    /** Dragging a point of the curve makes it the user's own. */
+    fun selectUserPreset(id: String) {
+        val current = _state.value
+        val chosen = current.userPresets.firstOrNull { it.id == id } ?: return
+        update(current.copy(isOn = true, gains = chosen.gains.copyOf(), userPresetId = chosen.id))
+    }
+
+    /** Dragging a point of the curve changes the saved curve playing, or else makes the curve the user's own. */
     fun setGain(band: Int, value: Float) {
         val current = _state.value
         if (band !in 0 until EqualizerBands.COUNT) return
         val rounded = Math.round(value.coerceIn(-EqualizerBands.LIMIT, EqualizerBands.LIMIT) * 2) / 2f
+        val playing = current.userPreset
+        if (playing != null) {
+            if (rounded == current.gains[band]) return
+            val gains = playing.gains.copyOf().also { it[band] = rounded }
+            val presets = current.userPresets.map { if (it.id == playing.id) it.copy(gains = gains) else it }
+            update(current.copy(isOn = true, gains = gains.copyOf(), userPresets = presets))
+            return
+        }
         if (rounded == current.gains[band] && current.preset == EqualizerPreset.CUSTOM) return
         val custom = (if (current.preset == EqualizerPreset.CUSTOM) current.custom else current.gains).copyOf()
         custom[band] = rounded
-        update(State(isOn = true, preset = EqualizerPreset.CUSTOM, gains = custom.copyOf(), custom = custom))
+        update(current.copy(isOn = true, preset = EqualizerPreset.CUSTOM, gains = custom.copyOf(), custom = custom))
+    }
+
+    /** Saves the curve playing under [name], as a preset of the user's, and makes it the one playing. */
+    fun saveCurve(name: String) {
+        val cleaned = UserEqualizerPreset.cleaned(name) ?: return
+        val current = _state.value
+        val created = UserEqualizerPreset(java.util.UUID.randomUUID().toString().uppercase(), cleaned, UserEqualizerPreset.cleaned(current.gains))
+        update(current.copy(isOn = true, userPresets = current.userPresets + created, userPresetId = created.id))
+    }
+
+    fun renameUserPreset(id: String, name: String) {
+        val cleaned = UserEqualizerPreset.cleaned(name) ?: return
+        val current = _state.value
+        if (current.userPresets.none { it.id == id }) return
+        update(current.copy(userPresets = current.userPresets.map { if (it.id == id) it.copy(name = cleaned) else it }))
+    }
+
+    /** Deletes a saved curve (only ever because the user asked). If it was playing, the same curve goes on as "Personalizzato". */
+    fun deleteUserPreset(id: String) {
+        val current = _state.value
+        val removed = current.userPresets.firstOrNull { it.id == id } ?: return
+        val left = current.userPresets.filter { it.id != id }
+        update(
+            if (current.userPresetId == id) {
+                current.copy(userPresets = left, userPresetId = null, preset = EqualizerPreset.CUSTOM, custom = removed.gains.copyOf(), gains = removed.gains.copyOf())
+            } else {
+                current.copy(userPresets = left)
+            },
+        )
     }
 
     private fun update(state: State) {
@@ -132,6 +242,8 @@ object Equalizer {
         store.set("audio.equalizer.on", state.isOn)
         store.set("audio.equalizer.preset", state.preset.key)
         store.set("audio.equalizer.custom", JSONArray(state.custom.map { it.toDouble() }))
+        store.set("audio.equalizer.userPresets", UserEqualizerPreset.encode(state.userPresets))
+        store.set("audio.equalizer.userPreset", state.userPresetId)
         publish()
     }
 

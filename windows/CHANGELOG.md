@@ -1,5 +1,19 @@
 # Seaglass for Windows changelog
 
+## 1.7.0 (2026-12-19)
+
+### Added
+- **Impostazioni › Suono**, the iPhone's own sound, worked out in the app before the volume:
+  - **Crossfeed per cuffie** brings a little of each channel to the other ear, as from loudspeakers, for records where an instrument plays on one side only.
+  - **Correzione cuffie** makes 53 popular headphone models sound neutral, with the curves AutoEq computed from published measurements. "Modello cuffie" picks the model, or recognizes it from the name of the chosen output.
+  - **Restauro alti** gives back, softly, the top octave that compressed streams cut, only when it is missing.
+  - **Modalità notte** brings quiet passages up and loud ones down, for listening at a low volume.
+- **Your own equalizer curves**, as on the iPhone: "Salva come preset" under the curve keeps it with a name, in "I tuoi preset"; each one can be renamed or deleted from its menu. Moving a band of a saved curve changes that curve.
+
+### Differences from the iPhone
+- No "Loudness dinamica", as on the Mac: it follows the device's volume, which Windows doesn't tell apps. No "Modalità auto" either: a computer isn't in a car.
+- Windows doesn't say whether the output is a pair of headphones, so the crossfeed works unless the chosen output's name says loudspeakers (or HDMI). With the default output, "Modello cuffie" is chosen by hand.
+
 ## 1.6.0 (2026-12-19)
 
 ### Added

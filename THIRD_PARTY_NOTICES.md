@@ -38,8 +38,10 @@ work by others, which keeps its own licence or terms.
 
 ### AutoEq (headphone correction curves)
 - **What:** the parametric equalizer settings of "Correzione cuffie" for 53 headphone models, written
-  into `Seaglass/Player/HeadphoneProfiles.swift` by `Tools/headphone_profiles.py` from AutoEq's
-  pre-computed results (each model's `ParametricEQ.txt`; the numbers are not changed).
+  into `Seaglass/Player/HeadphoneProfiles.swift`, and for Android and Windows into
+  `headphone-profiles.json` in each app's resources, by `Tools/headphone_profiles.py` from AutoEq's
+  pre-computed results (each model's `ParametricEQ.txt`; the numbers are not changed). The Android and
+  Windows apps include the same curves.
 - **Source:** https://github.com/jaakkopasanen/AutoEq (`results/`).
 - **Measurements:** by oratory1990, Rtings and Kuulokenurkka, as AutoEq credits them;
   each model in the file names whose measurement its curve comes from.

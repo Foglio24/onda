@@ -108,6 +108,11 @@ object Prefs {
     val autoRadio = bool("player.autoRadio", true)
     /** The output device's name, null for Windows's default. */
     val outputDevice = text("audio.device", null)
+    // Seaglass's own sound (Settings › Audio › Suono), with the iPhone's keys.
+    val crossfeed = bool("audio.crossfeed", false)
+    val headphoneCorrection = bool("audio.headphoneCorrection", false)
+    val restoreTreble = bool("audio.restoreTreble", false)
+    val nightMode = bool("audio.nightMode", false)
 
     /** Tempo's key lock, as on the iPhone: on, voices keep their pitch at any tempo; off, as a turntable. */
     val tempoKeyLock = bool("tempo.keyLock", true)

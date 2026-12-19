@@ -403,6 +403,8 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
 
     private val events = Executors.newSingleThreadExecutor { Thread(it, "seaglass-engine-events").apply { isDaemon = true } }
     private val equalizer = EqualizerProcessor()
+    /** Seaglass's own sound after the equalizer (Settings › Audio › Suono). */
+    private val sound = SoundProcessor()
     @Volatile private var sink: AudioSink? = null
     @Volatile private var flushRequested = false
     @Volatile private var closed = false
@@ -606,6 +608,7 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
                 continue
             }
             equalizer.process(mix, frames)
+            if (SoundParameters.state.anySwitchedOn) sound.process(mix, frames)
             // The volume moves to its new value across the block, so a change never clicks.
             val target = volume * volume
             val start = appliedVolume

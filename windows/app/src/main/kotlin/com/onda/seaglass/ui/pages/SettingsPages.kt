@@ -20,7 +20,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -60,7 +67,10 @@ import com.onda.seaglass.account.Account
 import com.onda.seaglass.audio.Equalizer
 import com.onda.seaglass.audio.EqualizerBands
 import com.onda.seaglass.audio.EqualizerPreset
+import com.onda.seaglass.audio.HeadphoneProfile
 import com.onda.seaglass.audio.JavaSoundSink
+import com.onda.seaglass.audio.SoundSettings
+import com.onda.seaglass.audio.UserEqualizerPreset
 import com.onda.seaglass.audio.Player
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.Prefs
@@ -287,6 +297,9 @@ fun SettingsPage() {
         SectionHeader(tr("Equalizzatore"))
         Group { EqualizerSection() }
 
+        SectionHeader(tr("Suono"))
+        Group { SoundSection() }
+
         SectionHeader(tr("Last.fm"))
         Group { LastFMSettings() }
 
@@ -364,7 +377,7 @@ private fun EqualizerSection() {
     val palette = LocalPalette.current
     val state by Equalizer.state.collectAsState()
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-        Toggle(tr("Equalizzatore"), if (state.isOn) state.preset.title else tr("Disattivato"), state.isOn) { Equalizer.setOn(it) }
+        Toggle(tr("Equalizzatore"), if (state.isOn) state.title else tr("Disattivato"), state.isOn) { Equalizer.setOn(it) }
         val gains = state.gains
         // As Spotify's: the six bands as points on a curve, each dragged up or down (or clicked
         // where it should go); the gain over the point while it moves.
@@ -444,10 +457,72 @@ private fun EqualizerSection() {
                 }
             }
         }
+        // As the iPhone's: the curve playing saved under a name, the saved curves (renamed or deleted from
+        // their menu), then Spotify's presets.
+        var naming by remember { mutableStateOf<String?>(null) }
+        var renamingId by remember { mutableStateOf<String?>(null) }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (state.userPreset == null) tr("Trascina un punto in su o in giù per creare il tuo equalizzatore.")
+                else tr("Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole."),
+                color = palette.secondary, fontSize = 12.sp, modifier = Modifier.weight(1f),
+            )
+            PillButton(tr("Salva come preset"), Icons.Rounded.AddCircleOutline) {
+                renamingId = null
+                naming = UserEqualizerPreset.suggestedName(state.userPresets)
+            }
+        }
+        if (state.userPresets.isNotEmpty()) {
+            Text(tr("I tuoi preset"), color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.userPresets.forEach { preset ->
+                    val selected = state.isOn && state.userPresetId == preset.id
+                    var menu by remember(preset.id) { mutableStateOf(false) }
+                    Row(
+                        Modifier.clip(RoundedCornerShape(50)).background(if (selected) palette.accent else palette.cardHover)
+                            .clickable { Equalizer.selectUserPreset(preset.id) }.padding(start = 14.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(preset.name, color = if (selected) palette.onAccent else palette.text, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+                        Box {
+                            Icon(
+                                Icons.Rounded.MoreVert, tr("Altro"), Modifier.padding(start = 2.dp).size(26.dp).clip(CircleShape).clickable { menu = true }.padding(4.dp),
+                                tint = if (selected) palette.onAccent else palette.secondary,
+                            )
+                            DropdownMenu(menu, { menu = false }) {
+                                DropdownMenuItem(text = { Text(tr("Rinomina")) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = {
+                                    menu = false
+                                    renamingId = preset.id
+                                    naming = preset.name
+                                })
+                                DropdownMenuItem(text = { Text(tr("Elimina")) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = {
+                                    menu = false
+                                    Equalizer.deleteUserPreset(preset.id)
+                                })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        naming?.let { current ->
+            AlertDialog(
+                onDismissRequest = { naming = null },
+                title = { Text(if (renamingId == null) tr("Salva come preset") else tr("Rinomina preset")) },
+                text = { OutlinedTextField(current, { naming = it }, label = { Text(tr("Nome")) }, singleLine = true, modifier = Modifier.typing()) },
+                confirmButton = {
+                    TextButton(enabled = UserEqualizerPreset.cleaned(current) != null, onClick = {
+                        renamingId?.let { Equalizer.renameUserPreset(it, current) } ?: Equalizer.saveCurve(current)
+                        naming = null
+                    }) { Text(tr("Salva")) }
+                },
+                dismissButton = { TextButton(onClick = { naming = null }) { Text(tr("Annulla")) } },
+            )
+        }
         Text(tr("Preimpostazioni"), color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             EqualizerPreset.entries.filter { it != EqualizerPreset.CUSTOM || Equalizer.state.value.custom.any { gain -> gain != 0f } }.forEach { preset ->
-                val selected = state.isOn && state.preset == preset
+                val selected = state.isOn && state.userPresetId == null && state.preset == preset
                 Text(
                     preset.title,
                     color = if (selected) palette.onAccent else palette.text,
@@ -458,6 +533,41 @@ private fun EqualizerSection() {
             }
         }
     }
+}
+
+/**
+ * Seaglass's own sound, as the iPhone's "Suono": the crossfeed, the headphone correction with its model, the
+ * treble restoration and the night mode. Loudness dinamica, which follows the device's volume, and the car
+ * mode are left out, as on a Mac.
+ */
+@Composable
+private fun SoundSection() {
+    val palette = LocalPalette.current
+    val crossfeed by Prefs.crossfeed.state.collectAsState()
+    val correction by Prefs.headphoneCorrection.state.collectAsState()
+    val treble by Prefs.restoreTreble.state.collectAsState()
+    val night by Prefs.nightMode.state.collectAsState()
+    val profile by SoundSettings.profile.collectAsState()
+    val choice by SoundSettings.choice.collectAsState()
+    Toggle(tr("Crossfeed per cuffie"), tr("Porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo."), crossfeed) {
+        Prefs.crossfeed.value = it
+    }
+    Toggle(tr("Correzione cuffie"), null, correction) { Prefs.headphoneCorrection.value = it }
+    if (correction) {
+        val options = listOf(SoundSettings.AUTOMATIC to tr("Riconosci dal nome"), SoundSettings.NO_CORRECTION to tr("Nessuna correzione")) +
+            HeadphoneProfile.all.map { it.id to it.name }
+        Choice(tr("Modello cuffie"), choice, options, detail = profile?.name ?: tr("Non riconosciute")) { SoundSettings.choose(it) }
+        Text(
+            tr("Le curve vengono da AutoEq e dalle misure che riporta (oratory1990, Rtings e altri): portano ogni modello verso la risposta che la maggior parte degli ascoltatori preferisce. La scelta vale per queste cuffie e viene ricordata."),
+            color = palette.secondary, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp),
+        )
+    }
+    Toggle(tr("Restauro alti"), null, treble) { Prefs.restoreTreble.value = it }
+    Toggle(tr("Modalità notte"), null, night) { Prefs.nightMode.value = it }
+    Text(
+        tr("Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi."),
+        color = palette.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+    )
 }
 
 @Composable
