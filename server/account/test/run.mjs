@@ -1,9 +1,9 @@
 // The account service end to end, on a local copy of the Worker and its database (Miniflare,
 // through Wrangler): signing up (confirming the address) and in from the page and from the app,
 // syncing, the profile, Patreon's webhook, changing and resetting the password, signing out and
-// deleting the account, an artist's concerts and lyrics translations. Emails go to a stand-in for Resend's API on this
-// machine, concerts come from a stand-in for Ticketmaster's.
-// Run with `npm test` from server/account. Nothing here reaches Cloudflare, Patreon, Resend or Ticketmaster.
+// deleting the account, an artist's concerts, lyrics translations and YouTube playlists. Emails go to a stand-in
+// for Resend's API on this machine, concerts come from a stand-in for Ticketmaster's, YouTube from one for Google's.
+// Run with `npm test` from server/account. Nothing here reaches Cloudflare, Patreon, Resend, Ticketmaster or Google.
 
 import { execFileSync } from "node:child_process";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
@@ -92,6 +92,77 @@ const translator = createServer((request, response) => {
   });
 });
 await new Promise((resolve) => translator.listen(0, "127.0.0.1", resolve));
+// Google's OAuth endpoints and YouTube's Data API, as far as the Worker can tell. `google` keeps what
+// reached them: the token requests, the revoked tokens and the API calls.
+const google = { tokens: [], revoked: [], calls: [], refuseRefresh: false, refuseAccess: new Set() };
+const playlistItem = (videoId, title, owner, privacyStatus = "public") => ({
+  snippet: { title, videoOwnerChannelTitle: owner, thumbnails: { medium: { url: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` } } },
+  contentDetails: { videoId }, status: { privacyStatus },
+});
+const googleServer = createServer((request, response) => {
+  let body = "";
+  request.on("data", (chunk) => { body += chunk; });
+  request.on("end", () => {
+    const url = new URL(request.url, "http://127.0.0.1");
+    const send = (status, data) => {
+      response.writeHead(status, { "Content-Type": "application/json" });
+      response.end(JSON.stringify(data));
+    };
+    if (url.pathname === "/oauth/token") {
+      const form = Object.fromEntries(new URLSearchParams(body));
+      google.tokens.push(form);
+      if (form.client_id !== "test-google" || form.client_secret !== "test-google-secret") return send(401, { error: "invalid_client" });
+      const readonly = "https://www.googleapis.com/auth/youtube.readonly";
+      if (form.grant_type === "authorization_code") {
+        if (form.code === "good-code") return send(200, { access_token: "access-1", expires_in: 3599, refresh_token: "refresh-1", scope: readonly });
+        if (form.code === "no-scope") return send(200, { access_token: "access-x", expires_in: 3599, refresh_token: "refresh-x", scope: "openid" });
+        return send(400, { error: "invalid_grant" });
+      }
+      if (form.grant_type === "refresh_token" && form.refresh_token === "refresh-1" && !google.refuseRefresh) {
+        return send(200, { access_token: `access-${google.tokens.length}`, expires_in: 3599, scope: readonly });
+      }
+      return send(400, { error: "invalid_grant" });
+    }
+    if (url.pathname === "/oauth/revoke") {
+      google.revoked.push(new URLSearchParams(body).get("token"));
+      return send(200, {});
+    }
+    const token = (request.headers.authorization ?? "").replace(/^Bearer /, "");
+    google.calls.push({ path: url.pathname, token, params: Object.fromEntries(url.searchParams) });
+    if (!token.startsWith("access-") || google.refuseAccess.has(token)) return send(401, { error: { code: 401, errors: [{ reason: "authError" }] } });
+    if (url.pathname === "/youtube/v3/channels") {
+      return send(200, { items: [{ id: "UCtestchannel0000000000a", snippet: { title: "Canale di prova" } }] });
+    }
+    if (url.pathname === "/youtube/v3/playlists" && url.searchParams.get("mine") === "true") {
+      if (url.searchParams.get("pageToken") === "P2") {
+        return send(200, { items: [{ id: "PLsecond", snippet: { title: "Seconda pagina" }, contentDetails: { itemCount: 3 }, status: { privacyStatus: "unlisted" } }] });
+      }
+      return send(200, { nextPageToken: "P2", items: [
+        { id: "PLmix", snippet: { title: "  Estate\n2026  ", thumbnails: { medium: { url: "https://i.ytimg.com/vi/aaaaaaaaaaa/mqdefault.jpg" } } },
+          contentDetails: { itemCount: 5 }, status: { privacyStatus: "private" } },
+        { id: "../escape", snippet: { title: "Not a playlist" } },
+        { id: "PLempty", snippet: { title: "" } },
+        { id: "PLodd", snippet: { title: "Strana", thumbnails: { medium: { url: "http://example.com/x.jpg" } } }, contentDetails: { itemCount: -4 } },
+      ] });
+    }
+    if (url.pathname === "/youtube/v3/playlistItems") {
+      if (url.searchParams.get("playlistId") === "PLgone") return send(404, { error: { code: 404, errors: [{ reason: "playlistNotFound" }] } });
+      if (url.searchParams.get("playlistId") === "PLquota") return send(403, { error: { code: 403, errors: [{ reason: "quotaExceeded" }] } });
+      // PLmix: five pages of songs, one each, so a call (four pages) leaves the fifth for the next.
+      const page = Number((url.searchParams.get("pageToken") ?? "T1").slice(1));
+      const pages = {
+        1: [playlistItem("aaaaaaaaaaa", "Onda lunga", "Cantante Uno - Topic"), playlistItem("deleted0000", "Deleted video", undefined, "privacyStatusUnspecified")],
+        2: [playlistItem("bbbbbbbbbbb", "Cantante Due - Notte chiara (Official Video)", "CantanteDueVEVO")],
+        3: [playlistItem("ccccccccccc", "Dal vivo - Parte 2", "Gruppo Tre"), playlistItem("bad/id", "Bad", "Someone")],
+        4: [playlistItem("ddddddddddd", "Private video", "Someone", "private")],
+        5: [playlistItem("eeeeeeeeeee", "Ultima [Official Audio]", "Gruppo Quattro")],
+      };
+      return send(200, { items: pages[page] ?? [], ...(page < 5 ? { nextPageToken: `T${page + 1}` } : {}) });
+    }
+    send(404, { error: { code: 404, errors: [{ reason: "notFound" }] } });
+  });
+});
+await new Promise((resolve) => googleServer.listen(0, "127.0.0.1", resolve));
 process.env.NO_PROXY = [process.env.NO_PROXY, "127.0.0.1", "localhost"].filter(Boolean).join(",");
 const lastEmail = () => emails.at(-1);
 
@@ -110,6 +181,10 @@ const worker = await unstable_startWorker({
     TICKETMASTER_API_KEY: { type: "plain_text", value: "test-ticketmaster" },
     TICKETMASTER_ENDPOINT: { type: "plain_text", value: `http://127.0.0.1:${ticketmaster.address().port}/discovery/v2` },
     TRANSLATE_ENDPOINT: { type: "plain_text", value: `http://127.0.0.1:${translator.address().port}/translate` },
+    GOOGLE_CLIENT_ID: { type: "plain_text", value: "test-google" },
+    GOOGLE_CLIENT_SECRET: { type: "plain_text", value: "test-google-secret" },
+    GOOGLE_OAUTH_ENDPOINT: { type: "plain_text", value: `http://127.0.0.1:${googleServer.address().port}/oauth` },
+    YOUTUBE_API_ENDPOINT: { type: "plain_text", value: `http://127.0.0.1:${googleServer.address().port}/youtube/v3` },
   },
   dev: { persist: state, server: { port: 0, secure: true }, inspector: false, logLevel: "error" },
 });
@@ -154,7 +229,7 @@ try {
   check(response.status === 200 && response.data.status === "ok", "health");
   response = await call("GET", "/v1/status");
   check(response.data.accountLoginEnabled === true && response.data.emailEnabled === true && response.data.patreonEnabled === true &&
-    response.data.premiumEnabled === true && response.data.supportEmail?.includes("@"), "status", response.data);
+    response.data.premiumEnabled === true && response.data.youtubeEnabled === true && response.data.supportEmail?.includes("@"), "status", response.data);
   response = await call("GET", "/account");
   check(response.status === 200 && String(response.data).includes("account.js"), "page served", response.status);
   check((response.headers.get("Content-Security-Policy") ?? "").includes("frame-ancestors 'none'"), "page CSP");
@@ -389,6 +464,100 @@ try {
   check(response.status === 400 && response.data.error === "invalid_lines", "too many lines", response.data);
   sql(`UPDATE accounts SET premium_lifetime = 0 WHERE id = '${accountId}'`);
 
+  // YouTube: linked on the page through Google (only in the browser that started it, and only with
+  // the read-only permission ticked), then the app lists the playlists and their songs.
+  response = await call("GET", "/v1/youtube/playlists", { bearer: token });
+  check(response.status === 409 && response.data.error === "youtube_not_linked", "no playlists before linking", response.data);
+  response = await call("GET", "/v1/youtube", { bearer: token });
+  check(response.data.available === true && response.data.linked === false, "YouTube not linked yet", response.data);
+  const startGoogle = async () => {
+    const started = await call("POST", "/v1/youtube/connect", { cookies: browser, body: {} });
+    return new URL(started.data?.redirect ?? "invalid:");
+  };
+  let consent = await startGoogle();
+  check(consent.origin === "https://accounts.google.com" && consent.searchParams.get("redirect_uri") === origin + "/v1/youtube/callback" &&
+    consent.searchParams.get("scope") === "https://www.googleapis.com/auth/youtube.readonly" &&
+    consent.searchParams.get("access_type") === "offline" && consent.searchParams.get("client_id") === "test-google", "google consent", consent.href);
+  response = await call("GET", `/v1/youtube/callback?state=${consent.searchParams.get("state")}&code=good-code`);
+  check(response.status === 303 && response.headers.get("Location") === "/account?youtube=failed", "callback without the session refused");
+  response = await call("GET", `/v1/youtube/callback?state=${consent.searchParams.get("state")}&code=good-code`, { cookies: browser });
+  check(response.headers.get("Location") === "/account?youtube=failed", "a state works once", response.headers.get("Location"));
+  consent = await startGoogle();
+  response = await call("GET", `/v1/youtube/callback?state=${consent.searchParams.get("state")}&error=access_denied`, { cookies: browser });
+  check(response.headers.get("Location") === "/account?youtube=cancelled", "cancelled on Google's page", response.headers.get("Location"));
+  consent = await startGoogle();
+  response = await call("GET", `/v1/youtube/callback?state=${consent.searchParams.get("state")}&code=no-scope`, { cookies: browser });
+  check(response.headers.get("Location") === "/account?youtube=scope" && google.revoked.includes("refresh-x"),
+    "without the permission nothing is linked", [response.headers.get("Location"), google.revoked]);
+  consent = await startGoogle();
+  response = await call("GET", `/v1/youtube/callback?state=${consent.searchParams.get("state")}&code=good-code`, { cookies: browser });
+  check(response.headers.get("Location") === "/account?youtube=linked", "YouTube linked", response.headers.get("Location"));
+  const youtubeRow = sql(`SELECT channel_title, refresh_token, access_token FROM youtube_links WHERE account_id = '${accountId}'`)[0] ?? {};
+  check(youtubeRow.channel_title === "Canale di prova" && youtubeRow.refresh_token && !youtubeRow.refresh_token.includes("refresh-1") &&
+    !String(youtubeRow.access_token).includes("access-1"), "Google's tokens are stored encrypted", youtubeRow);
+  response = await call("GET", "/v1/account", { bearer: token });
+  check(response.data.youtube?.linked === true && response.data.youtube.channel === "Canale di prova" && response.data.youtube.expired === false,
+    "the account shows YouTube", response.data.youtube);
+
+  response = await call("GET", "/v1/youtube/playlists", { bearer: token });
+  const lists = response.data?.playlists ?? [];
+  check(response.status === 200 && response.data.liked === "LL" && lists.map((list) => list.id).join() === "PLmix,PLodd,PLsecond",
+    "the account's playlists, both pages, the broken ones left out", response.data);
+  check(lists[0]?.title === "Estate 2026" && lists[0].count === 5 && lists[0].privacy === "private" &&
+    lists[0].thumbnail === "https://i.ytimg.com/vi/aaaaaaaaaaa/mqdefault.jpg", "a playlist's details", lists[0]);
+  check(lists[1]?.count === null && lists[1].thumbnail === null && lists[1].privacy === null, "odd details are dropped", lists[1]);
+  check(google.calls.at(-1)?.token === "access-1", "the stored access token is used", google.calls.at(-1));
+
+  response = await call("GET", "/v1/youtube/playlists/PLmix", { bearer: token });
+  const songs = response.data?.tracks ?? [];
+  check(response.status === 200 && songs.map((song) => song.videoId).join() === "aaaaaaaaaaa,bbbbbbbbbbb,ccccccccccc" && response.data.next === "T5",
+    "200 songs a call, without deleted, private or broken videos", response.data);
+  check(songs[0]?.title === "Onda lunga" && songs[0].artist === "Cantante Uno" && songs[0].thumbnail?.startsWith("https://i.ytimg.com/"),
+    "a song of YouTube Music", songs[0]);
+  check(songs[1]?.title === "Notte chiara" && songs[1].artist === "Cantante Due", "a video's title split on its artist", songs[1]);
+  check(songs[2]?.title === "Dal vivo - Parte 2" && songs[2].artist === "Gruppo Tre", "a dash that isn't the artist's stays", songs[2]);
+  response = await call("GET", "/v1/youtube/playlists/PLmix?page=T5", { bearer: token });
+  check(response.data?.tracks?.map((song) => song.videoId).join() === "eeeeeeeeeee" && response.data.tracks[0].title === "Ultima" &&
+    response.data.next === null, "the rest of the playlist", response.data);
+  response = await call("GET", "/v1/youtube/playlists/PLmix?page=bad%20page", { bearer: token });
+  check(response.status === 400, "a page token is checked", response.status);
+  response = await call("GET", "/v1/youtube/playlists/PLgone", { bearer: token });
+  check(response.status === 404 && response.data.error === "playlist_not_found", "a playlist that's gone", response.data);
+  response = await call("GET", "/v1/youtube/playlists/PLquota", { bearer: token });
+  check(response.status === 503 && response.data.error === "youtube_quota", "YouTube's quota used up", response.data);
+  response = await call("GET", "/v1/youtube/playlists/PLmix", { cookies: new Map() });
+  check(response.status === 401, "playlists need the account", response.status);
+
+  // An access token Google refuses, or one that expired: a new one from the refresh token.
+  google.refuseAccess.add("access-1");
+  let before = google.tokens.length;
+  response = await call("GET", "/v1/youtube/playlists", { bearer: token });
+  check(response.status === 200 && google.tokens.length === before + 1 && google.tokens.at(-1).grant_type === "refresh_token",
+    "a refused access token is renewed", [response.status, google.tokens.length - before]);
+  sql(`UPDATE youtube_links SET access_expires_at = 0 WHERE account_id = '${accountId}'`);
+  before = google.tokens.length;
+  response = await call("GET", "/v1/youtube/playlists", { bearer: token });
+  check(response.status === 200 && google.tokens.length === before + 1, "an expired access token is renewed", google.tokens.length - before);
+  // Google refuses the refresh token (revoked, or a week old while the app is in testing): link again.
+  google.refuseRefresh = true;
+  sql(`UPDATE youtube_links SET access_expires_at = 0 WHERE account_id = '${accountId}'`);
+  response = await call("GET", "/v1/youtube/playlists", { bearer: token });
+  check(response.status === 409 && response.data.error === "youtube_reconnect", "a refused sign-in asks to link again", response.data);
+  response = await call("GET", "/v1/youtube", { bearer: token });
+  check(response.data.linked === true && response.data.expired === true, "the link shows it needs linking again", response.data);
+  google.refuseRefresh = false;
+  google.refuseAccess.clear();
+  consent = await startGoogle();
+  response = await call("GET", `/v1/youtube/callback?state=${consent.searchParams.get("state")}&code=good-code`, { cookies: browser });
+  response = await call("GET", "/v1/youtube", { bearer: token });
+  check(response.data.expired === false, "linked again", response.data);
+  response = await call("POST", "/v1/youtube/disconnect", { cookies: browser, body: {} });
+  check(response.status === 204 && google.revoked.at(-1) === "refresh-1", "unlinking revokes Google's access", google.revoked);
+  response = await call("GET", "/v1/youtube", { bearer: token });
+  check(response.data.linked === false, "YouTube unlinked", response.data);
+  consent = await startGoogle();
+  await call("GET", `/v1/youtube/callback?state=${consent.searchParams.get("state")}&code=good-code`, { cookies: browser });
+
   // A new password ends the other sessions (the app's), not this one.
   response = await call("POST", "/v1/account/password", { cookies: browser, body: { current: "wrong password!!", password: "another pass!" } });
   check(response.status === 401, "password change needs the current one", response.status);
@@ -459,8 +628,10 @@ try {
   check(response.status === 204, "account deleted", response.status);
   const left = sql(`SELECT (SELECT COUNT(*) FROM sync_records WHERE account_id = '${accountId}') AS records,
     (SELECT COUNT(*) FROM sessions WHERE account_id = '${accountId}') AS sessions,
-    (SELECT COUNT(*) FROM patreon_links WHERE account_id = '${accountId}') AS links`)[0];
-  check(left.records === 0 && left.sessions === 0 && left.links === 0, "nothing left behind", left);
+    (SELECT COUNT(*) FROM patreon_links WHERE account_id = '${accountId}') AS links,
+    (SELECT COUNT(*) FROM youtube_links WHERE account_id = '${accountId}') AS youtube`)[0];
+  check(left.records === 0 && left.sessions === 0 && left.links === 0 && left.youtube === 0, "nothing left behind", left);
+  check(google.revoked.filter((revoked) => revoked === "refresh-1").length === 2, "deleting the account revokes YouTube's access", google.revoked);
 } catch (error) {
   failures += 1;
   console.error("✗ crashed:", error);
@@ -469,6 +640,7 @@ try {
   resend.close();
   ticketmaster.close();
   translator.close();
+  googleServer.close();
   rmSync(state, { recursive: true, force: true });
 }
 

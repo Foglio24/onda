@@ -119,6 +119,7 @@
       </div>
       <p class="muted" id="synced-at"></p>
       <div class="list">
+        <button class="row" type="button" data-go="youtube" id="youtube-row" hidden><span class="icon">▶︎</span><span data-t="youtubeTitle">Playlist di YouTube</span><span class="chevron">›</span></button>
         <button class="row" type="button" id="download-data"><span class="icon">⬇︎</span><span data-t="downloadData">Scarica i tuoi dati</span><span class="chevron">›</span></button>
       </div>
 
@@ -180,10 +181,29 @@
       <p class="muted small" data-t="premiumHow"></p>
     </section>
 
+    <section class="panel" id="view-youtube" hidden>
+      <button class="link back" type="button" data-go="overview" data-t="back">Indietro</button>
+      <h1 data-t="youtubeTitle">Playlist di YouTube</h1>
+      <p class="lead" data-t="youtubeLead"></p>
+      <div class="card">
+        <p class="eyebrow">YouTube</p>
+        <h2 id="youtube-state"></h2>
+        <p id="youtube-detail"></p>
+        <p class="error" role="alert" hidden id="youtube-error"></p>
+        <div class="actions" id="youtube-actions"></div>
+      </div>
+      <p class="muted small" data-t="youtubePrivacy"></p>
+      <p class="muted small">
+        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" data-t="youtubeTerms">Termini di servizio di YouTube</a> ·
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" data-t="googlePrivacy">Norme sulla privacy di Google</a> ·
+        <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" data-t="googlePermissions">Accesso dal tuo account Google</a>
+      </p>
+    </section>
+
     <section class="panel" id="view-delete" hidden>
       <button class="link back" type="button" data-go="overview" data-t="back">Indietro</button>
       <h1 data-t="deleteAccount">Elimina account</h1>
-      <p class="lead" data-t="deleteLead">Eliminiamo subito l'account e tutto ciò che è sincronizzato: playlist, brani che ti piacciono, cronologia, preferenze e il collegamento a Patreon. Sui dispositivi la libreria resta, ma non si sincronizza più. Non si può annullare.</p>
+      <p class="lead" data-t="deleteLead">Eliminiamo subito l'account e tutto ciò che è sincronizzato: playlist, brani che ti piacciono, cronologia, preferenze e i collegamenti a Patreon e YouTube. Sui dispositivi la libreria resta, ma non si sincronizza più. Non si può annullare.</p>
       <p class="muted" data-t="deletePatreon">L'eventuale abbonamento su Patreon si annulla su Patreon.</p>
       <form id="delete-form" novalidate>
         <label><span data-t="deleteConfirm">Per confermare scrivi la tua email</span><input name="email" type="email" autocomplete="off" required maxlength="254"></label>

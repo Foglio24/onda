@@ -1,7 +1,7 @@
 "use strict";
 
 // Seaglass's account page: sign-in for the browser and for the app, and everything about the
-// account (profile, password, Patreon, data, sign-out, deletion). The app only shows it.
+// account (profile, password, Patreon, YouTube, data, sign-out, deletion). The app only shows it.
 
 const strings = {
   it: {
@@ -28,7 +28,7 @@ const strings = {
     passwordChangeHint: "Almeno 8 caratteri, con un carattere speciale. Gli altri dispositivi dovranno accedere di nuovo.",
     setPassword: "Imposta nuova password",
     membershipLead: "Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo. Si attiva con l'abbonamento a Seaglass su Patreon, collegato a questo account.",
-    deleteLead: "Eliminiamo subito l'account e tutto ciò che è sincronizzato: playlist, brani che ti piacciono, cronologia, preferenze e il collegamento a Patreon. Sui dispositivi la libreria resta, ma non si sincronizza più. Non si può annullare.",
+    deleteLead: "Eliminiamo subito l'account e tutto ciò che è sincronizzato: playlist, brani che ti piacciono, cronologia, preferenze e i collegamenti a Patreon e YouTube. Sui dispositivi la libreria resta, ma non si sincronizza più. Non si può annullare.",
     deletePatreon: "L'eventuale abbonamento su Patreon si annulla su Patreon.",
     deleteConfirm: "Per confermare scrivi la tua email", deleteButton: "Elimina definitivamente",
     loading: "Caricamento…", footer: "Seaglass non è affiliato a YouTube né a Patreon.",
@@ -73,6 +73,20 @@ const strings = {
     benefitKaraoke: "Karaoke AI: togli la voce o ascolta solo quella",
     benefitTempo: "Tempo: brani più veloci o più lenti, con il key lock",
     premiumHow: "Abbonati su Patreon e collega qui il tuo account Patreon: Premium si attiva nell'app su iPhone, iPad e Mac.",
+    youtubeTitle: "Playlist di YouTube",
+    youtubeLead: "Collega il tuo account YouTube per vedere nell'app le tue playlist di YouTube e YouTube Music e importarle nella libreria. Seaglass le legge soltanto: non cambia nulla sul tuo account.",
+    youtubeSoon: "Il collegamento con YouTube arriverà presto.", youtubeNotLinked: "YouTube non collegato",
+    youtubeNotLinkedDetail: "Accedi con il tuo account Google. Poi, nell'app: Libreria › Importa playlist › Dal tuo account YouTube.",
+    linkYouTube: "Collega YouTube", relinkYouTube: "Collega di nuovo", unlinkYouTube: "Scollega YouTube",
+    youtubeLinked: "YouTube collegato", youtubeLinkedAs: "Collegato come %s",
+    youtubeLinkedDetail: "Nell'app: Libreria › Importa playlist › Dal tuo account YouTube.",
+    youtubeExpired: "Da collegare di nuovo", youtubeExpiredDetail: "Google non dà più accesso a Seaglass: collega di nuovo il tuo account.",
+    confirmUnlinkYouTube: "Scollegare l'account YouTube? Le playlist già importate restano nella libreria.",
+    noticeYouTubeLinked: "YouTube collegato: torna all'app per importare le playlist.", noticeYouTubeFailed: "Non è stato possibile collegare YouTube. Riprova.",
+    noticeYouTubeCancelled: "Collegamento annullato.", noticeYouTubeScope: "Per vedere le playlist, lascia la spunta sul permesso di YouTube nella pagina di Google.",
+    noticeYouTubeUnlinked: "YouTube scollegato.", errYouTubeUnavailable: "Il collegamento con YouTube non è ancora configurato.",
+    youtubePrivacy: "Seaglass conserva l'accesso in sola lettura, cifrato, finché scolleghi YouTube o elimini l'account. Puoi revocarlo anche dal tuo account Google.",
+    youtubeTerms: "Termini di servizio di YouTube", googlePrivacy: "Norme sulla privacy di Google", googlePermissions: "Accesso dal tuo account Google",
   },
   en: {
     signOut: "Log out", loginTitle: "Log in to Seaglass", email: "Email", password: "Password", loginButton: "Log in",
@@ -98,7 +112,7 @@ const strings = {
     passwordChangeHint: "At least 8 characters, with a special character. Your other devices will need to log in again.",
     setPassword: "Set new password",
     membershipLead: "Premium unlocks AutoMix (beta), playlist Mixes (beta), importing playlists from links, song recognition, lyrics translation, AI karaoke and Tempo. It comes with a Seaglass membership on Patreon, linked to this account.",
-    deleteLead: "We delete your account and everything synced right away: playlists, liked songs, history, preferences and the Patreon link. Your devices keep their library, but it no longer syncs. This can't be undone.",
+    deleteLead: "We delete your account and everything synced right away: playlists, liked songs, history, preferences and the Patreon and YouTube links. Your devices keep their library, but it no longer syncs. This can't be undone.",
     deletePatreon: "A Patreon membership is cancelled on Patreon.",
     deleteConfirm: "To confirm, type your email", deleteButton: "Delete permanently",
     loading: "Loading…", footer: "Seaglass isn't affiliated with YouTube or Patreon.",
@@ -143,6 +157,20 @@ const strings = {
     benefitKaraoke: "AI karaoke: remove the vocals or hear only them",
     benefitTempo: "Tempo: songs faster or slower, with key lock",
     premiumHow: "Join on Patreon and link your Patreon account here: Premium turns on in the app on iPhone, iPad and Mac.",
+    youtubeTitle: "YouTube playlists",
+    youtubeLead: "Link your YouTube account to see your YouTube and YouTube Music playlists in the app and import them into your library. Seaglass only reads them: it never changes anything on your account.",
+    youtubeSoon: "Linking YouTube is coming soon.", youtubeNotLinked: "YouTube not linked",
+    youtubeNotLinkedDetail: "Sign in with your Google account. Then, in the app: Library › Import playlist › From your YouTube account.",
+    linkYouTube: "Link YouTube", relinkYouTube: "Link again", unlinkYouTube: "Unlink YouTube",
+    youtubeLinked: "YouTube linked", youtubeLinkedAs: "Linked as %s",
+    youtubeLinkedDetail: "In the app: Library › Import playlist › From your YouTube account.",
+    youtubeExpired: "Needs linking again", youtubeExpiredDetail: "Google no longer gives Seaglass access: link your account again.",
+    confirmUnlinkYouTube: "Unlink your YouTube account? Playlists you already imported stay in your library.",
+    noticeYouTubeLinked: "YouTube linked: go back to the app to import your playlists.", noticeYouTubeFailed: "YouTube couldn't be linked. Try again.",
+    noticeYouTubeCancelled: "Linking cancelled.", noticeYouTubeScope: "To see your playlists, keep YouTube's permission ticked on Google's page.",
+    noticeYouTubeUnlinked: "YouTube unlinked.", errYouTubeUnavailable: "Linking YouTube isn't set up yet.",
+    youtubePrivacy: "Seaglass keeps the read-only access, encrypted, until you unlink YouTube or delete your account. You can also revoke it from your Google account.",
+    youtubeTerms: "YouTube Terms of Service", googlePrivacy: "Google Privacy Policy", googlePermissions: "Access from your Google account",
   },
 };
 const language = (navigator.languages ?? [navigator.language]).map((tag) => String(tag).slice(0, 2).toLowerCase())
@@ -154,7 +182,7 @@ const errorMessages = {
   login_rate_limited: "errRateLimited", weak_password: "errWeakPassword", invalid_email: "errInvalidEmail",
   invalid_reset: "errInvalidReset", too_many_attempts: "errTooManyAttempts", email_failed: "errGeneric",
   email_unconfigured: "errEmailUnavailable", revision_conflict: "errConflict",
-  patreon_unconfigured: "errPatreonUnavailable", network: "errNetwork",
+  patreon_unconfigured: "errPatreonUnavailable", youtube_unconfigured: "errYouTubeUnavailable", network: "errNetwork",
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -162,7 +190,8 @@ const params = new URLSearchParams(location.search);
 // Where the sign-in was started: "app" ends back in the app, anything else stays on the page.
 const loginMode = params.get("login");
 // The app's "Get Premium" opens the page here: the Premium section once signed in.
-let pendingView = params.get("view") === "premium" ? "membership" : null;
+// The app's "Dal tuo account YouTube" opens it at YouTube's section.
+let pendingView = { premium: "membership", youtube: "youtube" }[params.get("view")] ?? null;
 const deletionPhrase = "ELIMINA IL MIO ACCOUNT";
 let status = { emailEnabled: false, patreonEnabled: false };
 let account = null;
@@ -208,7 +237,7 @@ function notice(key, tone = "ok") {
 }
 function clearNotice() { $("#notice").hidden = true; }
 
-const views = ["login", "register", "forgot", "reset", "verify", "overview", "profile", "password", "membership", "delete", "done"];
+const views = ["login", "register", "forgot", "reset", "verify", "overview", "profile", "password", "membership", "youtube", "delete", "done"];
 function show(name) {
   for (const view of views) $("#view-" + view).hidden = view !== name;
   $("#loading").hidden = true;
@@ -220,6 +249,7 @@ function show(name) {
   window.scrollTo(0, 0);
   if (name === "profile") fillProfile();
   if (name === "membership") renderMembership();
+  if (name === "youtube") renderYouTube();
   if (name === "password") $("#password-form").username.value = account?.email ?? "";
   if (name === "forgot" && !status.emailEnabled) {
     formError($("#forgot-form"), t("forgotUnavailable") + (status.supportEmail ? " " + status.supportEmail : ""));
@@ -447,6 +477,7 @@ function renderOverview() {
   $("#count-liked").textContent = String(records.favorites ?? 0);
   $("#count-history").textContent = String(records.history ?? 0);
   $("#synced-at").textContent = account.syncedAt ? t("syncedAt", formatDateTime(account.syncedAt)) : t("neverSynced");
+  $("#youtube-row").hidden = !account.youtube?.available && !account.youtube?.linked;
 }
 
 function button(label, action, style) {
@@ -563,6 +594,65 @@ async function connectPatreon(event) {
   }
 }
 
+function renderYouTube() {
+  const youtube = account?.youtube ?? {};
+  const actions = $("#youtube-actions");
+  actions.replaceChildren();
+  $("#youtube-error").hidden = true;
+  if (!youtube.available) {
+    $("#youtube-state").textContent = t("youtubeSoon");
+    $("#youtube-detail").textContent = "";
+    if (youtube.linked) actions.append(button(t("unlinkYouTube"), disconnectYouTube, "secondary"));
+    return;
+  }
+  if (!youtube.linked) {
+    $("#youtube-state").textContent = t("youtubeNotLinked");
+    $("#youtube-detail").textContent = t("youtubeNotLinkedDetail");
+    actions.append(button(t("linkYouTube"), connectYouTube, "primary"));
+    return;
+  }
+  if (youtube.expired) {
+    $("#youtube-state").textContent = t("youtubeExpired");
+    $("#youtube-detail").textContent = t("youtubeExpiredDetail");
+    actions.append(button(t("relinkYouTube"), connectYouTube, "primary"));
+  } else {
+    $("#youtube-state").textContent = youtube.channel ? t("youtubeLinkedAs", youtube.channel) : t("youtubeLinked");
+    $("#youtube-detail").textContent = t("youtubeLinkedDetail");
+  }
+  actions.append(button(t("unlinkYouTube"), disconnectYouTube, "secondary"));
+}
+
+async function connectYouTube(event) {
+  const target = event.currentTarget;
+  target.disabled = true;
+  try {
+    const result = await api("POST", "/v1/youtube/connect", {});
+    const google = new URL(result.redirect);
+    if (google.protocol !== "https:" || google.hostname !== "accounts.google.com") throw new ApiError("error", 0);
+    location.href = google.href;
+  } catch (error) {
+    target.disabled = false;
+    const element = $("#youtube-error");
+    element.textContent = message(error);
+    element.hidden = false;
+  }
+}
+
+async function disconnectYouTube() {
+  if (!confirm(t("confirmUnlinkYouTube"))) return;
+  try {
+    await api("POST", "/v1/youtube/disconnect", {});
+    account = await api("GET", "/v1/account");
+    renderOverview();
+    show("youtube");
+    notice("noticeYouTubeUnlinked");
+  } catch (error) {
+    const element = $("#youtube-error");
+    element.textContent = message(error);
+    element.hidden = false;
+  }
+}
+
 async function disconnectPatreon() {
   if (!confirm(t("confirmUnlink"))) return;
   try {
@@ -651,17 +741,27 @@ for (const element of document.querySelectorAll("[data-go]")) {
   }
   const outcome = { linked: ["noticeLinked", "ok"], failed: ["noticeLinkFailed", "bad"] }[params.get("patreon")];
   const verified = { success: ["noticeVerified", "ok"], password: ["noticeVerifiedNoPassword", "ok"], invalid: ["noticeVerifyInvalid", "bad"] }[params.get("verify")];
+  const youtubeOutcome = {
+    linked: ["noticeYouTubeLinked", "ok"], failed: ["noticeYouTubeFailed", "bad"], cancelled: ["noticeYouTubeCancelled", "bad"],
+    scope: ["noticeYouTubeScope", "bad"],
+  }[params.get("youtube")];
   if (loginMode === "app") {
     // The app's sign-in: always a fresh login, ending back in the app.
     $("#login-app-hint").hidden = false;
     show("login");
     return;
   }
-  if (params.has("patreon") || params.has("verify") || params.has("view") || loginMode) history.replaceState(null, "", "/account");
+  if (params.has("patreon") || params.has("youtube") || params.has("verify") || params.has("view") || loginMode) {
+    history.replaceState(null, "", "/account");
+  }
   await loadAccount();
   if (outcome) {
     if (account) show("membership");
     notice(...outcome);
+  }
+  if (youtubeOutcome) {
+    if (account) show("youtube");
+    notice(...youtubeOutcome);
   }
   if (verified) notice(...verified);
 })();

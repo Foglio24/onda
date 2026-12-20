@@ -67,6 +67,13 @@ Out of scope:
   codes and email links only as SHA-256 hashes. Patreon's tokens are used once and not kept.
   The address-confirmation links and password-reset codes are emailed through Resend (or
   Cloudflare's Email Service); a reset code lasts 15 minutes and five tries.
+- **YouTube account.** On the account page the user can link a Google account, to import their
+  YouTube and YouTube Music playlists. The sign-in is on Google's own page (OAuth, the read-only
+  `youtube.readonly` scope). The account service, not the app, then reads the playlists from
+  YouTube's official Data API (`oauth2.googleapis.com`, `www.googleapis.com`) and gives the app
+  their names and songs. Google's tokens stay on the service, encrypted, until the user unlinks
+  YouTube or deletes the account (both revoke them at Google); the app never sees them. Nothing is
+  ever written to the YouTube account, and imported playlists are ordinary library playlists.
 - **Spotify account.** Importing from a Spotify account signs in on Spotify's own page, in a web
   view with a data store of its own (never Safari's cookies or other sites'). Seaglass never sees
   the password and keeps no token: the page holds the sign-in, and Seaglass reads the playlists
@@ -179,7 +186,7 @@ folder. For example, a YouTube video ID matches `[A-Za-z0-9_-]{11}`.
 ### Account service (`server/account`)
 
 - Passwords are hashed with PBKDF2-SHA256 and a salt per account. Session tokens, sign-in codes,
-  Patreon states and email links are stored only as SHA-256 hashes; none of them is logged.
+  Patreon and YouTube states and email links are stored only as SHA-256 hashes; none of them is logged.
 - The page's session cookie stays `__Host-`, `HttpOnly`, `Secure` and `SameSite=Lax`, and every
   write made with it checks that the request comes from the page's own origin.
 - The app's sign-in ends with a one-time code bound to the app's verifier. The callback is
@@ -195,7 +202,11 @@ folder. For example, a YouTube video ID matches `[A-Za-z0-9_-]{11}`.
   finishes in the browser, signed in to the account, that started it.
 - Deleting the account deletes everything synced with it at once. Sync never deletes anything
   on a device except what the user deleted on another device (see `LibraryMerge`).
-- Cloudflare, Patreon and Ticketmaster credentials are GitHub secrets, given to the deploy steps
+- Linking YouTube only finishes in the browser, signed in to the account, that started it. Google's
+  tokens are stored only encrypted (AES-GCM, with a key derived from the OAuth client's secret),
+  never logged or returned, and revoked at Google when YouTube is unlinked or the account deleted.
+  The scope stays read-only (`youtube.readonly`), never one that can change the YouTube account.
+- Cloudflare, Patreon, Google and Ticketmaster credentials are GitHub secrets, given to the deploy steps
   that use them. Ticketmaster's key stays a Worker secret: the concerts lookup takes only an
   artist's name, never a location, and never passes the key on.
 - Lyrics translations (`POST /v1/translate`, for the Windows app) need a session and, once Premium

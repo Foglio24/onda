@@ -24,6 +24,13 @@ A Cloudflare Worker with a D1 database. It gives Seaglass accounts, as Spotify d
   commonest words; Workers AI's `@cf/meta/m2m100-1.2b` translates each different line once (the
   deploy adds the `AI` binding; it uses the account's Workers AI allowance). Each song's
   translation is kept at Cloudflare's edge for a week.
+- **YouTube playlists** (`/v1/youtube…`): the page links a Google account through Google's own
+  sign-in (OAuth as a web app, the read-only `youtube.readonly` scope), and the apps then list
+  its playlists (`GET /v1/youtube/playlists`: its own, up to 200, and `LL`, its liked videos) and
+  their songs (`GET /v1/youtube/playlists/<id>?page=…`, 200 a call), through YouTube's official
+  Data API, to import them into the library. Nothing is written to the YouTube account. Each
+  page of 50 costs one unit of the Google project's daily quota (10,000 by default), and an
+  account can make 60 such requests a minute.
 
 ## Layout
 
@@ -35,6 +42,7 @@ A Cloudflare Worker with a D1 database. It gives Seaglass accounts, as Spotify d
 | `src/patreon.mjs` | Patreon's OAuth link and its signed webhook |
 | `src/events.mjs` | An artist's concerts, from Ticketmaster |
 | `src/translate.mjs` | Lyrics translations for the Windows app (Workers AI) |
+| `src/youtube.mjs` | The YouTube link (Google's OAuth) and the playlists, from YouTube's Data API |
 | `public/` | The account page (Italian and English) |
 | `migrations/` | The D1 schema |
 | `scripts/cloudflare.mjs` | Finds the domain and the database for the deploy workflow and the app's build |
@@ -122,6 +130,25 @@ database, for example with `npx wrangler d1 execute DB --remote -c wrangler.depl
 2. Add it to GitHub as the secret `TICKETMASTER_API_KEY` and run the "Account service" workflow
    again. The key stays a Worker secret: the app never sees it.
 
+### 6. YouTube playlists (optional: without it the apps don't offer "Dal tuo account YouTube")
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project (for example
+   "Seaglass"), open **APIs & Services › Library** and enable **YouTube Data API v3**.
+2. **Google Auth Platform › Branding** (the "OAuth consent screen"): the app's name (Seaglass),
+   a support email, the logo, the home page (`https://<site>`), the privacy policy's link and
+   the authorized domain (the site's and the account service's). **Audience**: External; while
+   it is in **Testing**, add the Google accounts that may link (up to 100) as test users.
+   **Data Access**: add the scope `https://www.googleapis.com/auth/youtube.readonly`.
+3. **Clients › Create client**: "Web application", with the authorized redirect URI
+   `https://account.<domain>/v1/youtube/callback`. Copy its client ID and client secret.
+4. Add them to GitHub as the secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and run the
+   "Account service" workflow again.
+
+While the app is in Testing, Google ends each sign-in after 7 days: the page and the apps then
+ask to link YouTube again. Publishing it ("In production") needs Google's verification of the
+sensitive scope (the privacy policy, a short video of the sign-in); until then Google shows the
+user a warning that the app isn't verified, and at most 100 accounts can link.
+
 ## Security
 
 Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, the most Cloudflare allows) and a salt per account. Sessions,
@@ -130,3 +157,7 @@ session cookie is `__Host-`, `HttpOnly`, `Secure` and `SameSite=Lax`, and every 
 it must come from the page's own origin. The app's sign-in ends with a one-time code that only
 the verifier the app kept can exchange. Patreon's tokens are used once and never stored; its
 webhook is accepted only with a valid signature. Sign-in requests are rate-limited per IP.
+Google's refresh and access tokens for a linked YouTube account are stored encrypted (AES-GCM,
+with a key derived from `GOOGLE_CLIENT_SECRET` by HKDF), never logged, and revoked at Google when
+YouTube is unlinked or the account deleted; linking finishes only in the browser, signed in to the
+account, that started it.
