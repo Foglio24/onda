@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,6 +41,8 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -94,14 +97,23 @@ fun LibraryScreen() {
     val playlists by Library.playlists.collectAsStateWithLifecycle()
     val downloads by com.onda.seaglass.data.Downloads.items.collectAsStateWithLifecycle()
     val events by com.onda.seaglass.data.ListeningLog.events.collectAsStateWithLifecycle()
+    val localTracks by com.onda.seaglass.data.LocalMusic.tracks.collectAsStateWithLifecycle()
+    val localState by com.onda.seaglass.data.LocalMusic.state.collectAsStateWithLifecycle()
+    val localAllowed = localState != com.onda.seaglass.data.LocalMusic.State.NEEDS_PERMISSION
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
+    var importingYouTube by remember { mutableStateOf(false) }
+    // Offered once the account service can link a YouTube account.
+    val youtube by com.onda.seaglass.account.Account.youtubeEnabled.collectAsStateWithLifecycle()
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val downloaded = downloads.values.count { it.isComplete }
     val active = downloads.values.count { it.isActive }
 
     if (LocalStyle.current.isFlat) {
-        FlatLibrary(liked, history, playlists, downloads, events, onCreate = { creating = true }, onImport = { importing = true })
+        FlatLibrary(
+            liked, history, playlists, downloads, events, onCreate = { creating = true }, onImport = { importing = true },
+            onImportYouTube = if (youtube) ({ importingYouTube = true }) else null,
+        )
     } else LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current),
@@ -118,6 +130,10 @@ fun LibraryScreen() {
                 ) { app.open("downloads") }
                 ListDivider()
                 ShortcutRow(tr("Cronologia"), Icons.Rounded.Schedule, SystemColors.orange, "${history.size}") { app.open("history") }
+                ListDivider()
+                ShortcutRow(tr("File locali"), Icons.Rounded.PhoneAndroid, SystemColors.green, if (localAllowed) "${localTracks.size}" else "") {
+                    app.open("device-music")
+                }
             }
         }
         item {
@@ -131,6 +147,11 @@ fun LibraryScreen() {
             }
         }
         item {
+            ListSection(null, tr("I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere.")) {
+                ShortcutRow(tr("Riepilogo del mese"), Icons.Rounded.BarChart, SystemColors.orange) { app.open("recap") }
+            }
+        }
+        item {
             ListSection(
                 tr("Playlist"),
                 if (playlists.isEmpty()) tr("Crea una playlist qui, oppure dal tasto ··· accanto a qualsiasi brano.") else null,
@@ -138,6 +159,10 @@ fun LibraryScreen() {
                 ActionRow(tr("Nuova playlist"), Icons.Rounded.AddCircle) { creating = true }
                 ListDivider(16.dp)
                 ActionRow(tr("Importa playlist"), Icons.Rounded.Link) { importing = true }
+                if (youtube) {
+                    ListDivider(16.dp)
+                    ActionRow(tr("Importa dal tuo account YouTube"), Icons.Rounded.VideoLibrary) { importingYouTube = true }
+                }
                 playlists.forEach { playlist ->
                     ListDivider(16.dp)
                     Row(
@@ -167,6 +192,9 @@ fun LibraryScreen() {
     if (importing) {
         ImportPlaylistDialog(onDismiss = { importing = false })
     }
+    if (importingYouTube) {
+        YouTubeImportDialog(onDismiss = { importingYouTube = false })
+    }
 }
 
 /**
@@ -182,6 +210,7 @@ private fun FlatLibrary(
     events: List<com.onda.seaglass.data.ListenEvent>,
     onCreate: () -> Unit,
     onImport: () -> Unit,
+    onImportYouTube: (() -> Unit)?,
 ) {
     val app = LocalApp.current
     val onda = LocalStyle.current == com.onda.seaglass.data.InterfaceStyle.ONDA
@@ -210,6 +239,12 @@ private fun FlatLibrary(
                             text = { Text(tr("Importa playlist")) }, leadingIcon = { Icon(Icons.Rounded.Link, null) },
                             onClick = { menu = false; onImport() },
                         )
+                        onImportYouTube?.let { open ->
+                            DropdownMenuItem(
+                                text = { Text(tr("Importa dal tuo account YouTube")) }, leadingIcon = { Icon(Icons.Rounded.VideoLibrary, null) },
+                                onClick = { menu = false; open() },
+                            )
+                        }
                     }
                 }
             },
@@ -268,11 +303,22 @@ private fun FlatLibrary(
                             SymbolArtwork(Icons.Rounded.Schedule, SystemColors.orange, it)
                         }
                     }
+                    item {
+                        val localTracks by com.onda.seaglass.data.LocalMusic.tracks.collectAsStateWithLifecycle()
+                        FlatLibraryRow(tr("File locali"), tr("%lld brani", localTracks.size), corner, onClick = { app.open("device-music") }) {
+                            SymbolArtwork(Icons.Rounded.PhoneAndroid, SystemColors.green, it)
+                        }
+                    }
                     items(SmartCollection.entries, key = { "smart" + it.key }) { kind ->
                         FlatLibraryRow(
                             kind.title, tr("Raccolta intelligente · %lld brani", kind.tracks(liked, history, downloads, events).size), corner,
                             onClick = { app.open("smart/${kind.key}") },
                         ) { SymbolArtwork(kind.icon, kind.tint, it) }
+                    }
+                }
+                item {
+                    FlatLibraryRow(tr("Riepilogo del mese"), tr("Scheda da salvare o condividere"), corner, onClick = { app.open("recap") }) {
+                        SymbolArtwork(Icons.Rounded.BarChart, SystemColors.orange, it)
                     }
                 }
                 items(playlists, key = { it.id }) { playlist ->
@@ -416,6 +462,8 @@ fun TrackListPage(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     /** A line under the title (a smart collection's rule). */
     detail: String? = null,
+    /** Under the empty page's message: what to do about it (allowing the phone's music). */
+    emptyAction: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -430,6 +478,7 @@ fun TrackListPage(
             }
             if (tracks.isEmpty()) {
                 item { Message(emptyTitle, emptyDetail) }
+                if (emptyAction != null) item { emptyAction() }
             } else {
                 item {
                     Text(count(tracks.size), color = Secondary, modifier = Modifier.padding(horizontal = 16.dp))

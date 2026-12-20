@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The phone's own music (Libreria › File locali), asked for when the user opens it. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <application
         android:name=".SeaglassApp"
@@ -59,6 +62,17 @@
             android:name=".playback.SeaglassDownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- The monthly recap's image, shared with the app the user picks (read-only, for that share). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
 
         <!-- ONNX Runtime (the karaoke's model) would start sending usage data to Microsoft at launch:
              Seaglass sends nothing about its users anywhere, so that part of it is left out. -->

@@ -7,19 +7,25 @@ import { artistEvents } from "./events.mjs";
 import { disconnectPatreon, finishPatreon, patreonConfigured, patreonWebhook, startPatreon, membership } from "./patreon.mjs";
 import { pullLibrary, pullSync, writeSync } from "./sync.mjs";
 import { translateLyrics } from "./translate.mjs";
+import {
+  disconnectYouTube, finishYouTube, revokeYouTube, startYouTube, youtubeConfigured, youtubeLink, youtubePlaylistItems, youtubePlaylists,
+} from "./youtube.mjs";
 
 // Seaglass's account service: sign-in for the app and the account page, the library and
 // preferences the app syncs, and Seaglass Premium (a Patreon membership). Everything about the
 // account is managed on the page (as on Spotify): the app only signs in, shows it and signs out.
 // It also looks up artists' concerts for the classic player (events.mjs), signed in or not, and
-// translates lyrics for the Windows app (translate.mjs), for Premium members.
+// translates lyrics for the Windows app (translate.mjs), for Premium members. A YouTube account linked
+// on the page lets the apps import its playlists (youtube.mjs).
 
 const recordPath = /^\/v1\/sync\/(profile|playlist|history|favorites|preferences|library)\/([a-z0-9-]+)$/;
+const youtubePlaylistPath = /^\/v1\/youtube\/playlists\/([A-Za-z0-9_-]{2,64})$/;
 const authenticated = new Set([
   "GET /v1/account", "DELETE /v1/account", "POST /v1/account/password", "DELETE /v1/session", "DELETE /v1/sessions",
   "POST /v1/auth/web-link",
   "GET /v1/sync", "GET /v1/sync/library", "GET /v1/premium", "POST /v1/patreon/connect", "POST /v1/patreon/disconnect",
   "POST /v1/translate",
+  "GET /v1/youtube", "POST /v1/youtube/connect", "POST /v1/youtube/disconnect", "GET /v1/youtube/playlists",
 ]);
 const deletionPhrase = "ELIMINA IL MIO ACCOUNT";
 
@@ -51,7 +57,7 @@ async function asset(env, request, path) {
 }
 
 async function accountOverview(env, session) {
-  const [{ results }, profile, library, plan] = await Promise.all([
+  const [{ results }, profile, library, plan, youtube] = await Promise.all([
     env.DB.prepare(`SELECT kind, COUNT(*) AS count FROM sync_records
       WHERE account_id = ? AND payload IS NOT NULL GROUP BY kind`).bind(session.accountId).all(),
     env.DB.prepare("SELECT revision, payload FROM sync_records WHERE account_id = ? AND kind = 'profile' AND record_id = 'profile'")
@@ -59,6 +65,7 @@ async function accountOverview(env, session) {
     env.DB.prepare("SELECT payload, updated_at FROM sync_records WHERE account_id = ? AND kind = 'library' AND record_id = 'library'")
       .bind(session.accountId).first(),
     membership(env, session.accountId),
+    youtubeLink(env, session.accountId),
   ]);
   const records = Object.fromEntries(results.map((row) => [row.kind, row.count]));
   if (library?.payload) {
@@ -77,7 +84,15 @@ async function accountOverview(env, session) {
     profile: profile?.payload ? JSON.parse(profile.payload) : null,
     profileRevision: profile?.revision ?? 0,
     membership: plan,
+    youtube,
   });
+}
+
+/** Each YouTube request uses the project's daily quota with Google: a few a second per account at most. */
+async function youtubeLimited(env, accountId) {
+  if (env.YOUTUBE_RATE_LIMITER && !(await env.YOUTUBE_RATE_LIMITER.limit({ key: accountId })).success) {
+    throw new HttpError(429, "youtube_rate_limited");
+  }
 }
 
 async function route(request, env, context) {
@@ -87,7 +102,8 @@ async function route(request, env, context) {
   if (path === "GET /v1/status") {
     // premiumEnabled: the app locks the Premium features only when Premium can be bought.
     return json({ accountLoginEnabled: true, emailEnabled: emailReady(env), patreonEnabled: patreonConfigured(env),
-      premiumEnabled: patreonConfigured(env) && Boolean(env.PATREON_URL), supportEmail: supportEmail(env) });
+      premiumEnabled: patreonConfigured(env) && Boolean(env.PATREON_URL), youtubeEnabled: youtubeConfigured(env),
+      supportEmail: supportEmail(env) });
   }
   if (!url.pathname.startsWith("/v1/")) {
     if (!env.ASSETS || !["GET", "HEAD"].includes(request.method)) throw new HttpError(404, "not_found");
@@ -110,12 +126,21 @@ async function route(request, env, context) {
       return finishPatreon(url, env, session?.accountId ?? null);
     }
     case "POST /v1/patreon/webhook": return patreonWebhook(request, env);
+    case "GET /v1/youtube/callback": {
+      const session = await authenticate(request, env.DB).catch(() => null);
+      return finishYouTube(url, env, session?.accountId ?? null);
+    }
     case "GET /v1/events": return artistEvents(request, url, env, context);
   }
   const syncMatch = request.method === "PUT" ? recordPath.exec(url.pathname) : null;
-  if (!syncMatch && !authenticated.has(path)) throw new HttpError(404, "not_found");
+  const playlistMatch = request.method === "GET" ? youtubePlaylistPath.exec(url.pathname) : null;
+  if (!syncMatch && !playlistMatch && !authenticated.has(path)) throw new HttpError(404, "not_found");
   const session = await authenticate(request, env.DB);
   if (syncMatch) return writeSync(request, env.DB, session.accountId, syncMatch[1], syncMatch[2]);
+  if (playlistMatch) {
+    await youtubeLimited(env, session.accountId);
+    return youtubePlaylistItems(url, env, session.accountId, playlistMatch[1]);
+  }
   switch (path) {
     case "GET /v1/sync/library": return pullLibrary(env.DB, session.accountId);
     case "GET /v1/sync": return pullSync(url, env.DB, session.accountId);
@@ -126,10 +151,17 @@ async function route(request, env, context) {
     case "POST /v1/patreon/connect": return startPatreon(env, session.accountId);
     case "POST /v1/patreon/disconnect": return disconnectPatreon(env, session.accountId);
     case "POST /v1/translate": return translateLyrics(request, env, session);
+    case "GET /v1/youtube": return json(await youtubeLink(env, session.accountId));
+    case "POST /v1/youtube/connect": return startYouTube(env, session.accountId);
+    case "POST /v1/youtube/disconnect": return disconnectYouTube(env, session.accountId);
+    case "GET /v1/youtube/playlists":
+      await youtubeLimited(env, session.accountId);
+      return youtubePlaylists(env, session.accountId);
     case "DELETE /v1/account": {
       const body = await readJson(request);
       if (body.confirm !== deletionPhrase) throw new HttpError(400, "confirmation_required");
-      // Everything else goes with the account (ON DELETE CASCADE): sessions, synced data, Patreon link.
+      await revokeYouTube(env, session.accountId);
+      // Everything else goes with the account (ON DELETE CASCADE): sessions, synced data, Patreon and YouTube links.
       const deleted = await env.DB.prepare("DELETE FROM accounts WHERE id = ? RETURNING id").bind(session.accountId).first();
       if (!deleted) throw new HttpError(404, "account_not_found");
       const response = respond(null, 204);
@@ -170,6 +202,7 @@ export default {
       env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now),
       env.DB.prepare("DELETE FROM email_tokens WHERE expires_at <= ?").bind(now),
       env.DB.prepare("DELETE FROM patreon_states WHERE expires_at <= ?").bind(now),
+      env.DB.prepare("DELETE FROM youtube_states WHERE expires_at <= ?").bind(now),
     ]);
   },
 };

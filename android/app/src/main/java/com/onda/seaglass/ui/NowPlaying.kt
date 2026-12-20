@@ -56,6 +56,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
@@ -112,7 +114,6 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
-import com.onda.seaglass.data.Lyrics
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsTranslator
 import com.onda.seaglass.data.Prefs
@@ -126,6 +127,15 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Velocity
 
 private enum class Panel { ARTWORK, LYRICS, QUEUE }
 
@@ -150,11 +160,54 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
     val track = state.current ?: return
     val haze = rememberHazeState()
     var panel by remember { mutableStateOf(if (startWithLyrics) Panel.LYRICS else Panel.ARTWORK) }
+    // Back from the lyrics or the queue goes back to the cover first (composed after the one above, so
+    // it comes first while it's on).
+    BackHandler(enabled = panel != Panel.ARTWORK) { panel = Panel.ARTWORK }
     // Pulled down anywhere (the artwork, the title, the controls' empty space) the player follows
     // the finger and closes past a quarter of the screen or with a flick, as the iPhone's card.
     val drag = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val velocity = remember { VelocityTracker() }
+    var screenHeight by remember { mutableFloatStateOf(1f) }
+    val close by rememberUpdatedState(onClose)
+    /** Let go after a pull of [distance]: closes past a quarter of the screen or with a flick, else springs back. */
+    fun release(distance: Float, speed: Float) {
+        if (distance > screenHeight * 0.25f || (speed > 1500f && distance > 0f)) {
+            close()
+        } else {
+            scope.launch { drag.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
+        }
+    }
+    // The classic player scrolls down to its cards: pulled down at its top, the player follows the finger as
+    // from anywhere else; scrolled into the cards, a drag down scrolls back first.
+    val pullDown = remember {
+        object : NestedScrollConnection {
+            var pulled = 0f
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (pulled <= 0f || available.y >= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                val used = maxOf(available.y, -pulled)
+                pulled += used
+                val to = pulled
+                scope.launch { drag.snapTo(to) }
+                return Offset(0f, used)
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                pulled += available.y
+                val to = pulled
+                scope.launch { drag.snapTo(to) }
+                return Offset(0f, available.y)
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pulled <= 0f) return Velocity.Zero
+                val distance = pulled
+                pulled = 0f
+                release(distance, available.y)
+                return available
+            }
+        }
+    }
+    val lyrics = rememberPlayerLyrics(track)
 
     // Read only by the timeline and the lyrics, so the rest of the player doesn't redraw with it.
     val positionState = remember { mutableLongStateOf(PlayerController.positionMs) }
@@ -170,6 +223,7 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
+            .onSizeChanged { screenHeight = it.height.toFloat().coerceAtLeast(1f) }
             .graphicsLayer {
                 translationY = drag.value
                 val progress = (drag.value / size.height).coerceIn(0f, 1f)
@@ -180,14 +234,7 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragStart = { velocity.resetTracking() },
-                    onDragEnd = {
-                        val speed = velocity.calculateVelocity().y
-                        if (drag.value > size.height * 0.25f || (speed > 1500f && drag.value > 0f)) {
-                            onClose()
-                        } else {
-                            scope.launch { drag.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = 500f)) }
-                        }
-                    },
+                    onDragEnd = { release(drag.value, velocity.calculateVelocity().y) },
                     onDragCancel = { scope.launch { drag.animateTo(0f) } },
                 ) { change, amount ->
                     change.consume()
@@ -202,20 +249,29 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val wide = maxWidth > maxHeight && maxWidth >= 600.dp
                 Column(Modifier.fillMaxSize()) {
-                    TopBar(onClose = onClose, track = track)
+                    // In the flat styles the lyrics and the queue have no button of their own to close them
+                    // with: the chevron takes them back to the cover, as on the iPhone.
+                    TopBar(
+                        onClose = if (LocalStyle.current.isFlat && panel != Panel.ARTWORK) ({ panel = Panel.ARTWORK }) else onClose,
+                        track = track,
+                    )
                     if (wide) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                                PanelContent(panel, track, position, state)
+                                PanelContent(panel, track, position, state, lyrics) { panel = Panel.LYRICS }
                             }
                             Spacer(Modifier.width(32.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Controls(track, position, state, panel) { panel = if (panel == it) Panel.ARTWORK else it }
+                                Controls(track, position, state, panel, wide = true) { panel = if (panel == it) Panel.ARTWORK else it }
                             }
+                        }
+                    } else if (LocalStyle.current.isFlat && panel == Panel.ARTWORK) {
+                        ClassicPlayerPage(track, position, state, lyrics, pullDown, Modifier.weight(1f)) {
+                            panel = if (panel == it) Panel.ARTWORK else it
                         }
                     } else {
                         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                            PanelContent(panel, track, position, state)
+                            PanelContent(panel, track, position, state, lyrics) { panel = Panel.LYRICS }
                         }
                         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp)) {
                             Controls(track, position, state, panel) { panel = if (panel == it) Panel.ARTWORK else it }
@@ -223,6 +279,73 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The classic styles' player, laid out as the common streaming apps': the cover and the controls fill the
+ * screen, and it scrolls down to the lyrics' preview, the next songs, the artist and the credits, as on the
+ * iPhone. The scroll is as wide as the screen with the margins inside it, so it never clips the cover's
+ * shadow; scrolled, the page fades out under the header.
+ */
+/** For the CI screenshots: the next classic player opens scrolled down to its cards. */
+internal object PlayerLaunch {
+    @Volatile var showCards = false
+}
+
+@Composable
+private fun ClassicPlayerPage(
+    track: Track,
+    position: () -> Long,
+    state: PlayerController.State,
+    lyrics: PlayerLyrics,
+    pullDown: NestedScrollConnection,
+    modifier: Modifier = Modifier,
+    onPanel: (Panel) -> Unit,
+) {
+    val scroll = rememberScrollState()
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val page = maxHeight
+        LaunchedEffect(Unit) {
+            if (PlayerLaunch.showCards) {
+                PlayerLaunch.showCards = false
+                // Once the cards have loaded (the lyrics, the artist), to the foot of the page.
+                delay(6_000)
+                scroll.scrollTo(scroll.maxValue)
+            }
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val fade = minOf(24.dp.toPx(), scroll.value.toFloat())
+                    if (fade > 0f) {
+                        drawRect(
+                            Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = fade),
+                            size = Size(size.width, fade), blendMode = BlendMode.DstIn,
+                        )
+                    }
+                }
+                .nestedScroll(pullDown)
+                .verticalScroll(scroll)
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Column(Modifier.height(page)) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    PanelContent(Panel.ARTWORK, track, position, state, lyrics) { onPanel(Panel.LYRICS) }
+                }
+                Column(Modifier.padding(bottom = 12.dp)) {
+                    Controls(track, position, state, Panel.ARTWORK, onPanel = onPanel)
+                }
+            }
+            LyricsPreviewCard(lyrics, position) { onPanel(Panel.LYRICS) }
+            UpNextCard(state.upNext) { onPanel(Panel.QUEUE) }
+            SongCards(track)
+            Spacer(Modifier.height(6.dp))
         }
     }
 }
@@ -296,6 +419,13 @@ private fun PlayerChrome(modifier: Modifier, corner: androidx.compose.ui.unit.Dp
 @Composable
 private fun TopBar(onClose: () -> Unit, track: Track, modifier: Modifier = Modifier) {
     val app = LocalApp.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var menu by remember { mutableStateOf(false) }
+    var timerDialog by remember { mutableStateOf(false) }
+    var equalizerSheet by remember { mutableStateOf(false) }
+    var karaokeDialog by remember { mutableStateOf(false) }
+    val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
     Row(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         PlayerChrome(Modifier.size(44.dp), corner = 22.dp) {
             IconButton(onClick = onClose, modifier = Modifier.fillMaxSize()) { Icon(Icons.Rounded.KeyboardArrowDown, null) }
@@ -306,19 +436,55 @@ private fun TopBar(onClose: () -> Unit, track: Track, modifier: Modifier = Modif
             Text(tr("In riproduzione"), fontSize = 12.sp, color = Ink.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold)
         }
         PlayerChrome(Modifier.size(44.dp), corner = 22.dp) {
-            IconButton(onClick = { app.showMenu(track) }, modifier = Modifier.fillMaxSize()) { Icon(Icons.Rounded.MoreHoriz, tr("Altro")) }
+            IconButton(onClick = { menu = true }, modifier = Modifier.fillMaxSize()) { Icon(Icons.Rounded.MoreHoriz, tr("Altro")) }
         }
     }
+    // The song's actions, then the player's own, as on the iPhone: the sleep timer and the equalizer, and
+    // in the flat styles (whose bottom row has no karaoke button) the karaoke.
+    if (menu) {
+        TrackMenu(
+            track = track, playlistId = null, playlistIndex = null,
+            onDismiss = { menu = false },
+            onShare = { shareTrack(context, it) },
+            onArtist = { scope.launch { openArtist(app, it) } },
+        ) { dismiss ->
+            MenuItem(Icons.Rounded.Bedtime, tr("Timer di spegnimento") + (timer?.let { " · " + timerLabel(it) } ?: ""), {
+                dismiss()
+                timerDialog = true
+            })
+            MenuItem(Icons.Rounded.Equalizer, tr("Equalizzatore"), {
+                dismiss()
+                equalizerSheet = true
+            })
+            if (LocalStyle.current.isFlat) {
+                MenuItem(Icons.Rounded.Mic, tr("Karaoke AI"), {
+                    dismiss()
+                    if (openKaraoke()) karaokeDialog = true
+                })
+            }
+        }
+    }
+    if (timerDialog) SleepTimerDialog { timerDialog = false }
+    if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
+    if (karaokeDialog) KaraokeDialog { karaokeDialog = false }
 }
 
 @Composable
-private fun PanelContent(panel: Panel, track: Track, position: () -> Long, state: PlayerController.State) {
+private fun PanelContent(
+    panel: Panel,
+    track: Track,
+    position: () -> Long,
+    state: PlayerController.State,
+    lyrics: PlayerLyrics,
+    onOpenLyrics: () -> Unit,
+) {
+    val inPlayer by Prefs.lyricsInPlayer.flow.collectAsStateWithLifecycle()
     AnimatedContent(panel, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "panel") { shown ->
         when (shown) {
-            Panel.ARTWORK -> {
+            Panel.ARTWORK -> Column(Modifier.fillMaxSize()) {
                 val scale by animateFloatAsState(if (state.isPlaying) 1f else 0.86f, label = "artwork")
                 val corner = RoundedCornerShape(coverCorner(18.dp))
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Artwork(
                         track.largeArtwork,
                         Modifier
@@ -330,23 +496,29 @@ private fun PanelContent(panel: Panel, track: Track, position: () -> Long, state
                         corner,
                     )
                 }
+                // "Anteprima nel player": its room stays, empty, while there are no synced lyrics, so the cover
+                // keeps its size from one song to the next.
+                if (inPlayer) PlayerLyricLines(lyrics.lyrics, position, onOpenLyrics, Modifier.padding(top = 16.dp))
             }
-            Panel.LYRICS -> LyricsPanel(track, position)
+            Panel.LYRICS -> LyricsPanel(lyrics, position)
             Panel.QUEUE -> QueuePanel(state)
         }
     }
 }
 
 @Composable
-private fun Controls(track: Track, position: () -> Long, state: PlayerController.State, panel: Panel, onPanel: (Panel) -> Unit) {
+private fun Controls(
+    track: Track,
+    position: () -> Long,
+    state: PlayerController.State,
+    panel: Panel,
+    wide: Boolean = false,
+    onPanel: (Panel) -> Unit,
+) {
     val app = LocalApp.current
     val accent = LocalAccent.current
     val liked by Library.liked.collectAsStateWithLifecycle()
     val isLiked = liked.any { it.videoId == track.videoId }
-    var timerDialog by remember { mutableStateOf(false) }
-    var equalizerSheet by remember { mutableStateOf(false) }
-    val equalizerOn = com.onda.seaglass.playback.Equalizer.state.collectAsStateWithLifecycle().value.isOn
-    val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
 
     KaraokeBadge(Modifier.padding(bottom = 10.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -390,18 +562,47 @@ private fun Controls(track: Track, position: () -> Long, state: PlayerController
             }
         }
     }
-    Spacer(Modifier.height(18.dp))
-    PlayerChrome(Modifier.fillMaxWidth().height(56.dp), corner = 28.dp) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            PanelButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
-            PanelButton(Icons.Rounded.Bedtime, tr("Timer di spegnimento"), timer != null) { timerDialog = true }
-            PanelButton(Icons.Rounded.Equalizer, tr("Equalizzatore"), equalizerOn) { equalizerSheet = true }
-            KaraokeButton()
-            PanelButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), panel == Panel.QUEUE) { onPanel(Panel.QUEUE) }
+    if (LocalStyle.current.isFlat) {
+        // As the classic player on the iPhone and Spotify's: where the sound goes on the left (its name in
+        // the accent), the tempo, share and the queue on the right; no pill. The lyrics are the card under
+        // the player (and the lines under the cover); the sleep timer, the equalizer and the karaoke are in
+        // "···".
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            OutputButton(showName = true, Modifier.weight(1f, fill = false))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Side by side there is no card under the player: the lyrics have their button.
+                if (wide) FlatBarButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
+                TempoButton(track)
+                if (!com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    FlatBarButton(Icons.Rounded.Share, tr("Condividi"), false) { shareTrack(context, track) }
+                }
+                FlatBarButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), panel == Panel.QUEUE) { onPanel(Panel.QUEUE) }
+            }
+        }
+    } else {
+        // As Seaglass's on the iPhone: the lyrics, the tempo, where the sound goes, the karaoke and the queue
+        // (the sleep timer and the equalizer are in "···").
+        Spacer(Modifier.height(18.dp))
+        PlayerChrome(Modifier.fillMaxWidth().height(56.dp), corner = 28.dp) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                PanelButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
+                TempoButton(track, size = 48.dp)
+                OutputButton(showName = false)
+                KaraokeButton()
+                PanelButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), panel == Panel.QUEUE) { onPanel(Panel.QUEUE) }
+            }
         }
     }
-    if (timerDialog) SleepTimerDialog { timerDialog = false }
-    if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
+}
+
+/** A button of the classic player's bottom row: the bare symbol, in the accent while its panel is open. */
+@Composable
+private fun FlatBarButton(icon: ImageVector, description: String, selected: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, description, tint = if (selected) LocalAccent.current else Ink, modifier = Modifier.size(22.dp))
+    }
 }
 
 /**
@@ -474,7 +675,7 @@ private fun PanelButton(icon: ImageVector, description: String, selected: Boolea
  * or dragged, with a white knob.
  */
 @Composable
-private fun OndaLine(fraction: Float, scrubbing: Boolean) {
+private fun OndaLine(fraction: Float, scrubbing: Boolean, mark: Pair<Float, Float>?, markAlpha: Float) {
     val playing = PlayerController.state.collectAsStateWithLifecycle().value.isPlaying
     val amplitude by animateFloatAsState(if (playing && !scrubbing) 3.5f else 0f, spring(dampingRatio = 0.6f, stiffness = 200f), label = "wave")
     val track = Ink.copy(alpha = 0.25f)
@@ -487,6 +688,16 @@ private fun OndaLine(fraction: Float, scrubbing: Boolean) {
             track, topLeft = Offset(0f, middle - trackHeight / 2), size = Size(size.width, trackHeight),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2),
         )
+        mark?.let { (from, to) ->
+            val markHeight = 6.dp.toPx()
+            drawRoundRect(
+                Brush.horizontalGradient(MarkColors, from * size.width, to * size.width),
+                topLeft = Offset(from * size.width, middle - markHeight / 2),
+                size = Size(maxOf(4.dp.toPx(), (to - from) * size.width), markHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(markHeight / 2),
+                alpha = markAlpha,
+            )
+        }
         val played = (size.width * fraction).coerceAtLeast(8.dp.toPx())
         squiggle(
             Brush.horizontalGradient(OndaColors.wave, 0f, played), amplitude = amplitude.dp.toPx(), wavelength = 16.dp.toPx(),
@@ -499,6 +710,9 @@ private fun OndaLine(fraction: Float, scrubbing: Boolean) {
     }
 }
 
+/** The transition's mark on the bar: the iPhone's cyan to purple. */
+private val MarkColors = listOf(Color(0.39f, 0.82f, 1f), Color(0.75f, 0.35f, 0.95f))
+
 /** The song's progress: drag or tap to move through it; the audio format sits in the middle. */
 @Composable
 private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
@@ -507,12 +721,36 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
     var width by remember { mutableFloatStateOf(1f) }
     val fraction = dragging ?: if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
     val height by animateDpAsState(if (dragging != null) 10.dp else 6.dp, label = "scrubber")
+    // "Segna il mix sulla barra": where the transition into the next song will happen, from a minute before it,
+    // under the part already played, as on the iPhone.
+    val markOn by Prefs.transitionMark.flow.collectAsStateWithLifecycle()
+    val transition by com.onda.seaglass.playback.TransitionInfo.mark.collectAsStateWithLifecycle()
+    val mark = transition?.takeIf {
+        markOn && duration > 0 && it.key.substringAfter(':') == videoId && it.end > it.start && position / 1000.0 >= it.start - 60
+    }?.let { (it.start * 1000 / duration).toFloat().coerceIn(0f, 1f) to (it.end * 1000 / duration).toFloat().coerceIn(0f, 1f) }
+    val markAlpha by animateFloatAsState(if (mark != null) 1f else 0f, tween(600), label = "mark")
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    @Composable
+    fun MarkBar() {
+        val (from, to) = mark ?: return
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .offset { IntOffset((width * from).roundToInt(), 0) }
+                .width(with(density) { maxOf(4.dp.toPx(), (to - from) * width).toDp() })
+                .graphicsLayer { alpha = markAlpha }
+                .clip(CircleShape)
+                .background(Brush.horizontalGradient(MarkColors)),
+        )
+    }
     Box(
         Modifier
             .fillMaxWidth()
             .height(28.dp)
+            // The bar's width from layout: a pointerInput block only starts at the first touch, so a
+            // width read there left the knob (and the mix's mark) at the start until the bar was touched.
+            .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
             .pointerInput(duration) {
-                width = size.width.toFloat()
                 detectTapGestures { offset -> if (duration > 0) PlayerController.seek((offset.x / size.width * duration).toLong()) }
             }
             .pointerInput(duration) {
@@ -528,17 +766,19 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
         contentAlignment = Alignment.CenterStart,
     ) {
         when (LocalStyle.current) {
-            com.onda.seaglass.data.InterfaceStyle.ONDA -> OndaLine(fraction, scrubbing = dragging != null)
+            com.onda.seaglass.data.InterfaceStyle.ONDA -> OndaLine(fraction, scrubbing = dragging != null, mark, markAlpha)
             com.onda.seaglass.data.InterfaceStyle.CLASSIC -> {
                 // Classico: a thin line with a knob at where the song is.
                 val line by animateDpAsState(if (dragging != null) 12.dp else 4.dp, label = "line")
                 val knob by animateDpAsState(if (dragging != null) 16.dp else 12.dp, label = "knob")
                 Box(Modifier.fillMaxWidth().height(line).clip(CircleShape).background(Ink.copy(alpha = 0.3f))) {
+                    MarkBar()
                     Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Ink))
                 }
                 Box(Modifier.offset { IntOffset(((width * fraction) - (knob / 2).toPx()).coerceAtLeast(0f).roundToInt(), 0) }.size(knob).clip(CircleShape).background(Ink))
             }
             else -> Box(Modifier.fillMaxWidth().height(height).clip(CircleShape).background(Ink.copy(alpha = 0.2f))) {
+                MarkBar()
                 Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Ink.copy(alpha = 0.9f)))
             }
         }
@@ -556,58 +796,17 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
 }
 
 @Composable
-private fun LyricsPanel(track: Track, position: () -> Long) {
-    val (load, _) = rememberLoad(track.videoId) { Lyrics.lyrics(track) }
-    val lyrics = (load as? Load.Done)?.value
-    val scope = rememberCoroutineScope()
-    // "Mostra traduzione": each line with its translation below, made on the phone.
-    var showTranslation by remember(track.videoId) { mutableStateOf(false) }
-    var translation by remember(track.videoId) { mutableStateOf<List<String>?>(null) }
-    var status by remember(track.videoId) { mutableStateOf<String?>(null) }
-    val lines = when (lyrics) {
-        is LyricsState.Synced -> lyrics.lines.map { it.text }
-        is LyricsState.Plain -> lyrics.text.lines()
-        else -> emptyList()
-    }
-    fun toggle() {
-        if (showTranslation) {
-            showTranslation = false
-            return
-        }
-        // Translating lyrics is Premium, as on the iPhone.
-        if (!com.onda.seaglass.account.Account.unlocks()) {
-            com.onda.seaglass.account.Account.premiumPrompt.value = com.onda.seaglass.account.PremiumFeature.LYRICS_TRANSLATION
-            return
-        }
-        showTranslation = true
-        if (translation != null || status == tr("Traduzione…")) return
-        scope.launch {
-            runCatching {
-                LyricsTranslator.translate(lines) { step ->
-                    status = when (step) {
-                        LyricsTranslator.Progress.DownloadingModel -> tr("Download della lingua…")
-                        LyricsTranslator.Progress.Translating -> tr("Traduzione…")
-                    }
-                }
-            }.onSuccess {
-                translation = it
-                status = null
-                LyricsTranslator.translateOnOpen.value = false
-            }.onFailure {
-                status = it.message ?: tr("Traduzione non disponibile")
-                showTranslation = false
-                LyricsTranslator.translateOnOpen.value = false
-            }
-        }
-    }
+private fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
+    val lyrics = holder.lyrics
+    val lines = holder.lines
     LaunchedEffect(lines.isNotEmpty()) {
         // (Kept until a translation ends, so a song skipped meanwhile doesn't lose the check.)
-        if (lines.isNotEmpty() && LyricsTranslator.translateOnOpen.value) toggle()
+        if (lines.isNotEmpty() && LyricsTranslator.translateOnOpen.value && !holder.showTranslation) holder.toggle()
     }
     Box(Modifier.fillMaxSize()) {
-        val shown = translation.takeIf { showTranslation }
+        val shown = holder.shownTranslation
         when (lyrics) {
-            null -> Loading(Modifier.align(Alignment.Center))
+            null, LyricsState.Loading -> Loading(Modifier.align(Alignment.Center))
             is LyricsState.Synced -> SyncedLyrics(lyrics, position, shown)
             is LyricsState.Plain -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 56.dp)) {
                 lines.forEachIndexed { index, line ->
@@ -623,15 +822,15 @@ private fun LyricsPanel(track: Track, position: () -> Long) {
             Column(Modifier.align(Alignment.TopEnd).padding(top = 4.dp), horizontalAlignment = Alignment.End) {
                 GlassSurface(corner = 18.dp) {
                     Row(
-                        Modifier.clickable { toggle() }.padding(horizontal = 14.dp, vertical = 8.dp),
+                        Modifier.clickable { holder.toggle() }.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Rounded.Translate, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(tr(if (showTranslation) "Nascondi traduzione" else "Mostra traduzione"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr(if (holder.showTranslation) "Nascondi traduzione" else "Mostra traduzione"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
-                status?.let {
+                holder.status?.let {
                     Text(it, fontSize = 12.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp, end = 4.dp))
                 }
             }
@@ -743,7 +942,7 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
     val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1C1C24),
+        containerColor = DialogColor,
         title = { Text(tr("Timer di spegnimento")) },
         text = {
             Column {
@@ -757,7 +956,7 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
                 }
                 if (timer != null) {
                     TextButton(onClick = { PlayerController.setSleepTimer(null); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(tr("Disattiva timer"), Modifier.fillMaxWidth(), color = Color(0xFFFF6B6B))
+                        Text(tr("Disattiva timer"), Modifier.fillMaxWidth(), color = Destructive)
                     }
                 }
             }
@@ -765,3 +964,6 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Annulla")) } },
     )
 }
+
+/** The sleep timer in the player's menu: "12 minuti", or "Fine del brano". */
+private fun timerLabel(minutes: Int): String = if (minutes < 0) tr("Fine del brano") else tr("%lld minuti", minutes)

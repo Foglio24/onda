@@ -439,9 +439,27 @@ private fun PlaybackSettings() {
             }
         }
     }
+    if (transition == SongTransition.AUTOMIX) {
+        val bend by Prefs.autoMixTempoBend.flow.collectAsStateWithLifecycle()
+        Group(
+            tr("Variazione di tempo"),
+            footer = tr("Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta."),
+        ) {
+            com.onda.seaglass.data.AutoMixTempoBend.entries.forEachIndexed { index, option ->
+                if (index > 0) Divider()
+                ChoiceRow(option.title, bend == option) { Prefs.autoMixTempoBend.set(option) }
+            }
+        }
+    }
     last?.let {
         Group {
             ValueRow(tr("Ultimo passaggio AutoMix"), it) {}
+        }
+    }
+    if (transition != SongTransition.OFF) {
+        val mark by Prefs.transitionMark.flow.collectAsStateWithLifecycle()
+        Group(footer = tr("Quando si avvicina, la barra di avanzamento del player mostra dove avverrà il mix.")) {
+            ToggleRow(tr("Segna il mix sulla barra"), mark) { Prefs.transitionMark.set(it) }
         }
     }
     Group(footer = tr("Quando la coda finisce, continua con brani simili.")) {
@@ -455,7 +473,11 @@ private fun PlaybackSettings() {
 @Composable
 private fun LyricsSettings() {
     val target by Prefs.translationTarget.flow.collectAsStateWithLifecycle()
+    val inPlayer by Prefs.lyricsInPlayer.flow.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf(false) }
+    Group(footer = tr("La riga che si sta cantando, e la prossima, sotto la copertina del player. L'anteprima sotto il player resta.")) {
+        ToggleRow(tr("Anteprima nel player"), inPlayer) { Prefs.lyricsInPlayer.set(it) }
+    }
     Group(tr("Traduci i testi"), footer = tr("La traduzione avviene sul dispositivo, anche offline.")) {
         ValueRow(tr("Traduci in"), LyricsTranslator.languageName(target.ifEmpty { LyricsTranslator.target() })) { picking = true }
     }

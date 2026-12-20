@@ -33,3 +33,19 @@
 "Importazione non riuscita" = "Import failed";
 "Su exportify.net accedi con Spotify e scarica il CSV della playlist: contiene tutti i brani." = "On exportify.net, sign in with Spotify and download the playlist's CSV: it has every song.";
 "Apri Exportify" = "Open Exportify";
+
+/* The phone's own music, Libreria › File locali (Android 0.8.0) */
+"Apri le impostazioni" = "Open Settings";
+"Consenti a Seaglass di leggere la musica del telefono: i brani restano dove sono e Seaglass li riproduce da lì, senza copiarli." = "Allow Seaglass to read the music on your phone: the songs stay where they are and Seaglass plays them from there, without copying them.";
+"Consenti l'accesso alla musica" = "Allow access to music";
+"Copia la tua musica sul telefono, ad esempio nella cartella Music: appare qui da sola." = "Copy your music to the phone, for example to the Music folder: it shows up here by itself.";
+"Lettura della musica del telefono…" = "Reading the music on your phone…";
+"Salva nella galleria" = "Save to gallery";
+"Immagine salvata nella galleria." = "Image saved to the gallery.";
+"Impossibile salvare l'immagine." = "Couldn't save the image.";
+"Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "How much the next song may speed up or slow down to match the beat of the one playing, without changing its key: 4, 8 or 12 %. When the two tempos are further apart, AutoMix switches to the next song on the first beat of a bar.";
+"Dispositivo di uscita" = "Output device";
+"Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "Bit-perfect sends the audio unchanged: the tempo comes back when you turn it off.";
+"Seaglass si è chiusa per un errore" = "Seaglass closed because of an error";
+"L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "Last time, Seaglass closed suddenly. You can send the error's details to whoever makes the app, so it can be fixed: they say the phone's model, the Android version and where in the app it stopped.";
+"Condividi i dettagli" = "Share the details";

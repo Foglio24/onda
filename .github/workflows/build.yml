@@ -61,6 +61,7 @@ jobs:
           bash Tools/LocalPlayableCheck/run.sh
           bash Tools/PlaylistImportCheck/run.sh
           bash Tools/SpotifyImportCheck/run.sh
+          bash Tools/YouTubeImportCheck/run.sh
           bash Tools/SpotifyHistoryCheck/run.sh
           bash Tools/SoundCheck/run.sh
           bash Tools/SpatialCheck/run.sh

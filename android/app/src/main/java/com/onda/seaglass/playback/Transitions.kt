@@ -57,6 +57,11 @@ class FilteredRenderers(
 object TransitionInfo {
     val next = MutableStateFlow<String?>(null)
     val last = MutableStateFlow<String?>(null)
+    /** Where the playing song's transition will happen, for the player's bar (see [Mark]). */
+    val mark = MutableStateFlow<Mark?>(null)
+
+    /** The stretch of the song [key] (its place in the queue and ID) that the transition takes, in seconds. */
+    data class Mark(val key: String, val start: Double, val end: Double)
 }
 
 /**
@@ -65,12 +70,13 @@ object TransitionInfo {
  *
  * The queue stays in the main player (the one the notification and the screens control). A hidden
  * second player plays, muted and kept in step with the main one, the same music: the playing song
- * itself, or, for AutoMix's beat-matched mixes, the mix rendered ahead of time into a file (which
+ * itself, or, for AutoMix's beat-matched mixes and cuts on the beat, the mix rendered ahead of time into a file (which
  * starts with the song alone, see [MixRenderer]). Shortly before the transition it takes over,
  * audibly, while the main player moves to the next song:
  * - for a crossfade or a blend, the two players cross: the next song comes in as the hidden player's
  *   song fades (and, for AutoMix, is filtered);
- * - for a beat-matched mix, the file plays the mix with its beats matched sample for sample, while
+ * - for a beat-matched mix (or a cut on the beat), the file plays the mix with its beats matched (or
+ *   its downbeat placed) sample for sample, while
  *   the main player plays the next song muted, at the mix's tempo, falling in step with the file;
  *   once the file has only the next song left, the main player takes it back. Afterwards the next
  *   song glides back to its own tempo.
@@ -100,7 +106,7 @@ class Transitions(
     private var plan: TransitionPlan? = null
     private var planFor: String? = null
     private var analysing: Job? = null
-    /** The beat-matched plan's mix, once rendered. */
+    /** The beat-matched (or cut) plan's mix, once rendered. */
     private var mix: MixInfo? = null
     /** The transition the hidden player was readied for, kept from then on, and its mix. */
     private var locked: TransitionPlan? = null
@@ -137,6 +143,7 @@ class Transitions(
 
     fun release() {
         loop?.cancel()
+        TransitionInfo.mark.value = null
         analysing?.cancel()
         main.removeListener(listener)
         fader?.release()
@@ -161,6 +168,7 @@ class Transitions(
             planFor = null
             mix = null
             TransitionInfo.next.value = null
+            TransitionInfo.mark.value = null
         }
     }
 
@@ -196,15 +204,18 @@ class Transitions(
         val key = current?.let { "${main.currentMediaItemIndex}:${it.mediaId}" }
         if (preparedFor != null && preparedFor != key) stop()
         val mode = mode()
-        if (mode == SongTransition.OFF || current == null || !main.isPlaying || key == null || key == gaveUp) return
-        if (main.repeatMode == Player.REPEAT_MODE_ONE || !main.hasNextMediaItem()) return
+        // No transition for this song (it just ends, or goes on as on its album): nothing on the bar. While
+        // it's paused, the mark stays as it was.
+        if (mode == SongTransition.OFF || current == null || key == null || key == gaveUp) return clearMark()
+        if (!main.isPlaying) return
+        if (main.repeatMode == Player.REPEAT_MODE_ONE || !main.hasNextMediaItem()) return clearMark()
         val duration = main.duration
-        if (duration == C.TIME_UNSET || duration < 45_000) return
+        if (duration == C.TIME_UNSET || duration < 45_000) return clearMark()
         val nextIndex = main.nextMediaItemIndex
         val next = main.getMediaItemAt(nextIndex)
         if (sameAlbum(current, next)) {
             TransitionInfo.next.value = tr("come nell'album")
-            return
+            return clearMark()
         }
         val position = main.currentPosition / 1000.0
 
@@ -219,6 +230,8 @@ class Transitions(
         val chosen = locked ?: choose(mode, simple, position)
         val rendered = if (locked != null) lockedMix else mix?.takeIf { it.plan == chosen }
         TransitionInfo.next.value = if (mode == SongTransition.AUTOMIX) "${tr("AutoMix")} · ${chosen.description}" else chosen.description
+        // (An equal mark changes nothing, so the bar isn't redrawn at every tick.)
+        TransitionInfo.mark.value = TransitionInfo.Mark(key, chosen.outStart, chosen.outEnd)
         val handover = handoverTime(chosen, rendered)
         if (handover < position + 0.2 && phase == Phase.IDLE) {
             // Too late for this one (a seek near the end): the song ends as it is.
@@ -233,10 +246,14 @@ class Transitions(
         }
     }
 
-    /** AutoMix's plan when it can be made in time (a beat-matched one once its mix is rendered), else [simple]. */
+    private fun clearMark() {
+        TransitionInfo.mark.value = null
+    }
+
+    /** AutoMix's plan when it can be made in time (a rendered one once its mix is), else [simple]. */
     private fun choose(mode: SongTransition, simple: TransitionPlan, position: Double): TransitionPlan {
         val automix = plan?.takeIf { mode == SongTransition.AUTOMIX } ?: return simple
-        if (automix.style == TransitionPlan.Style.BEAT_MATCHED && mix?.plan != automix) return simple
+        if (automix.rendered && mix?.plan != automix) return simple
         // Too close to get the hidden player ready for it (the plan came late): the plain blend.
         return if (position > handoverTime(automix, mix) - 2.5) simple else automix
     }
@@ -269,7 +286,7 @@ class Transitions(
         phase = Phase.PREPARED
     }
 
-    /** Asks for both songs' analyses (in the background), plans the transition and renders a beat-matched one. */
+    /** Asks for both songs' analyses (in the background), plans the transition and renders a beat-matched one or a cut. */
     private fun requestPlan(key: String, outgoing: String, incoming: String) {
         val target = "$key>$incoming"
         if (planFor == target) return
@@ -281,12 +298,12 @@ class Transitions(
             val out = AutoMixLibrary.analysis(outgoing)
             val into = AutoMixLibrary.analysis(incoming)
             if (planFor != target || out == null || into == null) return@launch
-            val made = Planner.plan(out.tail, out.duration, into.head).also {
+            val made = Planner.plan(out.tail, out.duration, into.head, Prefs.autoMixTempoBend.value.maxRateChange).also {
                 Log.i(TAG, "Plan $outgoing → $incoming: ${it.style} ${it.description}, out ${"%.2f".format(it.outStart)}–" +
                     "${"%.2f".format(it.outEnd)}, in ${"%.2f".format(it.inStart)}, rate ${"%.4f".format(it.incomingRate)}")
             }
             plan = made
-            if (made.style == TransitionPlan.Style.BEAT_MATCHED) {
+            if (made.rendered) {
                 val rendered = AutoMixLibrary.render(made, outgoing, incoming, gainOf)
                 if (planFor == target && plan == made) mix = rendered
             }
@@ -331,7 +348,7 @@ class Transitions(
         player.volume = full * 0.5f
         main.volume = gain * 0.5f
         val automix = mode() == SongTransition.AUTOMIX
-        val missed = automix && this.plan?.style == TransitionPlan.Style.BEAT_MATCHED && rendered == null
+        val missed = automix && this.plan?.rendered == true && rendered == null
         TransitionInfo.last.value = when {
             missed -> "${tr("AutoMix")} · ${tr("Mix non riuscito: dissolvenza semplice")}"
             automix -> "${tr("AutoMix")} · ${plan.description}"

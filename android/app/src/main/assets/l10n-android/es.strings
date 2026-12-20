@@ -33,3 +33,19 @@
 "Importazione non riuscita" = "No se pudo importar";
 "Su exportify.net accedi con Spotify e scarica il CSV della playlist: contiene tutti i brani." = "En exportify.net, inicia sesión con Spotify y descarga el CSV de la playlist: incluye todas las canciones.";
 "Apri Exportify" = "Abrir Exportify";
+
+/* The phone's own music, Libreria › File locali (Android 0.8.0) */
+"Apri le impostazioni" = "Abrir ajustes";
+"Consenti a Seaglass di leggere la musica del telefono: i brani restano dove sono e Seaglass li riproduce da lì, senza copiarli." = "Permite que Seaglass lea la música de tu teléfono: las canciones se quedan donde están y Seaglass las reproduce desde ahí, sin copiarlas.";
+"Consenti l'accesso alla musica" = "Permitir el acceso a la música";
+"Copia la tua musica sul telefono, ad esempio nella cartella Music: appare qui da sola." = "Copia tu música en el teléfono, por ejemplo en la carpeta Music: aparecerá aquí sola.";
+"Lettura della musica del telefono…" = "Leyendo la música del teléfono…";
+"Salva nella galleria" = "Guardar en la galería";
+"Immagine salvata nella galleria." = "Imagen guardada en la galería.";
+"Impossibile salvare l'immagine." = "No se ha podido guardar la imagen.";
+"Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "Cuánto puede acelerar o frenar la siguiente canción para ir a tempo con la que suena, sin cambiar de tono: 4, 8 o 12 %. Si los dos tempos están más lejos, AutoMix pasa a la siguiente canción en el primer tiempo de un compás.";
+"Dispositivo di uscita" = "Dispositivo de salida";
+"Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "El bit-perfect envía el audio sin cambios: el tempo vuelve cuando lo desactivas.";
+"Seaglass si è chiusa per un errore" = "Seaglass se cerró por un error";
+"L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "La última vez, Seaglass se cerró de repente. Puedes enviar los detalles del error a quien desarrolla la app para que lo corrija: indican el modelo del teléfono, la versión de Android y el punto de la app en el que se detuvo.";
+"Condividi i dettagli" = "Compartir los detalles";

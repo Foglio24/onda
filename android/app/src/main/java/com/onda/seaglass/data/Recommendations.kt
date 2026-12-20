@@ -123,7 +123,9 @@ object Recommendations {
 
     /** The seeds' radios, fetched at the same time; a radio that fails is left out. */
     private suspend fun radios(seeds: List<Track>): List<List<Track>> = coroutineScope {
-        seeds.map { seed -> async { runCatching { InnerTube.radio(seed.videoId) }.getOrDefault(emptyList()) } }
+        // The phone's own songs aren't on YouTube: they have no radio.
+        seeds.filterNot { LocalMusic.isLocal(it.videoId) }
+            .map { seed -> async { runCatching { InnerTube.radio(seed.videoId) }.getOrDefault(emptyList()) } }
             .awaitAll().map(::withoutLongMixes)
     }
 

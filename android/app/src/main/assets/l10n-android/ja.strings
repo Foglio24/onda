@@ -33,3 +33,19 @@
 "Importazione non riuscita" = "読み込みに失敗しました";
 "Su exportify.net accedi con Spotify e scarica il CSV della playlist: contiene tutti i brani." = "exportify.net で Spotify にサインインし、プレイリストの CSV をダウンロードしてください。すべての曲が入っています。";
 "Apri Exportify" = "Exportify を開く";
+
+/* The phone's own music, Libreria › File locali (Android 0.8.0) */
+"Apri le impostazioni" = "設定を開く";
+"Consenti a Seaglass di leggere la musica del telefono: i brani restano dove sono e Seaglass li riproduce da lì, senza copiarli." = "Seaglass にスマートフォンの音楽の読み取りを許可してください。曲は元の場所に置いたまま、Seaglass がそこから再生します。コピーはしません。";
+"Consenti l'accesso alla musica" = "音楽へのアクセスを許可";
+"Copia la tua musica sul telefono, ad esempio nella cartella Music: appare qui da sola." = "音楽をスマートフォンにコピーしてください（例：Music フォルダ）。自動的にここに表示されます。";
+"Lettura della musica del telefono…" = "スマートフォンの音楽を読み込み中…";
+"Salva nella galleria" = "ギャラリーに保存";
+"Immagine salvata nella galleria." = "画像をギャラリーに保存しました。";
+"Impossibile salvare l'immagine." = "画像を保存できませんでした。";
+"Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "次の曲が再生中の曲のテンポに合わせるために、キーを変えずにどれだけ速くまたは遅くできるか：4、8、12 %。2曲のテンポがそれ以上離れているときは、AutoMix は小節の1拍目で次の曲に切り替えます。";
+"Dispositivo di uscita" = "出力デバイス";
+"Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "ビットパーフェクトはオーディオをそのまま送ります。オフにするとテンポが戻ります。";
+"Seaglass si è chiusa per un errore" = "Seaglass がエラーで終了しました";
+"L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "前回、Seaglass が突然終了しました。エラーの詳細をアプリの開発者に送って修正してもらえます。詳細には端末のモデル、Android のバージョン、アプリが停止した場所が含まれます。";
+"Condividi i dettagli" = "詳細を共有";

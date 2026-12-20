@@ -31,13 +31,13 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-19
+## 2. State on 2026-12-20
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.46.3 (build 119) | `v1.46.3`, the repository's "Latest"; AltStore source at 1.46.3 / 119 | `main` |
-| Android | 0.8.0 (versionCode 13) on `main`, **not released**: waits for the release key (below); 0.4.4 to 0.7.0 were never published | `android-v0.4.3` | `main`, `android/` |
-| Windows | 1.8.0 | `windows-v1.8.0` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.47.0 (build 120) | `v1.47.0`, the repository's "Latest"; AltStore source at 1.47.0 / 120 | `main` |
+| Android | 0.9.0 (versionCode 14), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.9.0` (not Latest) | `main`, `android/` |
+| Windows | 1.10.0 | `windows-v1.10.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
@@ -111,6 +111,43 @@ Android 0.4.4 (the new icon) is on `main` but not published: `android.yml`'s rel
 `ANDROID_SIGNING_KEY` secret or APKs signed with the release key in `android-builds/0.4.4/` (as 0.4.3 was), and
 on 2026-12-15 neither was there, so the dispatch stopped at "Use the APKs signed with the release key
 elsewhere", as it should. When the owner adds one of them, dispatch `android.yml` on `main` with release=true.
+**Android 0.9.0 (2026-12-20).** The owner said AutoMix "only fades" on Android: the planner gave a plain blend
+to every pair more than 6 % apart in tempo. Now `Planner` matches within the iPhone's "Variazione di tempo"
+(`AutoMixTempoBend`, key `automix.tempoBend`), with the rate from the beats where the mix happens, and cuts on the
+incoming song's first downbeat (`Style.CUT`, rendered by `MixRenderer`) when the tempos are further apart;
+`Analyzer.steadyGrid` puts steady songs' beats on a straight grid (`SongAnalysis.VERSION` 2). The iPhone's Tempo is
+on Android too (`playback/PlaybackTempo.kt`, keys `playback.tempo`, `playback.tempoRange`, `playback.keyLock`; the
+service sets `PlaybackParameters` only when the effective tempo changes and transitions wait while it isn't 0).
+The classic player's bottom row is Spotify's (`ui/PlayerOutput.kt`: the system output switcher and the device's
+name); the sleep timer, the equalizer and the karaoke are in the player's "···" (`TrackMenu`'s `extra` slot).
+The owner's father (Samsung Galaxy A53) said downloads closed the app. They did on every phone since 0.2.0: Media3's
+`DownloadService` was given a channel id with name resource 0, and its `onCreate` calls `getString(0)`, which
+throws (`DownloadServiceCheck` reproduces it). `SeaglassDownloadService` now passes
+`FOREGROUND_NOTIFICATION_ID_NONE` and comes to the foreground itself, inside a try/catch (Android 12's background
+refusal, Android 15's dataSync limit), leaving it while downloads wait for a connection; `Downloads.setVisible`
+(MainActivity's start/stop) starts the service when downloads are left unfinished, since Media3 keeps them paused
+until the service first runs in a process. `core/CrashLog.kt` writes the next crash to `last-crash.txt`, and the
+app offers to share it on the next launch. CI's emulator confirmed it (run of 358326c: five songs downloaded, no crash).
+**YouTube playlists from the user's account (2026-12-20).** The owner asked to bring playlists from YouTube; they
+chose a link (already there, free) and signing in with Google. The account service links a YouTube account on the
+account page (`server/account/src/youtube.mjs`, OAuth web client with the read-only `youtube.readonly` scope, tokens
+sealed with AES-GCM under a key derived from `GOOGLE_CLIENT_SECRET`) and lists its playlists and their songs through
+YouTube's official Data API; the apps never see Google's tokens. iOS 1.47.0 (`Services/YouTubeImport.swift`,
+`Models/YouTubeAccountData.swift`, `Views/YouTubeImportSheet.swift`, `Tools/YouTubeImportCheck`) and Android 0.9.0
+(`account/YouTubeImport.kt`, `ui/YouTubeImportDialog.kt`, `YouTubeImportCheck`) import the chosen ones, free, and
+remember each import in `youtube-links.json` (not synced), so a new import only appends the songs added on YouTube
+since. The entry shows only when `/v1/status` says `youtubeEnabled`, which needs the `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` secrets (setup in `server/account/README.md`, "6. YouTube playlists"). While the Google
+project is in Testing, only its test users can link, and Google ends each link after 7 days (the apps then say to
+link again); going to Production needs Google's verification of the sensitive scope. Windows doesn't have it yet.
+**New release key (2026-12-20).** The key that signed 0.2.0 to 0.4.3 was made in an earlier container of a
+cloud session and never saved anywhere lasting, so it is gone, and no build can update 0.4.3 in place. With
+the owner's agreement a new key was made (EC P-256, certificate `CN=Seaglass, O=Foglio24`, SHA-256
+`b60978d57390426f32b33115f9c85b486b4b8a9e4d3cf5e6456d20e3ef8bfcd7`, now `android/signing/seaglass-cert.pem`).
+The private key went to the owner as a file, to keep a copy of and to save as the `ANDROID_SIGNING_KEY` secret;
+it is in no branch and in no container. 0.8.0's changelog and the README tell 0.4.3 users to uninstall first
+(they lose what 0.4.3 kept on the phone: it had no account sync). The APKs in `android-builds` keep the old
+signature; never put new ones there signed another way.
 Windows 1.5.4 has the new icons, and only them (`windows/app/src/main/resources`, rendered from main's
 `Tools/Brand/make.py`): main wasn't merged into `windows` for it, because that merge conflicts in README.md,
 SECURITY.md, HANDOFF.md and site/index.html. This session couldn't change the repository's settings either: the
@@ -214,7 +251,7 @@ CI's Onda screenshots 18–20 show tempo and the lyrics in the light mode.
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 
-**Waiting on the owner, not on code:** the Android release key (see 0.4.4 above); the GitHub secret `TICKETMASTER_API_KEY` (read by
+**Waiting on the owner, not on code:** the GitHub secret `TICKETMASTER_API_KEY` (read by
 `.github/workflows/account.yml`). Without it the account service can't fetch concerts, so the
 "events near you" card under the classic-style player stays empty. Don't put a key in the
 repository; remind the owner if events come up.
@@ -483,7 +520,11 @@ on Android, nothing on Windows).
   and `ui/SongInfoScreen.kt`, route `song/{id}`; `LastFMCheck`, `RecentSearchesCheck`, `SongDetailsCheck`).
 - [x] Link and file import (0.8.0: `data/PlaylistImport.kt` copied from Windows, `ui/ImportDialogs.kt`,
   checked by `PlaylistImportCheck`; YouTube links free, the rest Premium).
-- [ ] Local files (MediaStore).
+- [x] Local files (0.8.0: `data/LocalMusic.kt` reads Android's media library (`MediaStore`, READ_MEDIA_AUDIO or
+  READ_EXTERNAL_STORAGE up to Android 12) and keeps it current with a debounced `ContentObserver`; a phone song's id
+  is `local:<MediaStore id>`, played from its `content://` URI by `SwitchingDataSource`'s `ContentDataSource`;
+  `ui/LocalFilesScreen.kt`, route `device-music`; search's "Sul dispositivo"; `LocalMusicCheck`. AutoMix's
+  analysis, karaoke, radio, downloads and sharing skip `local:` ids, so phone songs blend with the plain transition.)
 - [x] Interface styles: Classico and Onda, light and dark mode (0.6.0: `data/Prefs.kt` `InterfaceStyle` and
   `AppearanceMode` under `theme.style` / `theme.mode`; `ui/Theme.kt` `Palette`/`Palettes` with the iPhone's
   colours, `StyledTheme`, `coverCorner`/`styleCorner`; `ui/FlatStyle.kt` the bars, mini players, profile menu,
@@ -494,8 +535,20 @@ on Android, nothing on Windows).
   package, run by `SoundAudioProcessor` after the equalizer; `SoundSettings` reads the route from `AudioManager`
   (Android Auto by the car UI mode, a car's Bluetooth by `CarNames` or "È un'auto") and the music volume; the
   iPhone's preference keys; `SoundProcessingCheck`, `SoundPathCheck`).
-- [ ] Smart collections, monthly recap, listening log, Ordina per il mix, Prova AutoMix, AutoMix's options
-  (Avanti, Segna il mix, Radio automatica), the lyrics' preview in the player, Modalità serata.
+- [x] The lyrics' preview in the player (0.8.0: `ui/PlayerCards.kt`: `PlayerLyrics`, one LRCLIB lookup per song
+  shared by the lyrics page and both previews; `PlayerLyricLines` under the cover with `lyrics.inPlayer`; the classic
+  player's cards `LyricsPreviewCard`, `UpNextCard`, `SongCards` (artist with `ArtistPage.monthlyListeners`, credits
+  with `SongDetails.people`) under `NowPlaying.kt`'s `ClassicPlayerPage`, whose `NestedScrollConnection` lets the
+  player be pulled down at the top; CI screenshots 24b and 27b. Not yet: the concerts card.)
+- [x] Segna il mix sulla barra (0.8.0: `TransitionInfo.mark`, published by `Transitions.tick` from the chosen plan,
+  drawn by the `Scrubber` a minute ahead; `player.transitionMark`, on by default as on the iPhone).
+- [x] Monthly recap (0.8.0: `data/MonthlyRecap.kt`, the iPhone's rules on `ListeningLog`'s plays, checked by
+  `MonthlyRecapCheck` with the iOS check's cases; `ui/MonthlyRecapScreen.kt`, route `recap`, the story card drawn
+  at 3 px per dp into a `GraphicsLayer` for a 1080 × 1920 PNG, shared through the `${applicationId}.files`
+  FileProvider (cache `recap/` only) or saved with MediaStore in Pictures/Seaglass; CI screenshot 07b).
+  The smart collections and the listening log were already there (0.5.0).
+- [ ] Ordina per il mix, Prova AutoMix, AutoMix's Avanti option, Modalità serata, the concerts card under the player,
+  Spotify's streaming history in the recap.
 - [ ] Podcasts, song recognition, a home-screen widget, "what's new", Spotify account import and sync, saved
   albums and followed artists.
 

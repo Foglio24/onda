@@ -215,6 +215,16 @@ final class Library: ObservableObject {
         }
     }
 
+    /// Adds songs at the end of the playlist, each one not already in it (an imported playlist's new
+    /// songs, see `YouTubeImport`).
+    func appendTracks(_ tracks: [Track], to id: UUID) {
+        updatePlaylist(id) { playlist in
+            for track in tracks where !playlist.tracks.contains(where: { $0.isSameRecording(as: track) }) {
+                playlist.tracks.append(track)
+            }
+        }
+    }
+
     /// A playlist's songs replaced as a whole (the Spotify sync, see `SpotifySync`).
     func setTracks(_ tracks: [Track], in id: UUID) {
         updatePlaylist(id) { $0.tracks = tracks.uniqued() }

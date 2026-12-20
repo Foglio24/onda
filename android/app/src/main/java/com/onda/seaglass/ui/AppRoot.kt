@@ -1,6 +1,5 @@
 package com.onda.seaglass.ui
 
-import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -43,6 +42,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -212,6 +213,8 @@ fun AppRoot(launch: State<Launch?>) {
                         composable("equalizer") { EqualizerScreen() }
                         composable("liked") { LikedScreen() }
                         composable("history") { HistoryScreen() }
+                        composable("device-music") { LocalFilesScreen() }
+                        composable("recap") { MonthlyRecapScreen() }
                         composable("smart/{kind}", listOf(navArgument("kind") { type = NavType.StringType })) {
                             SmartCollectionScreen(it.arguments?.getString("kind").orEmpty())
                         }
@@ -289,21 +292,13 @@ fun AppRoot(launch: State<Launch?>) {
                         playlistId = request.playlistId,
                         playlistIndex = request.playlistIndex,
                         onDismiss = { menu = null },
-                        onShare = { track ->
-                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, "${track.title} – ${track.artist}\n${track.shareUrl}")
-                            context.startActivity(Intent.createChooser(send, tr("Condividi")))
-                        },
-                        onArtist = { track ->
-                            scope.launch {
-                                val id = track.artistId ?: runCatching { InnerTube.artistId(track.primaryArtist) }.getOrNull()
-                                if (id != null) actions.open("artist/$id") else actions.toast(tr("Artista non disponibile"))
-                            }
-                        },
+                        onShare = { track -> shareTrack(context, track) },
+                        onArtist = { track -> scope.launch { openArtist(actions, track) } },
                     )
                 }
                 picker?.let { track -> PlaylistPicker(track, onDismiss = { picker = null }) }
                 PremiumDialog()
+                CrashReportDialog()
             }
         }
     }
@@ -339,6 +334,10 @@ private suspend fun handleLaunch(
             request.query?.let(SearchModel::search)
         }
         "library", "home" -> tab(scene)
+        "recap" -> {
+            tab("library")
+            nav.navigate("recap")
+        }
         "settings" -> if (Prefs.interfaceStyle.value.isFlat) nav.navigate("settings") else tab(scene)
         "profile" -> app.openProfile()
         "equalizer" -> {
@@ -351,8 +350,10 @@ private suspend fun handleLaunch(
             tab("settings")
             nav.navigate(scene)
         }
-        "player", "lyrics", "queue", "translate", "mini" -> {
+        "player", "lyrics", "queue", "translate", "mini", "player-below" -> {
             if (scene == "translate") com.onda.seaglass.data.LyricsTranslator.translateOnOpen.value = true
+            // The classic player scrolled down to its cards (see `ClassicPlayerPage`).
+            if (scene == "player-below") PlayerLaunch.showCards = true
             val query = request.query ?: "Daft Punk Get Lucky"
             val song = runCatching { InnerTube.searchSongs(query).firstOrNull() }.getOrNull() ?: return
             PlayerController.playRadio(song)
@@ -379,6 +380,16 @@ private suspend fun handleLaunch(
             delay(5_000)
             PlayerController.seek((((song.duration ?: 213.0) - 60) * 1000).toLong())
             app.openPlayer()
+        }
+        "download" -> {
+            // Downloads on the emulator: an album downloaded whole (the download service in the
+            // foreground), then the Downloads page with their progress.
+            val results = runCatching { InnerTube.searchCatalog(request.query ?: "Random Access Memories") }.getOrNull() ?: return
+            val album = results.top?.takeIf { it.kind == com.onda.seaglass.model.MusicItem.Kind.ALBUM } ?: results.albums.firstOrNull() ?: return
+            val tracks = runCatching { InnerTube.album(album.id).tracks }.getOrNull()?.take(5) ?: return
+            com.onda.seaglass.data.Downloads.download(tracks)
+            tab("library")
+            nav.navigate("downloads")
         }
         "artist", "album" -> {
             val results = runCatching { InnerTube.searchCatalog(request.query ?: "Daft Punk") }.getOrNull() ?: return
@@ -485,4 +496,38 @@ private fun MiniPlayer(onOpen: () -> Unit) {
             Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(accent))
         }
     }
+}
+
+/**
+ * After a crash, at the next launch: what happened, to share with whoever makes the app (the phone,
+ * Android's version and where in the app it stopped; see [com.onda.seaglass.core.CrashLog]). Shared
+ * only if the user chooses to, through Android's menu.
+ */
+@Composable
+private fun CrashReportDialog() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var report by remember { mutableStateOf(com.onda.seaglass.core.CrashLog.pending()) }
+    val shown = report ?: return
+    fun close() {
+        com.onda.seaglass.core.CrashLog.clear()
+        report = null
+    }
+    AlertDialog(
+        onDismissRequest = ::close,
+        containerColor = DialogColor,
+        title = { Text(tr("Seaglass si è chiusa per un errore")) },
+        text = {
+            Text(tr("L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata."))
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_SUBJECT, "Seaglass crash")
+                    .putExtra(android.content.Intent.EXTRA_TEXT, shown)
+                runCatching { context.startActivity(android.content.Intent.createChooser(send, tr("Condividi i dettagli"))) }
+                close()
+            }) { Text(tr("Condividi i dettagli")) }
+        },
+        dismissButton = { TextButton(onClick = ::close) { Text(tr("Chiudi")) } },
+    )
 }

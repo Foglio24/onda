@@ -148,6 +148,9 @@ fun SearchScreen() {
     val error by SearchModel.error.collectAsStateWithLifecycle()
     val recent by RecentSearches.entries.collectAsStateWithLifecycle()
     var allSongs by remember(results) { mutableStateOf(false) }
+    // The phone's own songs that match, at once (no network), above YouTube Music's, as on the iPhone.
+    val phoneSongs by com.onda.seaglass.data.LocalMusic.tracks.collectAsStateWithLifecycle()
+    val onPhone = remember(text, phoneSongs) { if (text.isBlank()) emptyList() else com.onda.seaglass.data.LocalMusic.matching(text, 8) }
     val focus = LocalFocusManager.current
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val app = LocalApp.current
@@ -176,6 +179,15 @@ fun SearchScreen() {
             }
         }
         val shown = results
+        if (onPhone.isNotEmpty()) {
+            item { SectionHeader(tr("Sul dispositivo")) }
+            itemsIndexed(onPhone, key = { index, track -> "phone$index" + track.videoId }) { index, track ->
+                TrackRow(track, onClick = {
+                    RecentSearches.remember(track)
+                    PlayerController.play(onPhone, index)
+                })
+            }
+        }
         when {
             text.isBlank() -> {
                 if (recent.isEmpty()) {

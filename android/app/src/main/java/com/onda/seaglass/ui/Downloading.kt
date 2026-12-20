@@ -41,7 +41,9 @@ fun DownloadBadge(track: Track, modifier: Modifier = Modifier) {
  * whole page is on the phone.
  */
 @Composable
-fun DownloadAllButton(tracks: List<Track>) {
+fun DownloadAllButton(all: List<Track>) {
+    // Only YouTube's songs download: the phone's own are on it already.
+    val tracks = all.filterNot { com.onda.seaglass.data.LocalMusic.isLocal(it.videoId) }
     if (tracks.isEmpty()) return
     val items by Downloads.items.collectAsStateWithLifecycle()
     val done = tracks.count { items[it.videoId]?.isComplete == true }

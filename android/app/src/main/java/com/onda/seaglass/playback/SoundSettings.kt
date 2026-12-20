@@ -25,6 +25,12 @@ data class HeadphonePort(val id: String, val name: String)
 data class CarPort(val id: String, val name: String, val isAndroidAuto: Boolean)
 
 /**
+ * Where the music plays when it isn't the phone's own speaker: the device's name, whether it is wired
+ * (whose name is the phone's own), and whether it is headphones rather than a speaker.
+ */
+data class AudioOutput(val name: String, val wired: Boolean, val headphones: Boolean)
+
+/**
  * Keeps what the audio thread reads ([SoundParameters]) in step with Impostazioni › Audio › Suono, the music
  * volume (for Loudness dinamica) and where the sound goes, as the iPhone's `SoundSettings`: the crossfeed and
  * "Correzione cuffie" are for headphones; "Modalità auto" comes on in a car (Android Auto, or a Bluetooth
@@ -67,6 +73,8 @@ object SoundSettings {
         val profile: HeadphoneProfile? = null,
         /** What is chosen for them: [AUTOMATIC], [NO_CORRECTION] or a model's id. */
         val choice: String = AUTOMATIC,
+        /** Where the music plays, for the classic player's output button; null on the phone's speaker. */
+        val output: AudioOutput? = null,
     )
 
     private var prefs: SharedPreferences? = null
@@ -170,8 +178,22 @@ object SoundSettings {
                 else -> HeadphoneProfile.profile(choice) ?: HeadphoneProfile.match(port.name)
             }
         }
-        _route.value = Route(headphones, bluetooth, car, profile, choice)
+        val playing = outputs.firstOrNull { it.type !in BUILT_IN }?.let { device ->
+            AudioOutput(
+                device.productName?.toString()?.trim().orEmpty(), wired = device.type in WIRED,
+                headphones = device.type in HEADPHONES || device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || device.type == AudioDeviceInfo.TYPE_BLE_HEADSET,
+            )
+        }
+        _route.value = Route(headphones, bluetooth, car, profile, choice, playing)
         publish()
+    }
+
+    /**
+     * Reads the route again. Devices coming and going are noticed by themselves; this is for a choice
+     * made in the system's output switcher between devices already connected.
+     */
+    fun refreshRoute() {
+        if (audio != null) updateRoute()
     }
 
     /** The outputs media plays on: asked of the system where it can say, else the connected ones by priority. */
@@ -232,4 +254,5 @@ object SoundSettings {
     private val WIRED = setOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET)
     private val BLUETOOTH = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER)
     private val HEADPHONES = WIRED + setOf(AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE)
+    private val BUILT_IN = setOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE)
 }

@@ -1,13 +1,45 @@
 # Changelog (Android)
 
+## 0.9.0 (2026-12-20)
+
+### Added
+- **Tempo** (Premium), as on the iPhone: the player's tempo button opens a DJ app's tempo fader. Songs play up to 15 % faster or slower (or 8, 25 or 50 %, in "Intervallo"), by dragging the fader or nudging it with − and +; the dot beside it goes back to the song's own tempo. With **Blocca tonalità** on (the default) the voice keeps its pitch at any tempo; off, it changes with the tempo as on a turntable. Once the song is measured, the tempo shows in BPM. It stays for every song until it's reset; while the tempo is changed, AutoMix and the crossfade pause and the songs follow one another without a mix. Bit-perfect output plays the songs' own tempo.
+- **Importa dal tuo account YouTube** (Library, beside "Importa playlist"), as on the iPhone: once your YouTube account is linked on your Seaglass account's page (it opens from here), choose which of its playlists to copy into the library, with your liked videos first. Seaglass only reads them, through YouTube's official API: nothing changes on your YouTube account. Imported again, a playlist gets only the songs added on YouTube since, at the end; what you removed or moved in Seaglass stays. It's free, as YouTube links are, and it shows up once the account service can link YouTube accounts.
+- **Variazione di tempo** (Settings › Riproduzione, with AutoMix), as on the iPhone: how much the next song may speed up or slow down to match the beat of the one playing, without changing its key: 4, 8 (the default) or 12 %.
+
+### Changed
+- **The classic player's bottom row is Spotify's**, as on the iPhone, in Classico and Onda: where the sound goes on the left (the system's output switcher, with the headphones' or speaker's name in the accent), and the tempo, share and the queue on the right, with no pill. The sleep timer, the equalizer and the karaoke are in the player's "···" menu; the lyrics are the card under the player (and the lines under the cover, with "Anteprima nel player"). Back, or the chevron, closes the lyrics or the queue before the player.
+- In Seaglass's style the player's row has the lyrics, the tempo, where the sound goes, the karaoke and the queue, as on the iPhone; the sleep timer and the equalizer moved to "···".
+
+### Fixed
+- **AutoMix mixed almost nothing but crossfades.** Songs whose tempos were more than 6 % apart (most pairs) got a plain blend. Now they are matched within "Variazione di tempo", from the tempo measured on the beats where the mix happens; and when the two tempos are further apart, AutoMix switches to the next song on the first beat of a bar, as a DJ's cut, instead of fading. The beats of songs with a steady tempo are found on a straight grid, so the mixes land on the beat (songs analysed by earlier versions are analysed again).
+- The knob on the player's bar stayed at the start while the song played, until the bar was first touched.
+- The sleep timer's dialog was dark in the light mode.
+- **Downloading a song, an album or a playlist closed the app**, on every phone, since downloads arrived in 0.2.0: the download service asked Android for its notification channel's name with an empty resource, which throws, the moment it first started. The service now uses the channel the app creates itself. It also comes to the foreground on its own, so Android's refusals no longer close the app either (a restart in the background after the system closed the app, which Samsung's phones do often, or Android 15's daily time for downloads): the downloads then go on while the app is open. While they wait for a connection the service leaves the foreground, so the waiting doesn't use up that time. Downloads left unfinished resume as soon as the app is opened again; an error reading the list of downloads no longer closes the app.
+- **After a crash**, the next launch offers to share what happened (the phone's model, Android's version and where in the app it stopped) through Android's menu, so it can be fixed. It is kept only on the phone and sent nowhere by itself.
+
+### Notes
+- The output switcher is Android's own: from Android 14 the system's switcher, on Android 10 to 13 the media output panel of the system, as its media controls open it.
+
 ## 0.8.0 (2026-12-19)
+
+**Uninstall 0.4.3 before installing this version.** Seaglass for Android now has a new signature: the key that signed versions 0.2.0 to 0.4.3 was lost, so Android won't install 0.8.0 over them ("App not installed"). Uninstalling removes what 0.4.3 kept on the phone (favourites, playlists, downloads, settings), because 0.4.3 had no account sync. From 0.8.0 on, updates install over the app again, keeping its library, and signed in with a Seaglass account it is kept in sync with the account too.
 
 ### Added
 - **Results as you type**, as on the iPhone: the search starts by itself once you pause, and the results before stay on screen until the new ones come. The search key still searches at once.
 - **Ricerche recenti with covers**: what you picked from the results (a song, an artist, an album, a playlist) is kept with its cover, round for an artist, beside the searches you sent. A song plays its radio, a page opens, a search runs again; the × beside each one removes it. Up to 20, kept only on this phone. The searches saved by earlier versions are kept.
 - **Last.fm** (Settings › Last.fm), as on the iPhone: with your own free API key and shared secret, connect your account on Last.fm's page in the browser (coming back to the app finishes the connection). Each song goes to Last.fm as "now playing", and is scrobbled after half of it or 4 minutes; scrobbles that can't go now wait and go later, 50 at a time. The secret and the session are encrypted with the phone's Keystore.
 - **Importa playlist from Spotify, Apple Music and files**, as on the iPhone: paste the link of a public playlist or album of Spotify, Apple Music, YouTube or YouTube Music. For Spotify playlists over 100 songs, import Exportify's CSV or Playlist1.json from your Spotify account data (a file with several playlists asks which one). Each song is looked up on YouTube Music with the iPhone's rules, so a live or a cover isn't taken for the original. The summary shows what's in the playlist and what to check, with alternatives to choose from. YouTube links stay free; Spotify, Apple Music and files are Premium, as on the iPhone.
+- **File locali**, as on the iPhone: Libreria › "File locali" plays the music copied on the phone (for example into the Music folder), read from Android's media library once you allow it; songs added later appear by themselves. Search shows them too, in "Sul dispositivo", above the results from YouTube Music.
+- **The classic player's cards**, as on the iPhone: in Classico and Onda the player scrolls down from the cover and the controls to "Anteprima del testo" (four lines around the one being sung, on the cover's colour, with the translation's switch and "Mostra testo"), "Prossimi brani" (the next three, "Apri la coda"), the artist (photo, monthly listeners, biography, "Vai all'artista") and "Riconoscimenti" (who made the song, "Mostra tutto"). Pulled down at its top, the player still closes; scrolled into the cards, a drag down scrolls back first.
+- **Anteprima nel player** (Settings › Testi): the line being sung and the next under the cover, in every style. Its room stays the same whatever the line, so the cover never jumps.
+- **Segna il mix sulla barra** (Settings › Riproduzione), as on the iPhone: less than a minute before the transition into the next song, the player's bar shows where it will happen (AutoMix's mix or the crossfade), in cyan and purple under the part already played. On by default; it can be turned off.
+- **Riepilogo del mese** (Libreria), as on the iPhone: the month's listening as a story card (1080 × 1920): the minutes, the listens and artists, the five most listened artists, the song of the month and the new discoveries, from what the listening log recorded on this phone. Choose the month, then share it through Android's menu or save it in the gallery (Pictures/Seaglass). A month with few listens or none says so.
 - **Informazioni sul brano**, in every song's ··· menu: the artist, the album, the release date (or when the video went up), the length, the plays on YouTube, the label and ℗, the credits (composers, producers, musicians…, in the app's language), the description of videos that aren't in the catalogue, the download's size and how loud YouTube measures the song and what "Volume uniforme" does with it; "Apri in YouTube Music" and "Condividi".
+
+### Notes
+- The classic player's cards have no "Eventi dal vivo" yet (the iPhone's concerts card), and the monthly recap can't add Spotify's streaming history yet.
+- Deliberate differences for phone songs: they blend into the next song with the plain transition, not AutoMix's beat-matched mix, and have no karaoke, radio, download, sharing or song info, which need the song on YouTube Music.
 
 ## 0.7.0 (2026-12-19)
 

@@ -117,6 +117,37 @@ class MixRendererCheck {
     }
 
     @Test
+    fun cutLandsOnTheDownbeat() {
+        // 128 BPM going out, 92 BPM coming in (too far apart to match): the next song's downbeat at
+        // 3.0 s lands on the outgoing song's downbeat at 150.0 s, with a bar of it before.
+        val beat = 60 / 128.0
+        val inBar = 4 * 60 / 92.0
+        val alignment = 150.0
+        val lead = inBar
+        val outEnd = alignment + beat * 0.25
+        val at = lead / (outEnd - (alignment - lead))
+        val plan = TransitionPlan(
+            style = TransitionPlan.Style.CUT,
+            outStart = alignment - lead, outEnd = outEnd, inStart = 3.0 - lead, incomingRate = 1.0,
+            swapStart = at, swapEnd = at, fadeInFrom = 0.0, fadeIn = at, fadeOutFrom = at, filterOut = 0.0, beatLength = beat,
+        )
+        assertTrue(plan.rendered)
+        val start = plan.outStart - MixRenderer.BEFORE
+        val outgoing = clicks(outRate, start, plan.outEnd - start + 0.2, 128.0, first = alignment - 40 * beat)
+        val incoming = clicks(inRate, plan.inStart, 30.0, 92.0, first = 3.0)
+        val alone = MixRenderer.render(plan, outgoing, incoming, 0f, 1f)
+        // The next song's first click at full level is its downbeat, where the outgoing song's was.
+        val heard = onsets(alone.samples, outRate, alone.incomingAt + lead - 0.05, alone.length - 0.1)
+        val downbeatInFile = alignment - start
+        println("Cut: the next song's downbeat at ${"%.4f".format(heard.first())} s, the outgoing song's at ${"%.4f".format(downbeatInFile)} s")
+        assertEquals(downbeatInFile, heard.first(), 0.002)
+        // The outgoing song is silent from a quarter of a beat after the downbeat.
+        val gone = MixRenderer.render(plan, outgoing, incoming, 1f, 0f)
+        val after = onsets(gone.samples, outRate, downbeatInFile + beat * 0.3, gone.length - 0.1, threshold = 30)
+        assertTrue("outgoing heard after the cut: $after", after.isEmpty())
+    }
+
+    @Test
     fun almostTheSameTempo() {
         // A song into itself: a change of tempo too small for the time stretch to make.
         val plan = beatMatched(outStart = 60.0, bars = 4, beat = 0.5, inStart = 0.5, rate = 0.99995)

@@ -33,3 +33,19 @@
 "Importazione non riuscita" = "Не удалось импортировать";
 "Su exportify.net accedi con Spotify e scarica il CSV della playlist: contiene tutti i brani." = "На exportify.net войдите через Spotify и скачайте CSV плейлиста: в нём все песни.";
 "Apri Exportify" = "Открыть Exportify";
+
+/* The phone's own music, Libreria › File locali (Android 0.8.0) */
+"Apri le impostazioni" = "Открыть настройки";
+"Consenti a Seaglass di leggere la musica del telefono: i brani restano dove sono e Seaglass li riproduce da lì, senza copiarli." = "Разрешите Seaglass читать музыку на телефоне: песни остаются на своих местах, и Seaglass воспроизводит их оттуда, не копируя.";
+"Consenti l'accesso alla musica" = "Разрешить доступ к музыке";
+"Copia la tua musica sul telefono, ad esempio nella cartella Music: appare qui da sola." = "Скопируйте музыку на телефон, например в папку Music: она появится здесь сама.";
+"Lettura della musica del telefono…" = "Чтение музыки на телефоне…";
+"Salva nella galleria" = "Сохранить в галерею";
+"Immagine salvata nella galleria." = "Изображение сохранено в галерею.";
+"Impossibile salvare l'immagine." = "Не удалось сохранить изображение.";
+"Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "Насколько следующий трек может ускориться или замедлиться, чтобы попасть в темп текущего, не меняя тональности: 4, 8 или 12 %. Если темпы различаются сильнее, AutoMix переключится на следующий трек на первую долю такта.";
+"Dispositivo di uscita" = "Устройство вывода";
+"Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "Bit-perfect передаёт звук без изменений: темп вернётся, когда вы его выключите.";
+"Seaglass si è chiusa per un errore" = "Seaglass закрылся из-за ошибки";
+"L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "В прошлый раз Seaglass внезапно закрылся. Вы можете отправить подробности ошибки разработчикам приложения, чтобы её исправили: в них указаны модель телефона, версия Android и место в приложении, где оно остановилось.";
+"Condividi i dettagli" = "Поделиться подробностями";

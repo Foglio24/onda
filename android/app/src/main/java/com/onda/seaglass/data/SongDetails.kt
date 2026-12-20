@@ -39,6 +39,31 @@ data class SongDetails(
     /** Decibels above YouTube's reference level (-14 LUFS). */
     val loudness: Double? = null,
 ) {
+    /** Someone who made the song, with everything they did on it (in the app's language). */
+    data class Person(val name: String, val roles: List<String>)
+
+    /**
+     * Everyone in the credits once, as the iPhone's player cards list them: the song's [artists] first as
+     * "Artista principale", then the credits in YouTube's order, each name with all of its roles.
+     */
+    fun people(artists: List<String>): List<Person> {
+        val people = mutableListOf<Person>()
+        fun add(name: String, roles: List<String>) {
+            val trimmed = name.trim()
+            if (trimmed.isEmpty()) return
+            val index = people.indexOfFirst { it.name.equals(trimmed, ignoreCase = true) }
+            if (index < 0) {
+                people += Person(trimmed, roles.distinct())
+            } else {
+                people[index] = people[index].copy(roles = (people[index].roles + roles).distinct())
+            }
+        }
+        val main = tr("Artista principale")
+        artists.forEach { add(it, listOf(main)) }
+        credits.forEach { (role, names) -> names.forEach { add(it, roleTitles(role)) } }
+        return people
+    }
+
     companion object {
         private const val ENDPOINT = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
         private const val VERSION = "20.10.4"
@@ -128,8 +153,11 @@ data class SongDetails(
         fun format(date: LocalDate): String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(L10n.locale))
 
         /** The role in the app's language; combined roles ("Producer, Synthesizer") part by part; uncommon ones as YouTube writes them. */
-        fun roleTitle(role: String): String =
-            translate(role) ?: role.split(", ").filter { it.isNotEmpty() }.joinToString(", ") { translate(it) ?: it }
+        fun roleTitle(role: String): String = roleTitles(role).joinToString(", ")
+
+        /** The role's parts in the app's language: "Producer, Synthesizer" is two, "Composer, Lyricist" (said as one) is one. */
+        fun roleTitles(role: String): List<String> =
+            translate(role)?.let { listOf(it) } ?: role.split(", ").filter { it.isNotEmpty() }.map { translate(it) ?: it }
 
         private fun translate(role: String): String? = when (role.lowercase()) {
             "composer" -> tr("Compositore")

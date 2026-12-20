@@ -33,3 +33,19 @@
 "Importazione non riuscita" = "İçe aktarma başarısız";
 "Su exportify.net accedi con Spotify e scarica il CSV della playlist: contiene tutti i brani." = "exportify.net'te Spotify ile giriş yap ve çalma listesinin CSV dosyasını indir: tüm şarkılar içinde.";
 "Apri Exportify" = "Exportify'ı aç";
+
+/* The phone's own music, Libreria › File locali (Android 0.8.0) */
+"Apri le impostazioni" = "Ayarları aç";
+"Consenti a Seaglass di leggere la musica del telefono: i brani restano dove sono e Seaglass li riproduce da lì, senza copiarli." = "Seaglass'ın telefonundaki müziği okumasına izin ver: şarkılar oldukları yerde kalır ve Seaglass onları kopyalamadan oradan çalar.";
+"Consenti l'accesso alla musica" = "Müziğe erişime izin ver";
+"Copia la tua musica sul telefono, ad esempio nella cartella Music: appare qui da sola." = "Müziğini telefona kopyala, örneğin Music klasörüne: burada kendiliğinden görünür.";
+"Lettura della musica del telefono…" = "Telefondaki müzik okunuyor…";
+"Salva nella galleria" = "Galeriye kaydet";
+"Immagine salvata nella galleria." = "Görsel galeriye kaydedildi.";
+"Impossibile salvare l'immagine." = "Görsel kaydedilemedi.";
+"Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "Sıradaki şarkının, çalan şarkının temposuna uymak için tonunu değiştirmeden ne kadar hızlanıp yavaşlayabileceği: %4, %8 veya %12. İki tempo birbirinden daha uzaksa AutoMix bir ölçünün ilk vuruşunda sıradaki şarkıya geçer.";
+"Dispositivo di uscita" = "Çıkış cihazı";
+"Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "Bit-perfect sesi değiştirmeden gönderir: kapattığında tempo geri gelir.";
+"Seaglass si è chiusa per un errore" = "Seaglass bir hata nedeniyle kapandı";
+"L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "Geçen sefer Seaglass aniden kapandı. Hatanın ayrıntılarını düzeltilmesi için uygulamayı geliştirenlere gönderebilirsin: telefonun modelini, Android sürümünü ve uygulamanın durduğu yeri gösterir.";
+"Condividi i dettagli" = "Ayrıntıları paylaş";

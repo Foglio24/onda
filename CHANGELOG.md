@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.47.0 (2026-12-20)
+
+### Added
+- **Importa dal tuo account YouTube** (Libreria, with the other imports; iPhone, iPad and Mac): link your YouTube account on your Seaglass account's page (the button here opens it, already signed in), then choose which of its playlists to copy into the library, with your liked videos first. Seaglass only reads them, through YouTube's official API, and nothing changes on your YouTube account. Imported again, a playlist gets only the songs added on YouTube since, at the end: what you removed or moved in Seaglass stays. It's free, as YouTube links are, and it shows up once the account service can link YouTube accounts. On the account page, "YouTube" shows the linked channel and unlinks it; deleting the account unlinks it too.
+
+### Elsewhere
+- Android (0.9.0, not yet released) imports from the YouTube account too, and no longer closes when downloading songs: the download service asked Android for its notification channel's name with an empty resource, which crashed the app on every phone since downloads arrived in 0.2.0.
+
 ## 1.46.3 (2026-12-19)
 
 ### Changed

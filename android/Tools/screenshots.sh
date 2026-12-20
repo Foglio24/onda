@@ -50,6 +50,7 @@ shot 04-album 15 --es scene album --es query "'Random Access Memories'"
 shot 05-player 25 --es scene player --es query "'Daft Punk Get Lucky'"
 shot 06-lyrics 25 --es scene lyrics --es query "'Daft Punk Get Lucky'"
 shot 07-library 10 --es scene library
+shot 07b-recap 12 --es scene recap
 shot 08-settings 8 --es scene settings
 shot 08b-settings-audio 8 --es scene settings/audio
 shot 08c-settings-playback 8 --es scene settings/playback
@@ -79,6 +80,11 @@ adb logcat -d -s AutoMix:* Transitions:* > "$out/automix-log.txt" || true
 shot 16-karaoke 90 --es scene karaoke
 adb logcat -d -s Karaoke:* > "$out/karaoke-log.txt" || true
 
+# Downloads: an album's first songs downloaded (the download service in the foreground), then the
+# Downloads page with their progress. A crash here shows in crash.txt at the end.
+shot 17-downloads 45 --es scene download
+adb logcat -d -s Downloads:* DownloadService:* DownloadManager:* AndroidRuntime:* > "$out/downloads-log.txt" || true
+
 # Right to left, and another script.
 adb shell cmd locale set-app-locales "$pkg" --locales ar
 shot 10-search-arabic 15 --es scene search --es query "Fairuz"
@@ -95,9 +101,11 @@ shot 21-classic-library 10 --es scene library --es style classic --es mode dark
 shot 22-classic-player 25 --es scene player --es query "'Daft Punk Get Lucky'" --es style classic --es mode dark
 shot 23-classic-home-light 25 --es scene mini --es style classic --es mode light
 shot 24-classic-player-light 25 --es scene player --es query "'Daft Punk Get Lucky'" --es style classic --es mode light
+shot 24b-classic-player-cards 35 --es scene player-below --es query "'Daft Punk Get Lucky'" --es style classic --es mode dark
 shot 25-onda-home 25 --es scene mini --es style onda --es mode dark
 shot 26-onda-library 10 --es scene library --es style onda --es mode dark
 shot 27-onda-player 25 --es scene player --es query "'Daft Punk Get Lucky'" --es style onda --es mode dark
+shot 27b-onda-player-cards 35 --es scene player-below --es query "'Daft Punk Get Lucky'" --es style onda --es mode dark
 shot 28-onda-home-light 25 --es scene mini --es style onda --es mode light
 shot 29-onda-search-light 15 --es scene search --es query "'Daft Punk'" --es style onda --es mode light
 shot 30-onda-appearance 14 --es scene settings/appearance --es style onda --es mode dark

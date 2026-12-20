@@ -10,6 +10,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -37,11 +38,14 @@ import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.karaoke.Karaoke
 import com.onda.seaglass.playback.karaoke.KaraokeMode
 import com.onda.seaglass.playback.karaoke.KaraokeProcessor
+import com.onda.seaglass.account.Account
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -108,10 +112,11 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         player.addListener(listener)
-        // Karaoke plays one song's parts: transitions wait until it's off (as on the iPhone).
+        // Karaoke plays one song's parts, and a changed tempo plays the songs one after the other:
+        // transitions wait until they're off (as on the iPhone).
         transitions = Transitions(
             this, player, mainFilter, scope, gainOf = ::gainOf,
-            allowed = { !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF },
+            allowed = { !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF && PlaybackTempo.effective() == 0.0 },
         ).also { it.start() }
         Karaoke.attach(this, player, karaokeProcessor, scope)
         detachBitPerfect = BitPerfect.attach(this, player)
@@ -119,6 +124,19 @@ class PlaybackService : MediaSessionService() {
         Streams.onLoudness = { videoId -> scope.launch { if (player.currentMediaItem?.mediaId == videoId) applyVolume() } }
         scope.launch {
             Prefs.normalizeVolume.flow.collect { applyVolume() }
+        }
+        // "Tempo": set on the player only when what plays changes (the tempo, the key lock, Premium or
+        // bit-perfect output), never per tick. A mix under way stops first, so its own speed changes
+        // don't take the tempo back.
+        scope.launch {
+            val premium = combine(Account.signedIn, Account.details, Account.premiumEnabled) { _, _, _ -> Account.unlocks() }
+            combine(Prefs.tempo, Prefs.keyLock.flow, BitPerfect.status, premium) { tempo, keyLock, bitPerfect, unlocked ->
+                (if (unlocked && bitPerfect !is BitPerfect.Status.Active) tempo else 0.0) to keyLock
+            }.distinctUntilChanged().collect { (tempo, keyLock) ->
+                if (tempo != 0.0) transitions?.stop()
+                val speed = (1 + tempo).toFloat()
+                player.playbackParameters = PlaybackParameters(speed, if (keyLock) 1f else speed)
+            }
         }
         // Bit-perfect output passes the samples as they are: no equalizer or sound processing then.
         scope.launch {
@@ -254,7 +272,10 @@ class PlaybackService : MediaSessionService() {
             player.mediaItemCount - 1 - player.currentMediaItemIndex
         }
         if (remaining >= 2) return
-        val seed = player.currentMediaItem?.mediaId ?: return
+        // The radio follows the last YouTube song of the queue (the phone's own songs aren't on YouTube).
+        val seed = (player.currentMediaItemIndex downTo 0).asSequence()
+            .map { player.getMediaItemAt(it).mediaId }
+            .firstOrNull { !com.onda.seaglass.data.LocalMusic.isLocal(it) } ?: return
         extending = true
         PlaybackEvents.radioLoading.value = true
         scope.launch {

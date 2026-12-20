@@ -70,6 +70,8 @@ fun TrackMenu(
     onDismiss: () -> Unit,
     onShare: (Track) -> Unit,
     onArtist: (Track) -> Unit,
+    /** The player's own items (the sleep timer, the equalizer…), under the song's; given the menu's dismiss. */
+    extra: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
     val app = LocalApp.current
     val liked by Library.liked.collectAsStateWithLifecycle()
@@ -105,7 +107,9 @@ fun TrackMenu(
                 PlayerController.addToQueue(track)
                 app.toast(tr("Aggiunto alla coda"))
             })
-            MenuItem(Icons.Rounded.Radio, tr("Avvia radio"), act { PlayerController.playRadio(track) })
+            // The phone's own songs aren't on YouTube: no radio, download, artist page, details or link.
+            val youTube = !com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)
+            if (youTube) MenuItem(Icons.Rounded.Radio, tr("Avvia radio"), act { PlayerController.playRadio(track) })
             MenuItem(
                 if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 tr(if (isLiked) "Togli dai preferiti" else "Aggiungi ai preferiti"),
@@ -115,24 +119,43 @@ fun TrackMenu(
                 },
             )
             MenuItem(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Aggiungi a playlist…"), act { app.addToPlaylist(track) })
-            when {
-                download?.isComplete == true -> MenuItem(Icons.Rounded.DeleteOutline, tr("Rimuovi download"), act { Downloads.remove(track) })
-                download?.isActive == true -> MenuItem(Icons.Rounded.Close, tr("Annulla download"), act { Downloads.remove(track) })
-                else -> MenuItem(Icons.Rounded.Download, tr("Scarica"), act { Downloads.download(listOf(track)) })
+            if (youTube) {
+                when {
+                    download?.isComplete == true -> MenuItem(Icons.Rounded.DeleteOutline, tr("Rimuovi download"), act { Downloads.remove(track) })
+                    download?.isActive == true -> MenuItem(Icons.Rounded.Close, tr("Annulla download"), act { Downloads.remove(track) })
+                    else -> MenuItem(Icons.Rounded.Download, tr("Scarica"), act { Downloads.download(listOf(track)) })
+                }
+                MenuItem(Icons.Rounded.Person, tr("Vai all'artista"), act { onArtist(track) })
+                track.albumId?.let { albumId -> MenuItem(Icons.Rounded.Album, tr("Vai all'album"), act { app.open("album/$albumId") }) }
+                MenuItem(Icons.Rounded.Info, tr("Informazioni sul brano"), act { SongInfo.open(app, track) })
+                MenuItem(Icons.Rounded.Share, tr("Condividi"), act { onShare(track) })
             }
-            MenuItem(Icons.Rounded.Person, tr("Vai all'artista"), act { onArtist(track) })
-            track.albumId?.let { albumId -> MenuItem(Icons.Rounded.Album, tr("Vai all'album"), act { app.open("album/$albumId") }) }
-            MenuItem(Icons.Rounded.Info, tr("Informazioni sul brano"), act { SongInfo.open(app, track) })
-            MenuItem(Icons.Rounded.Share, tr("Condividi"), act { onShare(track) })
             if (playlistId != null && playlistIndex != null) {
                 MenuItem(Icons.Rounded.Delete, tr("Rimuovi"), act { Library.removeTrack(playlistIndex, playlistId) }, Destructive)
+            }
+            if (extra != null) {
+                HorizontalDivider(color = LocalPalette.current.separator)
+                extra(onDismiss)
             }
         }
     }
 }
 
+/** Shares the song's link through the system's share sheet. */
+fun shareTrack(context: android.content.Context, track: Track) {
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(android.content.Intent.EXTRA_TEXT, "${track.title} – ${track.artist}\n${track.shareUrl}")
+    context.startActivity(android.content.Intent.createChooser(send, tr("Condividi")))
+}
+
+/** The song's artist page, looked up by name when the song doesn't say which. */
+suspend fun openArtist(app: AppActions, track: Track) {
+    val id = track.artistId ?: runCatching { com.onda.seaglass.data.InnerTube.artistId(track.primaryArtist) }.getOrNull()
+    if (id != null) app.open("artist/$id") else app.toast(tr("Artista non disponibile"))
+}
+
 @Composable
-private fun MenuItem(icon: ImageVector, title: String, onClick: () -> Unit, tint: Color = Ink) {
+internal fun MenuItem(icon: ImageVector, title: String, onClick: () -> Unit, tint: Color = Ink) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

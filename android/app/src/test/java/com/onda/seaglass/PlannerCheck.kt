@@ -101,16 +101,71 @@ class PlannerCheck {
     }
 
     @Test
-    fun blendsDistantTempos() {
+    fun cutsDistantTemposOnTheDownbeat() {
         val outgoing = window(124.0, 180.0, soundUntil = 58.0)
         val incoming = window(90.0, 0.0, soundFrom = 2.0)
         val plan = Planner.plan(outgoing, 240.0, incoming)
-        println("124 → 90 BPM: ${plan.style}, ${"%.1f".format(plan.overlap)} s, in ${"%.2f".format(plan.inStart)}")
+        println("124 → 90 BPM: ${plan.style} ${plan.description}, out ${"%.2f".format(plan.outStart)}–${"%.2f".format(plan.outEnd)}, in ${"%.2f".format(plan.inStart)}")
+        assertEquals(TransitionPlan.Style.CUT, plan.style)
+        assertTrue(plan.rendered)
+        assertEquals(1.0, plan.incomingRate, 0.0)
+        // The next song's first downbeat lands on one of this song's downbeats, before its sound ends.
+        val beat = 60 / 124.0
+        val alignment = outgoing.downbeats.first { abs(it - (plan.outEnd - beat * 0.25)) < 0.005 }
+        val entry = plan.inStart + (alignment - plan.outStart)
+        assertTrue("entry ${"%.3f".format(entry)}", incoming.downbeats.any { abs(it - entry) < 0.005 })
+        assertTrue(alignment <= 238.0 - beat + 0.01)
+        // At most a bar of the next song before it, and this song gone a quarter of a beat after it.
+        assertTrue(alignment - plan.outStart <= 4 * 60 / 90.0 + 0.01)
+        assertTrue(plan.inStart >= 2.0 - 0.02)
+        val at = (alignment - plan.outStart) / plan.overlap
+        val before = plan.levels(at - 0.02)
+        val after = plan.levels(1.0)
+        assertTrue(before.outgoing > 0.99f && before.incomingBassCut > 0.99f)
+        assertTrue(after.outgoing < 0.01f && after.incoming > 0.99f && after.incomingBassCut < 0.01f)
+    }
+
+    @Test
+    fun blendsWithoutABeat() {
+        val outgoing = window(124.0, 180.0, soundUntil = 58.0)
+        // A song with no beat at its start: nothing to cut on.
+        val rate = Analyzer.SAMPLE_RATE
+        val random = Random(7)
+        val pad = FloatArray(60 * rate) { i -> if (i.toDouble() / rate >= 2.0) (random.nextFloat() - 0.5f) * 0.05f else 0f }
+        val incoming = Analyzer.analyze(pad, 0.0)
+        val plan = Planner.plan(outgoing, 240.0, incoming)
+        println("124 BPM → no beat: ${plan.style}, ${"%.1f".format(plan.overlap)} s, in ${"%.2f".format(plan.inStart)}")
         assertEquals(TransitionPlan.Style.BLEND, plan.style)
         assertEquals(1.0, plan.incomingRate, 0.0)
         assertSteady(plan)
         // No silence: the mix ends with the sound, the next song starts with its own.
         assertEquals(238.0, plan.outEnd, 0.15)
         assertTrue(plan.inStart in 1.9..2.4)
+    }
+
+    @Test
+    fun tempoBendSetsTheReach() {
+        // 7 % apart: matched with the iPhone's "Normale" (8 %), not with "Delicata" (4 %).
+        val outgoing = window(124.0, 180.0, soundUntil = 56.0)
+        val incoming = window(115.9, 0.0, soundFrom = 1.5)
+        val normal = Planner.plan(outgoing, 240.0, incoming)
+        val gentle = Planner.plan(outgoing, 240.0, incoming, maxRateChange = 0.04)
+        println("124 → 115.9 BPM: normal ${normal.style} rate ${"%.4f".format(normal.incomingRate)}, gentle ${gentle.style}")
+        assertEquals(TransitionPlan.Style.BEAT_MATCHED, normal.style)
+        assertEquals(124.0 / 115.9, normal.incomingRate, 0.01)
+        assertInStep(normal, outgoing, incoming)
+        assertTrue(gentle.style != TransitionPlan.Style.BEAT_MATCHED)
+    }
+
+    @Test
+    fun rateComesFromTheBeatsInTheMix() {
+        // The windows' tempos a percent out (as a wandering intro makes them): the beats themselves give the speed.
+        val outgoing = window(124.0, 180.0, soundUntil = 56.0)
+        val incoming = window(126.0, 0.0, soundFrom = 1.5)
+        val skewed = incoming.copy(tempo = incoming.tempo * 1.012)
+        val plan = Planner.plan(outgoing, 240.0, skewed)
+        println("124 → 126 BPM, tempo read as ${"%.1f".format(skewed.tempo)}: rate ${"%.4f".format(plan.incomingRate)}")
+        assertEquals(TransitionPlan.Style.BEAT_MATCHED, plan.style)
+        assertInStep(plan, outgoing, incoming)
     }
 }

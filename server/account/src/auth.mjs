@@ -438,13 +438,15 @@ export async function createWebLink(request, env, session) {
     .bind(await hash(code), session.accountId, webLinkMark, unix() + webLinkLifetime).run();
   const url = new URL("/v1/auth/web", origin(env));
   url.searchParams.set("code", code);
-  if (body.view === "premium") url.searchParams.set("view", "premium");
+  // The page opens at the Premium section, or at YouTube's (to link the account for importing playlists).
+  if (body.view === "premium" || body.view === "youtube") url.searchParams.set("view", body.view);
   return json({ url: url.href, expiresIn: webLinkLifetime });
 }
 
 export async function openWebLink(url, env) {
   const code = url.searchParams.get("code") ?? "";
-  const target = url.searchParams.get("view") === "premium" ? "/account?view=premium" : "/account";
+  const view = url.searchParams.get("view");
+  const target = view === "premium" || view === "youtube" ? `/account?view=${view}` : "/account";
   if (!secretPattern.test(code)) return redirect(target);
   const now = unix();
   const row = await env.DB.prepare(`DELETE FROM login_codes WHERE code_hash = ? AND app_challenge = ? AND expires_at > ?

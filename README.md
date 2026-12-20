@@ -59,6 +59,7 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - Play your own songs: choose a folder on the device (Files, iCloud Drive, a USB drive) and its MP3, M4A, FLAC, WAV and AIFF files play where they are, with the queue, playlists, AutoMix (beta) and karaoke. Or copy them into **Files › On My iPhone › Seaglass › Musica**, which needs no permission, or add single files from the library page.
 - Import playlists from Spotify, Apple Music and YouTube links. If a song cannot be matched, review the import report and choose a suggested alternative.
 - Public Spotify links may expose only the first 100 songs. For longer playlists, import a Spotify JSON or CSV file from **Library → Import playlist from file**.
+- Import the playlists of your own YouTube account, your liked videos too: link it on your Seaglass account's page, then choose them in **Library → Import from your YouTube account**. Seaglass reads them through YouTube's official API and never changes your YouTube account; imported again, a playlist gets only its new songs.
 - Discover radio stations and personalised mixes; connect Last.fm for scrobbling.
 - **Podcasts** from YouTube Music: follow shows, pick up each episode where you left it, change the speed, skip 15/30 seconds and jump between chapters.
 - **A Seaglass account** (optional, iPhone, iPad, Mac and Windows) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.
@@ -97,17 +98,17 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
   <tr>
     <td align="center"><img src="docs/screenshots/android/home.jpg" width="200" alt="Home on Android"><br><sub>Home</sub></td>
     <td align="center"><img src="docs/screenshots/android/search.jpg" width="200" alt="Search on Android"><br><sub>Search</sub></td>
-    <td align="center"><img src="docs/screenshots/android/player.jpg" width="200" alt="Player on Android"><br><sub>Player</sub></td>
+    <td align="center"><img src="docs/screenshots/android/player.jpg" width="200" alt="Player in the Classico look on Android"><br><sub>Player</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/android/artist.jpg" width="200" alt="Artist on Android"><br><sub>Artist</sub></td>
-    <td align="center"><img src="docs/screenshots/android/lyrics.jpg" width="200" alt="Lyrics with translation on Android"><br><sub>Lyrics and translation</sub></td>
+    <td align="center"><img src="docs/screenshots/android/onda.jpg" width="200" alt="Home in the Onda look on Android"><br><sub>Onda look</sub></td>
     <td align="center"><img src="docs/screenshots/android/settings.jpg" width="200" alt="Audio settings on Android"><br><sub>Audio settings</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/android/automix.jpg" width="200" alt="AutoMix in the playback settings on Android"><br><sub>AutoMix (beta)</sub></td>
     <td align="center"><img src="docs/screenshots/android/equalizer.jpg" width="200" alt="Equaliser on the Rock preset on Android"><br><sub>Equaliser</sub></td>
-    <td></td>
+    <td align="center"><img src="docs/screenshots/android/classic.jpg" width="200" alt="Home in the Classico look on Android"><br><sub>Classico look</sub></td>
   </tr>
 </table>
 
@@ -175,7 +176,7 @@ Podcasts, Last.fm and Spotify/Apple Music import are coming next.
 1. On the phone, open the [Android releases](https://github.com/Foglio24/onda/releases?q=android-v&expanded=true) and download the latest `Seaglass-x.y.z.apk` (the `-32bit` one only for older 32-bit phones).
 2. Open it, and allow installs from the browser when Android asks.
 
-Updates install over the app, keeping its library; **Settings → Updates** finds them. Seaglass for Android is not on Google Play. See the [Android changelog](android/CHANGELOG.md).
+Updates install over the app, keeping its library; **Settings → Updates** finds them. Coming from 0.4.3 or earlier, uninstall it first: 0.8.0 has a new signature, so it can't install over those versions. Seaglass for Android is not on Google Play. See the [Android changelog](android/CHANGELOG.md).
 
 ## Windows
 
@@ -194,8 +195,12 @@ Updates install over the app, keeping its library; **Settings → Updates** find
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/windows/home.jpg" width="420" alt="A playlist and what's playing on Windows"><br><sub>Library, playlist and what's playing</sub></td>
+    <td align="center"><img src="docs/screenshots/windows/home.jpg" width="420" alt="A playlist, the artist and what's next on Windows"><br><sub>Library, playlist and what's playing</sub></td>
     <td align="center"><img src="docs/screenshots/windows/player.jpg" width="420" alt="The full-screen player with synced lyrics on Windows"><br><sub>Full-screen player with lyrics</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/windows/onda.jpg" width="420" alt="Home in the Onda style, with the lyrics preview, on Windows"><br><sub>Onda style, with the lyrics preview</sub></td>
+    <td align="center"><img src="docs/screenshots/windows/classic-light.jpg" width="420" alt="A playlist in the Classico style, light, on Windows"><br><sub>Classico style, light</sub></td>
   </tr>
 </table>
 
