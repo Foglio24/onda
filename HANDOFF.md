@@ -139,7 +139,8 @@ remember each import in `youtube-links.json` (not synced), so a new import only 
 since. The entry shows only when `/v1/status` says `youtubeEnabled`, which needs the `GOOGLE_CLIENT_ID` and
 `GOOGLE_CLIENT_SECRET` secrets (setup in `server/account/README.md`, "6. YouTube playlists"). While the Google
 project is in Testing, only its test users can link, and Google ends each link after 7 days (the apps then say to
-link again); going to Production needs Google's verification of the sensitive scope. Windows doesn't have it yet.
+link again); going to Production needs Google's verification of the sensitive scope. Windows 1.10.0 has it too
+(`account/YouTubeImport.kt`, `ui/pages/YouTubeImportDialog.kt`, `YouTubeImportTest`), the same code as Android's.
 **New release key (2026-12-20).** The key that signed 0.2.0 to 0.4.3 was made in an earlier container of a
 cloud session and never saved anywhere lasting, so it is gone, and no build can update 0.4.3 in place. With
 the owner's agreement a new key was made (EC P-256, certificate `CN=Seaglass, O=Foglio24`, SHA-256

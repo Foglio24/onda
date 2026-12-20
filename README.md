@@ -165,13 +165,16 @@ Closing the window keeps the music playing, as with Apple Music: Seaglass's note
 - **Downloads** of songs, albums and playlists for offline listening.
 - **Audio quality** for Wi-Fi, mobile data and downloads, as on the iPhone, with **Dolby** when the phone decodes it and **volume normalisation**.
 - **AutoMix (beta)**: the app finds each song's tempo, beats and bars on the phone and mixes into the next song in time, bar by bar, with a bass swap and a filter sweep (a simple crossfade when the songs don't suit it). Or a plain **crossfade**, or none.
+- **Tempo** with key lock, as on the iPhone: songs up to 15 % faster or slower (or more, in "Intervallo") keeping the voice's pitch.
 - **Equaliser** with Spotify's six bands and all of its 22 presets, or a curve of your own.
 - **AI karaoke**: the song without its voice, or the voice alone, separated on the phone by the same AI model as on the iPhone (downloaded once, the first time).
-- Synced lyrics with **on-device translation**, favourites, playlists (also imported from YouTube links), history and a sleep timer.
+- Synced lyrics with **on-device translation**, favourites, playlists, history and a sleep timer.
+- **Playlists from elsewhere**: from Spotify, Apple Music and YouTube links, from a file for the longest Spotify ones, or from your own YouTube account.
+- Three looks, as on the iPhone (Seaglass, Classico and Onda, light or dark), the **Seaglass account** that keeps the library the same on every device, and **Last.fm** scrobbling.
 - **Bit-perfect output** on Android 14 and later: to USB DACs, USB-C headphones and dongles, and the other outputs Android allows it on (Bluetooth can't: it always encodes the sound again).
 - The same eleven languages as the iPhone app, with Arabic right to left.
 
-Podcasts, Last.fm and Spotify/Apple Music import are coming next.
+Podcasts are coming next.
 
 1. On the phone, open the [Android releases](https://github.com/Foglio24/onda/releases?q=android-v&expanded=true) and download the latest `Seaglass-x.y.z.apk` (the `-32bit` one only for older 32-bit phones).
 2. Open it, and allow installs from the browser when Android asks.
@@ -185,7 +188,7 @@ Updates install over the app, keeping its library; **Settings → Updates** find
 - **AutoMix (beta)** on the beat, crossfade or gapless playback, with a banner that shows the mix coming.
 - **Tempo** with key lock, as on the iPhone, and the **equaliser** with Spotify's presets.
 - Synced **lyrics with translation**, **downloads**, your own music files, history, radios and a sleep timer.
-- **Playlists from Spotify and Apple Music**: from a link, from your Spotify account, or from a file for the longest ones.
+- **Playlists from Spotify, Apple Music and YouTube**: from a link, from your Spotify or YouTube account, or from a file for the longest ones.
 - The **Seaglass account** keeps favourites, playlists and history the same as on your iPhone, iPad and Mac; **Last.fm** scrobbling.
 - The music goes on in the notification area with the window closed; the keyboard's media keys control it.
 
