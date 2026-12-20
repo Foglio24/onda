@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -103,6 +104,7 @@ fun NowPlayingPanel() {
                 }
             }
         }
+        LyricsPreviewCard(track)
         if (!track.isLocal) {
             PanelCard(Modifier.padding(top = 16.dp), onClick = { Nav.open(Route.SongInfo(track)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -139,6 +141,60 @@ fun NowPlayingPanel() {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * "Anteprima del testo", as under the iPhone's classic player: a card in the cover's colour with four lines
+ * of the lyrics from the one before the line being sung (the first four of plain lyrics), the sung ones
+ * bright. A click on it, or on "Mostra testo", opens the lyrics in the panel. Nothing when there are none.
+ */
+@Composable
+private fun LyricsPreviewCard(track: com.onda.seaglass.model.Track) {
+    val palette = LocalPalette.current
+    val lyrics by NowPlayingLyrics.state.collectAsState()
+    val position by Player.position.collectAsState()
+    val (lines, active) = when (val current = lyrics) {
+        is LyricsState.Synced -> {
+            val sung = current.lines.indexOfLast { it.time <= position + 0.25 }
+            val from = (sung - 1).coerceIn(0, maxOf(0, current.lines.size - 4))
+            current.lines.drop(from).take(4).map { it.text.ifBlank { "♪" } } to (sung - from)
+        }
+        is LyricsState.Plain -> current.text.lines().filter { it.isNotBlank() }.take(4) to Int.MAX_VALUE
+        else -> return
+    }
+    if (lines.isEmpty()) return
+    val tint by produceState<Color?>(CoverColors.cached(track.resized(226)), track.videoId) { value = CoverColors.of(track.resized(226)) }
+    val onda = palette.style == Style.ONDA
+    val base = mix(tint ?: palette.accent, Color.White, 0.08f)
+    Column(
+        Modifier.padding(top = 16.dp).fillMaxWidth().clip(styleShape(8.dp, 18.dp))
+            .background(if (onda) mixBlack(base, 0.35f) else base)
+            .clickable { Nav.panel = Nav.Panel.LYRICS }
+            .drawBehind {
+                // Onda's wave behind the lines, from the card's top edge.
+                if (onda) drawPath(ondaWave(size, depth = 0.55f, swell = 0.1f, phase = 0.2f), Brush.linearGradient(OndaColors.wave), alpha = 0.22f)
+            }
+            .padding(16.dp),
+    ) {
+        Text(tr("Anteprima del testo"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            lines.forEachIndexed { index, line ->
+                val sung = index <= active
+                Text(
+                    line, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold,
+                    color = if (sung) Color.White else if (onda) Color.White.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.8f),
+                )
+            }
+        }
+        Box(
+            Modifier.padding(top = 14.dp).clip(RoundedCornerShape(50))
+                .background(if (onda) Brush.linearGradient(OndaColors.wave) else Brush.linearGradient(listOf(Color.White, Color.White)))
+                .clickable { Nav.panel = Nav.Panel.LYRICS }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Text(tr("Mostra testo"), color = if (onda) Color.White else Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
