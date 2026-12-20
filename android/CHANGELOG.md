@@ -2,6 +2,8 @@
 
 ## 0.8.0 (2026-12-19)
 
+**Uninstall 0.4.3 before installing this version.** Seaglass for Android now has a new signature: the key that signed versions 0.2.0 to 0.4.3 was lost, so Android won't install 0.8.0 over them ("App not installed"). Uninstalling removes what 0.4.3 kept on the phone (favourites, playlists, downloads, settings), because 0.4.3 had no account sync. From 0.8.0 on, updates install over the app again, keeping its library, and signed in with a Seaglass account it is kept in sync with the account too.
+
 ### Added
 - **Results as you type**, as on the iPhone: the search starts by itself once you pause, and the results before stay on screen until the new ones come. The search key still searches at once.
 - **Ricerche recenti with covers**: what you picked from the results (a song, an artist, an album, a playlist) is kept with its cover, round for an artist, beside the searches you sent. A song plays its radio, a page opens, a search runs again; the × beside each one removes it. Up to 20, kept only on this phone. The searches saved by earlier versions are kept.

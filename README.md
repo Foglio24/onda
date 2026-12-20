@@ -175,7 +175,7 @@ Podcasts, Last.fm and Spotify/Apple Music import are coming next.
 1. On the phone, open the [Android releases](https://github.com/Foglio24/onda/releases?q=android-v&expanded=true) and download the latest `Seaglass-x.y.z.apk` (the `-32bit` one only for older 32-bit phones).
 2. Open it, and allow installs from the browser when Android asks.
 
-Updates install over the app, keeping its library; **Settings → Updates** finds them. Seaglass for Android is not on Google Play. See the [Android changelog](android/CHANGELOG.md).
+Updates install over the app, keeping its library; **Settings → Updates** finds them. Coming from 0.4.3 or earlier, uninstall it first: 0.8.0 has a new signature, so it can't install over those versions. Seaglass for Android is not on Google Play. See the [Android changelog](android/CHANGELOG.md).
 
 ## Windows
 

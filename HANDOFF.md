@@ -36,7 +36,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.46.3 (build 119) | `v1.46.3`, the repository's "Latest"; AltStore source at 1.46.3 / 119 | `main` |
-| Android | 0.8.0 (versionCode 13) on `main`, **not released**: waits for the release key (below); 0.4.4 to 0.7.0 were never published | `android-v0.4.3` | `main`, `android/` |
+| Android | 0.8.0 (versionCode 13), **not released**: signed with the new release key (below) once the owner saves it as the `ANDROID_SIGNING_KEY` secret; 0.4.4 to 0.7.0 were never published | `android-v0.4.3` | `main`, `android/` |
 | Windows | 1.8.0 | `windows-v1.8.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
@@ -111,6 +111,14 @@ Android 0.4.4 (the new icon) is on `main` but not published: `android.yml`'s rel
 `ANDROID_SIGNING_KEY` secret or APKs signed with the release key in `android-builds/0.4.4/` (as 0.4.3 was), and
 on 2026-12-15 neither was there, so the dispatch stopped at "Use the APKs signed with the release key
 elsewhere", as it should. When the owner adds one of them, dispatch `android.yml` on `main` with release=true.
+**New release key (2026-12-20).** The key that signed 0.2.0 to 0.4.3 was made in an earlier container of a
+cloud session and never saved anywhere lasting, so it is gone, and no build can update 0.4.3 in place. With
+the owner's agreement a new key was made (EC P-256, certificate `CN=Seaglass, O=Foglio24`, SHA-256
+`b60978d57390426f32b33115f9c85b486b4b8a9e4d3cf5e6456d20e3ef8bfcd7`, now `android/signing/seaglass-cert.pem`).
+The private key went to the owner as a file, to keep a copy of and to save as the `ANDROID_SIGNING_KEY` secret;
+it is in no branch and in no container. 0.8.0's changelog and the README tell 0.4.3 users to uninstall first
+(they lose what 0.4.3 kept on the phone: it had no account sync). The APKs in `android-builds` keep the old
+signature; never put new ones there signed another way.
 Windows 1.5.4 has the new icons, and only them (`windows/app/src/main/resources`, rendered from main's
 `Tools/Brand/make.py`): main wasn't merged into `windows` for it, because that merge conflicts in README.md,
 SECURITY.md, HANDOFF.md and site/index.html. This session couldn't change the repository's settings either: the
@@ -188,7 +196,7 @@ CI's Onda screenshots 18–20 show tempo and the lyrics in the light mode.
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 
-**Waiting on the owner, not on code:** the Android release key (see 0.4.4 above); the GitHub secret `TICKETMASTER_API_KEY` (read by
+**Waiting on the owner, not on code:** the `ANDROID_SIGNING_KEY` secret with the new Android key (see 0.4.4 above); the GitHub secret `TICKETMASTER_API_KEY` (read by
 `.github/workflows/account.yml`). Without it the account service can't fetch concerts, so the
 "events near you" card under the classic-style player stays empty. Don't put a key in the
 repository; remind the owner if events come up.
