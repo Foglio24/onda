@@ -43,3 +43,6 @@
 "Salva nella galleria" = "Save to gallery";
 "Immagine salvata nella galleria." = "Image saved to the gallery.";
 "Impossibile salvare l'immagine." = "Couldn't save the image.";
+"Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "How much the next song may speed up or slow down to match the beat of the one playing, without changing its key: 4, 8 or 12 %. When the two tempos are further apart, AutoMix switches to the next song on the first beat of a bar.";
+"Dispositivo di uscita" = "Output device";
+"Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "Bit-perfect sends the audio unchanged: the tempo comes back when you turn it off.";

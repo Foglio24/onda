@@ -39,7 +39,7 @@ enum class PremiumFeature(val key: String, val onAndroid: Boolean) {
     RECOGNITION("Riconosci un brano", false),
     LYRICS_TRANSLATION("Traduci i testi", true),
     KARAOKE("Karaoke AI", true),
-    TEMPO("Tempo", false);
+    TEMPO("Tempo", true);
 
     val title: String get() = tr(key)
 }

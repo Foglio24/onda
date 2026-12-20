@@ -1,5 +1,23 @@
 # Changelog (Android)
 
+## 0.9.0 (2026-12-20)
+
+### Added
+- **Tempo** (Premium), as on the iPhone: the player's tempo button opens a DJ app's tempo fader. Songs play up to 15 % faster or slower (or 8, 25 or 50 %, in "Intervallo"), by dragging the fader or nudging it with − and +; the dot beside it goes back to the song's own tempo. With **Blocca tonalità** on (the default) the voice keeps its pitch at any tempo; off, it changes with the tempo as on a turntable. Once the song is measured, the tempo shows in BPM. It stays for every song until it's reset; while the tempo is changed, AutoMix and the crossfade pause and the songs follow one another without a mix. Bit-perfect output plays the songs' own tempo.
+- **Variazione di tempo** (Settings › Riproduzione, with AutoMix), as on the iPhone: how much the next song may speed up or slow down to match the beat of the one playing, without changing its key: 4, 8 (the default) or 12 %.
+
+### Changed
+- **The classic player's bottom row is Spotify's**, as on the iPhone, in Classico and Onda: where the sound goes on the left (the system's output switcher, with the headphones' or speaker's name in the accent), and the tempo, share and the queue on the right, with no pill. The sleep timer, the equalizer and the karaoke are in the player's "···" menu; the lyrics are the card under the player (and the lines under the cover, with "Anteprima nel player"). Back, or the chevron, closes the lyrics or the queue before the player.
+- In Seaglass's style the player's row has the lyrics, the tempo, where the sound goes, the karaoke and the queue, as on the iPhone; the sleep timer and the equalizer moved to "···".
+
+### Fixed
+- **AutoMix mixed almost nothing but crossfades.** Songs whose tempos were more than 6 % apart (most pairs) got a plain blend. Now they are matched within "Variazione di tempo", from the tempo measured on the beats where the mix happens; and when the two tempos are further apart, AutoMix switches to the next song on the first beat of a bar, as a DJ's cut, instead of fading. The beats of songs with a steady tempo are found on a straight grid, so the mixes land on the beat (songs analysed by earlier versions are analysed again).
+- The knob on the player's bar stayed at the start while the song played, until the bar was first touched.
+- The sleep timer's dialog was dark in the light mode.
+
+### Notes
+- The output switcher is Android's own: from Android 14 the system's switcher, on Android 10 to 13 the media output panel of the system, as its media controls open it.
+
 ## 0.8.0 (2026-12-19)
 
 **Uninstall 0.4.3 before installing this version.** Seaglass for Android now has a new signature: the key that signed versions 0.2.0 to 0.4.3 was lost, so Android won't install 0.8.0 over them ("App not installed"). Uninstalling removes what 0.4.3 kept on the phone (favourites, playlists, downloads, settings), because 0.4.3 had no account sync. From 0.8.0 on, updates install over the app again, keeping its library, and signed in with a Seaglass account it is kept in sync with the account too.

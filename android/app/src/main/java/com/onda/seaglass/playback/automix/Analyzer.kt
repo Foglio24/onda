@@ -137,15 +137,29 @@ object Analyzer {
             val shift = if (a - 2 * b + c < 0) (0.5 * (a - c) / (a - 2 * b + c)).coerceIn(-0.5, 0.5) else 0.0
             offset + ((f + shift) * HOP + 0.75 * FFT) / SAMPLE_RATE
         }
+        // A steady song's beats on one straight grid: the tracker follows each onset, a few tens of
+        // milliseconds early or late (and, in a syncopated groove, sometimes onto the off-beat for a
+        // few beats), while over a minute such a song keeps one tempo. Songs that don't keep one keep
+        // the tracked beats.
+        val grid = steadyGrid(beatTimes)
+        val finalTimes = grid ?: beatTimes
+        val finalFrames = grid?.map { t -> (((t - offset) * SAMPLE_RATE - 0.75 * FFT) / HOP).roundToInt().coerceIn(0, frames - 1) }?.toIntArray() ?: beats
         // Downbeats: of the four places in a bar, the one whose beats have the strongest kick.
         var phase = 0
-        if (beats.size >= 8) {
+        if (finalFrames.size >= 8) {
             var best = -1.0
             for (p in 0 until 4) {
                 var sum = 0.0
                 var count = 0
-                for (i in p until beats.size step 4) {
-                    sum += kick[beats[i]] + 0.5 * onset[beats[i]]
+                for (i in p until finalFrames.size step 4) {
+                    // The strongest onset within 30 ms of the beat: a grid point can fall a frame or two off the hit.
+                    var k = 0.0
+                    var o = 0.0
+                    for (f in max(0, finalFrames[i] - 3)..min(frames - 1, finalFrames[i] + 3)) {
+                        k = max(k, kick[f])
+                        o = max(o, onset[f])
+                    }
+                    sum += k + 0.5 * o
                     count++
                 }
                 val score = if (count > 0) sum / count else 0.0
@@ -155,7 +169,7 @@ object Analyzer {
                 }
             }
         }
-        val downbeats = beatTimes.filterIndexed { index, _ -> index % 4 == phase }
+        val downbeats = finalTimes.filterIndexed { index, _ -> index % 4 == phase }
 
         // Where the sound is: within 35 dB of the window's loud parts.
         val sorted = levels.sorted()
@@ -173,14 +187,14 @@ object Analyzer {
         // The tempo from the beats themselves (a straight line through them, least squares): far
         // more exact than the autocorrelation's peak, which matters over eight bars.
         var tempo = if (period > 0) 60 * FRAME_RATE / period else 0.0
-        if (beatTimes.size >= 8) {
-            val n = beatTimes.size
+        if (finalTimes.size >= 8) {
+            val n = finalTimes.size
             val meanIndex = (n - 1) / 2.0
-            val meanTime = beatTimes.average()
+            val meanTime = finalTimes.average()
             var num = 0.0
             var den = 0.0
             for (i in 0 until n) {
-                num += (i - meanIndex) * (beatTimes[i] - meanTime)
+                num += (i - meanIndex) * (finalTimes[i] - meanTime)
                 den += (i - meanIndex) * (i - meanIndex)
             }
             val fitted = num / den
@@ -190,13 +204,52 @@ object Analyzer {
             start = offset,
             end = offset + duration,
             tempo = tempo,
-            beats = beatTimes,
+            beats = finalTimes,
             downbeats = downbeats,
             confidence = confidence,
             soundStart = offset + first / FRAME_RATE,
             soundEnd = offset + (last + 1) / FRAME_RATE,
             energy = energy,
         )
+    }
+
+    /**
+     * The tracked beats as one straight grid, when most of them lie on one: each beat numbered from
+     * the gaps before it (a skipped beat counts two), a line through them by least squares, the beats
+     * far from it left out and the line drawn again; the grid then runs from the first beat on it to
+     * the last. Null when fewer than half the beats are within an eighth of a beat of the line.
+     */
+    internal fun steadyGrid(times: List<Double>): List<Double>? {
+        if (times.size < 16) return null
+        val gaps = times.zipWithNext { a, b -> b - a }
+        val median = gaps.sorted()[gaps.size / 2]
+        if (median <= 0) return null
+        val numbers = IntArray(times.size)
+        for (i in 1 until times.size) numbers[i] = numbers[i - 1] + max(1, ((times[i] - times[i - 1]) / median).roundToInt())
+        var keep = times.indices.toList()
+        var a = 0.0
+        var b = median
+        repeat(4) {
+            if (keep.size < 8) return null
+            val meanK = keep.sumOf { numbers[it].toDouble() } / keep.size
+            val meanT = keep.sumOf { times[it] } / keep.size
+            var num = 0.0
+            var den = 0.0
+            for (i in keep) {
+                num += (numbers[i] - meanK) * (times[i] - meanT)
+                den += (numbers[i] - meanK) * (numbers[i] - meanK)
+            }
+            if (den <= 0) return null
+            b = num / den
+            a = meanT - b * meanK
+            if (b <= 0) return null
+            val limit = if (it < 2) 0.2 else 0.12
+            keep = times.indices.filter { i -> abs(times[i] - (a + b * numbers[i])) <= limit * b }
+        }
+        if (keep.size < times.size * 0.5 || keep.size < 12) return null
+        val first = numbers[keep.first()]
+        val last = numbers[keep.last()]
+        return (first..last).map { a + b * it }
     }
 
     private fun silent(offset: Double, duration: Double) =

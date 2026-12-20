@@ -70,12 +70,13 @@ object TransitionInfo {
  *
  * The queue stays in the main player (the one the notification and the screens control). A hidden
  * second player plays, muted and kept in step with the main one, the same music: the playing song
- * itself, or, for AutoMix's beat-matched mixes, the mix rendered ahead of time into a file (which
+ * itself, or, for AutoMix's beat-matched mixes and cuts on the beat, the mix rendered ahead of time into a file (which
  * starts with the song alone, see [MixRenderer]). Shortly before the transition it takes over,
  * audibly, while the main player moves to the next song:
  * - for a crossfade or a blend, the two players cross: the next song comes in as the hidden player's
  *   song fades (and, for AutoMix, is filtered);
- * - for a beat-matched mix, the file plays the mix with its beats matched sample for sample, while
+ * - for a beat-matched mix (or a cut on the beat), the file plays the mix with its beats matched (or
+ *   its downbeat placed) sample for sample, while
  *   the main player plays the next song muted, at the mix's tempo, falling in step with the file;
  *   once the file has only the next song left, the main player takes it back. Afterwards the next
  *   song glides back to its own tempo.
@@ -105,7 +106,7 @@ class Transitions(
     private var plan: TransitionPlan? = null
     private var planFor: String? = null
     private var analysing: Job? = null
-    /** The beat-matched plan's mix, once rendered. */
+    /** The beat-matched (or cut) plan's mix, once rendered. */
     private var mix: MixInfo? = null
     /** The transition the hidden player was readied for, kept from then on, and its mix. */
     private var locked: TransitionPlan? = null
@@ -249,10 +250,10 @@ class Transitions(
         TransitionInfo.mark.value = null
     }
 
-    /** AutoMix's plan when it can be made in time (a beat-matched one once its mix is rendered), else [simple]. */
+    /** AutoMix's plan when it can be made in time (a rendered one once its mix is), else [simple]. */
     private fun choose(mode: SongTransition, simple: TransitionPlan, position: Double): TransitionPlan {
         val automix = plan?.takeIf { mode == SongTransition.AUTOMIX } ?: return simple
-        if (automix.style == TransitionPlan.Style.BEAT_MATCHED && mix?.plan != automix) return simple
+        if (automix.rendered && mix?.plan != automix) return simple
         // Too close to get the hidden player ready for it (the plan came late): the plain blend.
         return if (position > handoverTime(automix, mix) - 2.5) simple else automix
     }
@@ -285,7 +286,7 @@ class Transitions(
         phase = Phase.PREPARED
     }
 
-    /** Asks for both songs' analyses (in the background), plans the transition and renders a beat-matched one. */
+    /** Asks for both songs' analyses (in the background), plans the transition and renders a beat-matched one or a cut. */
     private fun requestPlan(key: String, outgoing: String, incoming: String) {
         val target = "$key>$incoming"
         if (planFor == target) return
@@ -297,12 +298,12 @@ class Transitions(
             val out = AutoMixLibrary.analysis(outgoing)
             val into = AutoMixLibrary.analysis(incoming)
             if (planFor != target || out == null || into == null) return@launch
-            val made = Planner.plan(out.tail, out.duration, into.head).also {
+            val made = Planner.plan(out.tail, out.duration, into.head, Prefs.autoMixTempoBend.value.maxRateChange).also {
                 Log.i(TAG, "Plan $outgoing → $incoming: ${it.style} ${it.description}, out ${"%.2f".format(it.outStart)}–" +
                     "${"%.2f".format(it.outEnd)}, in ${"%.2f".format(it.inStart)}, rate ${"%.4f".format(it.incomingRate)}")
             }
             plan = made
-            if (made.style == TransitionPlan.Style.BEAT_MATCHED) {
+            if (made.rendered) {
                 val rendered = AutoMixLibrary.render(made, outgoing, incoming, gainOf)
                 if (planFor == target && plan == made) mix = rendered
             }
@@ -347,7 +348,7 @@ class Transitions(
         player.volume = full * 0.5f
         main.volume = gain * 0.5f
         val automix = mode() == SongTransition.AUTOMIX
-        val missed = automix && this.plan?.style == TransitionPlan.Style.BEAT_MATCHED && rendered == null
+        val missed = automix && this.plan?.rendered == true && rendered == null
         TransitionInfo.last.value = when {
             missed -> "${tr("AutoMix")} · ${tr("Mix non riuscito: dissolvenza semplice")}"
             automix -> "${tr("AutoMix")} · ${plan.description}"

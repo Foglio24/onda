@@ -439,6 +439,18 @@ private fun PlaybackSettings() {
             }
         }
     }
+    if (transition == SongTransition.AUTOMIX) {
+        val bend by Prefs.autoMixTempoBend.flow.collectAsStateWithLifecycle()
+        Group(
+            tr("Variazione di tempo"),
+            footer = tr("Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta."),
+        ) {
+            com.onda.seaglass.data.AutoMixTempoBend.entries.forEachIndexed { index, option ->
+                if (index > 0) Divider()
+                ChoiceRow(option.title, bend == option) { Prefs.autoMixTempoBend.set(option) }
+            }
+        }
+    }
     last?.let {
         Group {
             ValueRow(tr("Ultimo passaggio AutoMix"), it) {}

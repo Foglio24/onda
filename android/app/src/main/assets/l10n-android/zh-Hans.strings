@@ -43,3 +43,6 @@
 "Salva nella galleria" = "保存到相册";
 "Immagine salvata nella galleria." = "图片已保存到相册。";
 "Impossibile salvare l'immagine." = "无法保存图片。";
+"Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "下一首歌曲为对上当前歌曲的节拍可以加快或放慢多少，且不改变音调：4%、8% 或 12 %。如果两首歌的速度相差更远，AutoMix 会在一个小节的第一拍切换到下一首歌曲。";
+"Dispositivo di uscita" = "输出设备";
+"Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "比特完美输出会原样发送音频：关闭后速度会恢复。";

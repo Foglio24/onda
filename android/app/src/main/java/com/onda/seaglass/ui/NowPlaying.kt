@@ -56,6 +56,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
@@ -158,6 +160,9 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
     val track = state.current ?: return
     val haze = rememberHazeState()
     var panel by remember { mutableStateOf(if (startWithLyrics) Panel.LYRICS else Panel.ARTWORK) }
+    // Back from the lyrics or the queue goes back to the cover first (composed after the one above, so
+    // it comes first while it's on).
+    BackHandler(enabled = panel != Panel.ARTWORK) { panel = Panel.ARTWORK }
     // Pulled down anywhere (the artwork, the title, the controls' empty space) the player follows
     // the finger and closes past a quarter of the screen or with a flick, as the iPhone's card.
     val drag = remember { Animatable(0f) }
@@ -244,7 +249,12 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val wide = maxWidth > maxHeight && maxWidth >= 600.dp
                 Column(Modifier.fillMaxSize()) {
-                    TopBar(onClose = onClose, track = track)
+                    // In the flat styles the lyrics and the queue have no button of their own to close them
+                    // with: the chevron takes them back to the cover, as on the iPhone.
+                    TopBar(
+                        onClose = if (LocalStyle.current.isFlat && panel != Panel.ARTWORK) ({ panel = Panel.ARTWORK }) else onClose,
+                        track = track,
+                    )
                     if (wide) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
@@ -252,7 +262,7 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                             }
                             Spacer(Modifier.width(32.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Controls(track, position, state, panel) { panel = if (panel == it) Panel.ARTWORK else it }
+                                Controls(track, position, state, panel, wide = true) { panel = if (panel == it) Panel.ARTWORK else it }
                             }
                         }
                     } else if (LocalStyle.current.isFlat && panel == Panel.ARTWORK) {
@@ -329,7 +339,7 @@ private fun ClassicPlayerPage(
                     PanelContent(Panel.ARTWORK, track, position, state, lyrics) { onPanel(Panel.LYRICS) }
                 }
                 Column(Modifier.padding(bottom = 12.dp)) {
-                    Controls(track, position, state, Panel.ARTWORK, onPanel)
+                    Controls(track, position, state, Panel.ARTWORK, onPanel = onPanel)
                 }
             }
             LyricsPreviewCard(lyrics, position) { onPanel(Panel.LYRICS) }
@@ -409,6 +419,13 @@ private fun PlayerChrome(modifier: Modifier, corner: androidx.compose.ui.unit.Dp
 @Composable
 private fun TopBar(onClose: () -> Unit, track: Track, modifier: Modifier = Modifier) {
     val app = LocalApp.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var menu by remember { mutableStateOf(false) }
+    var timerDialog by remember { mutableStateOf(false) }
+    var equalizerSheet by remember { mutableStateOf(false) }
+    var karaokeDialog by remember { mutableStateOf(false) }
+    val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
     Row(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         PlayerChrome(Modifier.size(44.dp), corner = 22.dp) {
             IconButton(onClick = onClose, modifier = Modifier.fillMaxSize()) { Icon(Icons.Rounded.KeyboardArrowDown, null) }
@@ -419,9 +436,37 @@ private fun TopBar(onClose: () -> Unit, track: Track, modifier: Modifier = Modif
             Text(tr("In riproduzione"), fontSize = 12.sp, color = Ink.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold)
         }
         PlayerChrome(Modifier.size(44.dp), corner = 22.dp) {
-            IconButton(onClick = { app.showMenu(track) }, modifier = Modifier.fillMaxSize()) { Icon(Icons.Rounded.MoreHoriz, tr("Altro")) }
+            IconButton(onClick = { menu = true }, modifier = Modifier.fillMaxSize()) { Icon(Icons.Rounded.MoreHoriz, tr("Altro")) }
         }
     }
+    // The song's actions, then the player's own, as on the iPhone: the sleep timer and the equalizer, and
+    // in the flat styles (whose bottom row has no karaoke button) the karaoke.
+    if (menu) {
+        TrackMenu(
+            track = track, playlistId = null, playlistIndex = null,
+            onDismiss = { menu = false },
+            onShare = { shareTrack(context, it) },
+            onArtist = { scope.launch { openArtist(app, it) } },
+        ) { dismiss ->
+            MenuItem(Icons.Rounded.Bedtime, tr("Timer di spegnimento") + (timer?.let { " · " + timerLabel(it) } ?: ""), {
+                dismiss()
+                timerDialog = true
+            })
+            MenuItem(Icons.Rounded.Equalizer, tr("Equalizzatore"), {
+                dismiss()
+                equalizerSheet = true
+            })
+            if (LocalStyle.current.isFlat) {
+                MenuItem(Icons.Rounded.Mic, tr("Karaoke AI"), {
+                    dismiss()
+                    if (openKaraoke()) karaokeDialog = true
+                })
+            }
+        }
+    }
+    if (timerDialog) SleepTimerDialog { timerDialog = false }
+    if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
+    if (karaokeDialog) KaraokeDialog { karaokeDialog = false }
 }
 
 @Composable
@@ -462,15 +507,18 @@ private fun PanelContent(
 }
 
 @Composable
-private fun Controls(track: Track, position: () -> Long, state: PlayerController.State, panel: Panel, onPanel: (Panel) -> Unit) {
+private fun Controls(
+    track: Track,
+    position: () -> Long,
+    state: PlayerController.State,
+    panel: Panel,
+    wide: Boolean = false,
+    onPanel: (Panel) -> Unit,
+) {
     val app = LocalApp.current
     val accent = LocalAccent.current
     val liked by Library.liked.collectAsStateWithLifecycle()
     val isLiked = liked.any { it.videoId == track.videoId }
-    var timerDialog by remember { mutableStateOf(false) }
-    var equalizerSheet by remember { mutableStateOf(false) }
-    val equalizerOn = com.onda.seaglass.playback.Equalizer.state.collectAsStateWithLifecycle().value.isOn
-    val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
 
     KaraokeBadge(Modifier.padding(bottom = 10.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -514,18 +562,47 @@ private fun Controls(track: Track, position: () -> Long, state: PlayerController
             }
         }
     }
-    Spacer(Modifier.height(18.dp))
-    PlayerChrome(Modifier.fillMaxWidth().height(56.dp), corner = 28.dp) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            PanelButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
-            PanelButton(Icons.Rounded.Bedtime, tr("Timer di spegnimento"), timer != null) { timerDialog = true }
-            PanelButton(Icons.Rounded.Equalizer, tr("Equalizzatore"), equalizerOn) { equalizerSheet = true }
-            KaraokeButton()
-            PanelButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), panel == Panel.QUEUE) { onPanel(Panel.QUEUE) }
+    if (LocalStyle.current.isFlat) {
+        // As the classic player on the iPhone and Spotify's: where the sound goes on the left (its name in
+        // the accent), the tempo, share and the queue on the right; no pill. The lyrics are the card under
+        // the player (and the lines under the cover); the sleep timer, the equalizer and the karaoke are in
+        // "···".
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            OutputButton(showName = true, Modifier.weight(1f, fill = false))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Side by side there is no card under the player: the lyrics have their button.
+                if (wide) FlatBarButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
+                TempoButton(track)
+                if (!com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    FlatBarButton(Icons.Rounded.Share, tr("Condividi"), false) { shareTrack(context, track) }
+                }
+                FlatBarButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), panel == Panel.QUEUE) { onPanel(Panel.QUEUE) }
+            }
+        }
+    } else {
+        // As Seaglass's on the iPhone: the lyrics, the tempo, where the sound goes, the karaoke and the queue
+        // (the sleep timer and the equalizer are in "···").
+        Spacer(Modifier.height(18.dp))
+        PlayerChrome(Modifier.fillMaxWidth().height(56.dp), corner = 28.dp) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                PanelButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
+                TempoButton(track, size = 48.dp)
+                OutputButton(showName = false)
+                KaraokeButton()
+                PanelButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), panel == Panel.QUEUE) { onPanel(Panel.QUEUE) }
+            }
         }
     }
-    if (timerDialog) SleepTimerDialog { timerDialog = false }
-    if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
+}
+
+/** A button of the classic player's bottom row: the bare symbol, in the accent while its panel is open. */
+@Composable
+private fun FlatBarButton(icon: ImageVector, description: String, selected: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, description, tint = if (selected) LocalAccent.current else Ink, modifier = Modifier.size(22.dp))
+    }
 }
 
 /**
@@ -670,8 +747,10 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
         Modifier
             .fillMaxWidth()
             .height(28.dp)
+            // The bar's width from layout: a pointerInput block only starts at the first touch, so a
+            // width read there left the knob (and the mix's mark) at the start until the bar was touched.
+            .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
             .pointerInput(duration) {
-                width = size.width.toFloat()
                 detectTapGestures { offset -> if (duration > 0) PlayerController.seek((offset.x / size.width * duration).toLong()) }
             }
             .pointerInput(duration) {
@@ -863,7 +942,7 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
     val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1C1C24),
+        containerColor = DialogColor,
         title = { Text(tr("Timer di spegnimento")) },
         text = {
             Column {
@@ -877,7 +956,7 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
                 }
                 if (timer != null) {
                     TextButton(onClick = { PlayerController.setSleepTimer(null); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(tr("Disattiva timer"), Modifier.fillMaxWidth(), color = Color(0xFFFF6B6B))
+                        Text(tr("Disattiva timer"), Modifier.fillMaxWidth(), color = Destructive)
                     }
                 }
             }
@@ -885,3 +964,6 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Annulla")) } },
     )
 }
+
+/** The sleep timer in the player's menu: "12 minuti", or "Fine del brano". */
+private fun timerLabel(minutes: Int): String = if (minutes < 0) tr("Fine del brano") else tr("%lld minuti", minutes)

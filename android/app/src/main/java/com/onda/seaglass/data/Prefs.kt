@@ -93,6 +93,23 @@ enum class AudioQuality(val key: String) {
     }
 }
 
+/**
+ * How far AutoMix may change the next song's speed (its pitch kept) to put its beats on the playing
+ * song's: 4, 8 or 12 %, as the iPhone's "Variazione di tempo", under the same key and values.
+ */
+enum class AutoMixTempoBend(val key: String, val maxRateChange: Double) {
+    GENTLE("gentle", 0.04),
+    NORMAL("normal", 0.08),
+    WIDE("wide", 0.12);
+
+    val title: String
+        get() = when (this) {
+            GENTLE -> tr("Delicata")
+            NORMAL -> tr("Normale")
+            WIDE -> tr("Ampia")
+        }
+}
+
 /** What happens between songs (Riproduzione → transitions), as on the iPhone. */
 enum class SongTransition(val key: String) {
     /** Like the iPhone's: matched beats, or a blend or fade suited to the two songs. */
@@ -173,9 +190,20 @@ object Prefs {
     val bitPerfect = Flag("audio.bitPerfect", false)
 
     val transition = Choice("playback.transition", SongTransition.AUTOMIX, { k -> SongTransition.entries.firstOrNull { it.key == k } ?: SongTransition.AUTOMIX }, { it.key })
+    /** "Variazione di tempo" for AutoMix's beat-matched mixes. */
+    val autoMixTempoBend = Choice("automix.tempoBend", AutoMixTempoBend.NORMAL, { k -> AutoMixTempoBend.entries.firstOrNull { it.key == k } ?: AutoMixTempoBend.NORMAL }, { it.key })
     private val crossfadeState = MutableStateFlow(6f)
     /** Seconds of overlap with "Dissolvenza incrociata". */
     val crossfadeSeconds: StateFlow<Float> = crossfadeState
+
+    private val tempoState = MutableStateFlow(0.0)
+    /** "Tempo": the songs' tempo change set (0: their own), under the iPhone's key; see [PlaybackTempo]. */
+    val tempo: StateFlow<Double> = tempoState
+    private val tempoLimitState = MutableStateFlow(com.onda.seaglass.playback.PlaybackTempo.DEFAULT_LIMIT)
+    /** How far the tempo fader goes either way ("Intervallo"). */
+    val tempoLimit: StateFlow<Double> = tempoLimitState
+    /** "Blocca tonalità": the voice keeps its pitch at any tempo. */
+    val keyLock = Flag("playback.keyLock", true)
 
     /** "Traduci i testi": the language lyrics are translated into ("" = the app's language). */
     val translationTarget = Choice("lyrics.translationTarget", "", { it ?: "" }, { it })
@@ -191,9 +219,25 @@ object Prefs {
     fun init(context: Context) {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
-        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark).forEach { it.load(prefs) }
-        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, translationTarget).forEach { it.load(prefs) }
+        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock).forEach { it.load(prefs) }
+        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget).forEach { it.load(prefs) }
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
+        tempoLimitState.value = com.onda.seaglass.playback.PlaybackTempo.limitOf(prefs.getFloat("playback.tempoRange", 0f).toDouble())
+        tempoState.value = com.onda.seaglass.playback.PlaybackTempo.snapped(prefs.getFloat("playback.tempo", 0f).toDouble(), tempoLimitState.value)
+    }
+
+    /** The songs' tempo, snapped as the fader's detents and kept within the range. */
+    fun setTempo(value: Double) {
+        val snapped = com.onda.seaglass.playback.PlaybackTempo.snapped(value, tempoLimitState.value)
+        tempoState.value = snapped
+        prefs?.edit()?.putFloat("playback.tempo", snapped.toFloat())?.apply()
+    }
+
+    /** The fader's range; a tempo beyond the new one comes back within it. */
+    fun setTempoLimit(limit: Double) {
+        tempoLimitState.value = com.onda.seaglass.playback.PlaybackTempo.limitOf(limit)
+        prefs?.edit()?.putFloat("playback.tempoRange", tempoLimitState.value.toFloat())?.apply()
+        setTempo(tempoState.value)
     }
 
     var visitorData: String?

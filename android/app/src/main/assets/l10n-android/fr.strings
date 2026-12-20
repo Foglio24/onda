@@ -43,3 +43,6 @@
 "Salva nella galleria" = "Enregistrer dans la galerie";
 "Immagine salvata nella galleria." = "Image enregistrée dans la galerie.";
 "Impossibile salvare l'immagine." = "Impossible d'enregistrer l'image.";
+"Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "De combien le morceau suivant peut accélérer ou ralentir pour se caler sur le tempo de celui en cours, sans changer de tonalité : 4, 8 ou 12 %. Si les deux tempos sont plus éloignés, AutoMix passe au morceau suivant sur le premier temps d'une mesure.";
+"Dispositivo di uscita" = "Appareil de sortie";
+"Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "Le bit-perfect envoie l'audio sans le modifier : le tempo revient quand tu le désactives.";

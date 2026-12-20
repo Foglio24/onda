@@ -70,6 +70,8 @@ fun TrackMenu(
     onDismiss: () -> Unit,
     onShare: (Track) -> Unit,
     onArtist: (Track) -> Unit,
+    /** The player's own items (the sleep timer, the equalizer…), under the song's; given the menu's dismiss. */
+    extra: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
     val app = LocalApp.current
     val liked by Library.liked.collectAsStateWithLifecycle()
@@ -131,12 +133,29 @@ fun TrackMenu(
             if (playlistId != null && playlistIndex != null) {
                 MenuItem(Icons.Rounded.Delete, tr("Rimuovi"), act { Library.removeTrack(playlistIndex, playlistId) }, Destructive)
             }
+            if (extra != null) {
+                HorizontalDivider(color = LocalPalette.current.separator)
+                extra(onDismiss)
+            }
         }
     }
 }
 
+/** Shares the song's link through the system's share sheet. */
+fun shareTrack(context: android.content.Context, track: Track) {
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(android.content.Intent.EXTRA_TEXT, "${track.title} – ${track.artist}\n${track.shareUrl}")
+    context.startActivity(android.content.Intent.createChooser(send, tr("Condividi")))
+}
+
+/** The song's artist page, looked up by name when the song doesn't say which. */
+suspend fun openArtist(app: AppActions, track: Track) {
+    val id = track.artistId ?: runCatching { com.onda.seaglass.data.InnerTube.artistId(track.primaryArtist) }.getOrNull()
+    if (id != null) app.open("artist/$id") else app.toast(tr("Artista non disponibile"))
+}
+
 @Composable
-private fun MenuItem(icon: ImageVector, title: String, onClick: () -> Unit, tint: Color = Ink) {
+internal fun MenuItem(icon: ImageVector, title: String, onClick: () -> Unit, tint: Color = Ink) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

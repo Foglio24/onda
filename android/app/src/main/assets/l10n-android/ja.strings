@@ -43,3 +43,6 @@
 "Salva nella galleria" = "ギャラリーに保存";
 "Immagine salvata nella galleria." = "画像をギャラリーに保存しました。";
 "Impossibile salvare l'immagine." = "画像を保存できませんでした。";
+"Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "次の曲が再生中の曲のテンポに合わせるために、キーを変えずにどれだけ速くまたは遅くできるか：4、8、12 %。2曲のテンポがそれ以上離れているときは、AutoMix は小節の1拍目で次の曲に切り替えます。";
+"Dispositivo di uscita" = "出力デバイス";
+"Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "ビットパーフェクトはオーディオをそのまま送ります。オフにするとテンポが戻ります。";

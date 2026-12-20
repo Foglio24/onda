@@ -1,6 +1,5 @@
 package com.onda.seaglass.ui
 
-import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -291,17 +290,8 @@ fun AppRoot(launch: State<Launch?>) {
                         playlistId = request.playlistId,
                         playlistIndex = request.playlistIndex,
                         onDismiss = { menu = null },
-                        onShare = { track ->
-                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, "${track.title} – ${track.artist}\n${track.shareUrl}")
-                            context.startActivity(Intent.createChooser(send, tr("Condividi")))
-                        },
-                        onArtist = { track ->
-                            scope.launch {
-                                val id = track.artistId ?: runCatching { InnerTube.artistId(track.primaryArtist) }.getOrNull()
-                                if (id != null) actions.open("artist/$id") else actions.toast(tr("Artista non disponibile"))
-                            }
-                        },
+                        onShare = { track -> shareTrack(context, track) },
+                        onArtist = { track -> scope.launch { openArtist(actions, track) } },
                     )
                 }
                 picker?.let { track -> PlaylistPicker(track, onDismiss = { picker = null }) }
