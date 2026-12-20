@@ -109,6 +109,8 @@ tasks.test {
     // Pictures of the interface styles (StyleScreenshotTest): -Pshots=<folder> saves them there.
     (findProperty("shots") as String?)?.let { systemProperty("seaglass.shots", it) }
     (findProperty("shotsLanguage") as String?)?.let { systemProperty("seaglass.shots.language", it) }
+    // The README's and the website's pictures (ReadmeScreenshotTest): -Preadme=<folder> saves them there.
+    (findProperty("readme") as String?)?.let { systemProperty("seaglass.readme", it) }
 }
 
 compose.desktop {
