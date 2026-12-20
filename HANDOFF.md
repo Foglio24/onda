@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.46.3 (build 119) | `v1.46.3`, the repository's "Latest"; AltStore source at 1.46.3 / 119 | `main` |
+| iPhone, iPad, Mac | 1.47.0 (build 120) | `v1.47.0`, the repository's "Latest"; AltStore source at 1.47.0 / 120 | `main` |
 | Android | 0.9.0 (versionCode 14), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.9.0` (not Latest) | `main`, `android/` |
 | Windows | 1.9.0 | `windows-v1.9.0` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -127,7 +127,19 @@ throws (`DownloadServiceCheck` reproduces it). `SeaglassDownloadService` now pas
 refusal, Android 15's dataSync limit), leaving it while downloads wait for a connection; `Downloads.setVisible`
 (MainActivity's start/stop) starts the service when downloads are left unfinished, since Media3 keeps them paused
 until the service first runs in a process. `core/CrashLog.kt` writes the next crash to `last-crash.txt`, and the
-app offers to share it on the next launch.
+app offers to share it on the next launch. CI's emulator confirmed it (run of 358326c: five songs downloaded, no crash).
+**YouTube playlists from the user's account (2026-12-20).** The owner asked to bring playlists from YouTube; they
+chose a link (already there, free) and signing in with Google. The account service links a YouTube account on the
+account page (`server/account/src/youtube.mjs`, OAuth web client with the read-only `youtube.readonly` scope, tokens
+sealed with AES-GCM under a key derived from `GOOGLE_CLIENT_SECRET`) and lists its playlists and their songs through
+YouTube's official Data API; the apps never see Google's tokens. iOS 1.47.0 (`Services/YouTubeImport.swift`,
+`Models/YouTubeAccountData.swift`, `Views/YouTubeImportSheet.swift`, `Tools/YouTubeImportCheck`) and Android 0.9.0
+(`account/YouTubeImport.kt`, `ui/YouTubeImportDialog.kt`, `YouTubeImportCheck`) import the chosen ones, free, and
+remember each import in `youtube-links.json` (not synced), so a new import only appends the songs added on YouTube
+since. The entry shows only when `/v1/status` says `youtubeEnabled`, which needs the `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` secrets (setup in `server/account/README.md`, "6. YouTube playlists"). While the Google
+project is in Testing, only its test users can link, and Google ends each link after 7 days (the apps then say to
+link again); going to Production needs Google's verification of the sensitive scope. Windows doesn't have it yet.
 **New release key (2026-12-20).** The key that signed 0.2.0 to 0.4.3 was made in an earlier container of a
 cloud session and never saved anywhere lasting, so it is gone, and no build can update 0.4.3 in place. With
 the owner's agreement a new key was made (EC P-256, certificate `CN=Seaglass, O=Foglio24`, SHA-256

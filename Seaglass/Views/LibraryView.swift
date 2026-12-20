@@ -31,6 +31,9 @@ struct LibraryView: View {
     @State private var spotifyResult: SpotifyAccountImport.Result?
     /// What an import from the Spotify account brought, when it was more than one playlist.
     @State private var spotifySummary: String?
+    @State private var showYouTubeAccount = false
+    /// How many playlists an import from the YouTube account made or updated.
+    @State private var youtubeImported: Int?
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
     @State private var showFilePlaylists = false
@@ -117,6 +120,12 @@ struct LibraryView: View {
             } message: {
                 Text(spotifySummary ?? "")
             }
+            .alert("Account YouTube", isPresented: Binding(get: { youtubeImported != nil },
+                                                           set: { if !$0 { youtubeImported = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Playlist importate: \(youtubeImported ?? 0)")
+            }
             .fileImporter(isPresented: $showImportFile, allowedContentTypes: [.json, .commaSeparatedText, .plainText]) { result in
                 importFile(result)
             }
@@ -134,6 +143,10 @@ struct LibraryView: View {
             }
             .sheet(isPresented: $showSpotifyAccount, onDismiss: showSpotifyResult) {
                 SpotifyImportSheet { spotifyResult = $0 }
+                    .appEnvironment()
+            }
+            .sheet(isPresented: $showYouTubeAccount) {
+                YouTubeImportSheet { youtubeImported = $0.count }
                     .appEnvironment()
             }
             .sheet(isPresented: $showFilePlaylists) {
@@ -184,6 +197,12 @@ struct LibraryView: View {
                     showSpotifyAccount = true
                 } label: {
                     Label("Importa dal tuo account Spotify", systemImage: "person.crop.circle.badge.plus")
+                }
+                // Free, as YouTube links are; offered once the account service can link YouTube.
+                if account.youtubeEnabled {
+                    Button { showYouTubeAccount = true } label: {
+                        Label("Importa dal tuo account YouTube", systemImage: "play.rectangle.on.rectangle")
+                    }
                 }
                 Button { showImportFile = true } label: {
                     Label("Importa playlist da file", systemImage: "doc.badge.plus")
@@ -648,6 +667,12 @@ struct LibraryView: View {
             }
         }
         .disabled(importer.status != nil)
+        if account.youtubeEnabled {
+            Button { showYouTubeAccount = true } label: {
+                Label("Importa dal tuo account YouTube", systemImage: "play.rectangle.on.rectangle")
+            }
+            .disabled(importer.status != nil)
+        }
         Button { showImportFile = true } label: {
             Label("Importa playlist da file", systemImage: "doc.badge.plus")
         }

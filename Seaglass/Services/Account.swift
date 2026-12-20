@@ -69,6 +69,9 @@ final class AccountService: ObservableObject {
     @Published private(set) var premiumEnabled: Bool
     /// Where users write for help, as the service gives it.
     @Published private(set) var supportEmail: String?
+    /// The service can link a YouTube account (its Google sign-in is set up): only then is the
+    /// import from it offered (`YouTubeImport`).
+    @Published private(set) var youtubeEnabled: Bool
 
     /// The service's address, set by CI in the Info.plist (build.yml): nil, no accounts.
     let origin: URL?
@@ -78,10 +81,20 @@ final class AccountService: ObservableObject {
     /// The account page in the browser, already signed in: a link the service makes for this
     /// app's session, which works once within a minute. The plain page when it can't be had.
     func signedInPage(premium: Bool) async -> URL? {
-        let page = premium ? premiumURL : manageURL
+        await signedInPage(view: premium ? "premium" : "account", fallback: premium ? premiumURL : manageURL)
+    }
+
+    /// The same for another part of the page ("youtube": linking a YouTube account).
+    func signedInPage(view: String) async -> URL? {
+        var components = manageURL.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+        components?.queryItems = [URLQueryItem(name: "view", value: view)]
+        return await signedInPage(view: view, fallback: components?.url)
+    }
+
+    private func signedInPage(view: String, fallback page: URL?) async -> URL? {
         guard isSignedIn, let token, let origin else { return page }
         struct Link: Decodable { var url: URL }
-        guard let body = try? JSONSerialization.data(withJSONObject: ["view": premium ? "premium" : "account"]),
+        guard let body = try? JSONSerialization.data(withJSONObject: ["view": view]),
               let data = try? await send("v1/auth/web-link", method: "POST", body: body, token: token),
               let link = try? JSONDecoder().decode(Link.self, from: data),
               link.url.scheme == "https", link.url.host() == origin.host() else { return page }
@@ -142,6 +155,7 @@ final class AccountService: ObservableObject {
         premiumEnabled = origin != nil && stored.premiumEnabled == true
         details = stored.details
         supportEmail = stored.supportEmail
+        youtubeEnabled = origin != nil && stored.youtubeEnabled == true
         lastSync = stored.lastSync
         lastPreferences = SyncedPreferences.read()
         observeChanges()
@@ -266,15 +280,18 @@ final class AccountService: ObservableObject {
         struct Status: Decodable {
             var premiumEnabled: Bool?
             var supportEmail: String?
+            var youtubeEnabled: Bool?
         }
         guard let data = try? await send("v1/status", token: nil),
               let status = try? JSONDecoder().decode(Status.self, from: data) else { return }
         lastStatus = .now
         state.premiumEnabled = status.premiumEnabled == true
         state.supportEmail = status.supportEmail
+        state.youtubeEnabled = status.youtubeEnabled == true
         state.save()
         premiumEnabled = status.premiumEnabled == true
         supportEmail = status.supportEmail
+        youtubeEnabled = status.youtubeEnabled == true
         enforcePremium()
     }
 
@@ -462,6 +479,38 @@ final class AccountService: ObservableObject {
         return URLSession(configuration: configuration)
     }()
 
+    /// A refusal from the account service, with its error code ("youtube_not_linked"); 401 when
+    /// not signed in, 0 when the service couldn't be reached.
+    struct ServiceRefusal: Error {
+        var status: Int
+        var code: String?
+    }
+
+    /// A GET for the signed-in account; a refusal is a `ServiceRefusal`.
+    func get(_ path: String, query: [URLQueryItem] = []) async throws -> Data {
+        guard let origin, let token else { throw ServiceRefusal(status: 401) }
+        var components = URLComponents(url: origin.appending(path: path), resolvingAgainstBaseURL: false)
+        if !query.isEmpty { components?.queryItems = query }
+        guard let url = components?.url else { throw ServiceRefusal(status: 0) }
+        var request = URLRequest(url: url)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (data, response): (Data, URLResponse)
+        do {
+            (data, response) = try await Self.session.data(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw ServiceRefusal(status: 0)
+        }
+        guard let http = response as? HTTPURLResponse else { throw ServiceRefusal(status: 0) }
+        if (200..<300).contains(http.statusCode) { return data }
+        // The session ended on the page (or the account was deleted): signed out here too, as refresh does.
+        if http.statusCode == 401 { endSession() }
+        let code = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String
+        throw ServiceRefusal(status: http.statusCode, code: code)
+    }
+
     private func send(_ path: String, method: String = "GET", body: Data? = nil, token: String?) async throws -> Data {
         guard let origin else { throw AccountError.unreachable }
         var request = URLRequest(url: origin.appending(path: path))
@@ -535,6 +584,7 @@ private struct StoredState: Codable {
     /// Whether Premium can be bought, as the service last said.
     var premiumEnabled: Bool?
     var supportEmail: String?
+    var youtubeEnabled: Bool?
 
     private static var url: URL { Storage.support.appending(path: "account.json") }
 
