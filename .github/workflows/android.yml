@@ -83,7 +83,20 @@ jobs:
             exit 0
           fi
           umask 077
-          printf '%s\n' "$ANDROID_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          # Pasted from a phone, a key can lose its line breaks or gain spaces, quotes or long dashes:
+          # keep the base64 between its markers and wrap it again as PEM. Only lengths are logged.
+          python3 -I - "$RUNNER_TEMP/key.pem" <<'PY'
+          import os, re, sys
+          raw = os.environ["ANDROID_SIGNING_KEY"]
+          outside = "[^A-Za-z0-9+/=]*"
+          match = re.search(r"BEGIN ([A-Z ]*?PRIVATE KEY)" + outside + r"(.*?)" + outside + r"END \1", raw, re.S)
+          kind, body = (match.group(1), match.group(2)) if match else ("EC PRIVATE KEY", raw)
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+          print(f"Release key: markers {'found' if match else 'missing'}, {len(body)} base64 characters")
+          lines = [body[i:i + 64] for i in range(0, len(body), 64)]
+          with open(sys.argv[1], "w") as out:
+              out.write(f"-----BEGIN {kind}-----\n" + "\n".join(lines) + f"\n-----END {kind}-----\n")
+          PY
           password=$(openssl rand -hex 16)
           echo "::add-mask::$password"
           openssl pkcs12 -export -inkey "$RUNNER_TEMP/key.pem" -in signing/seaglass-cert.pem -name seaglass \
