@@ -98,17 +98,17 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
   <tr>
     <td align="center"><img src="docs/screenshots/android/home.jpg" width="200" alt="Home on Android"><br><sub>Home</sub></td>
     <td align="center"><img src="docs/screenshots/android/search.jpg" width="200" alt="Search on Android"><br><sub>Search</sub></td>
-    <td align="center"><img src="docs/screenshots/android/player.jpg" width="200" alt="Player on Android"><br><sub>Player</sub></td>
+    <td align="center"><img src="docs/screenshots/android/player.jpg" width="200" alt="Player in the Classico look on Android"><br><sub>Player</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/android/artist.jpg" width="200" alt="Artist on Android"><br><sub>Artist</sub></td>
-    <td align="center"><img src="docs/screenshots/android/lyrics.jpg" width="200" alt="Lyrics with translation on Android"><br><sub>Lyrics and translation</sub></td>
+    <td align="center"><img src="docs/screenshots/android/onda.jpg" width="200" alt="Home in the Onda look on Android"><br><sub>Onda look</sub></td>
     <td align="center"><img src="docs/screenshots/android/settings.jpg" width="200" alt="Audio settings on Android"><br><sub>Audio settings</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/android/automix.jpg" width="200" alt="AutoMix in the playback settings on Android"><br><sub>AutoMix (beta)</sub></td>
     <td align="center"><img src="docs/screenshots/android/equalizer.jpg" width="200" alt="Equaliser on the Rock preset on Android"><br><sub>Equaliser</sub></td>
-    <td></td>
+    <td align="center"><img src="docs/screenshots/android/classic.jpg" width="200" alt="Home in the Classico look on Android"><br><sub>Classico look</sub></td>
   </tr>
 </table>
 
