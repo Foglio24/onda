@@ -46,3 +46,6 @@
 "Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "How much the next song may speed up or slow down to match the beat of the one playing, without changing its key: 4, 8 or 12 %. When the two tempos are further apart, AutoMix switches to the next song on the first beat of a bar.";
 "Dispositivo di uscita" = "Output device";
 "Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "Bit-perfect sends the audio unchanged: the tempo comes back when you turn it off.";
+"Seaglass si è chiusa per un errore" = "Seaglass closed because of an error";
+"L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "Last time, Seaglass closed suddenly. You can send the error's details to whoever makes the app, so it can be fixed: they say the phone's model, the Android version and where in the app it stopped.";
+"Condividi i dettagli" = "Share the details";

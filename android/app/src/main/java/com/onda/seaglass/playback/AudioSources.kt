@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -129,6 +130,20 @@ class SeaglassDownloadService : DownloadService(
     private val helper by lazy { DownloadNotificationHelper(this, Downloads.CHANNEL) }
 
     override fun getDownloadManager(): DownloadManager = Downloads.manager
+
+    /**
+     * Android can refuse to let the service come to the foreground: started again in the background
+     * after the system closed the app (Samsung's phones do it often), or past Android 15's daily time
+     * for downloads. Media3 doesn't catch that refusal, so the app would crash: the service stops
+     * instead, and the downloads go on while the app is open, and resume the next time it opens.
+     */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = try {
+        super.onStartCommand(intent, flags, startId)
+    } catch (refused: IllegalStateException) {
+        Log.w("Downloads", "The download service couldn't come to the foreground", refused)
+        stopSelf()
+        START_NOT_STICKY
+    }
 
     override fun getScheduler(): Scheduler? = null
 

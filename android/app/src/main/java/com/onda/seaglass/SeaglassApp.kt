@@ -16,6 +16,8 @@ import com.onda.seaglass.playback.PlayerController
 class SeaglassApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
+        // Before anything else, so a crash at launch is written down too.
+        com.onda.seaglass.core.CrashLog.install(this)
         L10n.load(this)
         Prefs.init(this)
         com.onda.seaglass.data.RecentSearches.init(this)

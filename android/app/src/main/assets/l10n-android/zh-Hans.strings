@@ -46,3 +46,6 @@
 "Quanto il brano successivo può accelerare o rallentare per andare a tempo con quello in corso, senza cambiare tonalità: 4, 8 o 12 %. Se i due tempi sono più lontani, AutoMix passa al brano successivo sul primo tempo di una battuta." = "下一首歌曲为对上当前歌曲的节拍可以加快或放慢多少，且不改变音调：4%、8% 或 12 %。如果两首歌的速度相差更远，AutoMix 会在一个小节的第一拍切换到下一首歌曲。";
 "Dispositivo di uscita" = "输出设备";
 "Il bit-perfect invia l'audio senza modifiche: il tempo riprende quando lo spegni." = "比特完美输出会原样发送音频：关闭后速度会恢复。";
+"Seaglass si è chiusa per un errore" = "Seaglass 因错误而关闭";
+"L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "上次 Seaglass 突然关闭了。你可以把错误详情发送给应用的开发者以便修复：其中包含手机型号、Android 版本以及应用停止的位置。";
+"Condividi i dettagli" = "分享详情";

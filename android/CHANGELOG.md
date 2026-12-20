@@ -14,6 +14,8 @@
 - **AutoMix mixed almost nothing but crossfades.** Songs whose tempos were more than 6 % apart (most pairs) got a plain blend. Now they are matched within "Variazione di tempo", from the tempo measured on the beats where the mix happens; and when the two tempos are further apart, AutoMix switches to the next song on the first beat of a bar, as a DJ's cut, instead of fading. The beats of songs with a steady tempo are found on a straight grid, so the mixes land on the beat (songs analysed by earlier versions are analysed again).
 - The knob on the player's bar stayed at the start while the song played, until the bar was first touched.
 - The sleep timer's dialog was dark in the light mode.
+- **Downloads could close the app**, on Samsung's phones above all: when Android refused to bring the download service to the foreground (started again in the background after the system closed the app, or past Android 15's daily time for downloads), the app crashed. Now the service stops instead, and the downloads go on while the app is open and resume the next time it opens. A download Android won't hand to the service starts straight away, and an error reading the list of downloads no longer closes the app.
+- **After a crash**, the next launch offers to share what happened (the phone's model, Android's version and where in the app it stopped) through Android's menu, so it can be fixed. It is kept only on the phone and sent nowhere by itself.
 
 ### Notes
 - The output switcher is Android's own: from Android 14 the system's switcher, on Android 10 to 13 the media output panel of the system, as its media controls open it.

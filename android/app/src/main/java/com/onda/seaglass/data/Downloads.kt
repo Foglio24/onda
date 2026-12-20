@@ -84,14 +84,24 @@ object Downloads {
     /** Re-reads every download; while some run, again every half second for their progress. */
     private fun refresh() {
         val map = LinkedHashMap<String, Item>()
-        manager.downloadIndex.getDownloads().use { cursor ->
-            while (cursor.moveToNext()) {
-                val download = cursor.download
-                val track = runCatching { Track.fromJson(JSONObject(String(download.request.data))) }.getOrNull() ?: continue
-                map[download.request.id] = Item(
-                    track, download.state, download.percentDownloaded.coerceAtLeast(0f), download.bytesDownloaded, download.startTimeMs,
-                )
+        // The index is a database: an error reading it (a busy or full disk) leaves the list as it was
+        // until the next change, rather than closing the app.
+        val read = runCatching {
+            manager.downloadIndex.getDownloads().use { cursor ->
+                while (cursor.moveToNext()) {
+                    val download = cursor.download
+                    val track = runCatching { Track.fromJson(JSONObject(String(download.request.data))) }.getOrNull() ?: continue
+                    map[download.request.id] = Item(
+                        track, download.state, download.percentDownloaded.coerceAtLeast(0f), download.bytesDownloaded, download.startTimeMs,
+                    )
+                }
             }
+        }
+        if (read.isFailure) {
+            android.util.Log.w("Downloads", "Couldn't read the downloads", read.exceptionOrNull())
+            handler.removeCallbacks(poll)
+            handler.postDelayed(poll, 2_000)
+            return
         }
         completed.clear()
         map.values.filter { it.isComplete }.forEach { completed += it.track.videoId }
@@ -121,13 +131,32 @@ object Downloads {
                 .setCustomCacheKey(track.videoId)
                 .setData(track.toJson().toString().toByteArray())
                 .build()
-            DownloadService.sendAddDownload(appContext, SeaglassDownloadService::class.java, request, false)
+            send({ DownloadService.sendAddDownload(appContext, SeaglassDownloadService::class.java, request, false) }) {
+                manager.addDownload(request)
+            }
         }
     }
 
-    fun remove(track: Track) = DownloadService.sendRemoveDownload(appContext, SeaglassDownloadService::class.java, track.videoId, false)
+    fun remove(track: Track) = send({
+        DownloadService.sendRemoveDownload(appContext, SeaglassDownloadService::class.java, track.videoId, false)
+    }) { manager.removeDownload(track.videoId) }
 
-    fun removeAll() = DownloadService.sendRemoveAllDownloads(appContext, SeaglassDownloadService::class.java, false)
+    fun removeAll() = send({
+        DownloadService.sendRemoveAllDownloads(appContext, SeaglassDownloadService::class.java, false)
+    }) { manager.removeAllDownloads() }
+
+    /**
+     * Through the download service, which keeps the downloads going with the app in the background; if
+     * Android won't start it now, straight to the download manager, which works while the app is open.
+     */
+    private fun send(viaService: () -> Unit, direct: () -> Unit) {
+        try {
+            viaService()
+        } catch (refused: IllegalStateException) {
+            android.util.Log.w("Downloads", "The download service couldn't start", refused)
+            direct()
+        }
+    }
 
     /** Stops the downloads of [tracks] that haven't finished (the playlist's "tocca per fermare"). */
     fun cancel(tracks: List<Track>) {

@@ -80,6 +80,11 @@ adb logcat -d -s AutoMix:* Transitions:* > "$out/automix-log.txt" || true
 shot 16-karaoke 90 --es scene karaoke
 adb logcat -d -s Karaoke:* > "$out/karaoke-log.txt" || true
 
+# Downloads: an album's first songs downloaded (the download service in the foreground), then the
+# Downloads page with their progress. A crash here shows in crash.txt at the end.
+shot 17-downloads 45 --es scene download
+adb logcat -d -s Downloads:* DownloadService:* DownloadManager:* AndroidRuntime:* > "$out/downloads-log.txt" || true
+
 # Right to left, and another script.
 adb shell cmd locale set-app-locales "$pkg" --locales ar
 shot 10-search-arabic 15 --es scene search --es query "Fairuz"
