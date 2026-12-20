@@ -1,5 +1,10 @@
 # Seaglass for Windows changelog
 
+## 1.10.0 (2026-12-20)
+
+### Added
+- **Importa dal tuo account YouTube** (the library's "+" menu and the Playlist page), as on the iPhone and Android: once your YouTube account is linked on your Seaglass account's page (it opens from here, already signed in), choose which of its playlists to copy into the library, with your liked videos first. Seaglass only reads them, through YouTube's official API: nothing changes on your YouTube account. Imported again, a playlist gets only the songs added on YouTube since, at the end; what you removed or moved in Seaglass stays. It's free, as YouTube links are, and it shows up once the account service can link YouTube accounts.
+
 ## 1.9.0 (2026-12-20)
 
 ### Added

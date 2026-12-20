@@ -95,6 +95,9 @@ object Account {
     private val _premiumEnabled = MutableStateFlow(false)
     /** Premium can be bought (the service says so): only then are Premium features locked, as on the iPhone. */
     val premiumEnabled: StateFlow<Boolean> = _premiumEnabled
+    private val _youtubeEnabled = MutableStateFlow(false)
+    /** The service can link a YouTube account (its Google sign-in is set up): only then is the import from it offered. */
+    val youtubeEnabled: StateFlow<Boolean> = _youtubeEnabled
     private val _waiting = MutableStateFlow(false)
     /** The browser is open on the sign-in page. */
     val waiting: StateFlow<Boolean> = _waiting
@@ -177,8 +180,10 @@ object Account {
 
     private suspend fun refreshStatus() {
         runCatching {
-            val enabled = JSONObject(send("v1/status", "GET", null, null)).optBoolean("premiumEnabled", false)
+            val status = JSONObject(send("v1/status", "GET", null, null))
+            val enabled = status.optBoolean("premiumEnabled", false)
             _premiumEnabled.value = enabled
+            _youtubeEnabled.value = status.optBoolean("youtubeEnabled", false)
             writeState(readState().put("premiumEnabled", enabled))
         }
     }
@@ -204,11 +209,14 @@ object Account {
         }
     }
 
-    /** The account page in the browser, signed in (a link that works once, within a minute); [premium] opens its Premium part. */
-    fun openAccountPage(premium: Boolean = false) {
+    /**
+     * The account page in the browser, signed in (a link that works once, within a minute); [premium] opens
+     * its Premium part, [view] another part ("youtube": linking a YouTube account).
+     */
+    fun openAccountPage(premium: Boolean = false, view: String? = null) {
         scope.launch {
             val token = token
-            val body = JSONObject().apply { if (premium) put("view", "premium") }.toString()
+            val body = JSONObject().apply { (view ?: "premium".takeIf { premium })?.let { put("view", it) } }.toString()
             val url = token?.let {
                 runCatching { JSONObject(send("v1/auth/web-link", "POST", body, it)).optString("url") }.getOrNull()
             }?.takeIf { it.startsWith("$ORIGIN/") } ?: "$ORIGIN/account"
@@ -328,6 +336,26 @@ object Account {
     }
 
     // MARK: Requests and storage
+
+    /** A refusal from the account service, with its error code ("youtube_not_linked"); 401 when not signed in. */
+    class ServiceException(val status: Int, val code: String?) : java.io.IOException("HTTP $status")
+
+    /** A GET for the signed-in account, off the main thread and cancellable; a refusal is a [ServiceException]. */
+    suspend fun get(path: String): JSONObject {
+        val token = token ?: throw ServiceException(401, null)
+        val request = Request.Builder().url("$ORIGIN/$path").header("Accept", "application/json")
+            .header("Authorization", "Bearer $token").build()
+        return Http.send(request) { response ->
+            val text = response.body.string()
+            if (!response.isSuccessful) {
+                // The session ended on the page (or the account was deleted): signed out here too, as refresh() does.
+                if (response.code == 401) endSession()
+                val code = runCatching { JSONObject(text).optString("error") }.getOrNull()?.takeIf { it.isNotEmpty() }
+                throw ServiceException(response.code, code)
+            }
+            JSONObject(text)
+        }
+    }
 
     private fun send(path: String, method: String, body: String?, token: String?): String {
         val builder = Request.Builder().url("$ORIGIN/$path").header("Accept", "application/json")

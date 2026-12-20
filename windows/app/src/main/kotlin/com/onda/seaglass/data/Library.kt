@@ -105,6 +105,13 @@ object Library {
         playlist.copy(tracks = tracks)
     }
 
+    /** Adds [tracks] at the end of the playlist, each one not already in it (an imported playlist's new songs). */
+    fun appendTracks(tracks: List<Track>, playlistId: String) = update(playlistId) { playlist ->
+        val have = playlist.tracks.mapTo(HashSet()) { it.videoId }
+        val added = tracks.filter { have.add(it.videoId) }
+        if (added.isEmpty()) playlist else playlist.copy(tracks = playlist.tracks + added)
+    }
+
     fun removeTrack(index: Int, playlistId: String) = update(playlistId) { playlist ->
         playlist.copy(tracks = playlist.tracks.filterIndexed { i, _ -> i != index })
     }

@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -408,6 +409,8 @@ private fun LibraryPanel(collapsed: Boolean) {
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var importingSpotify by remember { mutableStateOf(false) }
+    var importingYouTube by remember { mutableStateOf(false) }
+    val youtube by Account.youtubeEnabled.collectAsState()
     // Seaglass names the library's parts as the iPhone's Seaglass style does ("Libreria", "Preferiti").
     val seaglass = palette.style == Style.SEAGLASS
     val entries = buildList {
@@ -474,6 +477,17 @@ private fun LibraryPanel(collapsed: Boolean) {
                                 if (Account.unlocks()) importing = true else Nav.premium = tr("Importa playlist da link")
                             },
                         )
+                        // Free, as YouTube links are; offered once the account service can link YouTube.
+                        if (youtube) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(tr("Importa dal tuo account YouTube")) },
+                                leadingIcon = { Icon(Icons.Rounded.VideoLibrary, null) },
+                                onClick = {
+                                    menu = false
+                                    importingYouTube = true
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -494,6 +508,7 @@ private fun LibraryPanel(collapsed: Boolean) {
     }
     if (importing) com.onda.seaglass.ui.pages.ImportPlaylistDialog(onSpotifyAccount = { importing = false; importingSpotify = true }) { importing = false }
     if (importingSpotify) com.onda.seaglass.ui.pages.SpotifyImportDialog { importingSpotify = false }
+    if (importingYouTube) com.onda.seaglass.ui.pages.YouTubeImportDialog { importingYouTube = false }
 }
 
 /**

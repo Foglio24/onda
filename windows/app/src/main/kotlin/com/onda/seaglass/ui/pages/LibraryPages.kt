@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -98,6 +99,8 @@ fun PlaylistsPage() {
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var importingSpotify by remember { mutableStateOf(false) }
+    var importingYouTube by remember { mutableStateOf(false) }
+    val youtube by com.onda.seaglass.account.Account.youtubeEnabled.collectAsState()
     Page {
         Title(tr("Playlist"))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -106,6 +109,8 @@ fun PlaylistsPage() {
                 // A Premium feature, as on the iPhone.
                 if (com.onda.seaglass.account.Account.unlocks()) importing = true else Nav.premium = tr("Importa playlist da link")
             }
+            // Free, as YouTube links are; offered once the account service can link YouTube.
+            if (youtube) PillButton(tr("Importa dal tuo account YouTube"), Icons.Rounded.VideoLibrary) { importingYouTube = true }
         }
         if (playlists.isEmpty()) {
             EmptyState(Icons.AutoMirrored.Rounded.QueueMusic, tr("Nessuna playlist"))
@@ -128,6 +133,7 @@ fun PlaylistsPage() {
     }
     if (importing) ImportPlaylistDialog(onSpotifyAccount = { importing = false; importingSpotify = true }) { importing = false }
     if (importingSpotify) SpotifyImportDialog { importingSpotify = false }
+    if (importingYouTube) YouTubeImportDialog { importingYouTube = false }
 }
 
 @Composable
