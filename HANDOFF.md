@@ -120,6 +120,14 @@ on Android too (`playback/PlaybackTempo.kt`, keys `playback.tempo`, `playback.te
 service sets `PlaybackParameters` only when the effective tempo changes and transitions wait while it isn't 0).
 The classic player's bottom row is Spotify's (`ui/PlayerOutput.kt`: the system output switcher and the device's
 name); the sleep timer, the equalizer and the karaoke are in the player's "···" (`TrackMenu`'s `extra` slot).
+The owner's father (Samsung Galaxy A53) said downloads closed the app. They did on every phone since 0.2.0: Media3's
+`DownloadService` was given a channel id with name resource 0, and its `onCreate` calls `getString(0)`, which
+throws (`DownloadServiceCheck` reproduces it). `SeaglassDownloadService` now passes
+`FOREGROUND_NOTIFICATION_ID_NONE` and comes to the foreground itself, inside a try/catch (Android 12's background
+refusal, Android 15's dataSync limit), leaving it while downloads wait for a connection; `Downloads.setVisible`
+(MainActivity's start/stop) starts the service when downloads are left unfinished, since Media3 keeps them paused
+until the service first runs in a process. `core/CrashLog.kt` writes the next crash to `last-crash.txt`, and the
+app offers to share it on the next launch.
 **New release key (2026-12-20).** The key that signed 0.2.0 to 0.4.3 was made in an earlier container of a
 cloud session and never saved anywhere lasting, so it is gone, and no build can update 0.4.3 in place. With
 the owner's agreement a new key was made (EC P-256, certificate `CN=Seaglass, O=Foglio24`, SHA-256

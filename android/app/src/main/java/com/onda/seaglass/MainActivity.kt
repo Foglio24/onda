@@ -44,6 +44,16 @@ class MainActivity : ComponentActivity() {
         if (emulator) Account.screenshots = true
     }
 
+    override fun onStart() {
+        super.onStart()
+        com.onda.seaglass.data.Downloads.setVisible(true)
+    }
+
+    override fun onStop() {
+        com.onda.seaglass.data.Downloads.setVisible(false)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         // Back from the browser without signing in: "Accedi" can be tapped again.

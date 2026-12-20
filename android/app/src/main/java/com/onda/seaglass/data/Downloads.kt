@@ -69,7 +69,10 @@ object Downloads {
                     refresh()
                 }
                 override fun onDownloadRemoved(manager: DownloadManager, download: Download) = refresh()
-                override fun onInitialized(manager: DownloadManager) = refresh()
+                override fun onInitialized(manager: DownloadManager) {
+                    refresh()
+                    resumeService()
+                }
             })
         }
         loudnessFile = File(appContext.filesDir, "download-loudness.json")
@@ -147,7 +150,8 @@ object Downloads {
 
     /**
      * Through the download service, which keeps the downloads going with the app in the background; if
-     * Android won't start it now, straight to the download manager, which works while the app is open.
+     * Android won't start it now, straight to the download manager, which works while the app is open
+     * (it starts paused, until the service first runs).
      */
     private fun send(viaService: () -> Unit, direct: () -> Unit) {
         try {
@@ -155,6 +159,29 @@ object Downloads {
         } catch (refused: IllegalStateException) {
             android.util.Log.w("Downloads", "The download service couldn't start", refused)
             direct()
+            manager.resumeDownloads()
+        }
+    }
+
+    /** Whether the app is on screen: only then does Android let the download service start. */
+    private var visible = false
+
+    /** MainActivity's start and stop. */
+    fun setVisible(visible: Boolean) {
+        this.visible = visible
+        if (visible) resumeService()
+    }
+
+    /**
+     * Downloads left unfinished when the app was closed wait (Media3 starts them paused) until the
+     * service runs again: it's started as soon as the app is on screen.
+     */
+    private fun resumeService() {
+        if (!visible || !manager.isInitialized || manager.currentDownloads.isEmpty()) return
+        try {
+            DownloadService.start(appContext, SeaglassDownloadService::class.java)
+        } catch (refused: IllegalStateException) {
+            android.util.Log.w("Downloads", "The download service couldn't start", refused)
         }
     }
 
