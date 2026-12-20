@@ -1,5 +1,10 @@
 package com.onda.seaglass.ui.pages
 
+import androidx.compose.ui.text.withStyle
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -207,6 +212,7 @@ fun SettingsPage() {
     val autoUpdate by Prefs.autoUpdate.state.collectAsState()
     val skipMixes by Prefs.skipLongMixes.state.collectAsState()
     val update by AppUpdater.state.collectAsState()
+    var notesFor by remember { mutableStateOf<AppUpdater.State.Ready?>(null) }
     val signedIn by Account.signedIn.collectAsState()
     val details by Account.details.collectAsState()
     var languageChanged by remember { mutableStateOf(false) }
@@ -350,7 +356,14 @@ fun SettingsPage() {
                     else -> PillButton(tr("Cerca aggiornamenti")) { AppUpdater.check() }
                 }
             }
+            // As on the iPhone: what the version waiting to be installed changes, before restarting for it.
+            (update as? AppUpdater.State.Ready)?.takeIf { it.notes.isNotBlank() }?.let { ready ->
+                SettingRow(tr("Novità della %@", ready.version), onClick = { notesFor = ready }) {
+                    Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(20.dp), tint = LocalPalette.current.accent)
+                }
+            }
         }
+        notesFor?.let { ready -> ReleaseNotesDialog(ready.version, ready.notes) { notesFor = null } }
 
         SectionHeader(tr("Informazioni"))
         Group {
@@ -673,4 +686,40 @@ private fun LastFMSettings() {
         }
     }
     SettingRow(tr("Modifica chiavi API"), onClick = { editing = true })
+}
+
+/** "Novità della …": the notes of the version that is ready, in a dialog, with its headings and bullets. */
+@Composable
+private fun ReleaseNotesDialog(version: String, notes: String, onDismiss: () -> Unit) {
+    val palette = LocalPalette.current
+    val blocks = remember(notes) { com.onda.seaglass.update.ReleaseNoteBlock.parse(notes) }
+    fun styled(text: String) = androidx.compose.ui.text.buildAnnotatedString {
+        com.onda.seaglass.update.ReleaseNoteBlock.spans(text).forEach { (part, bold) ->
+            if (bold) withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)) { append(part) } else append(part)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Novità della %@", version)) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                blocks.forEach { block ->
+                    when (block) {
+                        is com.onda.seaglass.update.ReleaseNoteBlock.Heading ->
+                            Text(block.text, color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+                        is com.onda.seaglass.update.ReleaseNoteBlock.Bullet -> Row(Modifier.padding(start = (block.level * 16).dp)) {
+                            Text("•", color = palette.secondary, fontSize = 14.sp, modifier = Modifier.width(14.dp))
+                            Text(styled(block.text), color = palette.text, fontSize = 14.sp, lineHeight = 20.sp)
+                        }
+                        is com.onda.seaglass.update.ReleaseNoteBlock.Paragraph ->
+                            Text(styled(block.text), color = palette.text, fontSize = 14.sp, lineHeight = 20.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); if (AppUpdater.installNow()) WindowsIntegration.quit() }) { Text(tr("Riavvia e aggiorna")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Chiudi")) } },
+    )
 }

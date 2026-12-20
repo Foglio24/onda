@@ -4,6 +4,7 @@
 
 ### Added
 - **Anteprima del testo** in the panel on the right, as under the iPhone's classic player: a card in the cover's colour shows four lines of the lyrics, from the one before the line being sung, and lights up the ones already sung (plain lyrics show their first four lines). A click on it, or on "Mostra testo", opens the whole lyrics in the panel. In Onda it has the sea's wave behind it and the gradient button.
+- **Novità della versione**, as on the iPhone: when an update has been downloaded, Impostazioni › Aggiornamenti shows "Novità della …" under it, with what the new version changes, and "Riavvia e aggiorna" right there.
 
 ## 1.8.0 (2026-12-19)
 
