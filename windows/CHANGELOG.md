@@ -4,6 +4,7 @@
 
 ### Added
 - **Anteprima del testo** in the panel on the right, as under the iPhone's classic player: a card in the cover's colour shows four lines of the lyrics, from the one before the line being sung, and lights up the ones already sung (plain lyrics show their first four lines). A click on it, or on "Mostra testo", opens the whole lyrics in the panel. In Onda it has the sea's wave behind it and the gradient button.
+- **Informazioni sull'artista** and **Riconoscimenti** in the panel on the right, under "Prossimo in coda", as under the iPhone's classic player: the first artist's photo, their monthly listeners, the start of their biography ("mostra altro" opens the rest) and "Vai all'artista"; then up to four people who made the song, with their roles, and "Mostra tutto" for the song's full details. Local files don't show them.
 - **Novità della versione**, as on the iPhone: when an update has been downloaded, Impostazioni › Aggiornamenti shows "Novità della …" under it, with what the new version changes, and "Riavvia e aggiorna" right there.
 
 ## 1.8.0 (2026-12-19)

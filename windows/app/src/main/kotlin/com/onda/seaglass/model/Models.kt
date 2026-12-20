@@ -105,6 +105,8 @@ data class ArtistPage(
     /** The playlist with all of the artist's songs. */
     val songsPlaylistId: String?,
     val shelves: List<MusicShelf>,
+    /** "1,2 Mln ascoltatori mensili", as YouTube writes it in the app's language; null when it doesn't. */
+    val monthlyListeners: String? = null,
 )
 
 data class AlbumPage(

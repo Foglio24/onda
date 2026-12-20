@@ -31,6 +31,25 @@ data class SongDetails(
     /** The text of videos without catalogue data. */
     val description: String? = null,
 ) {
+    /**
+     * The people behind the song for the player's "Riconoscimenti", as the iPhone lists them: the song's
+     * [artists] first as main artists, then everyone in the credits, each once with all of their roles.
+     */
+    fun people(artists: List<String>): List<Pair<String, List<String>>> {
+        val people = mutableListOf<Pair<String, List<String>>>()
+        fun add(name: String, roles: List<String>) {
+            val trimmed = name.trim()
+            if (trimmed.isEmpty()) return
+            val index = people.indexOfFirst { it.first.equals(trimmed, ignoreCase = true) }
+            if (index < 0) people += trimmed to roles.distinct()
+            else people[index] = people[index].first to (people[index].second + roles).distinct()
+        }
+        val main = tr("Artista principale")
+        artists.forEach { add(it, listOf(main)) }
+        credits.forEach { (role, names) -> names.forEach { add(it, listOf(role)) } }
+        return people
+    }
+
     companion object {
         private const val ENDPOINT = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
         private const val VERSION = "20.10.4"

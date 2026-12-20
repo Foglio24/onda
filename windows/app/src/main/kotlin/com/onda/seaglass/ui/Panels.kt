@@ -3,6 +3,7 @@ package com.onda.seaglass.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -142,6 +143,83 @@ fun NowPlayingPanel() {
                 }
             }
         }
+        if (!track.isLocal) {
+            ArtistCard(track)
+            CreditsCard(track)
+        }
+    }
+}
+
+/**
+ * "Informazioni sull'artista", as under the iPhone's classic player: the artist's photo with the title on it,
+ * the name, the monthly listeners when YouTube gives them, "Vai all'artista" and the biography, three lines
+ * with "mostra altro". One request per song's artist; nothing when the page can't be read.
+ */
+@Composable
+private fun ArtistCard(track: com.onda.seaglass.model.Track) {
+    val palette = LocalPalette.current
+    val page by produceState<com.onda.seaglass.model.ArtistPage?>(null, track.artistId, track.primaryArtist) {
+        value = null
+        val id = track.artistId ?: return@produceState
+        value = runCatching { com.onda.seaglass.data.InnerTube.artist(id) }.getOrNull()
+    }
+    val artist = page ?: return
+    var expanded by remember(track.artistId) { mutableStateOf(false) }
+    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(styleShape(8.dp, 18.dp)).background(panelCardColor(palette))) {
+        Box(Modifier.fillMaxWidth().height(200.dp)) {
+            RemoteImage(artist.artworkUrl, Modifier.fillMaxSize(), RoundedCornerShape(0.dp))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent, Color.Transparent))))
+            Text(tr("Informazioni sull'artista"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+        }
+        Column(Modifier.padding(16.dp)) {
+            Text(artist.name.ifBlank { track.primaryArtist }, color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            artist.monthlyListeners?.let { Text(it, color = palette.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp)) }
+            Box(
+                Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).border(1.dp, palette.secondary, RoundedCornerShape(50))
+                    .clickable { Nav.open(Route.Artist(track.artistId, track.primaryArtist)) }.padding(horizontal = 14.dp, vertical = 6.dp),
+            ) { Text(tr("Vai all'artista"), color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            artist.about?.takeIf { it.isNotBlank() }?.let { about ->
+                Text(about, color = palette.secondary, fontSize = 13.sp, lineHeight = 19.sp, maxLines = if (expanded) Int.MAX_VALUE else 3,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+                if (about.length > 150) {
+                    Text(tr(if (expanded) "mostra meno" else "mostra altro"), color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(4.dp)).clickable { expanded = !expanded }.padding(vertical = 2.dp))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "Riconoscimenti": the first four people behind the song with their roles, from what the label sent with
+ * it (SongDetails); "Mostra tutto" opens "Informazioni sul brano". The song's own artists open their page.
+ */
+@Composable
+private fun CreditsCard(track: com.onda.seaglass.model.Track) {
+    val palette = LocalPalette.current
+    val details by produceState<com.onda.seaglass.data.SongDetails?>(null, track.videoId) {
+        value = null
+        value = runCatching { com.onda.seaglass.data.SongDetails.load(track.videoId) }.getOrNull()
+    }
+    val people = remember(details, track.videoId) { (details ?: com.onda.seaglass.data.SongDetails()).people(track.artists).take(4) }
+    if (people.isEmpty()) return
+    PanelCard(Modifier.padding(top = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Riconoscimenti"), color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(tr("Mostra tutto"), color = palette.secondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { Nav.open(Route.SongInfo(track)) }.padding(4.dp))
+        }
+        people.forEach { (name, roles) ->
+            val isArtist = track.artists.any { it.equals(name, ignoreCase = true) }
+            Column(
+                Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(6.dp))
+                    .clickable(enabled = isArtist) { Nav.open(Route.Artist(if (name.equals(track.primaryArtist, true)) track.artistId else null, name)) }
+                    .padding(vertical = 2.dp),
+            ) {
+                Text(name, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(roles.joinToString(", "), color = palette.secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
@@ -199,13 +277,16 @@ private fun LyricsPreviewCard(track: com.onda.seaglass.model.Track) {
     }
 }
 
+/** The panel's cards: Classico's dark grey (Spotify's), the style's card colour otherwise. */
+private fun panelCardColor(palette: Palette): Color = if (palette.dark && palette.style == Style.CLASSIC) Color(0xFF1F1F1F) else palette.card
+
 @Composable
 private fun PanelCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val palette = LocalPalette.current
     Hoverable { hovered ->
         Column(
             modifier.fillMaxWidth().clip(styleShape(8.dp, 18.dp))
-                .background(if (hovered && onClick != null) palette.cardHover else if (palette.dark && palette.style == Style.CLASSIC) Color(0xFF1F1F1F) else palette.card)
+                .background(if (hovered && onClick != null) palette.cardHover else panelCardColor(palette))
                 .clickable(enabled = onClick != null) { onClick?.invoke() }
                 .padding(16.dp),
         ) { content() }
