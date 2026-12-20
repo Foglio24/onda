@@ -194,8 +194,12 @@ Updates install over the app, keeping its library; **Settings → Updates** find
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/windows/home.jpg" width="420" alt="A playlist and what's playing on Windows"><br><sub>Library, playlist and what's playing</sub></td>
+    <td align="center"><img src="docs/screenshots/windows/home.jpg" width="420" alt="A playlist, the artist and what's next on Windows"><br><sub>Library, playlist and what's playing</sub></td>
     <td align="center"><img src="docs/screenshots/windows/player.jpg" width="420" alt="The full-screen player with synced lyrics on Windows"><br><sub>Full-screen player with lyrics</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/windows/onda.jpg" width="420" alt="Home in the Onda style, with the lyrics preview, on Windows"><br><sub>Onda style, with the lyrics preview</sub></td>
+    <td align="center"><img src="docs/screenshots/windows/classic-light.jpg" width="420" alt="A playlist in the Classico style, light, on Windows"><br><sub>Classico style, light</sub></td>
   </tr>
 </table>
 
