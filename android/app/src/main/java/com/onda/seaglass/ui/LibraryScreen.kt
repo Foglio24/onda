@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -101,12 +102,18 @@ fun LibraryScreen() {
     val localAllowed = localState != com.onda.seaglass.data.LocalMusic.State.NEEDS_PERMISSION
     var creating by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
+    var importingYouTube by remember { mutableStateOf(false) }
+    // Offered once the account service can link a YouTube account.
+    val youtube by com.onda.seaglass.account.Account.youtubeEnabled.collectAsStateWithLifecycle()
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val downloaded = downloads.values.count { it.isComplete }
     val active = downloads.values.count { it.isActive }
 
     if (LocalStyle.current.isFlat) {
-        FlatLibrary(liked, history, playlists, downloads, events, onCreate = { creating = true }, onImport = { importing = true })
+        FlatLibrary(
+            liked, history, playlists, downloads, events, onCreate = { creating = true }, onImport = { importing = true },
+            onImportYouTube = if (youtube) ({ importingYouTube = true }) else null,
+        )
     } else LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current),
@@ -152,6 +159,10 @@ fun LibraryScreen() {
                 ActionRow(tr("Nuova playlist"), Icons.Rounded.AddCircle) { creating = true }
                 ListDivider(16.dp)
                 ActionRow(tr("Importa playlist"), Icons.Rounded.Link) { importing = true }
+                if (youtube) {
+                    ListDivider(16.dp)
+                    ActionRow(tr("Importa dal tuo account YouTube"), Icons.Rounded.VideoLibrary) { importingYouTube = true }
+                }
                 playlists.forEach { playlist ->
                     ListDivider(16.dp)
                     Row(
@@ -181,6 +192,9 @@ fun LibraryScreen() {
     if (importing) {
         ImportPlaylistDialog(onDismiss = { importing = false })
     }
+    if (importingYouTube) {
+        YouTubeImportDialog(onDismiss = { importingYouTube = false })
+    }
 }
 
 /**
@@ -196,6 +210,7 @@ private fun FlatLibrary(
     events: List<com.onda.seaglass.data.ListenEvent>,
     onCreate: () -> Unit,
     onImport: () -> Unit,
+    onImportYouTube: (() -> Unit)?,
 ) {
     val app = LocalApp.current
     val onda = LocalStyle.current == com.onda.seaglass.data.InterfaceStyle.ONDA
@@ -224,6 +239,12 @@ private fun FlatLibrary(
                             text = { Text(tr("Importa playlist")) }, leadingIcon = { Icon(Icons.Rounded.Link, null) },
                             onClick = { menu = false; onImport() },
                         )
+                        onImportYouTube?.let { open ->
+                            DropdownMenuItem(
+                                text = { Text(tr("Importa dal tuo account YouTube")) }, leadingIcon = { Icon(Icons.Rounded.VideoLibrary, null) },
+                                onClick = { menu = false; open() },
+                            )
+                        }
                     }
                 }
             },

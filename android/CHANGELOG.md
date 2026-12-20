@@ -4,6 +4,7 @@
 
 ### Added
 - **Tempo** (Premium), as on the iPhone: the player's tempo button opens a DJ app's tempo fader. Songs play up to 15 % faster or slower (or 8, 25 or 50 %, in "Intervallo"), by dragging the fader or nudging it with − and +; the dot beside it goes back to the song's own tempo. With **Blocca tonalità** on (the default) the voice keeps its pitch at any tempo; off, it changes with the tempo as on a turntable. Once the song is measured, the tempo shows in BPM. It stays for every song until it's reset; while the tempo is changed, AutoMix and the crossfade pause and the songs follow one another without a mix. Bit-perfect output plays the songs' own tempo.
+- **Importa dal tuo account YouTube** (Library, beside "Importa playlist"), as on the iPhone: once your YouTube account is linked on your Seaglass account's page (it opens from here), choose which of its playlists to copy into the library, with your liked videos first. Seaglass only reads them, through YouTube's official API: nothing changes on your YouTube account. Imported again, a playlist gets only the songs added on YouTube since, at the end; what you removed or moved in Seaglass stays. It's free, as YouTube links are, and it shows up once the account service can link YouTube accounts.
 - **Variazione di tempo** (Settings › Riproduzione, with AutoMix), as on the iPhone: how much the next song may speed up or slow down to match the beat of the one playing, without changing its key: 4, 8 (the default) or 12 %.
 
 ### Changed
