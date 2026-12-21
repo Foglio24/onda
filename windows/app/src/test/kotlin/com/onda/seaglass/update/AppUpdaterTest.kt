@@ -3,6 +3,7 @@ package com.onda.seaglass.update
 import org.json.JSONArray
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -56,5 +57,15 @@ class AppUpdaterTest {
         assertTrue(bytes.contentEquals(out.toByteArray()))
         assertEquals(bytes.size.toLong(), seen.last())
         assertEquals(seen.sorted(), seen)
+    }
+
+    @Test
+    fun installsStraightAwayOnlyWhenSeaglassIsOutOfTheWay() {
+        assertTrue(AppUpdater.isIdle(autoUpdate = true, windowVisible = false, playing = false, downloading = false))
+        // The window on screen, music, a song downloading, or automatic updates off: it waits for a restart or quit.
+        assertFalse(AppUpdater.isIdle(autoUpdate = true, windowVisible = true, playing = false, downloading = false))
+        assertFalse(AppUpdater.isIdle(autoUpdate = true, windowVisible = false, playing = true, downloading = false))
+        assertFalse(AppUpdater.isIdle(autoUpdate = true, windowVisible = false, playing = false, downloading = true))
+        assertFalse(AppUpdater.isIdle(autoUpdate = false, windowVisible = false, playing = false, downloading = false))
     }
 }

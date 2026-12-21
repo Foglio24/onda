@@ -4,7 +4,6 @@
 "30 minuti" = "30分";
 "45 minuti" = "45分";
 "Accedi per sincronizzare la libreria con iPhone, iPad e Mac." = "サインインすると、ライブラリを iPhone、iPad、Mac と同期できます。";
-"Aggiornamenti automatici" = "自動アップデート";
 "Aggiungi a una playlist" = "プレイリストに追加";
 "Aggiungi brani dal menu ··· di un brano." = "曲の ··· メニューから曲を追加できます。";
 "Aggiungi una cartella" = "フォルダを追加";
@@ -80,7 +79,7 @@
 "Scegli una cartella con la tua musica: Seaglass la legge soltanto, senza modificarla." = "音楽のフォルダを選んでください。Seaglass は読み取るだけで、何も変更しません。";
 "Scrivi nel campo in alto a sinistra." = "左上のフィールドに入力してください。";
 "Scuro" = "ダーク";
-"Seaglass cerca una nuova versione ogni ora e la installa al riavvio." = "Seaglass は1時間ごとに新しいバージョンを確認し、再起動時にインストールします。";
+"Seaglass cerca una nuova versione ogni ora e la installa da sola quando la finestra è chiusa e non c'è musica, oppure quando esci." = "Seaglass は1時間ごとに新しいバージョンを確認し、ウインドウが閉じていて音楽が再生されていないとき、または終了したときに自動でインストールします。";
 "Seaglass non è un'app ufficiale e non è affiliata a YouTube o Google." = "Seaglass は公式アプリではなく、YouTube や Google とは提携していません。";
 "Seaglass è aggiornato." = "Seaglass は最新です。";
 "Senza pause" = "ギャップレス";

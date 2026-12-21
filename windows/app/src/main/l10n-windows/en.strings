@@ -4,7 +4,6 @@
 "30 minuti" = "30 minutes";
 "45 minuti" = "45 minutes";
 "Accedi per sincronizzare la libreria con iPhone, iPad e Mac." = "Sign in to sync your library with iPhone, iPad and Mac.";
-"Aggiornamenti automatici" = "Automatic updates";
 "Aggiungi a una playlist" = "Add to a playlist";
 "Aggiungi brani dal menu ··· di un brano." = "Add songs from a song’s ··· menu.";
 "Aggiungi una cartella" = "Add a folder";
@@ -80,7 +79,7 @@
 "Scegli una cartella con la tua musica: Seaglass la legge soltanto, senza modificarla." = "Choose a folder with your music: Seaglass only reads it, without changing anything.";
 "Scrivi nel campo in alto a sinistra." = "Type in the field at the top left.";
 "Scuro" = "Dark";
-"Seaglass cerca una nuova versione ogni ora e la installa al riavvio." = "Seaglass looks for a new version every hour and installs it when it restarts.";
+"Seaglass cerca una nuova versione ogni ora e la installa da sola quando la finestra è chiusa e non c'è musica, oppure quando esci." = "Seaglass looks for a new version every hour and installs it by itself when the window is closed and no music is playing, or when you quit.";
 "Seaglass non è un'app ufficiale e non è affiliata a YouTube o Google." = "Seaglass is not an official app and is not affiliated with YouTube or Google.";
 "Seaglass è aggiornato." = "Seaglass is up to date.";
 "Senza pause" = "Gapless";

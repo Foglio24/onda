@@ -336,7 +336,7 @@ fun SettingsPage() {
 
         SectionHeader(tr("Aggiornamenti"))
         Group {
-            Toggle(tr("Aggiornamenti automatici"), tr("Seaglass cerca una nuova versione ogni ora e la installa al riavvio."), autoUpdate) { Prefs.autoUpdate.value = it }
+            Toggle(tr("Installa in automatico"), tr("Seaglass cerca una nuova versione ogni ora e la installa da sola quando la finestra è chiusa e non c'è musica, oppure quando esci."), autoUpdate) { Prefs.autoUpdate.value = it }
             SettingRow(
                 tr("Versione %@", BuildConfig.VERSION),
                 when (val current = update) {

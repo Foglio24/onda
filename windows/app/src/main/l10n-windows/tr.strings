@@ -4,7 +4,6 @@
 "30 minuti" = "30 dakika";
 "45 minuti" = "45 dakika";
 "Accedi per sincronizzare la libreria con iPhone, iPad e Mac." = "Kitaplığınızı iPhone, iPad ve Mac ile eşzamanlamak için giriş yapın.";
-"Aggiornamenti automatici" = "Otomatik güncellemeler";
 "Aggiungi a una playlist" = "Bir çalma listesine ekle";
 "Aggiungi brani dal menu ··· di un brano." = "Şarkıları bir şarkının ··· menüsünden ekleyin.";
 "Aggiungi una cartella" = "Klasör ekle";
@@ -80,7 +79,7 @@
 "Scegli una cartella con la tua musica: Seaglass la legge soltanto, senza modificarla." = "Müziğinizin bulunduğu bir klasör seçin: Seaglass yalnızca okur, hiçbir şeyi değiştirmez.";
 "Scrivi nel campo in alto a sinistra." = "Sol üstteki alana yazın.";
 "Scuro" = "Koyu";
-"Seaglass cerca una nuova versione ogni ora e la installa al riavvio." = "Seaglass her saat yeni bir sürüm arar ve yeniden başlatıldığında yükler.";
+"Seaglass cerca una nuova versione ogni ora e la installa da sola quando la finestra è chiusa e non c'è musica, oppure quando esci." = "Seaglass her saat yeni bir sürüm arar; pencere kapalıyken müzik çalmıyorsa ya da uygulamadan çıktığında onu kendiliğinden yükler.";
 "Seaglass non è un'app ufficiale e non è affiliata a YouTube o Google." = "Seaglass resmi bir uygulama değildir ve YouTube veya Google ile bağlantılı değildir.";
 "Seaglass è aggiornato." = "Seaglass güncel.";
 "Senza pause" = "Boşluksuz";

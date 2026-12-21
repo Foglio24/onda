@@ -110,9 +110,11 @@ Root: HKCU; Subkey: "Software\Classes\com.onda.player.auth\shell\open\command"; 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Seaglass"; ValueData: """{app}\Seaglass.exe"" --background"; Tasks: autostart; Flags: uninsdeletevalue
 
 [Run]
-; After a normal install: a checkbox to open Seaglass. After a silent update (the app's own): it opens again.
+; After a normal install: a checkbox to open Seaglass. After a silent update (the app's own): it opens again,
+; in the notification area when the update went in while Seaglass was there (/SEAGLASSBACKGROUND).
 Filename: "{app}\Seaglass.exe"; Description: "{cm:LaunchProgram,Seaglass}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Seaglass.exe"; Flags: nowait skipifnotsilent; Check: ShouldLaunch
+Filename: "{app}\Seaglass.exe"; Parameters: "--background"; Flags: nowait skipifnotsilent; Check: ShouldLaunchInBackground
 
 [UninstallRun]
 Filename: "{cmd}"; Parameters: "/C reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Seaglass /f"; Flags: runhidden; RunOnceId: "RemoveAutostart"
@@ -131,7 +133,13 @@ end;
 { CI installs silently to test the installer with /NOLAUNCH: nothing is opened then. }
 function ShouldLaunch: Boolean;
 begin
-  Result := not HasParam('/NOLAUNCH');
+  Result := not HasParam('/NOLAUNCH') and not HasParam('/SEAGLASSBACKGROUND');
+end;
+
+{ An update installed while Seaglass was closed to the notification area: it goes back there. }
+function ShouldLaunchInBackground: Boolean;
+begin
+  Result := not HasParam('/NOLAUNCH') and HasParam('/SEAGLASSBACKGROUND');
 end;
 
 {
@@ -381,6 +389,8 @@ begin
   Arguments := ' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /SEAGLASSUPDATE=1 /SEAGLASSDETACHED';
   if HasParam('/NOLAUNCH') then
     Arguments := Arguments + ' /NOLAUNCH';
+  if HasParam('/SEAGLASSBACKGROUND') then
+    Arguments := Arguments + ' /SEAGLASSBACKGROUND';
   Command := '-NoProfile -NonInteractive -WindowStyle Hidden -Command "' +
     '$line = [char]34 + ''' + Exe + ''' + [char]34 + ''' + Arguments + '''; ' +
     '$result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $line }; ' +

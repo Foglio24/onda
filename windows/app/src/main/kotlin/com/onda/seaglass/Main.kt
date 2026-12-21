@@ -78,6 +78,11 @@ fun main(args: Array<String>) {
             visible = true
             windowState.isMinimized = false
         }
+        // Closed to the notification area with nothing playing, a downloaded update installs straight away.
+        LaunchedEffect(visible) {
+            AppUpdater.windowVisible = visible
+            if (!visible) AppUpdater.installIfIdle()
+        }
         val state by Player.state.collectAsState()
         val tray by Prefs.keepPlayingInTray.state.collectAsState()
         if (tray || !visible) {

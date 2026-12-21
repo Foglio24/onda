@@ -1,6 +1,9 @@
 package com.onda.seaglass.update
 
 import com.onda.seaglass.BuildConfig
+import com.onda.seaglass.WindowsIntegration
+import com.onda.seaglass.audio.Player
+import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.core.Http
 import com.onda.seaglass.core.Paths
 import com.onda.seaglass.core.Prefs
@@ -11,6 +14,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.Request
@@ -20,6 +26,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import javax.swing.SwingUtilities
 
 /**
  * Seaglass for Windows updates itself, as the Mac app does, from its own releases only: the
@@ -28,6 +35,10 @@ import java.security.MessageDigest
  * it before running it: it must be that release's own asset, at
  * https://github.com/Foglio24/onda/releases/download/, with the size and SHA-256 the GitHub API
  * gives for it. The installer runs silently when the user restarts or quits, and opens the app again.
+ *
+ * With "Installa in automatico" it doesn't wait for that when Seaglass is out of the way: the window
+ * closed to the notification area, no music playing and no song downloading. Then it installs right
+ * away and Seaglass comes back in the notification area, as it was (the Mac installs when nothing plays).
  */
 object AppUpdater {
     private const val REPOSITORY = "Foglio24/onda"
@@ -64,6 +75,41 @@ object AppUpdater {
                 delay(3_600_000)
             }
         }
+        // The music stopping, with the window closed, lets a waiting update in: two minutes later, so a
+        // pause or the gap between songs doesn't count.
+        scope.launch {
+            Player.state.map { it.isPlaying }.distinctUntilChanged().collectLatest { playing ->
+                if (!playing) {
+                    delay(120_000)
+                    installIfIdle()
+                }
+            }
+        }
+    }
+
+    /** Whether the window is on screen (Main.kt): an update never closes it under the user's eyes. */
+    @Volatile var windowVisible = true
+
+    /** An automatic update goes in straight away only when Seaglass is out of the way. */
+    fun isIdle(autoUpdate: Boolean, windowVisible: Boolean, playing: Boolean, downloading: Boolean): Boolean =
+        autoUpdate && !windowVisible && !playing && !downloading
+
+    /**
+     * Installs the update that's ready, now, if Seaglass is out of the way ([isIdle]): the installer
+     * closes it and opens it again in the notification area. Otherwise it waits, as before, for a
+     * restart or the user quitting.
+     */
+    fun installIfIdle() {
+        if (_state.value !is State.Ready) return
+        // Off the window's thread: the installer is checked again (its SHA-256) before it runs.
+        scope.launch {
+            val idle = isIdle(
+                Prefs.autoUpdate.value, windowVisible, Player.state.value.isPlaying,
+                Downloads.items.value.values.any { it.isActive },
+            )
+            if (!idle || !installNow(background = true)) return@launch
+            SwingUtilities.invokeLater { WindowsIntegration.quit() }
+        }
     }
 
     /** Settings → Cerca aggiornamenti, or the hourly look. */
@@ -81,6 +127,7 @@ object AppUpdater {
                 val file = download(release)
                 lastRelease = release
                 _state.value = State.Ready(release.version, release.notes, file)
+                installIfIdle()
             } catch (e: Exception) {
                 _state.value = if (quiet) State.Idle else State.Failed(e.message ?: "Update failed")
             }
@@ -188,9 +235,10 @@ object AppUpdater {
 
     /**
      * Runs the checked installer silently (it closes this app, installs over it keeping the
-     * library, and opens it again). Returns false when there is nothing to install.
+     * library, and opens it again: in the notification area when [background]). Returns false when
+     * there is nothing to install.
      */
-    fun installNow(): Boolean {
+    fun installNow(background: Boolean = false): Boolean {
         val ready = _state.value as? State.Ready ?: return false
         // Once only: the "Riavvia e aggiorna" button installs and then quits, and quitting installs too;
         // a second installer would wait for the new app to quit, give up, and wipe it.
@@ -200,8 +248,9 @@ object AppUpdater {
         val expected = lastRelease?.sha256 ?: return false
         if (!ready.file.isFile || sha256(ready.file) != expected) return false
         installerStarted = true
-        ProcessBuilder(ready.file.absolutePath, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/SEAGLASSUPDATE=1")
-            .inheritIO().start()
+        val arguments = mutableListOf(ready.file.absolutePath, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/SEAGLASSUPDATE=1")
+        if (background) arguments += "/SEAGLASSBACKGROUND"
+        ProcessBuilder(arguments).inheritIO().start()
         return true
     }
 

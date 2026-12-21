@@ -1,5 +1,10 @@
 # Seaglass for Windows changelog
 
+## 1.11.0 (2026-12-21)
+
+### Added
+- **Installa in automatico** (Impostazioni › Aggiornamenti, the old "Aggiornamenti automatici"): a new version that Seaglass has downloaded and checked no longer waits for you to quit or restart when Seaglass is out of the way. With the window closed to the notification area, no music playing and no song downloading, it installs straight away and Seaglass comes back in the notification area, as it was. Otherwise it still installs when you quit, or with "Riavvia e aggiorna". After music stops, it waits two minutes first, so a pause doesn't count.
+
 ## 1.10.0 (2026-12-20)
 
 ### Added

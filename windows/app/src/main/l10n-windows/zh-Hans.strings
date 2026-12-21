@@ -4,7 +4,6 @@
 "30 minuti" = "30 分钟";
 "45 minuti" = "45 分钟";
 "Accedi per sincronizzare la libreria con iPhone, iPad e Mac." = "登录以与 iPhone、iPad 和 Mac 同步资料库。";
-"Aggiornamenti automatici" = "自动更新";
 "Aggiungi a una playlist" = "添加到播放列表";
 "Aggiungi brani dal menu ··· di un brano." = "通过歌曲的 ··· 菜单添加歌曲。";
 "Aggiungi una cartella" = "添加文件夹";
@@ -80,7 +79,7 @@
 "Scegli una cartella con la tua musica: Seaglass la legge soltanto, senza modificarla." = "选择存放音乐的文件夹：Seaglass 只读取，不做任何修改。";
 "Scrivi nel campo in alto a sinistra." = "在左上角的输入框中输入。";
 "Scuro" = "深色";
-"Seaglass cerca una nuova versione ogni ora e la installa al riavvio." = "Seaglass 每小时检查一次新版本，并在重新启动时安装。";
+"Seaglass cerca una nuova versione ogni ora e la installa da sola quando la finestra è chiusa e non c'è musica, oppure quando esci." = "Seaglass 每小时检查一次新版本，并在窗口关闭且没有播放音乐时自行安装，或在你退出时安装。";
 "Seaglass non è un'app ufficiale e non è affiliata a YouTube o Google." = "Seaglass 不是官方应用，与 YouTube 或 Google 无关。";
 "Seaglass è aggiornato." = "Seaglass 已是最新版本。";
 "Senza pause" = "无缝衔接";
