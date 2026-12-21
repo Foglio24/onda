@@ -2,7 +2,7 @@
 # Opens Seaglass on an iPhone simulator at each main screen (see Seaglass/App/LaunchScene.swift) and saves
 # a screenshot of each, so the UI can be checked without a device. In English (the README shows
 # them), with two in Italian. With "ipad", a 13-inch iPad Pro instead (its player also as in landscape).
-# Usage: bash Tools/Screenshots/run.sh <Seaglass.app built for the simulator> <output folder> [iphone|ipad|classic|onda|browse]
+# Usage: bash Tools/Screenshots/run.sh <Seaglass.app built for the simulator> <output folder> [iphone|ipad|classic|onda|browse|site]
 set -uo pipefail
 app="$1"
 out="$2"
@@ -102,6 +102,24 @@ if [ "$kind" = "classic" ]; then
   shot classic-16-library-light en 6 library-playlist -theme.style classic -theme.mode light
   shot classic-17-search-light en 5 search -theme.style classic -theme.mode light
   shot classic-18-queue en 7 player-demo -SeaglassPanel queue -theme.style classic
+  xcrun simctl shutdown "$device" || true
+  exit 0
+fi
+
+# The website's pictures (site/assets/shots): each interface style, dark and light, in English on the
+# demo songs. Home comes after the player, so it has something played to show.
+if [ "$kind" = "site" ]; then
+  for style in seaglass classic onda; do
+    for mode in dark light; do
+      shot "site-$style-player-$mode" en 7 player-demo -theme.style "$style" -theme.mode "$mode"
+      shot "site-$style-playlist-$mode" en 7 library-playlist -theme.style "$style" -theme.mode "$mode"
+      shot "site-$style-home-$mode" en 12 home -theme.style "$style" -theme.mode "$mode"
+    done
+    shot "site-$style-lyrics-dark" en 7 player-demo -SeaglassPanel lyrics -theme.style "$style" -theme.mode dark
+    shot "site-$style-queue-dark" en 7 player-demo -SeaglassPanel queue -theme.style "$style" -theme.mode dark
+  done
+  shot site-recap en 8 recap -theme.style seaglass -theme.mode dark
+  shot site-tempo en 10 player-demo -SeaglassPanel tempo -playback.tempo 0.045 -theme.style seaglass -theme.mode dark
   xcrun simctl shutdown "$device" || true
   exit 0
 fi
