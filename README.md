@@ -27,10 +27,11 @@ A hands-on music player for iPhone, iPad, <strong>Mac</strong>, Android and <str
 
 ## Why choose Seaglass?
 
-If cost is not the deciding factor, choose Seaglass for the way it lets you shape listening. Apple Music and Spotify offer broad catalogues; Seaglass brings a more hands-on player to your iPhone, iPad and Mac, using the YouTube Music catalogue.
+If cost is not the deciding factor, choose Seaglass for the way it lets you shape listening. Apple Music and Spotify offer broad catalogues; Seaglass brings a more hands-on player to your iPhone, iPad, Mac, Android phone or tablet and Windows PC, using the YouTube Music catalogue.
 
 - **Make playlists flow:** AutoMix (beta) chooses transitions and beat-matches when the songs suit it.
-- **Take the controls:** adjust tempo with key lock, or build transitions for downloaded tracks with waveforms, EQ and effects.
+- **Take the controls:** adjust tempo with key lock or, on iPhone, iPad and Mac, build transitions for downloaded tracks with waveforms, EQ and effects.
+- **Make it look yours:** three looks (Seaglass, Classic and Wave, called *Classico* and *Onda* in Italian), each in dark and light.
 - **Make listening interactive:** follow synced lyrics, translate where supported, and try on-device AI karaoke.
 - **Bring playlists along:** import playlists from Spotify, Apple Music and YouTube links or files.
 
@@ -43,14 +44,15 @@ Your choice is about the listening experience: more control over transitions, te
 ### Your music, in motion
 
 - **AutoMix (beta)** analyses songs and chooses a suitable transition. When the rhythm allows, it tries to align the beats by gradually changing tempo without changing pitch; for less compatible songs it can choose another type of transition.
-- **Playlist Mix (beta)** automatically transitions through a playlist. For downloaded songs, you can also customise transitions using waveforms, volume, EQ and effects.
+- **Playlist Mix (beta)**, on iPhone, iPad and Mac, automatically transitions through a playlist. For downloaded songs, you can also customise transitions using waveforms, volume, EQ and effects.
 
 AutoMix and the playlist Mix are **beta features**: they work, but they are still being tuned and some transitions may not sound right yet. They are marked *Beta* in the apps and on the account page.
 
 - **Adjustable audio quality** for Wi-Fi, mobile data and downloads. Maximum quality can use Opus; Dolby Digital Plus or AAC may be used when available. The actual format depends on the song and device conditions.
 - **Equaliser and volume normalisation** let you tailor your listening experience: Spotify's presets, and as many curves of your own as you like, saved under a name.
-- **Seaglass's own sound** (iPhone, iPad and Mac): a five-channel remix of each song for spatial audio (not Dolby Atmos: the songs are stereo), correction curves for more than 50 headphone models (from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s published measurements), restoration of the highs a 128 kbps stream cuts, a night mode that evens out loud and quiet passages, a car mode (the voice centred for the driver, quiet passages kept above road noise), loudness compensation at low volume and crossfeed for headphones.
-- **Tempo fader** (iPhone, iPad and Mac), as in a DJ app: songs up to 15% faster or slower (or 8, 25 or 50%), with their BPM, and a key lock to keep voices at their pitch or let it move with the tempo as on a turntable.
+- **Volume level:** Quiet, Normal or Loud, with every song brought to the same loudness.
+- **Seaglass's own sound**: correction curves for more than 50 headphone models (from [AutoEq](https://github.com/jaakkopasanen/AutoEq)'s published measurements), restoration of the highs a 128 kbps stream cuts, a night mode that evens out loud and quiet passages, loudness compensation at low volume and crossfeed for headphones, on every version; a car mode (the voice centred for the driver, quiet passages kept above road noise) on all but Windows; and, on iPhone, iPad and Mac, a five-channel remix of each song for spatial audio (not Dolby Atmos: the songs are stereo).
+- **Tempo fader**, as in a DJ app: songs up to 15% faster or slower (or 8, 25 or 50%), with their BPM, and a key lock to keep voices at their pitch or let it move with the tempo as on a turntable.
 
 ### A library of your own
 
@@ -61,14 +63,14 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - Public Spotify links may expose only the first 100 songs. For longer playlists, import a Spotify JSON or CSV file from **Library → Import playlist from file**.
 - Import the playlists of your own YouTube account, your liked videos too: link it on your Seaglass account's page, then choose them in **Library → Import from your YouTube account**. Seaglass reads them through YouTube's official API and never changes your YouTube account; imported again, a playlist gets only its new songs.
 - Discover radio stations and personalised mixes; connect Last.fm for scrobbling.
-- **Podcasts** from YouTube Music: follow shows, pick up each episode where you left it, change the speed, skip 15/30 seconds and jump between chapters.
-- **A Seaglass account** (optional, iPhone, iPad, Mac and Windows) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.
-- **Seaglass Premium**, a subscription on Patreon linked to the account, unlocks AutoMix and playlist Mixes (both beta features), importing playlists from links, song recognition, lyrics translation, AI karaoke and Tempo on iPhone, iPad and Mac.
+- **Podcasts** from YouTube Music (iPhone, iPad and Mac): follow shows, pick up each episode where you left it, change the speed, skip 15/30 seconds and jump between chapters.
+- **A Seaglass account** (optional) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.
+- **Seaglass Premium**, a subscription on Patreon linked to the account, unlocks AutoMix and playlist Mixes (both beta features), importing playlists from links, lyrics translation, AI karaoke and Tempo and, on iPhone, iPad and Mac, song recognition.
 
 ### Follow along and sing
 
 - **Synced lyrics** from LRCLIB, with automatic scrolling and tap-to-seek.
-- **Lyrics translation** using Apple's tools when the language is available on your device.
+- **Lyrics translation**, on iPhone, iPad and Mac with Apple's tools when the language is available on your device.
 - **AI karaoke** to adjust vocals and accompaniment. Processing takes place on your device and may take time.
 - **Song recognition** on iPhone, iPad and Mac: tap the button in Home or Search, grant microphone access and identify nearby music. An animated panel shows listening, then song details and actions for favorites, downloads and playlists. It uses a community Shazam endpoint without an API key; see [how recognition works](docs/music-recognition.md).
 - Controls on the Lock Screen, in Control Center and through AirPlay. The interface is in English, Italian, French, Spanish, German, Portuguese, Chinese (Simplified), Japanese, Russian, Turkish and Arabic, following your device's language.

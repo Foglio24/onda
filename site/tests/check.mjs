@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { parseRange } from "../scripts/range.mjs";
 import { serve } from "../scripts/serve-lib.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -51,10 +52,38 @@ for (const match of html.matchAll(/(?:href|src)="([^"#:]+)"/g)) {
 check(!/url\(\s*["']?https?:/.test(css) && !/@import/.test(css), "the stylesheet loads nothing from elsewhere");
 for (const id of html.matchAll(/\sid="([^"]+)"/g)) check(html.split(`id="${id[1]}"`).length === 2, `id ${id[1]} is used twice`);
 for (const target of html.matchAll(/href="#([^"]+)"/g)) check(html.includes(`id="${target[1]}"`), `#${target[1]} has no target`);
-const assetBytes = readdirSync(path.join(root, "assets"), { recursive: true }).reduce((sum, name) => {
+const weigh = (keep) => readdirSync(path.join(root, "assets"), { recursive: true }).filter(keep).reduce((sum, name) => {
   try { return sum + readFileSync(path.join(root, "assets", name)).length; } catch { return sum; }
 }, 0);
-check(assetBytes < 1_500_000, `the images weigh ${(assetBytes / 1e6).toFixed(1)} MB`);
+// Most pictures load only when they come near the screen; the film only when it is opened.
+const imageBytes = weigh((name) => !name.endsWith(".mp4"));
+check(imageBytes < 2_200_000, `the images weigh ${(imageBytes / 1e6).toFixed(1)} MB`);
+const filmBytes = weigh((name) => name.endsWith(".mp4"));
+check(filmBytes > 0 && filmBytes < 8_000_000, `the film weighs ${(filmBytes / 1e6).toFixed(1)} MB`);
+for (const name of readdirSync(path.join(root, "assets", "shots"))) check(html.includes(`assets/shots/${name}`), `${name} isn't used by the page`);
+for (const [style, mode] of ["seaglass", "classic", "onda"].flatMap((style) => [[style, "dark"], [style, "light"]])) {
+  check(html.includes(`data-look="${style}" data-mode="${mode}"`), `the ${style} look in ${mode} isn't shown`);
+}
+
+// Where the build writes the account page's address and the newest downloads (scripts/build.mjs).
+check(html.split('href="#premium" data-stamp="account" hidden>').length === 3, "the menu and Premium link the account page");
+check(html.includes('id="accountLink"'), "the account page's button is there");
+for (const app of ["windows", "android"]) check(html.includes(`href="https://github.com/Foglio24/onda/releases?q=${app}-v&amp;expanded=true" data-${app}-download>`), `the ${app} download is there`);
+
+section("The film in parts");
+const parts = [["bytes=0-1", { start: 0, end: 1 }], ["bytes=90-", { start: 90, end: 99 }], ["bytes=-10", { start: 90, end: 99 }], ["bytes=0-500", { start: 0, end: 99 }],
+  ["bytes=100-", "unsatisfiable"], ["bytes=-0", "unsatisfiable"], ["bytes=5-2", null], ["bytes=0-1,4-5", null], ["bytes=-", null], [null, null]];
+for (const [asked, part] of parts) check(JSON.stringify(parseRange(asked, 100)) === JSON.stringify(part), `the range ${asked} of 100 bytes`);
+{
+  const { default: worker } = await import("../worker.js");
+  const env = { ASSETS: { fetch: async (request) => (request.headers.has("Range") ? new Response("no", { status: 500 }) : new Response("0123456789", { headers: { "Content-Type": "video/mp4", "Content-Length": "10" } })) } };
+  const ask = (range, method = "GET") => worker.fetch(new Request("https://x.test/assets/film/a.mp4", { method, headers: range ? { Range: range } : {} }), env);
+  const middle = await ask("bytes=2-4");
+  check(middle.status === 206 && (await middle.text()) === "234" && middle.headers.get("Content-Range") === "bytes 2-4/10" && middle.headers.get("Content-Length") === "3" && middle.headers.get("Content-Type") === "video/mp4", "the Worker sends the part asked for");
+  const all = await ask(null);
+  check(all.status === 200 && (await all.text()) === "0123456789" && all.headers.get("Accept-Ranges") === "bytes", "the Worker sends the whole film");
+  check((await ask("bytes=10-")).status === 416, "the Worker refuses a part past the end");
+}
 
 // ---------------------------------------------------------------------------------------------
 section("The page in a browser");
@@ -88,16 +117,21 @@ async function open(options, label) {
   const problems = [];
   page.on("console", (message) => { if (["error", "warning"].includes(message.type())) problems.push(`${message.type()}: ${message.text()}`); });
   page.on("pageerror", (error) => problems.push(`exception: ${error.message}`));
-  page.on("requestfailed", (request) => problems.push(`request failed: ${request.url()}`));
+  page.on("requestfailed", (request) => {
+    // Closing the film while it is still loading stops its download: that is meant.
+    if (request.url().endsWith("/assets/film/seaglass.mp4") && request.failure()?.errorText === "net::ERR_ABORTED") return;
+    problems.push(`request failed: ${request.url()}`);
+  });
   page.on("response", (response) => { if (response.status() >= 400) problems.push(`${response.status()}: ${response.url()}`); });
   await page.goto(server.url + "/", { waitUntil: "load" });
   return { context, page, problems, label };
 }
 
-for (const [label, options] of [
-  ["computer", { viewport: { width: 1440, height: 900 } }],
-  ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
-]) {
+// The two at the same time: each has its own browser context.
+await Promise.all([
+  ["computer", { viewport: { width: 1440, height: 900 }, userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140" }],
+  ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: "Mozilla/5.0 (Linux; Android 16; Pixel) Chrome/140 Mobile" }],
+].map(async ([label, options]) => {
   section(`  ${label}`);
   const { context, page, problems } = await open(options, label);
   await page.waitForTimeout(500);
@@ -109,9 +143,9 @@ for (const [label, options] of [
   check(await page.locator(".reveal:not(.in)").count() === 0, "everything has appeared after scrolling");
   const broken = async () => {
     // The screenshots in a reel load as it scrolls to them: scroll each one that shows, to its end.
-    for (const reel of await page.locator(".reel:visible").all()) {
+    for (const reel of await page.locator(".reel:visible, .gallery").all()) {
       await reel.scrollIntoViewIfNeeded();
-      for (const share of [0.35, 0.7, 1, 0]) {
+      for (const share of [0.25, 0.5, 0.75, 1, 0]) {
         await reel.evaluate((el, at) => { el.scrollLeft = (el.scrollWidth - el.clientWidth) * at; }, share);
         await page.waitForTimeout(150);
       }
@@ -155,6 +189,43 @@ for (const [label, options] of [
   await page.locator("#tRange").evaluate((input) => { input.value = "-8"; input.dispatchEvent(new Event("input", { bubbles: true })); });
   check(await page.locator("#tBpm").innerText() === "114.1", "tempo −8 % of 124 BPM is 114.1");
 
+  // The highlights: the dots move them, and the button stops and starts them.
+  check(await page.locator("#dots .dots button").count() === await page.locator(".slide").count(), "a dot for each highlight");
+  await page.locator("#gallery").scrollIntoViewIfNeeded();
+  await page.locator("#dots .dots button").nth(2).click();
+  await page.waitForTimeout(1100);
+  check(await page.locator("#dots .dots button").nth(2).getAttribute("aria-current") === "true", "the third dot is the current one");
+  const third = await page.locator(".slide").nth(2).boundingBox();
+  check(third.x >= 0 && third.x < options.viewport.width / 2, "the third highlight is on screen");
+  check(await page.locator("#dotsPlay").getAttribute("aria-label") === "Play the highlights", "choosing a highlight stops them");
+  await page.screenshot({ path: path.join(shots, `${label}-highlights.png`) });
+  await page.locator("#dotsPlay").click();
+  check(await page.locator("#dotsPlay").getAttribute("aria-label") === "Pause the highlights", "the button starts them again");
+  await page.locator("#dotsPlay").click();
+
+  // The looks.
+  await page.locator("#lookBar").scrollIntoViewIfNeeded();
+  for (const [style, mode] of [["onda", "dark"], ["classic", "light"], ["seaglass", "light"]]) {
+    await page.locator(`[data-set-look="${style}"]`).click();
+    await page.locator(`[data-set-mode="${mode}"]`).click();
+    await page.waitForTimeout(700);
+    check(await page.locator(".look:visible").count() === 1 && await page.locator(`.look[data-look="${style}"][data-mode="${mode}"]`).isVisible(), `the ${style} look in ${mode} shows alone`);
+    check((await broken()).length === 0, `${style} ${mode} images that didn't load: ${(await broken()).join(", ")}`);
+    await page.locator("#looks").screenshot({ path: path.join(shots, `${label}-look-${style}-${mode}.png`) });
+  }
+
+  // The film opens over the page, loads only then, and stops when closed.
+  check(await page.locator("#filmVideo").getAttribute("src") === null, "the film isn't loaded before it is asked for");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator(".hero [data-film]").click();
+  await page.waitForTimeout(700);
+  check(await page.locator("#film").evaluate((dialog) => dialog.open), "the film opens");
+  check(await page.locator("#filmVideo").getAttribute("src") === "assets/film/seaglass.mp4", "it is the film");
+  await page.screenshot({ path: path.join(shots, `${label}-film.png`) });
+  await page.locator("#filmClose").click();
+  await page.waitForTimeout(200);
+  check(await page.locator("#filmVideo").evaluate((video) => video.paused) && !(await page.locator("#film").evaluate((dialog) => dialog.open)), "the film closes and stops");
+
   // Equaliser.
   await page.locator("#eq").scrollIntoViewIfNeeded();
   await page.locator('[data-eq="bass"]').click();
@@ -179,6 +250,14 @@ for (const [label, options] of [
   await page.waitForTimeout(500);
   check((await broken()).length === 0, `Android images that didn't load: ${(await broken()).join(", ")}`);
   await page.locator("#tab-ios").click();
+
+  // Getting Seaglass: the visitor's own device first, any other a tap away.
+  const mine = label === "phone" ? "android" : "windows";
+  check(await page.locator(`#get-${mine}`).getAttribute("aria-selected") === "true" && await page.locator(`#get-panel-${mine}`).isVisible(), `${mine} is chosen for a visitor on ${mine}`);
+  check(await page.locator("#install [role=tabpanel]:visible").count() === 1, "one way to get it at a time");
+  await page.locator("#install").screenshot({ path: path.join(shots, `${label}-install.png`) });
+  await page.locator("#compare").screenshot({ path: path.join(shots, `${label}-compare.png`) });
+  await page.locator("#get-ios").click();
 
   // The AltStore address.
   await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
@@ -205,14 +284,14 @@ for (const [label, options] of [
   await page.screenshot({ path: path.join(shots, `${label}-full.png`), fullPage: true });
   check(problems.length === 0, `the browser reported: ${problems.join(" | ")}`);
   await context.close();
-}
+}));
 
 section("  reduced motion");
 {
   const { context, page, problems } = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" }, "reduced");
   await page.waitForTimeout(400);
   check(await page.locator(".reveal:not(.in)").count() === 0, "everything is shown at once");
-  const moving = await page.evaluate(() => Array.from(document.querySelectorAll(".bars i, .note, .aurora i")).filter((el) => getComputedStyle(el).animationName !== "none").length);
+  const moving = await page.evaluate(() => Array.from(document.querySelectorAll(".disc, .look, .lineup img")).filter((el) => getComputedStyle(el).animationName !== "none").length);
   check(moving === 0, "nothing keeps animating");
   const a = await page.evaluate(() => document.querySelector("#mixReadout").textContent);
   await page.waitForTimeout(800);
@@ -228,7 +307,9 @@ section("  without JavaScript");
   await page.goto(server.url + "/");
   check(await page.locator("h1").innerText() === "Make every playlist flow.", "the title is there");
   check(await page.locator(".reveal").first().evaluate((el) => getComputedStyle(el).opacity) === "1", "nothing is hidden waiting for a script");
-  check(await page.locator("#install .btn").count() >= 4, "the downloads are there");
+  check(await page.locator("#install .btn:visible").count() === 5, "every download is there");
+  check(await page.locator(".hero [data-film]").getAttribute("href") === "assets/film/seaglass.mp4", "the film's link opens the file");
+  check(await page.locator(".look:visible").count() === 6, "every look is shown");
   await context.close();
 }
 

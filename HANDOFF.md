@@ -205,6 +205,16 @@ the audio), never the network, and never moves the next song or the songs added 
 its page opens from Settings › Riproduzione only: the owner asked to take its row out of the queue.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
+**The website redrawn (2026-12-21).** The owner asked for it "more Apple style, with the same marketing logic and
+functions": one page of black and light bands, a highlights carousel, a switcher for the three looks, tabs for the
+devices, a comparison of the four versions (`#compare`: update it when a feature reaches another version) and
+downloads opened on the visitor's own device. The account page (`server/account`) is a separate service and was not
+touched: the build stamps its address on the two links marked `data-stamp="account"`. The build also points the
+Windows and Android buttons at the newest release's file, so `windows.yml` and `android.yml` deploy the site again
+after a release. The film (`site/assets/film/seaglass.mp4`) goes through a small Worker (`site/worker.js`, for that
+folder only) because Safari plays a video only from a server that answers `Range`, which static assets don't.
+The pictures come from `Tools/Screenshots/run.sh` with the kind `site` (the `ui-preview.yml` workflow), as 600 px
+WebP; the ones that show lyrics use the demo's invented lines.
 Also in 1.45.0: the lyrics' preview under the player's cover (`NowPlayingView.playerLyricLines`) has one fixed
 height (`lyricLinesHeight`, scaled with the text size), kept empty when there is nothing to show, and
 `PlayerLyricLines` picks the largest font that fits (`ViewThatFits`). The owner saw the cover resize, and
