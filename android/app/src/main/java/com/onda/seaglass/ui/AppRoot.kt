@@ -346,7 +346,7 @@ private suspend fun handleLaunch(
             tab("settings")
             nav.navigate("equalizer")
         }
-        "settings/audio", "settings/playback", "settings/storage", "settings/appearance", "account" -> {
+        "settings/audio", "settings/playback", "settings/storage", "settings/appearance", "settings/updates", "account" -> {
             tab("settings")
             nav.navigate(scene)
         }

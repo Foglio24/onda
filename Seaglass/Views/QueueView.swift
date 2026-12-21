@@ -28,15 +28,6 @@ struct QueueView: View {
             if classic && !macSidePanel {
                 classicNowPlayingRow
             }
-            // Classico has no AutoMix card in its queue: Modalità serata's row on its own, while AutoMix is on.
-            if style == .classic && autoMix.wrappedValue {
-                PartyModeRow(secondary: ClassicPalette.secondaryText)
-                    .foregroundStyle(ClassicPalette.primaryText)
-                    .padding(.horizontal, 4)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
-            }
             // Onda puts AutoMix back in the flat queue, in its own gradient (Classico has none, as the
             // common streaming apps' queue).
             if style == .onda {
@@ -200,10 +191,6 @@ struct QueueView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if autoMix.wrappedValue {
-                Divider().opacity(0.4)
-                PartyModeRow(font: controlFont)
-            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -245,11 +232,6 @@ struct QueueView: View {
                     .font(.caption)
                     .foregroundStyle(ClassicPalette.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if on {
-                PartyModeRow(secondary: ClassicPalette.secondaryText)
-                    .foregroundStyle(ClassicPalette.primaryText)
-                    .padding(.top, 2)
             }
         }
         .padding(.horizontal, 16)

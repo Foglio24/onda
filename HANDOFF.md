@@ -225,7 +225,8 @@ evening too (it can pick `echoOut` among its filtered fades): a rendered mix is 
 means `SegueRender` waiting for the echo before handing back, an engine change left for the owner to ask for.
 `PartySession` reads the analyses (`AutoMixLibrary.savedAnalysis` reads one kept from an earlier listen without
 the audio), never the network, and never moves the next song or the songs added with Riproduci dopo
-(`PlayerController.partyStretch`, `reorderUpcoming`). Android doesn't have it (said in the changelog).
+(`PlayerController.partyStretch`, `reorderUpcoming`). Android doesn't have it (said in the changelog). Since 1.48.0
+its page opens from Settings › Riproduzione only: the owner asked to take its row out of the queue.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 Also in 1.45.0: the lyrics' preview under the player's cover (`NowPlayingView.playerLyricLines`) has one fixed

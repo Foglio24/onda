@@ -1,12 +1,9 @@
 import SwiftUI
 
 /// Modalità serata's page (see `PartyMode`): on or off, the evening's moment (following the hours
-/// chosen, or chosen by hand) and the queue's DJ order. Opened from Settings › Riproduzione and from
-/// the queue; `inSheet` adds the button that closes it there.
+/// chosen, or chosen by hand) and the queue's DJ order. Opened from Settings › Riproduzione only: the
+/// owner wants it out of the queue, where its row was in the way.
 struct PartyModeView: View {
-    var inSheet = false
-
-    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var session = PartySession.shared
     @ObservedObject private var account = AccountService.shared
     @AppStorage(PartyMode.onKey) private var on = false
@@ -116,13 +113,6 @@ struct PartyModeView: View {
         }
         .navigationTitle("Modalità serata")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if inSheet {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Fine") { dismiss() }
-                }
-            }
-        }
         .premiumPaywall($paywall)
         // A new length or moment: the arc starts again, and the next transition is planned for it.
         .onChange(of: hours) { _, _ in
@@ -141,41 +131,6 @@ struct PartyModeView: View {
             return String(localized: "Pista: mix a tempo da 8 a 16 battute, con scambio dei bassi, filtri ed eco scelti da come sale o scende l'energia.")
         case .peak:
             return String(localized: "Picco: mix brevi e decisi, da 4 a 8 battute, con filtri che si aprono, eco in uscita e stacchi sul battere quando i brani sono troppo lontani per andare a tempo.")
-        }
-    }
-}
-
-/// The row that opens Modalità serata's page from the queue: its name and the moment while it is on.
-struct PartyModeRow: View {
-    var font: Font = .subheadline.weight(.semibold)
-    var secondary: Color = .secondary
-    @AppStorage(PartyMode.onKey) private var on = false
-    @ObservedObject private var account = AccountService.shared
-    @State private var shows = false
-
-    var body: some View {
-        Button {
-            shows = true
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "party.popper")
-                    .foregroundStyle(AutoMixGradient.linear)
-                Text("Modalità serata")
-                    .font(font)
-                Spacer(minLength: 8)
-                Text(on && account.unlocks(.autoMix) ? PartyMode.phase(PartyMode.Settings.read()).title : String(localized: "Spenta"))
-                    .font(.caption)
-                    .foregroundStyle(secondary)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(secondary)
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .sheet(isPresented: $shows) {
-            NavigationStack { PartyModeView(inSheet: true) }
-                .appEnvironment()
         }
     }
 }
