@@ -109,17 +109,30 @@ fi
 # The website's pictures (site/assets/shots): each interface style, dark and light, in English on the
 # demo songs. Home comes after the player, so it has something played to show.
 if [ "$kind" = "site" ]; then
+  # A slow simulator can be photographed before the app has drawn anything: such a picture is nearly
+  # all black, so its file is small. It gets more time.
+  site_shot() {
+    shot "$@"
+    for _ in 1 2 3; do
+      [ "$(stat -f %z "$out/$1.png" 2>/dev/null || echo 0)" -gt 250000 ] && return
+      echo "$1 is empty: taken again"
+      sleep 8
+      xcrun simctl io "$device" screenshot "$out/$1.png" >/dev/null
+    done
+  }
   for style in seaglass classic onda; do
     for mode in dark light; do
-      shot "site-$style-player-$mode" en 7 player-demo -theme.style "$style" -theme.mode "$mode"
-      shot "site-$style-playlist-$mode" en 7 library-playlist -theme.style "$style" -theme.mode "$mode"
-      shot "site-$style-home-$mode" en 12 home -theme.style "$style" -theme.mode "$mode"
+      # Installed again, so the library holds the demo's playlist once.
+      xcrun simctl uninstall "$device" com.onda.player && xcrun simctl install "$device" "$app"
+      site_shot "site-$style-player-$mode" en 7 player-demo -theme.style "$style" -theme.mode "$mode"
+      site_shot "site-$style-playlist-$mode" en 7 library-playlist -theme.style "$style" -theme.mode "$mode"
+      site_shot "site-$style-home-$mode" en 12 home -theme.style "$style" -theme.mode "$mode"
     done
-    shot "site-$style-lyrics-dark" en 7 player-demo -SeaglassPanel lyrics -theme.style "$style" -theme.mode dark
-    shot "site-$style-queue-dark" en 7 player-demo -SeaglassPanel queue -theme.style "$style" -theme.mode dark
+    site_shot "site-$style-lyrics-dark" en 7 player-demo -SeaglassPanel lyrics -theme.style "$style" -theme.mode dark
+    site_shot "site-$style-queue-dark" en 7 player-demo -SeaglassPanel queue -theme.style "$style" -theme.mode dark
   done
-  shot site-recap en 8 recap -theme.style seaglass -theme.mode dark
-  shot site-tempo en 10 player-demo -SeaglassPanel tempo -playback.tempo 0.045 -theme.style seaglass -theme.mode dark
+  site_shot site-recap en 8 recap -theme.style seaglass -theme.mode dark
+  site_shot site-tempo en 10 player-demo -SeaglassPanel tempo -playback.tempo 0.045 -theme.style seaglass -theme.mode dark
   xcrun simctl shutdown "$device" || true
   exit 0
 fi
