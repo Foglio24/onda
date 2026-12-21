@@ -36,7 +36,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.48.0 (build 121) | `v1.48.0`, the repository's "Latest"; AltStore source at 1.48.0 / 121 | `main` |
-| Android | 0.10.0 (versionCode 15), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.10.0` (not Latest) | `main`, `android/` |
+| Android | 0.10.1 (versionCode 16), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.10.1` (not Latest) | `main`, `android/` |
 | Windows | 1.11.0 | `windows-v1.11.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
@@ -148,7 +148,9 @@ was the test-key 0.8.0 APK sent on 2026-12-19, fixed by uninstalling once). Andr
 networks only, verifies the APK (release URL, GitHub's size and SHA-256 `digest`, package, higher version code, the
 installed app's signing certificate) and installs it with `PackageInstaller` when nothing plays, nothing downloads
 and the app isn't visible; silent (`USER_ACTION_NOT_REQUIRED`) on Android 12+ once Seaglass is the installer of
-record, otherwise Android's confirmation through a notification. SECURITY.md lists these checks. 0.10.0 itself still
+record, otherwise Android's confirmation through a notification (0.10.0 lacked the
+`UPDATE_PACKAGES_WITHOUT_USER_ACTION` permission, so it always asked; 0.10.1 has it, and a `Mutex` around the
+downloaded file). Nobody has watched an update install itself on a real phone yet. SECURITY.md lists these checks. 0.10.0 itself still
 installs from the browser. Windows 1.11.0 (`update/AppUpdater.kt` `installIfIdle`) installs a ready update straight
 away when the window is in the tray, nothing plays (for 2 minutes) and nothing downloads, and the installer
 (`/SEAGLASSBACKGROUND`) starts Seaglass again with `--background`. Android tablets (`isRegularWidth()`, 600 dp, in

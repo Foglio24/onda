@@ -1,5 +1,11 @@
 # Changelog (Android)
 
+## 0.10.1 (2026-12-21)
+
+### Fixed
+- **Updates asked to be confirmed every time, on Android 12 and later too.** 0.10.0 didn't declare the permission Android wants before an app may update itself without asking. From this version on, once you have confirmed an update installed from Seaglass, the next ones go in by themselves.
+- Tapping "Installa" while Seaglass was already downloading the same update in the background could fail with "Questo aggiornamento non è valido": the two downloads deleted each other's file. The second now waits for the first and uses its file.
+
 ## 0.10.0 (2026-12-21)
 
 ### Added
@@ -10,7 +16,7 @@
 - **Tablets get the iPad's layout.** On screens at least 600 dp wide, Home shows three cards per row (four for the moods), the player keeps the iPad's width when the tablet is upright, with the cover, the controls and the lyrics card centred, and Settings stay at a readable width in the middle. Turned sideways, the player keeps its two columns.
 
 ### Notes
-- This version is the last one to install from the browser: download `Seaglass-0.10.0.apk` and open it, over 0.8.0 or 0.9.0 (no need to uninstall). The next ones install from the app.
+- Install this version (or a later one) from the browser, over 0.8.0 or 0.9.0 (no need to uninstall). The next ones install from the app.
 - If Android says the APK "isn't compatible" with the installed app, that copy was signed with another key (a test build): uninstall Seaglass once, install 0.10.0 from the browser, and from then on the updates install over it.
 
 ## 0.9.0 (2026-12-20)

@@ -36,6 +36,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONObject
@@ -95,6 +97,11 @@ object SelfUpdate {
     private lateinit var appContext: Context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var working: Job? = null
+    /**
+     * One at a time with the downloaded file: the check at launch downloads in the background while the
+     * user may tap "Installa", and each deleted the other's half-written APK and called it invalid.
+     */
+    private val files = Mutex()
     /** Waiting for the user to allow "Installa app sconosciute" for Seaglass, to carry on when they're back. */
     private var waitingForPermission: Updates.Release? = null
 
@@ -201,7 +208,10 @@ object SelfUpdate {
         ?.optString("version")?.takeIf { it.isNotEmpty() && Updates.compare(it, BuildConfig.VERSION_NAME) > 0 && apkFile(it).isFile }
 
     /** That version's file, checked again before it's installed. */
-    private suspend fun readyFile(): File? = withContext(Dispatchers.IO) {
+    private suspend fun readyFile(): File? = files.withLock { checkedReadyFile() }
+
+    /** [readyFile] for who already holds [files]. */
+    private suspend fun checkedReadyFile(): File? = withContext(Dispatchers.IO) {
         val json = runCatching { JSONObject(prefs.getString(KEY_READY, null) ?: return@withContext null) }.getOrNull() ?: return@withContext null
         val version = readyVersion() ?: return@withContext null
         val file = apkFile(version)
@@ -219,12 +229,14 @@ object SelfUpdate {
     }
 
     /** Downloads [release]'s APK (unless it's already here) and checks it. */
-    private suspend fun prepare(release: Updates.Release): File = withContext(Dispatchers.IO) {
+    private suspend fun prepare(release: Updates.Release): File = files.withLock { downloadAndCheck(release) }
+
+    private suspend fun downloadAndCheck(release: Updates.Release): File = withContext(Dispatchers.IO) {
         val url = release.apkUrl
         val size = release.apkSize
         if (!release.installable || url == null || size == null) throw Refused(tr("Questo aggiornamento non è valido: non è stato installato."))
         val file = apkFile(release.version)
-        if (file.isFile && readyVersion() == release.version) readyFile()?.let { return@withContext it }
+        if (file.isFile && readyVersion() == release.version) checkedReadyFile()?.let { return@withContext it }
         val folder = folder()
         folder.listFiles()?.forEach { it.delete() }
         folder.mkdirs()
@@ -425,8 +437,10 @@ object SelfUpdate {
             prefs.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
             val release = Updates.latest()
             if (release == null || !Updates.isNewer(release)) {
-                withContext(Dispatchers.IO) { folder().listFiles()?.forEach { it.delete() } }
-                prefs.edit().remove(KEY_READY).apply()
+                files.withLock {
+                    withContext(Dispatchers.IO) { folder().listFiles()?.forEach { it.delete() } }
+                    prefs.edit().remove(KEY_READY).apply()
+                }
                 return
             }
             // On mobile data the APK waits for the user's tap, as songs wait for the download settings.
@@ -446,7 +460,8 @@ object SelfUpdate {
                     notifyOnce(release.version, tr("Tocca per vedere le novità e installarla."), install = false)
                     return
                 } finally {
-                    _status.value = Status.Idle
+                    // Only its own progress: the user's tap may be installing by now.
+                    if (_status.value is Status.Downloading || _status.value == Status.Verifying) _status.value = Status.Idle
                 }
             }
         }
