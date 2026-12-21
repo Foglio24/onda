@@ -69,6 +69,34 @@ enum class AppearanceMode(val key: String) {
         }
 }
 
+/**
+ * "Livello del volume" (Impostazioni › Audio), as on the iPhone and as Spotify's volume level: how loud
+ * "Volume uniforme" plays the songs. Those louder than the level come down to it (YouTube's -14 LUFS when
+ * normal); quieter ones stay as they are, since raising them could clip.
+ */
+enum class VolumeLevel(val key: String, private val offset: Double) {
+    LOUD("loud", 3.0), NORMAL("normal", 0.0), QUIET("quiet", -5.0);
+
+    val title: String
+        get() = when (this) {
+            LOUD -> tr("Volume forte")
+            NORMAL -> tr("Volume normale")
+            QUIET -> tr("Volume basso")
+        }
+
+    /**
+     * The volume for a song [decibels] louder than YouTube's reference (at most 20 dB counted). A song
+     * YouTube didn't measure counts as being at the reference: "Volume basso" lowers it too.
+     */
+    fun gain(decibels: Double?): Float {
+        val over = lowering(decibels)
+        return if (over <= 0.1) 1f else Math.pow(10.0, -over / 20).toFloat()
+    }
+
+    /** How many decibels that is, for the song's details (0: left as it is). */
+    fun lowering(decibels: Double?): Double = maxOf(0.0, minOf(decibels ?: 0.0, 20.0) - offset)
+}
+
 /** The iPhone app's audio qualities (Impostazioni → Audio). */
 enum class AudioQuality(val key: String) {
     /** The best YouTube has: Dolby or AAC 256 kbps when offered, otherwise Opus ~160 kbps. */
@@ -186,6 +214,7 @@ object Prefs {
     val preferDolby = Flag("audio.preferDolby", true)
     /** "Volume uniforme": every song at YouTube's reference loudness. */
     val normalizeVolume = Flag("audio.normalizeVolume", true)
+    val volumeLevel = Choice("audio.volumeLevel", VolumeLevel.NORMAL, { k -> VolumeLevel.entries.firstOrNull { it.key == k } ?: VolumeLevel.NORMAL }, { it.key })
     /** Bit-perfect output to a USB DAC (Android 14 and later). */
     val bitPerfect = Flag("audio.bitPerfect", false)
 
@@ -223,7 +252,7 @@ object Prefs {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
         listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock).forEach { it.load(prefs) }
-        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode).forEach { it.load(prefs) }
+        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel).forEach { it.load(prefs) }
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
         tempoLimitState.value = com.onda.seaglass.playback.PlaybackTempo.limitOf(prefs.getFloat("playback.tempoRange", 0f).toDouble())
         tempoState.value = com.onda.seaglass.playback.PlaybackTempo.snapped(prefs.getFloat("playback.tempo", 0f).toDouble(), tempoLimitState.value)

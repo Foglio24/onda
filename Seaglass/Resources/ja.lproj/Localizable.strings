@@ -1122,3 +1122,10 @@
 "Scegli le playlist da copiare in Seaglass. Seaglass le legge soltanto: non cambia nulla sul tuo account YouTube." = "Seaglass にコピーするプレイリストを選んでください。Seaglass は読み取るだけで、YouTube アカウントの内容は何も変更しません。";
 "Già importata: riceverà i brani nuovi" = "読み込み済み：新しい曲が追加されます";
 "Importate di nuovo, le playlist ricevono i brani nuovi; quello che hai cambiato in Seaglass resta." = "もう一度読み込むとプレイリストに新しい曲が追加されます。Seaglass で変更した内容はそのまま残ります。";
+
+/* Impostazioni › Audio: how loud "Volume uniforme" plays the songs, as Spotify's volume level. */
+"Livello del volume" = "音量レベル";
+"Volume forte" = "大きめ";
+"Volume normale" = "標準";
+"Volume basso" = "小さめ";
+"Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "音量レベルでは、音の大きい曲を -11 LUFS（大きめ）、YouTube と同じ -14 LUFS（標準）、または -19 LUFS（小さめ）まで下げます。それより小さい曲はそのままです。";

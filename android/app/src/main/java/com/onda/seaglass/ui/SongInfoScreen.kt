@@ -195,11 +195,15 @@ private fun Header(track: Track) {
 }
 
 /** What "Volume uniforme" does with this song, as on the iPhone. */
-private fun loudnessNote(decibels: Double, normalizes: Boolean): String = when {
-    !normalizes -> tr("Rispetto al livello di riferimento di YouTube (-14 LUFS).")
-    decibels <= 0.1 -> tr("Rispetto al livello di riferimento di YouTube (-14 LUFS): Volume uniforme lo lascia com'è.")
-    else -> tr(
-        "Rispetto al livello di riferimento di YouTube (-14 LUFS): Volume uniforme lo abbassa di %@ dB.",
-        String.format(L10n.locale, "%.1f", minOf(decibels, 20.0)),
-    )
+private fun loudnessNote(decibels: Double, normalizes: Boolean): String {
+    // At the level chosen in "Livello del volume".
+    val lowering = com.onda.seaglass.data.Prefs.volumeLevel.value.lowering(decibels)
+    return when {
+        !normalizes -> tr("Rispetto al livello di riferimento di YouTube (-14 LUFS).")
+        lowering <= 0.1 -> tr("Rispetto al livello di riferimento di YouTube (-14 LUFS): Volume uniforme lo lascia com'è.")
+        else -> tr(
+            "Rispetto al livello di riferimento di YouTube (-14 LUFS): Volume uniforme lo abbassa di %@ dB.",
+            String.format(L10n.locale, "%.1f", lowering),
+        )
+    }
 }

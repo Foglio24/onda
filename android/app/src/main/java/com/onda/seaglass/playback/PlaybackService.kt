@@ -126,6 +126,9 @@ class PlaybackService : MediaSessionService() {
         scope.launch {
             Prefs.normalizeVolume.flow.collect { applyVolume() }
         }
+        scope.launch {
+            Prefs.volumeLevel.flow.collect { applyVolume() }
+        }
         // "Tempo": set on the player only when what plays changes (the tempo, the key lock, Premium or
         // bit-perfect output), never per tick. A mix under way stops first, so its own speed changes
         // don't take the tempo back.
@@ -265,9 +268,16 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    /** "Volume uniforme": every song at YouTube's reference loudness (the crossfade sets its own volumes). */
+    /**
+     * "Volume uniforme": every song at the level of "Livello del volume" (the crossfade sets its own
+     * volumes). The phone's own files play as they are: their loudness isn't YouTube's to tell.
+     */
     private fun gainOf(videoId: String): Float =
-        if (Prefs.normalizeVolume.value && !BitPerfect.active) Streams.gain(Streams.loudness(videoId)) else 1f
+        if (Prefs.normalizeVolume.value && !BitPerfect.active && !com.onda.seaglass.data.LocalMusic.isLocal(videoId)) {
+            Streams.gain(Streams.loudness(videoId), Prefs.volumeLevel.value)
+        } else {
+            1f
+        }
 
     private fun applyVolume() {
         val player = session?.player ?: return

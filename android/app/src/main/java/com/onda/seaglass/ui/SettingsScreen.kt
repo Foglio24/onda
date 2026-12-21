@@ -243,6 +243,8 @@ private fun AudioSettings() {
     val bitPerfect by Prefs.bitPerfect.flow.collectAsStateWithLifecycle()
     val bitPerfectStatus by BitPerfect.status.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf<Prefs.Choice<AudioQuality>?>(null) }
+    val level by Prefs.volumeLevel.flow.collectAsStateWithLifecycle()
+    var choosingLevel by remember { mutableStateOf(false) }
 
     Group(tr("Qualità"), footer = tr("«Massima» usa Opus a 160 kbps, la qualità più alta di YouTube senza Premium.")) {
         ValueRow(tr("Wi-Fi"), wifi.title) { picking = Prefs.wifiQuality }
@@ -257,10 +259,28 @@ private fun AudioSettings() {
         ValueRow(tr("Equalizzatore"), if (equalizer.isOn) equalizer.title else tr("Disattivato")) { app.open("equalizer") }
     }
     SoundGroup()
-    Group(tr("Formato"), footer = if (AudioSupport.dolby) null else tr("Questo telefono non decodifica il Dolby.")) {
+    val formatFooter = listOfNotNull(
+        if (AudioSupport.dolby) null else tr("Questo telefono non decodifica il Dolby."),
+        tr("Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono."),
+    ).joinToString("\n\n")
+    Group(tr("Formato"), footer = formatFooter) {
         ToggleRow(tr("Dolby quando disponibile"), dolby && AudioSupport.dolby, enabled = AudioSupport.dolby) { Prefs.preferDolby.set(it) }
         Divider()
         ToggleRow(tr("Volume uniforme"), normalize) { Prefs.normalizeVolume.set(it) }
+        Divider()
+        // As on the iPhone (and Spotify's volume level): how loud "Volume uniforme" plays the songs.
+        ValueRow(tr("Livello del volume"), level.title, tint = if (normalize) Color.Unspecified else Secondary) {
+            if (normalize) choosingLevel = true
+        }
+    }
+    if (choosingLevel) {
+        OptionsDialog(
+            title = tr("Livello del volume"),
+            options = com.onda.seaglass.data.VolumeLevel.entries.map { it to it.title },
+            selected = level,
+            onSelect = Prefs.volumeLevel::set,
+            onDismiss = { choosingLevel = false },
+        )
     }
     Group(
         footer = tr("Invia l'audio così com'è, alla frequenza di ogni brano, senza il mixer di Android: a DAC e cuffie USB e alle altre uscite che lo permettono. Il Bluetooth no: ricodifica sempre l'audio. Il volume diventa quello del dispositivo; volume uniforme e dissolvenza si fermano."),

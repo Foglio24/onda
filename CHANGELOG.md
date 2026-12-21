@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.48.0 (2026-12-21)
+
+### Added
+- **Livello del volume** (Impostazioni › Audio, under "Volume uniforme"; iPhone, iPad and Mac), as on Spotify: "Volume forte" lets songs play up to -11 LUFS, "Volume normale" brings them to YouTube's -14 LUFS (as before) and "Volume basso" to -19 LUFS, for quiet rooms. Louder songs come down to the level and quieter ones stay as they are, so nothing is made louder or clips; a song YouTube didn't measure counts as -14 LUFS. It changes the song that is playing straight away, a song's details say how much it is lowered, and the Seaglass account keeps it the same on every device. Local files play as they are.
+
+### Elsewhere
+- Android 0.10.0 installs its own updates (downloaded on Wi-Fi and installed when you aren't listening), has a tablet layout like the iPad's and the same "Livello del volume".
+- Windows 1.11.0 installs an update straight away when the window is closed and nothing plays, and has "Livello del volume" too.
+
 ## 1.47.0 (2026-12-20)
 
 ### Added

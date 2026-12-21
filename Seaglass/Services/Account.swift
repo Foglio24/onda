@@ -612,6 +612,7 @@ enum SyncedPreferences {
         Preferences.spatialAudio: .bool,
         Preferences.preferDolby: .bool,
         Preferences.normalizeVolume: .bool,
+        Preferences.volumeLevel: .string,
         Preferences.skipLongMixes: .bool,
         Preferences.crossfade: .number,
         Preferences.songTransition: .string,

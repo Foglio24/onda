@@ -35,9 +35,9 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.47.0 (build 120) | `v1.47.0`, the repository's "Latest"; AltStore source at 1.47.0 / 120 | `main` |
-| Android | 0.9.0 (versionCode 14), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.9.0` (not Latest) | `main`, `android/` |
-| Windows | 1.10.0 | `windows-v1.10.0` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.48.0 (build 121) | `v1.48.0`, the repository's "Latest"; AltStore source at 1.48.0 / 121 | `main` |
+| Android | 0.10.0 (versionCode 15), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.10.0` (not Latest) | `main`, `android/` |
+| Windows | 1.11.0 | `windows-v1.11.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
@@ -141,6 +141,22 @@ since. The entry shows only when `/v1/status` says `youtubeEnabled`, which needs
 project is in Testing, only its test users can link, and Google ends each link after 7 days (the apps then say to
 link again); going to Production needs Google's verification of the sensitive scope. Windows 1.10.0 has it too
 (`account/YouTubeImport.kt`, `ui/pages/YouTubeImportDialog.kt`, `YouTubeImportTest`), the same code as Android's.
+**In-app updates, tablets and volume level (2026-12-21).** The owner asked for updates that install themselves on
+Android and Windows (Android sent them to the browser, and an APK signed with another key "wasn't compatible": that
+was the test-key 0.8.0 APK sent on 2026-12-19, fixed by uninstalling once). Android 0.10.0 (`data/SelfUpdate.kt`,
+`data/Updates.kt`, `UpdatesCheck`) checks every 12 hours with JobScheduler (no WorkManager), downloads on unmetered
+networks only, verifies the APK (release URL, GitHub's size and SHA-256 `digest`, package, higher version code, the
+installed app's signing certificate) and installs it with `PackageInstaller` when nothing plays, nothing downloads
+and the app isn't visible; silent (`USER_ACTION_NOT_REQUIRED`) on Android 12+ once Seaglass is the installer of
+record, otherwise Android's confirmation through a notification. SECURITY.md lists these checks. 0.10.0 itself still
+installs from the browser. Windows 1.11.0 (`update/AppUpdater.kt` `installIfIdle`) installs a ready update straight
+away when the window is in the tray, nothing plays (for 2 minutes) and nothing downloads, and the installer
+(`/SEAGLASSBACKGROUND`) starts Seaglass again with `--background`. Android tablets (`isRegularWidth()`, 600 dp, in
+`ui/Components.kt`) get 3-column Home grids, a 620 dp upright player and settings at 720 dp. "Livello del volume"
+(key `audio.volumeLevel`: `loud`/`normal`/`quiet`, offsets +3/0/-5 dB from -14 LUFS, only with "Volume uniforme";
+iOS `Models/VolumeLevel.swift` + `Tools/VolumeLevelCheck`, synced by the account; Android `VolumeLevel` in
+`data/Prefs.kt` + `VolumeLevelCheck`; Windows `Streams.gain(decibels, level)` + `VolumeLevelTest`) never boosts:
+songs below the target stay as they are, unmeasured ones count as -14 LUFS, local files are untouched.
 **New release key (2026-12-20).** The key that signed 0.2.0 to 0.4.3 was made in an earlier container of a
 cloud session and never saved anywhere lasting, so it is gone, and no build can update 0.4.3 in place. With
 the owner's agreement a new key was made (EC P-256, certificate `CN=Seaglass, O=Foglio24`, SHA-256
