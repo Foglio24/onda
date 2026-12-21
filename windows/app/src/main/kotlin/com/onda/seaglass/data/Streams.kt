@@ -141,10 +141,23 @@ object Streams {
         return absolute - config.optDouble("loudnessTargetLkfs", -14.0)
     }
 
-    /** The volume that brings a song down to the reference level; quieter songs stay as they are. */
-    fun gain(decibels: Double?): Float {
-        if (decibels == null || decibels <= 0.1) return 1f
-        return Math.pow(10.0, -minOf(decibels, 20.0) / 20).toFloat()
+    /**
+     * The volume that brings a song down to the level chosen in "Livello del volume" (the key Prefs
+     * stores: "loud" is 3 dB above YouTube's -14 LUFS, "normal" is it, "quiet" 5 dB below); quieter
+     * songs stay as they are, so nothing is ever made louder or clipped. A song YouTube didn't
+     * measure counts as already at -14 LUFS, as on the iPhone.
+     */
+    fun gain(decibels: Double?, level: String = "normal"): Float {
+        val over = minOf(decibels ?: 0.0, 20.0) - levelOffset(level)
+        if (over <= 0.1) return 1f
+        return Math.pow(10.0, -over / 20).toFloat()
+    }
+
+    /** How far above (or below) YouTube's -14 LUFS each "Livello del volume" plays. */
+    fun levelOffset(level: String): Double = when (level) {
+        "loud" -> 3.0
+        "quiet" -> -5.0
+        else -> 0.0
     }
 
     private fun isPlayable(json: JSONObject) = J.string(json, "playabilityStatus", "status") == "OK"

@@ -77,6 +77,11 @@ object Prefs {
     val repeat = Setting("player.repeat", "off") { s, k, d -> s.string(k) ?: d }
     /** "Volume uniforme": songs brought to the same loudness, as on the iPhone. */
     val normalizeVolume = bool("audio.normalize", true)
+    /**
+     * "Livello del volume", as on the iPhone and Spotify: "loud" (-11 LUFS), "normal" (-14 LUFS, as
+     * YouTube) or "quiet" (-19 LUFS). Only used with "Volume uniforme" on.
+     */
+    val volumeLevel = Setting("audio.volumeLevel", "normal") { s, k, d -> s.string(k) ?: d }
     /** "max", "high", "medium", "low": as the iPhone app's streaming quality. */
     val quality = Setting("audio.quality", "max") { s, k, d -> s.string(k) ?: d }
     /** "none", "crossfade", "automix". */

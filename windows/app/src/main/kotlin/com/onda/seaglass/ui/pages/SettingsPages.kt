@@ -191,6 +191,7 @@ fun SettingsPage() {
     val style = Style.of(styleKey)
     val quality by Prefs.quality.state.collectAsState()
     val normalize by Prefs.normalizeVolume.state.collectAsState()
+    val volumeLevel by Prefs.volumeLevel.state.collectAsState()
     val transition by Prefs.transition.state.collectAsState()
     val crossfade by Prefs.crossfadeSeconds.state.collectAsState()
     val liveMix by Prefs.liveMix.state.collectAsState()
@@ -274,6 +275,11 @@ fun SettingsPage() {
                 listOf("max" to tr("Massima"), "high" to tr("Alta"), "medium" to tr("Media"), "low" to tr("Risparmio dati")),
             ) { Prefs.quality.value = it }
             Toggle(tr("Volume uniforme"), tr("Tutti i brani allo stesso volume, come su iPhone."), normalize) { Prefs.normalizeVolume.value = it }
+            if (normalize) Choice(
+                tr("Livello del volume"), volumeLevel,
+                listOf("loud" to tr("Volume forte"), "normal" to tr("Volume normale"), "quiet" to tr("Volume basso")),
+                detail = tr("Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono."),
+            ) { Prefs.volumeLevel.value = it }
             Choice(
                 tr("Passaggio tra i brani"), transition,
                 listOf("none" to tr("Senza pause"), "crossfade" to tr("Dissolvenza incrociata"), "automix" to tr("AutoMix") + " · " + tr("Beta")),

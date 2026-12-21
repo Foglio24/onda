@@ -119,6 +119,11 @@ object Player {
         }
         Karaoke.start(scope, { engine.position }, ::sourceFor)
         scope.launch {
+            // "Volume uniforme" and "Livello del volume" change the song that is playing straight
+            // away, as on the iPhone, not only the next one.
+            combine(Prefs.normalizeVolume.state, Prefs.volumeLevel.state) { _, _ -> }.drop(1).collect { applyVolumeLevel() }
+        }
+        scope.launch {
             Prefs.transition.state.collect { applyCrossfade() }
         }
         scope.launch {
@@ -496,7 +501,7 @@ object Player {
         val local = Downloads.file(track.videoId) ?: SongCache.file(track.videoId)
         if (local != null) {
             val decoder = Decoder(FileSource(local))
-            val gain = if (normalize) Streams.gain(Streams.loudness(track.videoId)) else 1f
+            val gain = if (normalize) Streams.gain(Streams.loudness(track.videoId), Prefs.volumeLevel.value) else 1f
             val label = if (Downloads.isComplete(track.videoId)) tr("Scaricato") + " · " + decoder.codecName else decoder.codecName
             return Deck(decoder, gain, startAt, duration(decoder, track), entry) to label
         }
@@ -516,8 +521,18 @@ object Player {
             Streams.invalidate(track.videoId)
             throw e
         }
-        val gain = if (normalize) Streams.gain(resolved.loudness) else 1f
+        val gain = if (normalize) Streams.gain(resolved.loudness, Prefs.volumeLevel.value) else 1f
         return Deck(decoder, gain, startAt, duration(decoder, track), entry) to rendition.label
+    }
+
+    /** Sets the playing and the prepared song to the level the settings ask for now. */
+    private fun applyVolumeLevel() {
+        for (deck in listOfNotNull(engine.current, engine.next)) {
+            val track = (deck.tag as? QueueEntry)?.track ?: continue
+            // Local files play as they are, whatever the settings.
+            if (track.videoId.startsWith("local:")) continue
+            deck.gain = if (Prefs.normalizeVolume.value) Streams.gain(Streams.loudness(track.videoId), Prefs.volumeLevel.value) else 1f
+        }
     }
 
     private fun duration(decoder: Decoder, track: Track) = decoder.duration.takeIf { it > 0 } ?: (track.duration ?: 0.0)
