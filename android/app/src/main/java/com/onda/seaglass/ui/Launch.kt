@@ -32,6 +32,8 @@ data class Launch(
                 )
             }
             if (intent.getBooleanExtra(MainActivity.OPEN_PLAYER, false)) return Launch(openPlayer = true)
+            // The new-version notification: Impostazioni › Aggiornamenti.
+            if (intent.getBooleanExtra(com.onda.seaglass.data.SelfUpdate.EXTRA_OPEN, false)) return Launch(route = "settings/updates")
             val uri = intent.data ?: return null
             return fromLink(uri)
         }

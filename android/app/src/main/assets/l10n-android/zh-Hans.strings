@@ -49,3 +49,15 @@
 "Seaglass si è chiusa per un errore" = "Seaglass 因错误而关闭";
 "L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "上次 Seaglass 突然关闭了。你可以把错误详情发送给应用的开发者以便修复：其中包含手机型号、Android 版本以及应用停止的位置。";
 "Condividi i dettagli" = "分享详情";
+
+/* Android 0.10.0: Seaglass installs its own updates (Impostazioni › Aggiornamenti). */
+"Installa" = "安装";
+"Installazione…" = "正在安装…";
+"Installazione non riuscita." = "安装失败。";
+"Con «Installa in automatico» Seaglass scarica le nuove versioni in Wi-Fi e le installa da sola quando non stai ascoltando musica. La prima volta Android ti chiede di confermare." = "选择“自动安装”后，Seaglass 会在连接 Wi-Fi 时下载新版本，并在你没有听音乐时自行安装。第一次安装时，Android 会请你确认。";
+"Android chiede una volta di consentire a Seaglass di installare app: serve solo per i suoi aggiornamenti." = "Android 会请你允许 Seaglass 安装应用，只需一次：这只用于它自己的更新。";
+"Consenti l'installazione degli aggiornamenti" = "允许安装更新";
+"Questa versione è firmata in modo diverso da quella installata. Disinstalla Seaglass una volta e installa la nuova versione dal browser: poi gli aggiornamenti si installeranno da soli." = "此版本的签名与已安装的版本不同。请卸载一次 Seaglass，然后通过浏览器安装新版本：之后更新会自动安装。";
+"Tocca per vedere le novità e installarla." = "轻点查看新内容并安装。";
+"Pronta da installare: tocca per aggiornare." = "已可安装：轻点即可更新。";
+"Aggiornamento installato: tocca per aprire Seaglass." = "更新已安装：轻点打开 Seaglass。";

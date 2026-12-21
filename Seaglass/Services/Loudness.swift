@@ -1,7 +1,8 @@
 import Foundation
 
 /// How much louder than YouTube's reference level (-14 LUFS) each song is, as YouTube itself
-/// measures it (see `YouTubePlayerData`). The audio mix that applies it is `AudioEffects`.
+/// measures it (see `YouTubePlayerData`). `VolumeLevel` turns it into a volume, and the audio mix
+/// that applies it is `AudioEffects`.
 actor Loudness {
     static let shared = Loudness()
 
@@ -23,13 +24,6 @@ actor Loudness {
     /// Keeps a value that came with another answer (see `DirectStreams`), so no request is needed.
     func remember(_ decibels: Double, for videoId: String) {
         known[videoId] = .some(decibels)
-    }
-
-    /// The volume that brings a song down to the reference level. Quieter songs stay as they are:
-    /// raising them could clip.
-    static func gain(forDecibels decibels: Double?) -> Float {
-        guard let decibels, decibels > 0.1 else { return 1 }
-        return Float(pow(10, -min(decibels, 20) / 20))
     }
 
     private static func fetch(_ videoId: String) async throws -> Double? {

@@ -215,7 +215,7 @@ fun HomeScreen() {
             if (shortcuts.isNotEmpty()) {
                 item {
                     Section(tr("Accesso rapido")) {
-                        TileGrid(shortcuts, 2) { ShortcutTile(it, Modifier.weight(1f)) }
+                        TileGrid(shortcuts, if (isRegularWidth()) 3 else 2) { ShortcutTile(it, Modifier.weight(1f)) }
                     }
                 }
             }
@@ -273,7 +273,7 @@ private class FlatHomeData(
  */
 private fun LazyListScope.classicHome(home: FlatHomeData) {
     if (home.shortcuts.isNotEmpty()) {
-        item { TileGrid(home.shortcuts, 2) { ClassicShortcutTile(it, Modifier.weight(1f)) } }
+        item { TileGrid(home.shortcuts, if (isRegularWidth()) 3 else 2) { ClassicShortcutTile(it, Modifier.weight(1f)) } }
     }
     val resume = home.resume?.takeIf { it.track != null }
     if (resume != null || home.mixes.isNotEmpty()) {
@@ -342,7 +342,7 @@ private fun LazyListScope.ondaHome(home: FlatHomeData) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ClassicSectionHeader(tr("Accesso rapido"))
-                TileGrid(home.shortcuts, 2) { OndaShortcutTile(it, Modifier.weight(1f)) }
+                TileGrid(home.shortcuts, if (isRegularWidth()) 3 else 2) { OndaShortcutTile(it, Modifier.weight(1f)) }
             }
         }
     }
@@ -398,11 +398,15 @@ private fun TileGrid(shortcuts: List<Shortcut>, columns: Int, tile: @Composable 
     }
 }
 
-/** The moods, three to a row: glass tiles of their colour in Seaglass's style, flat and coloured in Classico. */
+/**
+ * The moods, three to a row (four on a tablet, as on the iPad): glass tiles of their colour in Seaglass's
+ * style, flat and coloured in Classico.
+ */
 @Composable
 private fun MoodGrid(busy: String?, perform: (String, suspend () -> Unit) -> Unit) {
+    val columns = if (isRegularWidth()) 4 else 3
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        orderedMoods().chunked(3).forEach { row ->
+        orderedMoods().chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { mood ->
                     val id = mood.queries.first()
@@ -410,7 +414,7 @@ private fun MoodGrid(busy: String?, perform: (String, suspend () -> Unit) -> Uni
                         perform(id) { PlayerController.play(Recommendations.moodTracks(mood)) }
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.core.L10n
+import com.onda.seaglass.data.SelfUpdate
 import com.onda.seaglass.playback.PlayerController
 import com.onda.seaglass.ui.AppRoot
 import com.onda.seaglass.ui.Launch
@@ -29,12 +30,27 @@ class MainActivity : ComponentActivity() {
         if (!signInCallback(intent)) launch.value = Launch.from(intent)
         allowScreenshots(launch.value)
         setContent { AppRoot(launch) }
+        updateRequest(intent)
+        // Once, so a new version can be announced (never in CI's screenshot scenes).
+        if (launch.value?.scene == null && SelfUpdate.shouldAskForNotifications()) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+    }
+
+    /** The update notification's "tocca per aggiornare". */
+    private fun updateRequest(intent: Intent?) {
+        if (intent?.getBooleanExtra(SelfUpdate.EXTRA_INSTALL, false) == true) {
+            intent.removeExtra(SelfUpdate.EXTRA_INSTALL)
+            SelfUpdate.dismissNotification()
+            SelfUpdate.installNow(null)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!signInCallback(intent)) launch.value = Launch.from(intent)
         allowScreenshots(launch.value)
+        updateRequest(intent)
     }
 
     /** CI's screenshot scenes show the Premium features at work, on the emulator only (see Account.screenshots). */
@@ -47,10 +63,12 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         com.onda.seaglass.data.Downloads.setVisible(true)
+        SelfUpdate.appOpened()
     }
 
     override fun onStop() {
         com.onda.seaglass.data.Downloads.setVisible(false)
+        SelfUpdate.appClosed()
         super.onStop()
     }
 
@@ -59,6 +77,8 @@ class MainActivity : ComponentActivity() {
         // Back from the browser without signing in: "Accedi" can be tapped again.
         if (!returnedFromSignIn) Account.browserClosed()
         returnedFromSignIn = false
+        // Back from allowing Seaglass to install apps: the update the user asked for goes on.
+        SelfUpdate.resumed()
     }
 
     /** The account page's hand-back after signing in (`com.onda.player.auth:/callback`). */

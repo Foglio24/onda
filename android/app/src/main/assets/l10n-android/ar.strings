@@ -49,3 +49,15 @@
 "Seaglass si è chiusa per un errore" = "أُغلق Seaglass بسبب خطأ";
 "L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "في المرة الماضية أُغلق Seaglass فجأة. يمكنك إرسال تفاصيل الخطأ إلى من يطوّر التطبيق لإصلاحه: تتضمن طراز الهاتف وإصدار Android والموضع الذي توقف فيه التطبيق.";
 "Condividi i dettagli" = "مشاركة التفاصيل";
+
+/* Android 0.10.0: Seaglass installs its own updates (Impostazioni › Aggiornamenti). */
+"Installa" = "تثبيت";
+"Installazione…" = "جارٍ التثبيت…";
+"Installazione non riuscita." = "تعذّر التثبيت.";
+"Con «Installa in automatico» Seaglass scarica le nuove versioni in Wi-Fi e le installa da sola quando non stai ascoltando musica. La prima volta Android ti chiede di confermare." = "مع «التثبيت تلقائيًا» يُنزِّل Seaglass الإصدارات الجديدة عبر Wi-Fi ويثبّتها من تلقاء نفسه عندما لا تستمع إلى الموسيقى. في المرة الأولى يطلب منك Android التأكيد.";
+"Android chiede una volta di consentire a Seaglass di installare app: serve solo per i suoi aggiornamenti." = "يطلب Android مرة واحدة السماح لـ Seaglass بتثبيت التطبيقات: يُستخدم ذلك لتحديثاته فقط.";
+"Consenti l'installazione degli aggiornamenti" = "السماح بتثبيت التحديثات";
+"Questa versione è firmata in modo diverso da quella installata. Disinstalla Seaglass una volta e installa la nuova versione dal browser: poi gli aggiornamenti si installeranno da soli." = "هذا الإصدار موقَّع بشكل مختلف عن الإصدار المثبَّت. ألغِ تثبيت Seaglass مرة واحدة وثبِّت الإصدار الجديد من المتصفح: بعد ذلك ستُثبَّت التحديثات تلقائيًا.";
+"Tocca per vedere le novità e installarla." = "اضغط لعرض الجديد وتثبيته.";
+"Pronta da installare: tocca per aggiornare." = "جاهز للتثبيت: اضغط للتحديث.";
+"Aggiornamento installato: tocca per aprire Seaglass." = "تم تثبيت التحديث: اضغط لفتح Seaglass.";

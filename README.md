@@ -179,7 +179,7 @@ Podcasts are coming next.
 1. On the phone, open the [Android releases](https://github.com/Foglio24/onda/releases?q=android-v&expanded=true) and download the latest `Seaglass-x.y.z.apk` (the `-32bit` one only for older 32-bit phones).
 2. Open it, and allow installs from the browser when Android asks.
 
-Updates install over the app, keeping its library; **Settings → Updates** finds them. Coming from 0.4.3 or earlier, uninstall it first: 0.8.0 has a new signature, so it can't install over those versions. Seaglass for Android is not on Google Play. See the [Android changelog](android/CHANGELOG.md).
+**Updates install themselves** from 0.10.0 on: Seaglass finds a new version, downloads it on Wi-Fi, checks it (against GitHub's size and SHA-256, and its signature) and installs it when you aren't listening, keeping its library. Android asks once to allow it, and on Android 10 and 11 to confirm each update. **Settings → Updates** can install a new version now, or only tell you about it. On tablets it is laid out as on the iPad. Coming from 0.4.3 or earlier, uninstall it first: 0.8.0 has a new signature, so it can't install over those versions. Seaglass for Android is not on Google Play. See the [Android changelog](android/CHANGELOG.md).
 
 ## Windows
 
@@ -207,7 +207,7 @@ Updates install over the app, keeping its library; **Settings → Updates** find
   </tr>
 </table>
 
-**Updates install themselves**: Seaglass checks for a new Windows version, verifies it (its size and SHA-256 as GitHub gives them) and installs it when you quit or restart, keeping your library. Uninstall it from Windows's Settings like any app; your library stays. See the [Windows changelog](https://github.com/Foglio24/onda/blob/windows/windows/CHANGELOG.md); the app's code is on the [`windows` branch](https://github.com/Foglio24/onda/tree/windows/windows).
+**Updates install themselves**: Seaglass checks for a new Windows version, verifies it (its size and SHA-256 as GitHub gives them) and installs it right away if the window is closed and nothing is playing, otherwise when you quit or restart, keeping your library. Uninstall it from Windows's Settings like any app; your library stays. See the [Windows changelog](https://github.com/Foglio24/onda/blob/windows/windows/CHANGELOG.md); the app's code is on the [`windows` branch](https://github.com/Foglio24/onda/tree/windows/windows).
 
 ## Frequently asked questions
 

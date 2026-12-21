@@ -1122,3 +1122,10 @@
 "Scegli le playlist da copiare in Seaglass. Seaglass le legge soltanto: non cambia nulla sul tuo account YouTube." = "Choisis les playlists à copier dans Seaglass. Seaglass les lit seulement : il ne modifie rien sur ton compte YouTube.";
 "Già importata: riceverà i brani nuovi" = "Déjà importée : elle recevra les nouveaux titres";
 "Importate di nuovo, le playlist ricevono i brani nuovi; quello che hai cambiato in Seaglass resta." = "Importées à nouveau, les playlists reçoivent leurs nouveaux titres ; ce que tu as modifié dans Seaglass reste.";
+
+/* Impostazioni › Audio: how loud "Volume uniforme" plays the songs, as Spotify's volume level. */
+"Livello del volume" = "Niveau du volume";
+"Volume forte" = "Fort";
+"Volume normale" = "Normal";
+"Volume basso" = "Faible";
+"Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Avec Niveau du volume, les morceaux plus forts descendent à -11 LUFS (Fort), à -14 LUFS comme sur YouTube (Normal) ou à -19 LUFS (Faible) ; les plus faibles restent tels quels.";

@@ -329,6 +329,7 @@ private struct AudioSettingsView: View {
     @AppStorage(Preferences.opusFromStart) private var opusFromStart = true
     @AppStorage(Preferences.spatialAudio) private var spatialAudio = true
     @AppStorage(Preferences.normalizeVolume) private var normalizeVolume = true
+    @AppStorage(Preferences.volumeLevel) private var volumeLevel: VolumeLevel = .normal
     @AppStorage(Preferences.playerVolumeBar) private var playerVolumeBar = true
     @AppStorage(Preferences.seaglassSpatial) private var seaglassSpatial = false
     @AppStorage(Preferences.seaglassSpatialWidth) private var spatialWidth = 0.7
@@ -371,6 +372,13 @@ private struct AudioSettingsView: View {
                 Toggle(isOn: $normalizeVolume) {
                     Label("Volume uniforme", systemImage: "speaker.wave.2")
                 }
+                // As Spotify's volume level, it sets how loud "Volume uniforme" plays the songs.
+                Picker(selection: $volumeLevel) {
+                    ForEach(VolumeLevel.allCases) { Text($0.title).tag($0) }
+                } label: {
+                    Label("Livello del volume", systemImage: "dial.medium")
+                }
+                .disabled(!normalizeVolume)
                 // A Mac's player always has its volume, in its corner and in the player bar.
                 if !ProcessInfo.processInfo.isMacCatalystApp {
                     Toggle(isOn: $playerVolumeBar) {
@@ -385,7 +393,10 @@ private struct AudioSettingsView: View {
                     }
                 }
             } footer: {
-                Text("Volume uniforme porta tutti i brani allo stesso livello.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Volume uniforme porta tutti i brani allo stesso livello.")
+                    Text("Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono.")
+                }
             }
 
             soundSection
@@ -406,6 +417,7 @@ private struct AudioSettingsView: View {
         .settingsPage("Audio")
         .onChange(of: spatialAudio) { _, _ in player.applySpatialAudioPreference() }
         .onChange(of: normalizeVolume) { _, _ in player.applyAudioEffectsPreference() }
+        .onChange(of: volumeLevel) { _, _ in player.applyAudioEffectsPreference() }
         .onChange(of: seaglassSpatial) { _, _ in player.updateSeaglassSpatial() }
         .onChange(of: spatialWidth) { _, _ in player.updateSeaglassSpatial() }
         .onChange(of: loudness) { _, _ in SoundSettings.shared.settingsChanged() }

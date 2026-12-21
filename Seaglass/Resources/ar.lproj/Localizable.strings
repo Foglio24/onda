@@ -1122,3 +1122,10 @@
 "Scegli le playlist da copiare in Seaglass. Seaglass le legge soltanto: non cambia nulla sul tuo account YouTube." = "اختر قوائم التشغيل التي تريد نسخها إلى Seaglass. يقرأها Seaglass فقط: لا يغيّر شيئًا في حسابك على YouTube.";
 "Già importata: riceverà i brani nuovi" = "مستوردة من قبل: ستُضاف إليها الأغاني الجديدة";
 "Importate di nuovo, le playlist ricevono i brani nuovi; quello che hai cambiato in Seaglass resta." = "عند استيرادها مرة أخرى، تُضاف إلى قوائم التشغيل أغانيها الجديدة؛ ويبقى ما غيّرته في Seaglass.";
+
+/* Impostazioni › Audio: how loud "Volume uniforme" plays the songs, as Spotify's volume level. */
+"Livello del volume" = "مستوى الصوت";
+"Volume forte" = "مرتفع";
+"Volume normale" = "عادي";
+"Volume basso" = "منخفض";
+"Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "مع «مستوى الصوت» تنخفض الأغاني الأعلى صوتًا إلى -11 LUFS (مرتفع) أو إلى -14 LUFS كما في YouTube (عادي) أو إلى -19 LUFS (منخفض)، وتبقى الأخفض كما هي.";

@@ -33,6 +33,7 @@ import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.ListeningLog
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.Recommendations
+import com.onda.seaglass.data.SelfUpdate
 import com.onda.seaglass.data.Streams
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.karaoke.Karaoke
@@ -125,6 +126,9 @@ class PlaybackService : MediaSessionService() {
         scope.launch {
             Prefs.normalizeVolume.flow.collect { applyVolume() }
         }
+        scope.launch {
+            Prefs.volumeLevel.flow.collect { applyVolume() }
+        }
         // "Tempo": set on the player only when what plays changes (the tempo, the key lock, Premium or
         // bit-perfect output), never per tick. A mix under way stops first, so its own speed changes
         // don't take the tempo back.
@@ -172,7 +176,15 @@ class PlaybackService : MediaSessionService() {
         pauseAllPlayersAndStopSelf()
     }
 
+    /** Music playing, or loading to play: an automatic update of the app waits for it to stop. */
+    private fun noteMusic() {
+        val player = session?.player
+        SelfUpdate.playing = player != null && player.playWhenReady &&
+            player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
+    }
+
     override fun onDestroy() {
+        SelfUpdate.playbackEnded()
         saveResumeState()
         ListeningLog.close()
         ListeningLog.save()
@@ -222,9 +234,13 @@ class PlaybackService : MediaSessionService() {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) extendIfNeeded(resume = true)
+            noteMusic()
         }
 
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = noteMusic()
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            noteMusic()
             ListeningLog.playing(isPlaying)
             if (isPlaying) failures = 0 else {
                 saveResumeState()
@@ -252,9 +268,16 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    /** "Volume uniforme": every song at YouTube's reference loudness (the crossfade sets its own volumes). */
+    /**
+     * "Volume uniforme": every song at the level of "Livello del volume" (the crossfade sets its own
+     * volumes). The phone's own files play as they are: their loudness isn't YouTube's to tell.
+     */
     private fun gainOf(videoId: String): Float =
-        if (Prefs.normalizeVolume.value && !BitPerfect.active) Streams.gain(Streams.loudness(videoId)) else 1f
+        if (Prefs.normalizeVolume.value && !BitPerfect.active && !com.onda.seaglass.data.LocalMusic.isLocal(videoId)) {
+            Streams.gain(Streams.loudness(videoId), Prefs.volumeLevel.value)
+        } else {
+            1f
+        }
 
     private fun applyVolume() {
         val player = session?.player ?: return

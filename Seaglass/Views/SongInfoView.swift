@@ -176,10 +176,12 @@ struct SongInfoView: View {
         guard Preferences.normalizesVolume else {
             return String(localized: "Rispetto al livello di riferimento di YouTube (-14 LUFS).")
         }
-        guard decibels > 0.1 else {
+        // At the level chosen in "Livello del volume".
+        let lowering = Preferences.volumeLevelSetting.lowering(forDecibels: decibels)
+        guard lowering > 0.1 else {
             return String(localized: "Rispetto al livello di riferimento di YouTube (-14 LUFS): Volume uniforme lo lascia com'è.")
         }
-        let lowered = min(decibels, 20).formatted(.number.precision(.fractionLength(1)))
+        let lowered = lowering.formatted(.number.precision(.fractionLength(1)))
         return String(localized: "Rispetto al livello di riferimento di YouTube (-14 LUFS): Volume uniforme lo abbassa di \(lowered) dB.")
     }
 

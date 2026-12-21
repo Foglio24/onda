@@ -49,3 +49,15 @@
 "Seaglass si è chiusa per un errore" = "Seaglass closed because of an error";
 "L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "Last time, Seaglass closed suddenly. You can send the error's details to whoever makes the app, so it can be fixed: they say the phone's model, the Android version and where in the app it stopped.";
 "Condividi i dettagli" = "Share the details";
+
+/* Android 0.10.0: Seaglass installs its own updates (Impostazioni › Aggiornamenti). */
+"Installa" = "Install";
+"Installazione…" = "Installing…";
+"Installazione non riuscita." = "Installation failed.";
+"Con «Installa in automatico» Seaglass scarica le nuove versioni in Wi-Fi e le installa da sola quando non stai ascoltando musica. La prima volta Android ti chiede di confermare." = "With “Install automatically”, Seaglass downloads new versions on Wi-Fi and installs them by itself when you're not listening to music. The first time, Android asks you to confirm.";
+"Android chiede una volta di consentire a Seaglass di installare app: serve solo per i suoi aggiornamenti." = "Android asks once to allow Seaglass to install apps: it's only used for its own updates.";
+"Consenti l'installazione degli aggiornamenti" = "Allow installing updates";
+"Questa versione è firmata in modo diverso da quella installata. Disinstalla Seaglass una volta e installa la nuova versione dal browser: poi gli aggiornamenti si installeranno da soli." = "This version is signed differently from the one installed. Uninstall Seaglass once and install the new version from the browser: after that, updates will install by themselves.";
+"Tocca per vedere le novità e installarla." = "Tap to see what's new and install it.";
+"Pronta da installare: tocca per aggiornare." = "Ready to install: tap to update.";
+"Aggiornamento installato: tocca per aprire Seaglass." = "Update installed: tap to open Seaglass.";

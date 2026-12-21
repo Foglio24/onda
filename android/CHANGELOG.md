@@ -1,5 +1,18 @@
 # Changelog (Android)
 
+## 0.10.0 (2026-12-21)
+
+### Added
+- **Seaglass installs its own updates** (Settings › Aggiornamenti). "Nuove versioni" chooses between **Installa in automatico** (the default) and **Avvisami**. Seaglass looks for a new version twice a day, and when you open it, and says so in a notification. With "Installa in automatico" it downloads the new version on Wi-Fi and installs it by itself when you aren't listening to music, the app is closed and nothing is downloading; your library stays. Before installing, it checks that the file is the one on Seaglass's GitHub release (its size and SHA-256), that it is Seaglass, a newer version, and signed with the same key as the app you have. "Seaglass x.y.z" installs a new version right away. The first time, Android asks once to allow Seaglass to install apps (only for its own updates) and to confirm the update; from then on, on Android 12 and later, the updates install without asking. On Android 10 and 11, Android still asks to confirm each one: a notification says when it's ready.
+- **Livello del volume** (Settings › Audio, with "Volume uniforme"), as on the iPhone, and as on Spotify: "Volume forte" lets songs play up to -11 LUFS, "Volume normale" brings them to YouTube's -14 LUFS (as before) and "Volume basso" to -19 LUFS, for quiet rooms. Louder songs come down to the level and quieter ones stay as they are, so nothing is made louder or clips. A song's details say how much it is lowered. Local files play as they are.
+
+### Changed
+- **Tablets get the iPad's layout.** On screens at least 600 dp wide, Home shows three cards per row (four for the moods), the player keeps the iPad's width when the tablet is upright, with the cover, the controls and the lyrics card centred, and Settings stay at a readable width in the middle. Turned sideways, the player keeps its two columns.
+
+### Notes
+- This version is the last one to install from the browser: download `Seaglass-0.10.0.apk` and open it, over 0.8.0 or 0.9.0 (no need to uninstall). The next ones install from the app.
+- If Android says the APK "isn't compatible" with the installed app, that copy was signed with another key (a test build): uninstall Seaglass once, install 0.10.0 from the browser, and from then on the updates install over it.
+
 ## 0.9.0 (2026-12-20)
 
 ### Added

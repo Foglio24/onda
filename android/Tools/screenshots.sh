@@ -112,6 +112,24 @@ shot 30-onda-appearance 14 --es scene settings/appearance --es style onda --es m
 shot 31-onda-profile 14 --es scene profile --es style onda --es mode dark
 shot 32-seaglass-home-light 20 --es scene home --es style seaglass --es mode light
 shot 33-seaglass-settings-light 14 --es scene settings --es style seaglass --es mode light
+# A tablet: the same emulator's screen made 800 × 1280 dp, upright and then turned, for the layouts that
+# follow the width (the Home's tiles, the player kept to a phone's proportions, the settings' width).
+adb shell wm size 1600x2560
+adb shell wm density 320
+sleep 3
+shot 40-tablet-home 20 --es scene home --es style seaglass --es mode dark
+shot 41-tablet-player 25 --es scene player --es query "'Daft Punk Get Lucky'"
+shot 42-tablet-updates 12 --es scene settings/updates
+shot 43-tablet-classic-home 25 --es scene mini --es style classic --es mode dark
+shot 44-tablet-classic-player 25 --es scene player --es query "'Daft Punk Get Lucky'" --es style classic --es mode dark
+adb shell wm size 2560x1600
+sleep 3
+shot 45-tablet-landscape-home 20 --es scene home --es style seaglass --es mode automatic
+shot 46-tablet-landscape-lyrics 25 --es scene lyrics --es query "'Daft Punk Get Lucky'"
+adb shell wm size reset
+adb shell wm density reset
+sleep 3
+
 adb shell am start -W -S -n "$pkg/.MainActivity" --es scene home --es style seaglass --es mode automatic > /dev/null
 sleep 3
 

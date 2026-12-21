@@ -12,6 +12,10 @@
     <!-- The phone's own music (Libreria › File locali), asked for when the user opens it. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Seaglass installs its own new versions (SelfUpdate), once the user allows it in Android's settings. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- The twice-daily look for a new version stays scheduled after the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".SeaglassApp"
@@ -62,6 +66,25 @@
             android:name=".playback.SeaglassDownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- New versions of the app (SelfUpdate): the background check, the installer's answer, and
+             Android's word that the app was updated. -->
+        <service
+            android:name=".data.UpdateJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name=".data.UpdateStatusReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".data.UpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The monthly recap's image, shared with the app the user picks (read-only, for that share). -->
         <provider

@@ -1936,7 +1936,7 @@ final class PlayerController: ObservableObject {
     private func volumeGain(for track: Track) async -> Float {
         // The user's own songs play as they are (their loudness isn't YouTube's to tell).
         guard Preferences.normalizesVolume, let videoId = track.videoId, !track.isLocal else { return 1 }
-        return Loudness.gain(forDecibels: await Loudness.shared.decibels(for: videoId))
+        return Preferences.volumeLevelSetting.gain(forDecibels: await Loudness.shared.decibels(for: videoId))
     }
 
     /// Starts the item once its mix ("Volume uniforme", equalizer) is on: putting a mix on an item

@@ -335,6 +335,11 @@ enum Preferences {
 
     static let normalizeVolume = "audio.normalizeVolume"
     static var normalizesVolume: Bool { flag(normalizeVolume, default: true) }
+    /// "Livello del volume": how loud "Volume uniforme" plays the songs (normal unless chosen).
+    static let volumeLevel = "audio.volumeLevel"
+    static var volumeLevelSetting: VolumeLevel {
+        UserDefaults.standard.string(forKey: volumeLevel).flatMap(VolumeLevel.init(rawValue:)) ?? .normal
+    }
     static var spatialAudioEnabled: Bool { flag(spatialAudio, default: true) }
     static var prefersDolby: Bool { flag(preferDolby, default: true) }
     static var skipsLongMixes: Bool { flag(skipLongMixes, default: true) }

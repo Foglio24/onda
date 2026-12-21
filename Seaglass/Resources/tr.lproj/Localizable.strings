@@ -1122,3 +1122,10 @@
 "Scegli le playlist da copiare in Seaglass. Seaglass le legge soltanto: non cambia nulla sul tuo account YouTube." = "Seaglass'a kopyalanacak çalma listelerini seç. Seaglass onları yalnızca okur: YouTube hesabında hiçbir şeyi değiştirmez.";
 "Già importata: riceverà i brani nuovi" = "Zaten içe aktarıldı: yeni şarkıları alacak";
 "Importate di nuovo, le playlist ricevono i brani nuovi; quello che hai cambiato in Seaglass resta." = "Yeniden içe aktarılan çalma listelerine yeni şarkılar eklenir; Seaglass'ta değiştirdiklerin kalır.";
+
+/* Impostazioni › Audio: how loud "Volume uniforme" plays the songs, as Spotify's volume level. */
+"Livello del volume" = "Ses seviyesi";
+"Volume forte" = "Yüksek";
+"Volume normale" = "Normal";
+"Volume basso" = "Düşük";
+"Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Ses seviyesi ile daha yüksek şarkılar -11 LUFS'ye (Yüksek), YouTube'daki gibi -14 LUFS'ye (Normal) ya da -19 LUFS'ye (Düşük) indirilir; daha düşük olanlar olduğu gibi kalır.";
