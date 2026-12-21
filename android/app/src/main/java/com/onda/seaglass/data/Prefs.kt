@@ -191,6 +191,9 @@ object Prefs {
 
     val transition = Choice("playback.transition", SongTransition.AUTOMIX, { k -> SongTransition.entries.firstOrNull { it.key == k } ?: SongTransition.AUTOMIX }, { it.key })
     /** "Variazione di tempo" for AutoMix's beat-matched mixes. */
+    /** What a new version of the app does: install itself (the default) or only say it's out. */
+    val updateMode = Choice("updates.mode", Updates.Mode.INSTALL, { k -> Updates.Mode.entries.firstOrNull { it.key == k } ?: Updates.Mode.INSTALL }, { it.key })
+
     val autoMixTempoBend = Choice("automix.tempoBend", AutoMixTempoBend.NORMAL, { k -> AutoMixTempoBend.entries.firstOrNull { it.key == k } ?: AutoMixTempoBend.NORMAL }, { it.key })
     private val crossfadeState = MutableStateFlow(6f)
     /** Seconds of overlap with "Dissolvenza incrociata". */
@@ -220,7 +223,7 @@ object Prefs {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
         listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock).forEach { it.load(prefs) }
-        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget).forEach { it.load(prefs) }
+        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode).forEach { it.load(prefs) }
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
         tempoLimitState.value = com.onda.seaglass.playback.PlaybackTempo.limitOf(prefs.getFloat("playback.tempoRange", 0f).toDouble())
         tempoState.value = com.onda.seaglass.playback.PlaybackTempo.snapped(prefs.getFloat("playback.tempo", 0f).toDouble(), tempoLimitState.value)

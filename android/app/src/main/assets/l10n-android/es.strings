@@ -49,3 +49,15 @@
 "Seaglass si è chiusa per un errore" = "Seaglass se cerró por un error";
 "L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "La última vez, Seaglass se cerró de repente. Puedes enviar los detalles del error a quien desarrolla la app para que lo corrija: indican el modelo del teléfono, la versión de Android y el punto de la app en el que se detuvo.";
 "Condividi i dettagli" = "Compartir los detalles";
+
+/* Android 0.10.0: Seaglass installs its own updates (Impostazioni › Aggiornamenti). */
+"Installa" = "Instalar";
+"Installazione…" = "Instalando…";
+"Installazione non riuscita." = "No se pudo instalar.";
+"Con «Installa in automatico» Seaglass scarica le nuove versioni in Wi-Fi e le installa da sola quando non stai ascoltando musica. La prima volta Android ti chiede di confermare." = "Con «Instalar automáticamente», Seaglass descarga las nuevas versiones con Wi-Fi y las instala sola cuando no estás escuchando música. La primera vez, Android te pide que lo confirmes.";
+"Android chiede una volta di consentire a Seaglass di installare app: serve solo per i suoi aggiornamenti." = "Android pide una vez que permitas a Seaglass instalar apps: solo se usa para sus propias actualizaciones.";
+"Consenti l'installazione degli aggiornamenti" = "Permitir instalar actualizaciones";
+"Questa versione è firmata in modo diverso da quella installata. Disinstalla Seaglass una volta e installa la nuova versione dal browser: poi gli aggiornamenti si installeranno da soli." = "Esta versión está firmada de forma distinta a la instalada. Desinstala Seaglass una vez e instala la nueva versión desde el navegador: después, las actualizaciones se instalarán solas.";
+"Tocca per vedere le novità e installarla." = "Toca para ver las novedades e instalarla.";
+"Pronta da installare: tocca per aggiornare." = "Lista para instalar: toca para actualizar.";
+"Aggiornamento installato: tocca per aprire Seaglass." = "Actualización instalada: toca para abrir Seaglass.";

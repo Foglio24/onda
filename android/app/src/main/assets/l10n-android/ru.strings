@@ -49,3 +49,15 @@
 "Seaglass si è chiusa per un errore" = "Seaglass закрылся из-за ошибки";
 "L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "В прошлый раз Seaglass внезапно закрылся. Вы можете отправить подробности ошибки разработчикам приложения, чтобы её исправили: в них указаны модель телефона, версия Android и место в приложении, где оно остановилось.";
 "Condividi i dettagli" = "Поделиться подробностями";
+
+/* Android 0.10.0: Seaglass installs its own updates (Impostazioni › Aggiornamenti). */
+"Installa" = "Установить";
+"Installazione…" = "Установка…";
+"Installazione non riuscita." = "Не удалось установить.";
+"Con «Installa in automatico» Seaglass scarica le nuove versioni in Wi-Fi e le installa da sola quando non stai ascoltando musica. La prima volta Android ti chiede di confermare." = "При выборе «Устанавливать автоматически» Seaglass загружает новые версии по Wi-Fi и сам устанавливает их, когда вы не слушаете музыку. В первый раз Android попросит вас подтвердить.";
+"Android chiede una volta di consentire a Seaglass di installare app: serve solo per i suoi aggiornamenti." = "Android один раз попросит разрешить Seaglass устанавливать приложения: это нужно только для его собственных обновлений.";
+"Consenti l'installazione degli aggiornamenti" = "Разрешить установку обновлений";
+"Questa versione è firmata in modo diverso da quella installata. Disinstalla Seaglass una volta e installa la nuova versione dal browser: poi gli aggiornamenti si installeranno da soli." = "Эта версия подписана иначе, чем установленная. Удалите Seaglass один раз и установите новую версию из браузера: после этого обновления будут устанавливаться сами.";
+"Tocca per vedere le novità e installarla." = "Нажмите, чтобы посмотреть, что нового, и установить.";
+"Pronta da installare: tocca per aggiornare." = "Готово к установке: нажмите, чтобы обновить.";
+"Aggiornamento installato: tocca per aprire Seaglass." = "Обновление установлено: нажмите, чтобы открыть Seaglass.";

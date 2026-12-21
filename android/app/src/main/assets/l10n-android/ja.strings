@@ -49,3 +49,15 @@
 "Seaglass si è chiusa per un errore" = "Seaglass がエラーで終了しました";
 "L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "前回、Seaglass が突然終了しました。エラーの詳細をアプリの開発者に送って修正してもらえます。詳細には端末のモデル、Android のバージョン、アプリが停止した場所が含まれます。";
 "Condividi i dettagli" = "詳細を共有";
+
+/* Android 0.10.0: Seaglass installs its own updates (Impostazioni › Aggiornamenti). */
+"Installa" = "インストール";
+"Installazione…" = "インストール中…";
+"Installazione non riuscita." = "インストールできませんでした。";
+"Con «Installa in automatico» Seaglass scarica le nuove versioni in Wi-Fi e le installa da sola quando non stai ascoltando musica. La prima volta Android ti chiede di confermare." = "「自動的にインストール」にすると、Seaglass は Wi-Fi 接続時に新しいバージョンをダウンロードし、音楽を聴いていないときに自動でインストールします。初回のみ、Android から確認を求められます。";
+"Android chiede una volta di consentire a Seaglass di installare app: serve solo per i suoi aggiornamenti." = "Android から一度だけ、Seaglass にアプリのインストールを許可するよう求められます。Seaglass 自身のアップデートにだけ使われます。";
+"Consenti l'installazione degli aggiornamenti" = "アップデートのインストールを許可";
+"Questa versione è firmata in modo diverso da quella installata. Disinstalla Seaglass una volta e installa la nuova versione dal browser: poi gli aggiornamenti si installeranno da soli." = "このバージョンは、インストール済みのものと異なる署名がされています。一度 Seaglass をアンインストールし、ブラウザから新しいバージョンをインストールしてください。その後のアップデートは自動でインストールされます。";
+"Tocca per vedere le novità e installarla." = "タップして新機能を確認し、インストールします。";
+"Pronta da installare: tocca per aggiornare." = "インストールの準備ができました。タップしてアップデートします。";
+"Aggiornamento installato: tocca per aprire Seaglass." = "アップデートをインストールしました。タップして Seaglass を開きます。";

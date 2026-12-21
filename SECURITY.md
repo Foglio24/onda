@@ -131,8 +131,15 @@ Treat a change that breaks any of these as **P0** (secrets, updates) or **P1** (
 ### Updates
 
 - The iOS updater reads only `api.github.com/repos/Foglio24/onda`, and the IPA it downloads is
-  that release's own asset. The Android updater reads only that repository's `android-v*`
-  releases and hands the APK's link to the browser.
+  that release's own asset.
+- The Android updater (`SelfUpdate`) reads only that repository's `android-v*` releases and installs
+  updates itself. It downloads only the release's own APK, from
+  `https://github.com/Foglio24/onda/releases/download/android-v<version>/`. The file's size and
+  SHA-256 must match what the GitHub API gives for that asset (a release without them opens in the
+  browser instead). The APK must then be Seaglass's package, of the release's version, with a higher
+  version code than the installed app, and signed with the installed app's certificate. Only then is
+  it handed to Android's `PackageInstaller`, which checks the signature again. Don't drop or loosen
+  any of these checks.
 - The Mac updater (`AppUpdater.updateMac`, with the AppKit plug-in in `Mac/Bridge`) installs
   updates itself. It downloads only the latest release's own `Seaglass-mac.zip`, from
   `https://github.com/Foglio24/onda/releases/download/`. The file's size and SHA-256 must match

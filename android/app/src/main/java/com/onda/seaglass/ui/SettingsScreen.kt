@@ -8,7 +8,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import com.onda.seaglass.data.LastFM
+import com.onda.seaglass.data.SelfUpdate
 import com.onda.seaglass.playback.SoundSettings
 import com.onda.seaglass.playback.HeadphoneProfile
 import com.onda.seaglass.playback.CarSeat
@@ -607,33 +609,100 @@ private fun StorageSettings() {
     }
 }
 
+/**
+ * New versions, as on the Mac: "Installa in automatico" (the default) downloads them on Wi-Fi and
+ * installs them when no music plays; "Avvisami" only says they're out. "Installa" does it now.
+ */
 @Composable
 private fun UpdateSettings() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val mode by Prefs.updateMode.flow.collectAsStateWithLifecycle()
+    val installing by SelfUpdate.status.collectAsStateWithLifecycle()
     var update by remember { mutableStateOf<String?>(null) }
     var release by remember { mutableStateOf<Updates.Release?>(null) }
-    Group(footer = tr("Hai la versione %@", BuildConfig.VERSION_NAME)) {
-        ValueRow(tr("Cerca aggiornamenti"), update.orEmpty()) {
-            update = "…"
-            scope.launch {
-                runCatching { Updates.latest() }
-                    .onSuccess { latest ->
-                        release = latest?.takeIf(Updates::isNewer)
-                        update = if (release != null) tr("Nuova versione") else tr("Aggiornata")
-                    }
-                    .onFailure { update = tr("Non riuscito") }
-            }
+    var choosing by remember { mutableStateOf(false) }
+    // Allowing Seaglass to install apps happens in Android's settings: read again when the page is back.
+    var allowed by remember { mutableStateOf(SelfUpdate.canInstall()) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) allowed = SelfUpdate.canInstall()
         }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    val check: () -> Unit = {
+        update = "…"
+        scope.launch {
+            runCatching { Updates.latest() }
+                .onSuccess { latest ->
+                    release = latest?.takeIf(Updates::isNewer)
+                    update = if (release != null) tr("Nuova versione") else tr("Aggiornata")
+                }
+                .onFailure { update = tr("Non riuscito") }
+        }
+    }
+    // The notification opens this page: the new version is shown without another tap.
+    LaunchedEffect(Unit) { check() }
+
+    Group(footer = tr("Con «Installa in automatico» Seaglass scarica le nuove versioni in Wi-Fi e le installa da sola quando non stai ascoltando musica. La prima volta Android ti chiede di confermare.") + "\n\n" + tr("Hai la versione %@", BuildConfig.VERSION_NAME)) {
+        ValueRow(tr("Nuove versioni"), mode.title) { choosing = true }
+        Divider()
+        ValueRow(tr("Cerca aggiornamenti"), update.orEmpty()) { check() }
         release?.let { newer ->
             Divider()
-            ValueRow(tr("Seaglass %@", newer.version), tr("Scarica")) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(newer.apkUrl ?: newer.pageUrl)))
+            val working = installing is SelfUpdate.Status.Downloading || installing is SelfUpdate.Status.Verifying || installing is SelfUpdate.Status.Installing
+            val action = when (installing) {
+                is SelfUpdate.Status.Downloading -> tr("Download in corso…")
+                SelfUpdate.Status.Verifying -> tr("Verifica dell'aggiornamento…")
+                SelfUpdate.Status.Installing -> tr("Installazione…")
+                else -> if (newer.installable) tr("Installa") else tr("Scarica")
+            }
+            ValueRow(tr("Seaglass %@", newer.version), action, tint = LocalAccent.current) {
+                when {
+                    working -> Unit
+                    // A release without its checksum: the APK opens in the browser, as before.
+                    !newer.installable -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(newer.apkUrl ?: newer.pageUrl)))
+                    !SelfUpdate.canInstall() -> runCatching { context.startActivity(SelfUpdate.permissionPage(newer)) }
+                    else -> SelfUpdate.installNow(newer)
+                }
+            }
+            (installing as? SelfUpdate.Status.Downloading)?.let { downloading ->
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { downloading.fraction },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp),
+                    color = LocalAccent.current,
+                    trackColor = LocalPalette.current.separator,
+                )
             }
             if (newer.notes.isNotBlank()) {
                 Text(newer.notes, color = Secondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
         }
+        (installing as? SelfUpdate.Status.Failed)?.let { failed ->
+            Divider()
+            Text(failed.message, color = SystemColors.orange, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+            ValueRow(tr("Apri su GitHub"), "") {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release?.pageUrl ?: "https://github.com/Foglio24/onda/releases")))
+            }
+        }
+    }
+    if (!allowed) {
+        Group(footer = tr("Android chiede una volta di consentire a Seaglass di installare app: serve solo per i suoi aggiornamenti.")) {
+            ValueRow(tr("Consenti l'installazione degli aggiornamenti"), "") {
+                runCatching { context.startActivity(SelfUpdate.permissionPage(release?.takeIf { it.installable })) }
+            }
+        }
+    }
+    if (choosing) {
+        OptionsDialog(
+            title = tr("Nuove versioni"),
+            options = Updates.Mode.entries.map { it to it.title },
+            selected = mode,
+            onSelect = Prefs.updateMode::set,
+            onDismiss = { choosing = false },
+        )
     }
 }
 

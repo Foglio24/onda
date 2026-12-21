@@ -49,3 +49,15 @@
 "Seaglass si è chiusa per un errore" = "Seaglass bir hata nedeniyle kapandı";
 "L'ultima volta Seaglass si è chiusa all'improvviso. Puoi inviare i dettagli dell'errore a chi sviluppa l'app, per farlo correggere: dicono il modello del telefono, la versione di Android e il punto dell'app in cui si è fermata." = "Geçen sefer Seaglass aniden kapandı. Hatanın ayrıntılarını düzeltilmesi için uygulamayı geliştirenlere gönderebilirsin: telefonun modelini, Android sürümünü ve uygulamanın durduğu yeri gösterir.";
 "Condividi i dettagli" = "Ayrıntıları paylaş";
+
+/* Android 0.10.0: Seaglass installs its own updates (Impostazioni › Aggiornamenti). */
+"Installa" = "Yükle";
+"Installazione…" = "Yükleniyor…";
+"Installazione non riuscita." = "Yükleme başarısız oldu.";
+"Con «Installa in automatico» Seaglass scarica le nuove versioni in Wi-Fi e le installa da sola quando non stai ascoltando musica. La prima volta Android ti chiede di confermare." = "“Otomatik olarak yükle” seçeneğiyle Seaglass yeni sürümleri Wi-Fi'da indirir ve sen müzik dinlemiyorken kendiliğinden yükler. İlk seferinde Android onaylamanı ister.";
+"Android chiede una volta di consentire a Seaglass di installare app: serve solo per i suoi aggiornamenti." = "Android, Seaglass'ın uygulama yüklemesine izin vermeni bir kez ister: bu yalnızca kendi güncellemeleri için kullanılır.";
+"Consenti l'installazione degli aggiornamenti" = "Güncellemelerin yüklenmesine izin ver";
+"Questa versione è firmata in modo diverso da quella installata. Disinstalla Seaglass una volta e installa la nuova versione dal browser: poi gli aggiornamenti si installeranno da soli." = "Bu sürüm, yüklü olandan farklı imzalanmış. Seaglass'ı bir kez kaldır ve yeni sürümü tarayıcıdan yükle: sonrasında güncellemeler kendiliğinden yüklenecek.";
+"Tocca per vedere le novità e installarla." = "Yenilikleri görmek ve yüklemek için dokun.";
+"Pronta da installare: tocca per aggiornare." = "Yüklemeye hazır: güncellemek için dokun.";
+"Aggiornamento installato: tocca per aprire Seaglass." = "Güncelleme yüklendi: Seaglass'ı açmak için dokun.";
