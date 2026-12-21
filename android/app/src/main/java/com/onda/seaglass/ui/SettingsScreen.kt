@@ -80,6 +80,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -129,10 +130,11 @@ fun SettingsScreen() {
     val shownTransition = if (transition == SongTransition.AUTOMIX && !unlocked) SongTransition.CROSSFADE else transition
     // In the flat styles the settings open from the profile menu, over a tab, with a way back.
     val pushed = style.isFlat
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val side = readableInset(maxWidth)
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = top + (if (pushed) 52.dp else 0.dp), bottom = LocalBottomPadding.current),
+        contentPadding = PaddingValues(start = side, end = side, top = top + (if (pushed) 52.dp else 0.dp), bottom = LocalBottomPadding.current),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item { ScreenTitle(tr("Impostazioni")) }
@@ -202,10 +204,11 @@ fun SettingsPage(page: String) {
         "lastfm" -> tr("Last.fm")
         else -> tr("Informazioni")
     }
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val side = readableInset(maxWidth)
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = top + 52.dp, bottom = LocalBottomPadding.current),
+            contentPadding = PaddingValues(start = side, end = side, top = top + 52.dp, bottom = LocalBottomPadding.current),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { ScreenTitle(title) }

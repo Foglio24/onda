@@ -298,3 +298,13 @@ fun GlassBackButton(modifier: Modifier = Modifier) {
         Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White)
     }
 }
+
+/**
+ * A tablet's width (600 dp or more, as the iPad's regular size class): the Home puts more tiles in a row
+ * and the player keeps a phone's proportions, centred.
+ */
+@Composable
+internal fun isRegularWidth(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+
+/** The side margins that keep a page of rows (the settings) at a comfortable width on a tablet. */
+internal fun readableInset(width: Dp): Dp = ((width - 720.dp) / 2).coerceAtLeast(0.dp)

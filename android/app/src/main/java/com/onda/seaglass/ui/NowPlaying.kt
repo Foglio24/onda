@@ -248,7 +248,11 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
         CompositionLocalProvider(LocalHazeState provides haze) {
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val wide = maxWidth > maxHeight && maxWidth >= 600.dp
-                Column(Modifier.fillMaxSize()) {
+                // Upright on a tablet the player keeps a phone's proportions, centred, as on the iPad.
+                Column(
+                    if (wide) Modifier.fillMaxSize()
+                    else Modifier.fillMaxHeight().widthIn(max = 620.dp).fillMaxWidth().align(Alignment.TopCenter),
+                ) {
                     // In the flat styles the lyrics and the queue have no button of their own to close them
                     // with: the chevron takes them back to the cover, as on the iPhone.
                     TopBar(
