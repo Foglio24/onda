@@ -71,7 +71,8 @@ struct LibraryView: View {
 
     private var titleMode: ToolbarTitleDisplayMode {
         if classicPhone { return .inline }
-        return ProcessInfo.processInfo.isMacCatalystApp ? .large : .inlineLarge
+        // On a Mac and an iPad under the bar, where an iPad has the tabs.
+        return ProcessInfo.processInfo.isMacCatalystApp || sizeClass == .regular ? .large : .inlineLarge
     }
 
     private var asksToDelete: Binding<Bool> {

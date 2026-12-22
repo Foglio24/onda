@@ -843,6 +843,7 @@ private struct HomeHeader: ViewModifier {
     let greeting: String
     @Binding var filter: HomeView.HomeFilter
     @Environment(\.interfaceStyle) private var style
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @EnvironmentObject private var router: AppRouter
     @ObservedObject private var account = AccountService.shared
 
@@ -870,7 +871,8 @@ private struct HomeHeader: ViewModifier {
         } else {
             content
                 .navigationTitle(greeting)
-                .toolbarTitleDisplayMode(.inlineLarge)
+                // On an iPad the tabs are in the bar and take the title's place there: it goes under them.
+                .toolbarTitleDisplayMode(sizeClass == .regular ? .large : .inlineLarge)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) { RecognitionButton().labelStyle(.iconOnly) }
                     // Each in a glass circle of its own.

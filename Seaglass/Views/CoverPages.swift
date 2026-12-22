@@ -180,9 +180,11 @@ private struct CoverFillBackdrop: View {
                                 // Under the clock and the buttons.
                                 .init(color: (dark ? Color.black : Color.white).opacity(0.32), location: 0),
                                 .init(color: base.opacity(0), location: 0.24),
-                                .init(color: base.opacity(0), location: 0.4),
-                                .init(color: base.opacity(0.62), location: 0.58),
-                                .init(color: base.opacity(0.9), location: 0.74),
+                                .init(color: base.opacity(0), location: dark ? 0.38 : 0.32),
+                                // The name is written from here down: in the light, black on what may be
+                                // a dark photo, so its colour covers more there.
+                                .init(color: base.opacity(dark ? 0.7 : 0.84), location: 0.56),
+                                .init(color: base.opacity(dark ? 0.92 : 0.95), location: 0.72),
                                 .init(color: base, location: 0.92),
                             ], startPoint: .top, endPoint: .bottom)
                         }
