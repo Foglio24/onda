@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.49.1 (2026-12-22)
+
+### Fixed
+- **Pause and play answer wherever you touch them.** In Seaglass's player only the symbol in the middle of the glass disc took the tap: touched nearer its edge, the glass lit up as if pressed and the music went on. Now the whole disc is the button, and so is the whole space of every other button in the player and in the mini players, where a near miss could open the player instead.
+- **Nothing lights up behind the player's sheets.** Dragging the tempo's fader made the play button behind it light up, as if it was being touched too.
+- **The day's mix has no grey card any more** when its first song has no cover: it takes the next song's, or the theme's colour.
+
+### Changed
+- **The shuffle button shows when it's on** in playlists, albums and the other lists of songs, in the three looks: the theme's colour in Seaglass, green with a dot in Classico, the wave's colours in Onda. It's lit on the page whose songs are playing, and there it now turns shuffle on and off without stopping the song (it used to start over from another one). On any other page it starts the songs in shuffle, as before.
+- **Lyrics' translation appears all at once**, on the whole song, instead of line by line from the top. If you use it, it's also made ready while the lyrics are open, so turning it on halfway through a song usually shows it straight away. On a long song that takes more than a few seconds, it starts from the line being sung.
+- **Seaglass, with the lyrics open**: the translation's button takes the heart's place at the top right. The heart is in the ··· menu there, and where it was everywhere else.
+
 ## 1.49.0 (2026-12-22)
 
 ### Changed

@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.49.0 (build 122) | `v1.49.0`, the repository's "Latest"; AltStore source at 1.49.0 / 122 | `main` |
+| iPhone, iPad, Mac | 1.49.1 (build 123) | `v1.49.1`, the repository's "Latest"; AltStore source at 1.49.1 / 123 | `main` |
 | Android | 0.10.1 (versionCode 16), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.10.1` (not Latest) | `main`, `android/` |
 | Windows | 1.11.0 | `windows-v1.11.0` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -211,6 +211,10 @@ follows the scrolling reads `PageScroll` in a view of its own, so the page isn't
 `BrowseBackground` must stay a wash that only changes from top to bottom: the window draws it behind the sidebar too.
 The library's grid is `library.grid` (on), the volume bar `player.volumeBar` now defaults to off. Android and Windows
 still have the earlier Seaglass and Classico: bringing this there is the next step.
+1.49.1: a `.plain` button with glass takes taps only on its symbol unless it has a `contentShape`, while interactive
+glass lights up everywhere (that was "pause doesn't always work"): give every new button one. The player's glass goes
+through `PlayerGlass`, still while a sheet is open over it (`playerCovered`), as interactive glass follows touches on
+the sheet too. A list's shuffle button is lit through `NowPlayingState.plays(playlist:source:)`.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 **The website redrawn (2026-12-21).** The owner asked for it "more Apple style, with the same marketing logic and

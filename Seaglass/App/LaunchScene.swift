@@ -275,8 +275,10 @@ enum LaunchScene {
             longPlaylistID = Library.shared.createPlaylist(named: "Long playlist · Demo", tracks: songs).id
             select(.library)
         case "library-playlist":
-            PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
             let playlist = Library.shared.createPlaylist(named: "Coastal Nights · Demo", tracks: previewTracks)
+            // `-SeaglassShuffled YES`: the playlist is the one playing, in shuffle.
+            PlayerController.shared.cue(previewTracks, source: "Seaglass Demo",
+                                        shuffledPlaylist: UserDefaults.standard.bool(forKey: "SeaglassShuffled") ? playlist.id : nil)
             if let cover = previewCover(index: 4) { Library.shared.setCover(cover, for: playlist.id) }
             select(.library)
         case "tempo-demo":

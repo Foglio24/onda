@@ -5,6 +5,10 @@ import UIKit
 extension EnvironmentValues {
     /// The Mac player's text follows its panel's space; other lists keep their normal typography.
     @Entry var playerTextScale: CGFloat = 1
+    /// One of the player's sheets (the tempo, the equalizer, the queue…) is open over it.
+    @Entry var playerCovered = false
+    /// The translation's button is in the player's header, not on the lyrics.
+    @Entry var translatesFromHeader = false
 }
 
 /// The full-screen player. It doesn't observe the playback position itself: only the scrubber
@@ -78,6 +82,7 @@ struct NowPlayingView: View {
         // Dark on the cover's colours; in the classic style's light mode, light (the text and the
         // controls follow it: they are drawn in the primary colour).
         .environment(\.colorScheme, lightPlayer ? .light : .dark)
+        .environment(\.playerCovered, isCovered)
         .animation(.smooth(duration: 0.35), value: panel)
         .sheet(item: router.addToPlaylistBinding(fromPlayer: true)) { track in
             AddToPlaylistSheet(track: track).appEnvironment()
@@ -136,6 +141,10 @@ struct NowPlayingView: View {
         }
     }
 
+    private var isCovered: Bool {
+        showTempo || showEqualizer || showClassicQueue || paywall != nil || router.trackToAdd != nil || router.page != nil
+    }
+
     /// An iPad in landscape (or a wide window): the lyrics or the queue open beside the player
     /// instead of in the cover's place.
     @ViewBuilder private func layout(for size: CGSize) -> some View {
@@ -182,6 +191,7 @@ struct NowPlayingView: View {
             .simultaneousGesture(dismissDrag)
             if panel != .artwork {
                 panelContent
+                    .environment(\.translatesFromHeader, true)
                     .frame(maxHeight: .infinity)
                     .overlay(alignment: .bottomTrailing) { singControl }
             }
@@ -344,7 +354,7 @@ struct NowPlayingView: View {
             Button { withAnimation { panel = .artwork } } label: {
                 Image(systemName: "chevron.down")
                     .font(.title3.weight(.semibold))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(.rect)
             }
             .accessibilityLabel(Text("Chiudi"))
             Spacer(minLength: 8)
@@ -600,7 +610,7 @@ struct NowPlayingView: View {
             .font(.body.weight(.semibold))
             .frame(width: 44, height: 44)
             .contentShape(.circle)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .modifier(PlayerGlass(shape: .circle))
     }
 
     /// Classic header: just the source between chevron and ···, as the common streaming apps.
@@ -609,7 +619,7 @@ struct NowPlayingView: View {
             Button { close() } label: {
                 Image(systemName: "chevron.down")
                     .font(.title3.weight(.semibold))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(.rect)
             }
             Spacer(minLength: 8)
             Text(player.source)
@@ -621,7 +631,7 @@ struct NowPlayingView: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.title3.weight(.semibold))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(.rect)
             }
         }
         .buttonStyle(.plain)
@@ -664,14 +674,14 @@ struct NowPlayingView: View {
                 ShareLink(item: url) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.title3)
-                        .frame(width: 44, height: 44)
+                        .frame(width: 44, height: 44).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
             }
             Button { showClassicQueue = true } label: {
                 Image(systemName: "list.bullet")
                     .font(.title3)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Coda"))
@@ -696,10 +706,11 @@ struct NowPlayingView: View {
                         return
                     }
                     translateLyrics.toggle()
+                    UserDefaults.standard.set(true, forKey: Preferences.lyricsTranslateUsed)
                 } label: {
                     Image(systemName: "translate")
                         .font(.body.weight(.semibold))
-                        .frame(width: 40, height: 40)
+                        .frame(width: 40, height: 40).contentShape(.rect)
                         .background(Color.black.opacity(translateLyrics ? 0.45 : 0.22), in: .circle)
                 }
                 .buttonStyle(.plain)
@@ -922,8 +933,21 @@ struct NowPlayingView: View {
                     .lineLimit(1)
             }
             Spacer()
-            if !isEpisode { likeButton }
+            if !isEpisode {
+                // Over the lyrics, their translation where the heart is elsewhere (the heart stays in ···).
+                if panel == .lyrics {
+                    if hasSyncedLyrics { LyricsTranslateButton(inHeader: true) }
+                } else {
+                    likeButton
+                }
+            }
         }
+    }
+
+    private var hasSyncedLyrics: Bool {
+        if LaunchScene.playerPreviewLyrics != nil { return true }
+        if case .synced = player.lyrics { return true }
+        return false
     }
 
     private var likeButton: some View {
@@ -1057,22 +1081,22 @@ struct NowPlayingView: View {
     private var episodeControls: some View {
         HStack {
             Button { player.previous() } label: {
-                Image(systemName: "backward.fill").font(.title3).frame(width: 44, height: 44)
+                Image(systemName: "backward.fill").font(.title3).frame(width: 44, height: 44).contentShape(.rect)
             }
             .foregroundStyle(Color.primary.opacity(0.7))
             Spacer()
             Button { player.skip(by: -15) } label: {
-                Image(systemName: "gobackward.15").font(.system(size: 30)).frame(width: 56, height: 56)
+                Image(systemName: "gobackward.15").font(.system(size: 30)).frame(width: 56, height: 56).contentShape(.rect)
             }
             Spacer()
             playButton
             Spacer()
             Button { player.skip(by: 30) } label: {
-                Image(systemName: "goforward.30").font(.system(size: 30)).frame(width: 56, height: 56)
+                Image(systemName: "goforward.30").font(.system(size: 30)).frame(width: 56, height: 56).contentShape(.rect)
             }
             Spacer()
             Button { player.next() } label: {
-                Image(systemName: "forward.fill").font(.title3).frame(width: 44, height: 44)
+                Image(systemName: "forward.fill").font(.title3).frame(width: 44, height: 44).contentShape(.rect)
             }
             .foregroundStyle(Color.primary.opacity(0.7))
         }
@@ -1092,6 +1116,9 @@ struct NowPlayingView: View {
                 }
             }
             .frame(width: gathersControls ? 86 : 76, height: gathersControls ? 86 : 76)
+            // The whole disc is the button: without it only the symbol in the middle took the tap, while
+            // the glass around it lit up as if pressed and the music played on.
+            .contentShape(.circle)
             .modifier(PlayButtonLook(classic: style.isFlat, onda: style == .onda))
         }
     }
@@ -1104,12 +1131,12 @@ struct NowPlayingView: View {
         if gathersControls {
             HStack(spacing: 34) {
                 Button { player.previous() } label: {
-                    Image(systemName: "backward.fill").font(.system(size: 32)).frame(width: 64, height: 64)
+                    Image(systemName: "backward.fill").font(.system(size: 32)).frame(width: 64, height: 64).contentShape(.rect)
                 }
                 .accessibilityLabel(Text("Brano precedente"))
                 playButton
                 Button { player.next() } label: {
-                    Image(systemName: "forward.fill").font(.system(size: 32)).frame(width: 64, height: 64)
+                    Image(systemName: "forward.fill").font(.system(size: 32)).frame(width: 64, height: 64).contentShape(.rect)
                 }
                 .accessibilityLabel(Text("Brano successivo"))
             }
@@ -1127,14 +1154,14 @@ struct NowPlayingView: View {
             Spacer()
             Button { player.previous() } label: {
                 Image(systemName: style == .classic ? "backward.end.fill" : "backward.fill")
-                    .font(.system(size: 30)).frame(width: 56, height: 56)
+                    .font(.system(size: 30)).frame(width: 56, height: 56).contentShape(.rect)
             }
             Spacer()
             playButton
             Spacer()
             Button { player.next() } label: {
                 Image(systemName: style == .classic ? "forward.end.fill" : "forward.fill")
-                    .font(.system(size: 30)).frame(width: 56, height: 56)
+                    .font(.system(size: 30)).frame(width: 56, height: 56).contentShape(.rect)
             }
             Spacer()
             Button { player.cycleRepeat() } label: {
@@ -1154,12 +1181,12 @@ struct NowPlayingView: View {
                     .frame(width: 4, height: 4)
                     .opacity(on ? 1 : 0)
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 44, height: 44).contentShape(.rect)
             .foregroundStyle(on ? ClassicPalette.accent : Color.primary.opacity(0.7))
         } else {
             Image(systemName: symbol)
                 .font(.title3)
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44).contentShape(.rect)
                 .background(Color.primary.opacity(on ? 0.22 : 0), in: .circle)
                 .foregroundStyle(Color.primary.opacity(on || gathersControls ? 1 : 0.55))
         }
@@ -1221,7 +1248,7 @@ struct NowPlayingView: View {
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44).contentShape(.rect)
                 .background(Color.primary.opacity(player.episodeSpeed == 1 ? 0 : 0.2), in: .circle)
         }
         .buttonStyle(.plain)
@@ -1242,7 +1269,7 @@ struct NowPlayingView: View {
                         .minimumScaleFactor(0.6)
                 }
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 44, height: 44).contentShape(.rect)
             .modifier(PlayerButtonOn(on: player.songTempo != 0, onda: style == .onda))
             .overlay(alignment: .topTrailing) {
                 if !account.unlocks(.tempo) { PremiumLock().offset(x: -2, y: 4) }
@@ -1261,7 +1288,7 @@ struct NowPlayingView: View {
             Button { paywall = .karaoke } label: {
                 Image(systemName: "music.mic")
                     .font(.title3)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(.rect)
                     .overlay(alignment: .topTrailing) { PremiumLock().offset(x: -2, y: 4) }
             }
             .buttonStyle(.plain)
@@ -1291,7 +1318,7 @@ struct NowPlayingView: View {
         } label: {
             Image(systemName: player.karaokeMode == .off ? "music.mic" : player.karaokeMode.symbol)
                 .font(.title3)
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44).contentShape(.rect)
                 .modifier(PlayerButtonOn(on: player.karaokeMode != .off, onda: style == .onda))
         }
         .buttonStyle(.plain)
@@ -1381,7 +1408,7 @@ struct NowPlayingView: View {
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.body.weight(.semibold))
-                            .frame(width: 32, height: 32)
+                            .frame(width: 32, height: 32).contentShape(.rect)
                             .modifier(MacPlayerChrome(classic: style.isFlat, shape: .circle))
                     }
                     .buttonStyle(.plain)
@@ -1421,7 +1448,7 @@ struct NowPlayingView: View {
         } label: {
             Image(systemName: symbol)
                 .font(.title3)
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44).contentShape(.rect)
                 .background(Color.primary.opacity(panel == target ? 0.2 : 0), in: .circle)
         }
         .buttonStyle(.plain)
@@ -1772,23 +1799,37 @@ private struct PlayButtonLook: ViewModifier {
                 .scaleEffect(0.8)
                 .background(Circle().fill(Color.primary).padding(4))
         } else {
-            content.glassEffect(.regular.interactive(), in: .circle)
+            content.modifier(PlayerGlass(shape: .circle))
         }
     }
 }
 
-/// The heart: on a disc of glass in Seaglass's player, bare in the others.
-private struct LikeButtonLook: ViewModifier {
+/// The player's glass that answers the finger. Not while one of the player's own sheets is open: the
+/// glass followed the touches on the sheet too, and lit up behind the tempo's fader.
+private struct PlayerGlass<S: Shape>: ViewModifier {
+    let shape: S
+    var tint: Color? = nil
+    @Environment(\.playerCovered) private var covered
+
+    func body(content: Content) -> some View {
+        content.glassEffect(.regular.tint(tint).interactive(!covered), in: shape)
+    }
+}
+
+/// The heart (and, on the lyrics, the translation in its place): on a disc of glass in Seaglass's player,
+/// bare in the others.
+struct LikeButtonLook: ViewModifier {
     let glass: Bool
+    var tint: Color? = nil
 
     func body(content: Content) -> some View {
         if glass {
             content
                 .frame(width: 48, height: 48)
                 .contentShape(.circle)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .modifier(PlayerGlass(shape: .circle, tint: tint))
         } else {
-            content.frame(width: 40, height: 44)
+            content.frame(width: 40, height: 44).contentShape(.rect)
         }
     }
 }
@@ -1832,7 +1873,7 @@ private struct MacPlayerChrome<S: Shape>: ViewModifier {
         if classic {
             content.background(Color.primary.opacity(0.12), in: shape)
         } else {
-            content.glassEffect(.regular.interactive(), in: shape)
+            content.modifier(PlayerGlass(shape: shape))
         }
     }
 }

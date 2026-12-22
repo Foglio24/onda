@@ -55,6 +55,11 @@ if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   shot browse-search en 5 search -theme.style seaglass
   shot browse-library en 5 library -theme.style seaglass
   shot browse-playlist en 6 library-playlist -theme.style seaglass
+  # The playlist that is playing, in shuffle: its button lit, in the three looks.
+  shot browse-playlist-shuffled it 6 library-playlist -SeaglassShuffled YES -theme.style seaglass
+  shot browse-playlist-shuffled-classic it 6 library-playlist -SeaglassShuffled YES -theme.style classic
+  shot browse-playlist-shuffled-onda it 6 library-playlist -SeaglassShuffled YES -theme.style onda
+  shot browse-tempo it 6 player-demo -SeaglassPanel tempo -theme.style seaglass
   shot browse-playlist-end en 8 library-playlist-end -theme.style seaglass
   shot browse-playlist-light it 6 library-playlist -theme.style seaglass -theme.mode light
   shot browse-library-light it 5 library -theme.style seaglass -theme.mode light

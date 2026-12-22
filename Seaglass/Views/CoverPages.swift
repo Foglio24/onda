@@ -499,10 +499,8 @@ private struct RoundGlass: ViewModifier {
             .contentShape(.circle)
         if style.isFlat {
             shaped.background(Color.primary.opacity(0.12), in: .circle)
-        } else if let tint {
-            shaped.glassEffect(.regular.tint(tint).interactive(), in: .circle)
         } else {
-            shaped.glassEffect(.regular.interactive(), in: .circle)
+            shaped.glassEffect(.regular.tint(tint).interactive(), in: .circle)
         }
     }
 }
