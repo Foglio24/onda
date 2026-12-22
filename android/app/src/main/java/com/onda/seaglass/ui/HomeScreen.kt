@@ -1,5 +1,10 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -101,8 +106,9 @@ private object HomeModel {
 }
 
 /**
- * The Home, laid out as the iPhone's: the day and the greeting on a card, where playback stopped,
- * quick access, the day's mixes, the moods, "Scelti per te" and what was played lately.
+ * The Home, laid out as the iPhone's. In Seaglass's style: the greeting, the day's mix across the page, the
+ * moods, the song to carry on with among the covers in use, the other mixes, "Scelti per te" and what was
+ * played lately. Classico and Onda have their own (see [classicHome], [ondaHome]).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -141,6 +147,8 @@ fun HomeScreen() {
 
     val style = LocalStyle.current
     var filter by rememberSaveable { mutableStateOf("all") }
+    // The day's mix saved as a playlist from its card (Classico): for that day.
+    var savedMix by rememberSaveable { mutableStateOf<String?>(null) }
     val refresh: () -> Unit = {
         scope.launch {
             refreshing = true
@@ -149,17 +157,45 @@ fun HomeScreen() {
             refreshing = false
         }
     }
-    // Favourites and the playlists, then the downloads if there is room: eight in Classico, six otherwise.
+    // Favourites and the playlists, then the downloads if there is room.
     val shortcuts = buildList {
-        if (liked.isNotEmpty()) add(Shortcut("liked", tr("Preferiti"), null, Icons.Rounded.Favorite, if (style == InterfaceStyle.ONDA) OndaColors.violet else SystemColors.pink) { app.open("liked") })
-        playlists.forEach { playlist -> add(Shortcut(playlist.id, playlist.name, playlist.tracks, null, Color.Unspecified) { app.open("local/${playlist.id}") }) }
-        if (downloads.values.any { it.isComplete }) {
-            add(Shortcut("downloads", tr("Download"), null, Icons.Rounded.DownloadForOffline, SystemColors.blue) { app.open("downloads") })
+        if (liked.isNotEmpty()) {
+            val (title, tint) = when (style) {
+                InterfaceStyle.SEAGLASS -> tr("Preferiti") to SystemColors.pink
+                // The heart as the common streaming apps', violet.
+                InterfaceStyle.CLASSIC -> tr("Brani che ti piacciono") to Color(0.45f, 0.20f, 0.85f)
+                InterfaceStyle.ONDA -> tr("Preferiti") to OndaColors.violet
+            }
+            add(Shortcut("liked", title, liked.size, null, Icons.Rounded.Favorite, tint, state.plays(null, tr("Preferiti"))) { app.open("liked") })
         }
-    }.take(if (style == InterfaceStyle.CLASSIC) 8 else 6)
+        playlists.forEach { playlist ->
+            add(
+                Shortcut(playlist.id, playlist.name, playlist.tracks.size, playlist.tracks, null, Color.Unspecified, state.plays(playlist.id, playlist.name)) {
+                    app.open("local/${playlist.id}")
+                },
+            )
+        }
+        val saved = downloads.values.count { it.isComplete }
+        if (saved > 0) {
+            add(Shortcut("downloads", tr("Download"), saved, null, Icons.Rounded.DownloadForOffline, SystemColors.blue, state.plays(null, tr("Download"))) { app.open("downloads") })
+        }
+    }.take(
+        when (style) {
+            InterfaceStyle.SEAGLASS -> 12
+            InterfaceStyle.CLASSIC -> 8
+            InterfaceStyle.ONDA -> 6
+        },
+    )
 
     if (style.isFlat) {
-        val home = FlatHomeData(shortcuts, mixes, resume, quickPicks, history, busyItem, ::perform) { app.open("history") }
+        val home = FlatHomeData(shortcuts, mixes, resume, quickPicks, history, busyItem, savedMix, ::perform, { app.open("history") }) { mix ->
+            perform(mix.id) {
+                Library.createPlaylist(tr("%@ e simili", mix.artist), Recommendations.tracks(mix))
+                savedMix = "${Recommendations.today}|${mix.id}"
+                app.toast(tr("Salvato"))
+            }
+        }
+        if (style == InterfaceStyle.CLASSIC) ClassicHomeWash()
         Column(Modifier.fillMaxSize()) {
             // The profile with the filters beside it, in one row, as the common streaming apps.
             ClassicHeader(
@@ -175,7 +211,7 @@ fun HomeScreen() {
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = 4.dp, bottom = LocalBottomPadding.current),
-                    verticalArrangement = Arrangement.spacedBy(if (style == InterfaceStyle.ONDA) 28.dp else 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (style == InterfaceStyle.ONDA) 28.dp else 26.dp),
                 ) {
                     if (style == InterfaceStyle.ONDA) ondaHome(home) else classicHome(home)
                 }
@@ -185,6 +221,8 @@ fun HomeScreen() {
     }
 
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val wide = isRegularWidth()
+    fun playMix(mix: DailyMix) = perform(mix.id) { PlayerController.play(Recommendations.tracks(mix), source = mixName(mix)) }
     PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = refresh,
@@ -193,55 +231,53 @@ fun HomeScreen() {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = top, bottom = LocalBottomPadding.current),
-            verticalArrangement = Arrangement.spacedBy(30.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    // The navigation bar's title, small and centred, as on the iPhone.
-                    Text(
-                        tr("Home"), Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center,
-                        fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
-                    )
-                    Welcome()
-                }
-            }
-            if (resume?.track != null) {
+            item { HomeTitle() }
+            // Two beside each other where there's room.
+            val heroes = mixes.take(if (wide) 2 else 1)
+            if (heroes.isNotEmpty()) {
                 item {
-                    Section(tr("Riprendi da dove eri")) {
-                        ResumeCard(resume) { PlayerController.resume(resume) }
+                    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        heroes.forEach { mix -> MixHeroCard(mix, busy = busyItem == mix.id, Modifier.weight(1f)) { playMix(mix) } }
                     }
                 }
             }
-            if (shortcuts.isNotEmpty()) {
+            item { MoodChips(wide, busyItem, ::perform) }
+            val point = resume?.takeIf { it.track != null && state.current == null }
+            if (point != null || shortcuts.isNotEmpty()) {
                 item {
-                    Section(tr("Accesso rapido")) {
-                        TileGrid(shortcuts, if (isRegularWidth()) 3 else 2) { ShortcutTile(it, Modifier.weight(1f)) }
-                    }
-                }
-            }
-            if (mixes.isNotEmpty()) {
-                item {
-                    Section(tr("I tuoi mix del giorno")) {
+                    Section(tr(if (point != null) "Riprendi da dove eri" else "Accesso rapido")) {
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            items(mixes, key = { it.id }) { mix ->
-                                DailyMixCard(mix, busy = busyItem == mix.id) { perform(mix.id) { PlayerController.play(Recommendations.tracks(mix)) } }
+                            if (point != null) item(key = "resume") { ResumeCoverCard(point) { PlayerController.resume(point) } }
+                            items(shortcuts, key = { it.id }) { shortcut ->
+                                CoverCard(shortcut.title, tr("%lld brani", shortcut.count), Modifier.pressable(onClick = shortcut.open)) {
+                                    ShortcutCover(shortcut, it, 0.dp, large = true)
+                                }
                             }
                         }
                     }
                 }
             }
-            item {
-                Section(tr("Mood")) { MoodGrid(busyItem, ::perform) }
+            val others = mixes.drop(heroes.size)
+            if (others.isNotEmpty()) {
+                item {
+                    Section(tr("I tuoi mix del giorno")) {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            items(others, key = { it.id }) { mix -> DailyMixCard(mix, busy = busyItem == mix.id) { playMix(mix) } }
+                        }
+                    }
+                }
             }
             if (quickPicks.isNotEmpty()) {
-                item { TrackGridShelf(tr("Scelti per te"), quickPicks) { PlayerController.play(quickPicks, it) } }
+                item { TrackGridShelf(tr("Scelti per te"), quickPicks) { PlayerController.play(quickPicks, it, source = tr("Scelti per te")) } }
             } else {
                 item { Loading() }
             }
             if (history.isNotEmpty()) {
                 item {
                     Section(tr("Ascoltati di recente")) {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             itemsIndexed(history.take(20), key = { index, track -> "$index" + track.videoId }) { _, track ->
                                 TrackCard(track) { PlayerController.playRadio(track) }
                             }
@@ -249,6 +285,43 @@ fun HomeScreen() {
                     }
                 }
             }
+        }
+    }
+}
+
+/** What the player says a daily mix is, while it plays. */
+private fun mixName(mix: DailyMix) = tr("Mix del giorno · %@", mix.artist)
+
+/** The greeting as the page's large title, with the account's letter in a glass circle on the right. */
+@Composable
+private fun HomeTitle() {
+    val app = LocalApp.current
+    val description = tr("Profilo")
+    ScreenTitle(greeting()) {
+        Box(
+            Modifier.padding(end = 8.dp).requiredSize(44.dp).pageGlass().clickable { app.open("account") }.semantics { contentDescription = description },
+            contentAlignment = Alignment.Center,
+        ) { Text(profileLetter(), fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+/** The moods as capsules of glass: a row that scrolls on a phone, as many rows as they need on a tablet. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MoodChips(wide: Boolean, busy: String?, perform: (String, suspend () -> Unit) -> Unit) {
+    val moods = orderedMoods()
+    val chip: @Composable (Mood) -> Unit = { mood ->
+        val id = mood.queries.first()
+        GlassChip(mood.title, busy = busy == id) { perform(id) { PlayerController.play(Recommendations.moodTracks(mood), source = mood.title) } }
+    }
+    if (wide) {
+        FlowRow(
+            Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) { moods.forEach { chip(it) } }
+    } else {
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(moods, key = { it.queries.first() }) { chip(it) }
         }
     }
 }
@@ -261,28 +334,44 @@ private class FlatHomeData(
     val quickPicks: List<Track>,
     val history: List<Track>,
     val busy: String?,
+    val savedMix: String?,
     val perform: (String, suspend () -> Unit) -> Unit,
     val openHistory: () -> Unit,
+    /** Saves a mix as a playlist. */
+    val save: (DailyMix) -> Unit,
 ) {
-    fun play(mix: DailyMix) = perform(mix.id) { PlayerController.play(Recommendations.tracks(mix)) }
+    fun play(mix: DailyMix) = perform(mix.id) { PlayerController.play(Recommendations.tracks(mix), source = mixName(mix)) }
 }
 
 /**
- * Classico's Home, as the common streaming apps: the quick access grid with no title, then "Continua ad
- * ascoltare" (where playback stopped and the day's mixes), "Scelti per te", "Recenti" and the moods.
+ * Classico's Home, as the common streaming apps: the quick access grid with no title, the day's mix on a card
+ * of its cover's colour, then "Continua ad ascoltare" (where playback stopped and the other mixes), "Scelti
+ * per te", "Recenti" and the moods.
  */
 private fun LazyListScope.classicHome(home: FlatHomeData) {
     if (home.shortcuts.isNotEmpty()) {
-        item { TileGrid(home.shortcuts, if (isRegularWidth()) 3 else 2) { ClassicShortcutTile(it, Modifier.weight(1f)) } }
+        item { TileGrid(home.shortcuts, if (isRegularWidth()) 3 else 2, 8.dp) { ClassicShortcutTile(it, Modifier.weight(1f)) } }
     }
-    val resume = home.resume?.takeIf { it.track != null }
-    if (resume != null || home.mixes.isNotEmpty()) {
+    home.mixes.firstOrNull()?.let { first ->
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ClassicSectionHeader(tr("Continua ad ascoltare"))
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ClassicSectionHeader(tr("Il tuo mix di oggi"))
+                ClassicMixCard(
+                    first, busy = home.busy == first.id, saved = home.savedMix == "${Recommendations.today}|${first.id}",
+                    Modifier.padding(horizontal = 16.dp).widthIn(max = 560.dp), onSave = { home.save(first) }, onPlay = { home.play(first) },
+                )
+            }
+        }
+    }
+    val resume = home.resume?.takeIf { it.track != null }
+    val others = home.mixes.drop(1)
+    if (resume != null || others.isNotEmpty()) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ClassicSectionHeader(tr(if (resume != null) "Continua ad ascoltare" else "I tuoi mix del giorno"))
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (resume != null) item(key = "resume") { ClassicResumeCard(resume) { PlayerController.resume(resume) } }
-                    items(if (resume != null) home.mixes.take(6) else home.mixes, key = { it.id }) { mix ->
+                    items(others, key = { it.id }) { mix ->
                         FlatMixCard(mix, busy = home.busy == mix.id) { home.play(mix) }
                     }
                 }
@@ -290,7 +379,7 @@ private fun LazyListScope.classicHome(home: FlatHomeData) {
         }
     }
     if (home.quickPicks.isNotEmpty()) {
-        item { TrackGridShelf(tr("Scelti per te"), home.quickPicks) { PlayerController.play(home.quickPicks, it) } }
+        item { TrackGridShelf(tr("Scelti per te"), home.quickPicks) { PlayerController.play(home.quickPicks, it, source = tr("Scelti per te")) } }
     }
     if (home.history.isNotEmpty()) {
         item {
@@ -298,7 +387,7 @@ private fun LazyListScope.classicHome(home: FlatHomeData) {
                 ClassicSectionHeader(tr("Recenti"), showAll = home.openHistory)
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     itemsIndexed(home.history.take(20), key = { index, track -> "$index" + track.videoId }) { _, track ->
-                        Artwork(track.largeArtwork, Modifier.size(112.dp).pressable { PlayerController.playRadio(track) }, RoundedCornerShape(4.dp))
+                        Artwork(track.largeArtwork, Modifier.size(112.dp).pressable { PlayerController.playRadio(track) }, RoundedCornerShape(8.dp))
                     }
                 }
             }
@@ -356,13 +445,13 @@ private fun LazyListScope.ondaHome(home: FlatHomeData) {
             ) {
                 orderedMoods().forEach { mood ->
                     val id = mood.queries.first()
-                    OndaMoodChip(mood, busy = home.busy == id) { home.perform(id) { PlayerController.play(Recommendations.moodTracks(mood)) } }
+                    OndaMoodChip(mood, busy = home.busy == id) { home.perform(id) { PlayerController.play(Recommendations.moodTracks(mood), source = mood.title) } }
                 }
             }
         }
     }
     if (home.quickPicks.isNotEmpty()) {
-        item { TrackGridShelf(tr("Scelti per te"), home.quickPicks) { PlayerController.play(home.quickPicks, it) } }
+        item { TrackGridShelf(tr("Scelti per te"), home.quickPicks) { PlayerController.play(home.quickPicks, it, source = tr("Scelti per te")) } }
     }
     if (home.history.isNotEmpty()) {
         item {
@@ -387,10 +476,10 @@ private fun LazyListScope.ondaHome(home: FlatHomeData) {
 
 /** A few tiles in rows of [columns]: the quick access. */
 @Composable
-private fun TileGrid(shortcuts: List<Shortcut>, columns: Int, tile: @Composable RowScope.(Shortcut) -> Unit) {
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun TileGrid(shortcuts: List<Shortcut>, columns: Int, spacing: Dp = 10.dp, tile: @Composable RowScope.(Shortcut) -> Unit) {
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(spacing)) {
         shortcuts.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
                 row.forEach { tile(it) }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -398,10 +487,7 @@ private fun TileGrid(shortcuts: List<Shortcut>, columns: Int, tile: @Composable 
     }
 }
 
-/**
- * The moods, three to a row (four on a tablet, as on the iPad): glass tiles of their colour in Seaglass's
- * style, flat and coloured in Classico.
- */
+/** Classico's moods, three to a row (four on a tablet, as on the iPad), flat and coloured. */
 @Composable
 private fun MoodGrid(busy: String?, perform: (String, suspend () -> Unit) -> Unit) {
     val columns = if (isRegularWidth()) 4 else 3
@@ -411,7 +497,7 @@ private fun MoodGrid(busy: String?, perform: (String, suspend () -> Unit) -> Uni
                 row.forEach { mood ->
                     val id = mood.queries.first()
                     MoodTile(mood, busy = busy == id, Modifier.weight(1f)) {
-                        perform(id) { PlayerController.play(Recommendations.moodTracks(mood)) }
+                        perform(id) { PlayerController.play(Recommendations.moodTracks(mood), source = mood.title) }
                     }
                 }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -425,21 +511,6 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BrowseHeading(title)
         content()
-    }
-}
-
-/** The day and the greeting on the Home's card. */
-@Composable
-private fun Welcome() {
-    val greeting = greeting()
-    // The date as the system writes it in the app's language (no text of ours to translate).
-    val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", L10n.locale))
-    Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().browsePanel(featured = true),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(date.uppercase(L10n.locale), color = LocalAccent.current, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(greeting, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, maxLines = 2)
     }
 }
 
@@ -472,63 +543,42 @@ private fun moodIcon(mood: Mood): ImageVector = when (mood.queries.first()) {
     else -> Icons.Rounded.Radio
 }
 
+/** A mood in Classico: flat, in its colour a little darker. */
 @Composable
 private fun MoodTile(mood: Mood, busy: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val tint = Color(mood.tint)
-    val flat = LocalStyle.current.isFlat
-    val ink = if (flat) Color.White else Ink
-    val body: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.height(22.dp), contentAlignment = Alignment.CenterStart) {
-                if (busy) {
-                    CircularProgressIndicator(Modifier.size(18.dp), color = ink, strokeWidth = 2.dp)
-                } else {
-                    Icon(moodIcon(mood), null, tint = ink, modifier = Modifier.size(22.dp))
-                }
+    Column(
+        modifier.clip(RoundedCornerShape(8.dp)).background(mixBlack(Color(mood.tint), 0.25f)).pressable(onClick = onClick).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.height(22.dp), contentAlignment = Alignment.CenterStart) {
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+            } else {
+                Icon(moodIcon(mood), null, tint = Color.White, modifier = Modifier.size(22.dp))
             }
-            Text(mood.title, color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-    if (flat) {
-        // Classico: flat, in the mood's colour a little darker.
-        Box(modifier.clip(RoundedCornerShape(6.dp)).background(mixBlack(tint, 0.25f)).pressable(onClick)) { body() }
-    } else {
-        GlassSurface(modifier.pressable(onClick), corner = 18.dp, tint = tint.copy(alpha = 0.3f)) { body() }
+        Text(mood.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 private data class Shortcut(
     val id: String,
     val title: String,
+    val count: Int,
     val tracks: List<Track>?,
     val icon: ImageVector?,
     val tint: Color,
+    /** Its songs are the ones playing. */
+    val playing: Boolean,
     val open: () -> Unit,
 )
-
-/** A quick access tile: glass, with the cover (or a coloured symbol) and the name. */
-@Composable
-private fun ShortcutTile(shortcut: Shortcut, modifier: Modifier = Modifier) {
-    GlassSurface(modifier.pressable(shortcut.open), corner = 16.dp) {
-        Row(Modifier.fillMaxWidth().padding(6.dp).padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            val cover = Modifier.size(50.dp).clip(RoundedCornerShape(10.dp))
-            if (shortcut.icon != null) {
-                SymbolArtwork(shortcut.icon, shortcut.tint, cover)
-            } else {
-                PlaylistArtwork(shortcut.tracks.orEmpty(), cover, corner = 10.dp)
-            }
-            Spacer(Modifier.width(10.dp))
-            Text(shortcut.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
 
 /** A daily mix: the mosaic of the artist's songs with a "Mix N" badge, and "<artist> e simili". */
 @Composable
 private fun DailyMixCard(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
-    Column(Modifier.width(150.dp).pressable(onClick), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(150.dp)) {
-            PlaylistArtwork(mix.covers, Modifier.fillMaxSize(), corner = 18.dp)
+    Column(Modifier.width(148.dp).pressable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Box(Modifier.size(148.dp)) {
+            PlaylistArtwork(mix.covers, Modifier.fillMaxSize(), corner = 24.dp)
             Text(
                 tr("Mix %lld", mix.number), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -538,12 +588,7 @@ private fun DailyMixCard(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
                     .background(Color.Black.copy(alpha = 0.45f))
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             )
-            if (busy) {
-                Box(
-                    Modifier.align(Alignment.Center).size(56.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)),
-                    contentAlignment = Alignment.Center,
-                ) { CircularProgressIndicator(Modifier.size(30.dp), color = Color.White, strokeWidth = 3.dp) }
-            }
+            if (busy) BusyDisc(Modifier.align(Alignment.Center))
         }
         Text(tr("%@ e simili", mix.artist), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -551,20 +596,20 @@ private fun DailyMixCard(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun TrackCard(track: Track, onClick: () -> Unit) {
-    Column(Modifier.width(112.dp).pressable(onClick)) {
-        Artwork(track.largeArtwork, Modifier.size(112.dp), RoundedCornerShape(12.dp))
+    Column(Modifier.width(124.dp).pressable(onClick = onClick)) {
+        Artwork(track.largeArtwork, Modifier.size(124.dp), RoundedCornerShape(20.dp))
         Spacer(Modifier.height(8.dp))
         Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = Secondary)
     }
 }
 
-/** The last song and where it stopped, with a button to carry on. */
+/** Onda's: the last song and where it stopped, with a button to carry on. */
 @Composable
 private fun ResumeCard(point: PlayerController.ResumePoint, onResume: () -> Unit) {
     val track = point.track ?: return
     val accent = LocalAccent.current
-    GlassSurface(Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressable(onResume), corner = 22.dp) {
+    GlassSurface(Modifier.padding(horizontal = 16.dp).fillMaxWidth().pressable(onClick = onResume), corner = 22.dp) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Artwork(track.mediumArtwork, Modifier.size(68.dp), RoundedCornerShape(12.dp))
             Spacer(Modifier.width(14.dp))
@@ -594,19 +639,28 @@ private fun ResumeCard(point: PlayerController.ResumePoint, onResume: () -> Unit
 
 // MARK: The flat styles' pieces
 
-/** Classico's shortcut: flat and grey, the cover against the left edge, the name in bold. */
+/**
+ * Classico's shortcut: flat and see-through (the Home's green shows through it), the cover against the left
+ * edge, the name in bold; a green mark while its songs play.
+ */
 @Composable
 private fun ClassicShortcutTile(shortcut: Shortcut, modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(4.dp)).background(LocalPalette.current.elevated).pressable(shortcut.open),
+        modifier.clip(RoundedCornerShape(8.dp)).background(Ink.copy(alpha = 0.09f)).pressable(onClick = shortcut.open),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ShortcutCover(shortcut, Modifier.size(56.dp), 0.dp)
         Spacer(Modifier.width(10.dp))
         Text(
-            shortcut.title, Modifier.padding(end = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            shortcut.title, Modifier.weight(1f).padding(end = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold,
             maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp,
         )
+        if (shortcut.playing) {
+            Icon(
+                Icons.Rounded.GraphicEq, tr("In riproduzione"), tint = LocalPalette.current.accent,
+                modifier = Modifier.padding(end = 10.dp).size(18.dp),
+            )
+        }
     }
 }
 
@@ -614,7 +668,7 @@ private fun ClassicShortcutTile(shortcut: Shortcut, modifier: Modifier = Modifie
 @Composable
 private fun OndaShortcutTile(shortcut: Shortcut, modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(22.dp)).background(LocalPalette.current.surface).pressable(shortcut.open).padding(6.dp),
+        modifier.clip(RoundedCornerShape(22.dp)).background(LocalPalette.current.surface).pressable(onClick = shortcut.open).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ShortcutCover(shortcut, Modifier.size(50.dp), 15.dp)
@@ -624,23 +678,23 @@ private fun OndaShortcutTile(shortcut: Shortcut, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun ShortcutCover(shortcut: Shortcut, modifier: Modifier, corner: androidx.compose.ui.unit.Dp) {
+private fun ShortcutCover(shortcut: Shortcut, modifier: Modifier, corner: Dp, large: Boolean = false) {
     val cover = modifier.clip(RoundedCornerShape(corner))
-    if (shortcut.icon != null) SymbolArtwork(shortcut.icon, shortcut.tint, cover)
+    if (shortcut.icon != null) SymbolArtwork(shortcut.icon, shortcut.tint, cover, large)
     else PlaylistArtwork(shortcut.tracks.orEmpty(), cover, corner = corner)
 }
 
-/** A daily mix in Classico: a square cover, "Mix N · <artist>" and "Playlist" under it. */
+/** A daily mix in Classico: a square cover, "Mix N" and who it starts from under it. */
 @Composable
 private fun FlatMixCard(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
-    Column(Modifier.width(152.dp).pressable(onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.width(152.dp).pressable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(152.dp)) {
-            PlaylistArtwork(mix.covers, Modifier.fillMaxSize(), corner = 4.dp)
+            PlaylistArtwork(mix.covers, Modifier.fillMaxSize(), corner = 8.dp)
             if (busy) BusyDisc(Modifier.align(Alignment.Center))
         }
         Spacer(Modifier.height(4.dp))
-        Text(tr("Mix %lld · %@", mix.number, mix.artist), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
-        Text(tr("Playlist"), color = Secondary, fontSize = 12.sp, maxLines = 1)
+        Text(tr("Mix %lld", mix.number), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, lineHeight = 18.sp)
+        Text(tr("%@ e simili", mix.artist), color = Secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -649,9 +703,9 @@ private fun FlatMixCard(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
 private fun ClassicResumeCard(point: PlayerController.ResumePoint, onResume: () -> Unit) {
     val track = point.track ?: return
     val palette = LocalPalette.current
-    Column(Modifier.width(152.dp).pressable(onResume), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.width(152.dp).pressable(onClick = onResume), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(152.dp)) {
-            Artwork(track.largeArtwork, Modifier.fillMaxSize(), RoundedCornerShape(4.dp))
+            Artwork(track.largeArtwork, Modifier.fillMaxSize(), RoundedCornerShape(8.dp))
             Box(
                 Modifier.align(Alignment.BottomEnd).padding(10.dp).size(40.dp).clip(CircleShape).background(palette.accent),
                 contentAlignment = Alignment.Center,
@@ -660,13 +714,6 @@ private fun ClassicResumeCard(point: PlayerController.ResumePoint, onResume: () 
         Spacer(Modifier.height(4.dp))
         Text(track.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
         Text(track.artist, color = Secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun BusyDisc(modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 56.dp) {
-    Box(modifier.size(size).clip(CircleShape).background(Color.Black.copy(alpha = 0.4f)), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(Modifier.size(size * 0.5f), color = Color.White, strokeWidth = 3.dp)
     }
 }
 
@@ -703,7 +750,7 @@ private fun OndaMixHero(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
                     // A wave of light rising from the bottom.
                     rotate(180f) { drawPath(ondaWave(size, depth = 0.6f, swell = 0.12f, phase = 0.2f), Color.White.copy(alpha = 0.13f)) }
                 }
-                .pressable(onClick)
+                .pressable(onClick = onClick)
                 .heightIn(min = 206.dp)
                 .padding(20.dp)
                 .semantics(mergeDescendants = true) {},
@@ -757,7 +804,7 @@ private fun MixFan(covers: List<Track>) {
 /** One of the other daily mixes: its covers in a circle inside a ring of the wave's colours, its number and artist under it. */
 @Composable
 private fun OndaMixBubble(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
-    Column(Modifier.width(104.dp).pressable(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.width(104.dp).pressable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(98.dp), contentAlignment = Alignment.Center) {
             PlaylistArtwork(mix.covers, Modifier.size(88.dp).clip(CircleShape), corner = 44.dp)
             Canvas(Modifier.fillMaxSize()) {
@@ -780,7 +827,7 @@ private fun OndaMoodChip(mood: Mood, busy: Boolean, onClick: () -> Unit) {
         Modifier
             .clip(CircleShape)
             .background(LocalPalette.current.surface)
-            .pressable(onClick)
+            .pressable(onClick = onClick)
             .padding(start = 5.dp, end = 16.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -1,5 +1,28 @@
 # Changelog (Android)
 
+## 0.11.0 (2026-12-22)
+
+### Changed
+- **Seaglass and Classico have the iPhone's new looks** (its 1.49), on phones and tablets, in the dark and the light. Onda stays as it was.
+- **Playlists, albums and artists take their colours from the cover.** In Seaglass's style the cover fills the top of the page and melts into a shade of its own colour, with the name big under it, one large play button and the others round beside it; on a tablet it glows behind the page. In Classico its colour washes down from the top, with a green play button on the right. The page's name shows in the bar once it has scrolled away. "Colori dalla copertina" off keeps the theme's colours.
+- **Home in Seaglass's style** opens with the day's mix on a large cover (two on a tablet), the moods in a row, then the song you left and your playlists as covers. **In Classico** the shortcuts sit on its green, the day's mix has a card of its cover's colour with the songs it starts from and a button that saves it as a playlist, and the moods are at the bottom.
+- **The library in Seaglass's style** has four tiles for your own songs (Download shows its progress), then the playlists or the smart collections as covers, in a grid or a list. Hold a playlist's cover to delete it. Classico shows three covers per row, with how many songs under each. The two share the choice between grid and list, which is remembered.
+- **The player in Seaglass's style**: a larger cover, only back, play and forward in the middle, and everything else (lyrics, shuffle, tempo, output, repeat, queue) in one capsule, where what is on sits on a lighter disc. The sleep timer and the karaoke show between the times. Over the lyrics and the queue the song is a small header. The karaoke's button is over the lyrics and in "···".
+- **The player in Classico** keeps the cover's colour down to the bottom, a plus saves the song (a tick once saved), and the lyrics' card shows its top at the foot of the screen.
+- The top of the player says what is playing: the playlist, the album, the artist, the mix.
+- In Seaglass's style the pages' background takes the colours of the song playing.
+
+### Added
+- **Shuffle lights up on the page that is playing**, in all three looks, and turns on and off there without stopping the song; "Riproduci" becomes "Pausa" on that page.
+- Albums can be saved as a playlist from their page.
+
+### Fixed
+- Over the lyrics in Seaglass's style, the translation is a button in the header, where the heart is elsewhere, instead of covering the first lines.
+- The player's background is blurred on Android 10 and 11 too, where the cover used to show enlarged and sharp.
+
+### Notes
+- On the iPhone the keyboard now follows the app's light or dark mode. On Android the keyboard's colours are its own app's (Gboard's theme), so Seaglass can't choose them.
+
 ## 0.10.1 (2026-12-21)
 
 ### Fixed

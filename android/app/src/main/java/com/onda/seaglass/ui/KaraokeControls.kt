@@ -80,8 +80,8 @@ fun KaraokeButton() {
 }
 
 /**
- * The karaoke's choices from the classic player's "···" menu, where its button isn't: the same as the
- * button's, in a dialog. Opened only with Premium or while the karaoke is on (see [openKaraoke]).
+ * The karaoke's choices from the player's "···" menu: the same as the button's (which Seaglass has over the
+ * lyrics), in a dialog. Opened only with Premium or while the karaoke is on (see [openKaraoke]).
  */
 @Composable
 fun KaraokeDialog(onDismiss: () -> Unit) {
@@ -166,6 +166,19 @@ fun KaraokeBadge(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+/** The same on one line of text, for Seaglass's bar; null while it's off. */
+@Composable
+fun karaokeNote(): String? {
+    val mode by Karaoke.mode.collectAsStateWithLifecycle()
+    val status by Karaoke.status.collectAsStateWithLifecycle()
+    if (mode == KaraokeMode.OFF) return null
+    return when (val current = status) {
+        is KaraokeStatus.Downloading, is KaraokeStatus.Preparing -> progressText(current)
+        is KaraokeStatus.Failed -> tr("Karaoke non riuscito")
+        else -> mode.title
     }
 }
 

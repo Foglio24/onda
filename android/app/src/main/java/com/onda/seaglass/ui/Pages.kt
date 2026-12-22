@@ -1,5 +1,12 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.shadow
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.model.AlbumPage
@@ -79,19 +87,50 @@ fun <T> rememberLoad(key: Any, load: suspend () -> T): Pair<Load<T>, () -> Unit>
     return state to { attempt++ }
 }
 
+/** Onda's pages: the list with the way back over it. */
 @Composable
 private fun <T> PageContent(load: Load<T>, retry: () -> Unit, unavailable: String, content: LazyListScope.(T) -> Unit) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBottomPadding.current)) {
-            when (load) {
-                is Load.Loading -> item { Spacer(Modifier.height(top + 120.dp)); Loading() }
-                is Load.Failed -> item { Spacer(Modifier.height(top + 80.dp)); Message(unavailable, load.message, action = tr("Riprova"), onAction = retry) }
-                is Load.Done -> content(load.value)
-            }
+            pageItems(load, retry, unavailable, top, content)
         }
         GlassBackButton(Modifier.padding(top = top + 8.dp, start = 12.dp))
     }
+}
+
+/** What a page shows while it loads, when it can't be read, and then its [content]. */
+private fun <T> LazyListScope.pageItems(
+    load: Load<T>, retry: () -> Unit, unavailable: String, top: Dp, content: LazyListScope.(T) -> Unit,
+) {
+    when (load) {
+        is Load.Loading -> item { Spacer(Modifier.height(top + 120.dp)); Loading() }
+        is Load.Failed -> item { Spacer(Modifier.height(top + 80.dp)); Message(unavailable, load.message, action = tr("Riprova"), onAction = retry) }
+        is Load.Done -> content(load.value)
+    }
+}
+
+/**
+ * A page of YouTube Music's in Seaglass's style and in Classico: loading, its message when it can't be
+ * read, then its [head] over its [cover]'s colours and its [content].
+ */
+@Composable
+private fun <T> LoadedCoverPage(
+    load: Load<T>,
+    retry: () -> Unit,
+    unavailable: String,
+    title: (T) -> String,
+    cover: (T) -> String?,
+    head: @Composable (T) -> Unit,
+    bar: @Composable RowScope.(T) -> Unit = {},
+    content: LazyListScope.(T) -> Unit,
+) {
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val page = (load as? Load.Done)?.value
+    CoverPage(
+        title = page?.let(title).orEmpty(), coverUrl = page?.let(cover),
+        head = page?.let { { head(it) } }, bar = { page?.let { bar(it) } },
+    ) { pageItems(load, retry, unavailable, top, content) }
 }
 
 /** A glass pill button ("Riproduci", "Casuale"). */
@@ -113,14 +152,6 @@ fun PillButton(title: String, icon: ImageVector, modifier: Modifier = Modifier, 
         Box(modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(accent)) { content() }
     } else {
         GlassSurface(modifier.height(48.dp), corner = 24.dp) { content() }
-    }
-}
-
-@Composable
-private fun PlayButtons(tracks: List<Track>) {
-    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillButton(tr("Riproduci"), Icons.Rounded.PlayArrow, Modifier.weight(1f), filled = true) { PlayerController.play(tracks, shuffle = false) }
-        PillButton(tr("Casuale"), Icons.Rounded.Shuffle, Modifier.weight(1f)) { PlayerController.play(tracks, shuffle = true) }
     }
 }
 
@@ -153,61 +184,83 @@ private fun CenteredHeader(artwork: String?, title: String, lines: List<String>,
 fun ArtistScreen(id: String) {
     val app = LocalApp.current
     val (load, retry) = rememberLoad(id) { InnerTube.artist(id) }
-    var showAll by remember { mutableStateOf(false) }
-    PageContent<ArtistPage>(load, retry, tr("Artista non disponibile")) { page ->
-        item {
-            Box(Modifier.fillMaxWidth().aspectRatio(1.1f)) {
-                AsyncImage(page.artworkUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(0.4f to Color.Transparent, 1f to Background),
-                    ),
-                )
-                Text(
-                    page.name, style = MaterialTheme.typography.displaySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-        }
-        item {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton(tr("Riproduci"), Icons.Rounded.PlayArrow, Modifier.weight(1f), filled = true) {
-                    PlayerController.play(page.topSongs, shuffle = false)
-                }
-                PillButton(tr("Radio dell'artista"), Icons.Rounded.Radio, Modifier.weight(1f)) {
-                    page.topSongs.firstOrNull()?.let(PlayerController::playRadio)
-                }
-            }
-        }
-        if (page.topSongs.isNotEmpty()) {
+    val unavailable = tr("Artista non disponibile")
+    if (LocalStyle.current == InterfaceStyle.ONDA) {
+        PageContent(load, retry, unavailable) { page ->
             item {
-                SectionHeader(
-                    tr("Brani più ascoltati"),
-                    action = page.songsPlaylistId?.let { tr("Tutti i brani") },
-                ) { page.songsPlaylistId?.let { app.open("playlist/$it") } }
-            }
-            val songs = if (showAll) page.topSongs else page.topSongs.take(5)
-            itemsIndexed(songs, key = { index, track -> "$index" + track.videoId }) { index, track ->
-                TrackRow(track, onClick = { PlayerController.play(page.topSongs, index) })
-            }
-        }
-        page.shelves.forEach { shelf ->
-            val items = shelf.items.filter { it.kind != MusicItem.Kind.PODCAST }
-            if (items.isNotEmpty()) item(key = "shelf" + shelf.title) {
-                ItemShelf(shelf.title, items, cardWidth = if (items.all { it.kind == MusicItem.Kind.ARTIST }) 120.dp else 150.dp)
-            }
-        }
-        page.about?.takeIf { it.isNotBlank() }?.let { about ->
-            item {
-                Column(Modifier.padding(16.dp)) {
-                    Text(tr("Informazioni"), style = SectionTitle)
-                    Spacer(Modifier.height(8.dp))
-                    var expanded by remember { mutableStateOf(false) }
+                Box(Modifier.fillMaxWidth().aspectRatio(1.1f)) {
+                    AsyncImage(page.artworkUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(0.4f to Color.Transparent, 1f to Background),
+                        ),
+                    )
                     Text(
-                        about, color = Secondary, fontSize = 15.sp, maxLines = if (expanded) Int.MAX_VALUE else 6,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { expanded = !expanded },
+                        page.name, style = MaterialTheme.typography.displaySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
+            }
+            if (page.topSongs.isNotEmpty()) {
+                item {
+                    PlayShuffleButtons(page.topSongs, page.name, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    PillButton(tr("Radio dell'artista"), Icons.Rounded.Radio, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+                        page.topSongs.firstOrNull()?.let(PlayerController::playRadio)
+                    }
+                }
+            }
+            artistContent(page, app)
+        }
+        return
+    }
+    LoadedCoverPage(
+        load, retry, unavailable, title = { it.name }, cover = { it.artworkUrl },
+        head = { page ->
+            CoverPageHead(
+                page.name, page.monthlyListeners.orEmpty(), hasCover = page.artworkUrl != null,
+                cover = { Artwork(page.artworkUrl, Modifier.size(it).shadow(20.dp, CircleShape), CircleShape, Icons.Rounded.Person) },
+            ) {
+                page.topSongs.firstOrNull()?.let { first ->
+                    val radio: @Composable RowScope.() -> Unit = {
+                        if (LocalStyle.current.isFlat) ClassicRowIcon(Icons.Rounded.Radio, tr("Radio dell'artista")) { PlayerController.playRadio(first) }
+                        else RoundGlass(Icons.Rounded.Radio, tr("Radio dell'artista")) { PlayerController.playRadio(first) }
+                    }
+                    PlayShuffleButtons(page.topSongs, page.name, leading = radio, trailing = radio)
+                }
+            }
+        },
+    ) { artistContent(it, app) }
+}
+
+/** An artist's best-known songs, records and biography. */
+private fun LazyListScope.artistContent(page: ArtistPage, app: AppActions) {
+    if (page.topSongs.isNotEmpty()) {
+        item {
+            SectionHeader(
+                tr("Brani più ascoltati"),
+                action = page.songsPlaylistId?.let { tr("Tutti i brani") },
+            ) { page.songsPlaylistId?.let { app.open("playlist/$it") } }
+        }
+        itemsIndexed(page.topSongs.take(5), key = { index, track -> "$index" + track.videoId }) { index, track ->
+            TrackRow(track, onClick = { PlayerController.play(page.topSongs, index, source = page.name) })
+        }
+    }
+    page.shelves.forEach { shelf ->
+        val items = shelf.items.filter { it.kind != MusicItem.Kind.PODCAST }
+        if (items.isNotEmpty()) item(key = "shelf" + shelf.title) {
+            ItemShelf(shelf.title, items, cardWidth = if (items.all { it.kind == MusicItem.Kind.ARTIST }) 120.dp else 150.dp)
+        }
+    }
+    page.about?.takeIf { it.isNotBlank() }?.let { about ->
+        item {
+            Column(Modifier.padding(16.dp)) {
+                Text(tr("Informazioni"), style = SectionTitle)
+                Spacer(Modifier.height(8.dp))
+                var expanded by remember { mutableStateOf(false) }
+                Text(
+                    about, color = Secondary, fontSize = 15.sp, maxLines = if (expanded) Int.MAX_VALUE else 6,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { expanded = !expanded },
+                )
             }
         }
     }
@@ -217,41 +270,108 @@ fun ArtistScreen(id: String) {
 fun AlbumScreen(id: String) {
     val app = LocalApp.current
     val (load, retry) = rememberLoad(id) { InnerTube.album(id) }
-    PageContent<AlbumPage>(load, retry, tr("Album non disponibile")) { album ->
-        item {
-            CenteredHeader(album.artworkUrl, album.title, listOf(album.artist, album.kindAndYear, album.details)) {
-                album.artistId?.let { app.open("artist/$it") }
+    var saved by rememberSaveable(id) { mutableStateOf(false) }
+    val unavailable = tr("Album non disponibile")
+    if (LocalStyle.current == InterfaceStyle.ONDA) {
+        PageContent(load, retry, unavailable) { album ->
+            item {
+                CenteredHeader(album.artworkUrl, album.title, listOf(album.artist, album.kindAndYear, album.details)) {
+                    album.artistId?.let { app.open("artist/$it") }
+                }
             }
+            item { PlayShuffleButtons(album.tracks, album.title, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
+            item { DownloadAllButton(album.tracks) }
+            albumSongs(album)
         }
-        item { PlayButtons(album.tracks) }
-        item { DownloadAllButton(album.tracks) }
-        itemsIndexed(album.tracks, key = { index, track -> "$index" + track.videoId }) { index, track ->
-            TrackRow(track, onClick = { PlayerController.play(album.tracks, index) }, number = index + 1, showArtwork = false)
-        }
+        return
+    }
+    LoadedCoverPage(
+        load, retry, unavailable, title = { it.title }, cover = { it.artworkUrl },
+        bar = { if (!LocalStyle.current.isFlat) CollectionDownloadIcon(it.tracks) },
+        head = { album ->
+            CoverPageHead(
+                album.title, listOf(album.kindAndYear, album.details).filter { it.isNotEmpty() }.joinToString(" · "), hasCover = album.artworkUrl != null,
+                cover = { Artwork(album.artworkUrl, Modifier.headCover(it), RoundedCornerShape(headCoverCorner())) },
+                subtitle = { HeadLink(album.artist, album.artistId?.let { { app.open("artist/$it") } }) },
+            ) {
+                val save: @Composable RowScope.() -> Unit = {
+                    SaveAsPlaylistIcon(saved) {
+                        Library.createPlaylist(album.title, album.tracks)
+                        saved = true
+                    }
+                }
+                PlayShuffleButtons(
+                    album.tracks, album.title,
+                    leading = {
+                        CollectionDownloadIcon(album.tracks)
+                        save()
+                    },
+                    trailing = save,
+                )
+            }
+        },
+    ) { albumSongs(it) }
+}
+
+private fun LazyListScope.albumSongs(album: AlbumPage) {
+    itemsIndexed(album.tracks, key = { index, track -> "$index" + track.videoId }) { index, track ->
+        TrackRow(track, onClick = { PlayerController.play(album.tracks, index, source = album.title) }, number = index + 1, showArtwork = false)
     }
 }
 
 @Composable
 fun PlaylistScreen(id: String) {
     val app = LocalApp.current
-    val scope = rememberCoroutineScope()
     val (load, retry) = rememberLoad(id) { InnerTube.playlist(id) }
-    PageContent<PlaylistPage>(load, retry, tr("Playlist non disponibile")) { page ->
-        item { CenteredHeader(page.artworkUrl, page.title, listOf(page.subtitle, tr("%lld brani", page.tracks.size))) }
-        item { PlayButtons(page.tracks) }
-        item { DownloadAllButton(page.tracks) }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                androidx.compose.material3.TextButton(onClick = {
-                    scope.launch {
-                        Library.createPlaylist(page.title, page.tracks)
-                        app.toast(tr("Salvato"))
+    var saved by rememberSaveable(id) { mutableStateOf(false) }
+    val unavailable = tr("Playlist non disponibile")
+    fun save(page: PlaylistPage) {
+        Library.createPlaylist(page.title, page.tracks)
+        saved = true
+        app.toast(tr("Salvato"))
+    }
+    if (LocalStyle.current == InterfaceStyle.ONDA) {
+        PageContent(load, retry, unavailable) { page ->
+            item { CenteredHeader(page.artworkUrl, page.title, listOf(page.subtitle, tr("%lld brani", page.tracks.size))) }
+            item { PlayShuffleButtons(page.tracks, page.title, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) }
+            item { DownloadAllButton(page.tracks) }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    TextButton(onClick = { save(page) }, enabled = !saved) {
+                        Text(tr(if (saved) "Salvato" else "Salva come playlist"), color = LocalAccent.current)
                     }
-                }) { Text(tr("Salva come playlist"), color = LocalAccent.current) }
+                }
             }
+            playlistSongs(page)
         }
-        itemsIndexed(page.tracks, key = { index, track -> "$index" + track.videoId }) { index, track ->
-            TrackRow(track, onClick = { PlayerController.play(page.tracks, index) })
-        }
+        return
+    }
+    LoadedCoverPage(
+        load, retry, unavailable, title = { it.title }, cover = { page -> page.artworkUrl ?: page.tracks.firstNotNullOfOrNull { it.largeArtwork } },
+        bar = { if (!LocalStyle.current.isFlat) CollectionDownloadIcon(it.tracks) },
+        head = { page ->
+            val cover = page.artworkUrl ?: page.tracks.firstNotNullOfOrNull { it.largeArtwork }
+            CoverPageHead(
+                page.title, tr("%lld brani", page.tracks.size), hasCover = cover != null,
+                cover = { Artwork(cover, Modifier.headCover(it), RoundedCornerShape(headCoverCorner())) },
+                subtitle = page.subtitle.takeIf { it.isNotEmpty() }?.let { { HeadLink(it) } },
+            ) {
+                val button: @Composable RowScope.() -> Unit = { SaveAsPlaylistIcon(saved) { save(page) } }
+                PlayShuffleButtons(
+                    page.tracks, page.title,
+                    leading = {
+                        CollectionDownloadIcon(page.tracks)
+                        button()
+                    },
+                    trailing = button,
+                )
+            }
+        },
+    ) { playlistSongs(it) }
+}
+
+private fun LazyListScope.playlistSongs(page: PlaylistPage) {
+    itemsIndexed(page.tracks, key = { index, track -> "$index" + track.videoId }) { index, track ->
+        TrackRow(track, onClick = { PlayerController.play(page.tracks, index, source = page.title) })
     }
 }

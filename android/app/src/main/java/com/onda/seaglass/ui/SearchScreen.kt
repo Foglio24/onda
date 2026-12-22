@@ -184,7 +184,7 @@ fun SearchScreen() {
             itemsIndexed(onPhone, key = { index, track -> "phone$index" + track.videoId }) { index, track ->
                 TrackRow(track, onClick = {
                     RecentSearches.remember(track)
-                    PlayerController.play(onPhone, index)
+                    PlayerController.play(onPhone, index, source = tr("File locali"))
                 })
             }
         }

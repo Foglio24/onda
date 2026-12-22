@@ -36,7 +36,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.49.1 (build 123) | `v1.49.1`, the repository's "Latest"; AltStore source at 1.49.1 / 123 | `main` |
-| Android | 0.10.1 (versionCode 16), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.10.1` (not Latest) | `main`, `android/` |
+| Android | 0.11.0 (versionCode 17), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.11.0` (not Latest) | `main`, `android/` |
 | Windows | 1.11.0 | `windows-v1.11.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
@@ -209,8 +209,10 @@ pages take from a cover (`CoverTones`, the backdrops, `CoverPageHeader`, the tit
 `Views/HomeCards.swift` the Home's cards; Onda's heads are the `ondaHead`/`ondaHeader` functions beside them. What
 follows the scrolling reads `PageScroll` in a view of its own, so the page isn't drawn again. On a Mac
 `BrowseBackground` must stay a wash that only changes from top to bottom: the window draws it behind the sidebar too.
-The library's grid is `library.grid` (on), the volume bar `player.volumeBar` now defaults to off. Android and Windows
-still have the earlier Seaglass and Classico: bringing this there is the next step.
+The library's grid is `library.grid` (on), the volume bar `player.volumeBar` now defaults to off. Android 0.11.0
+has the same: `ui/CoverPages.kt` and `ui/HomeCards.kt` are those two files, `playback/CoverTones.kt` the covers' colours
+and small blurred copies (drawn stretched, so no live blur), and `PlayerController.State.source`/`playlistId` say what
+plays (`plays()` lights a page's shuffle; every `play()` from a page passes its `source`). Windows is next.
 1.49.1: a `.plain` button with glass takes taps only on its symbol unless it has a `contentShape`, while interactive
 glass lights up everywhere (that was "pause doesn't always work"): give every new button one. The player's glass goes
 through `PlayerGlass`, still while a sheet is open over it (`playerCovered`), as interactive glass follows touches on

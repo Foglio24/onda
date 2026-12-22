@@ -112,6 +112,12 @@ shot 30-onda-appearance 14 --es scene settings/appearance --es style onda --es m
 shot 31-onda-profile 14 --es scene profile --es style onda --es mode dark
 shot 32-seaglass-home-light 20 --es scene home --es style seaglass --es mode light
 shot 33-seaglass-settings-light 14 --es scene settings --es style seaglass --es mode light
+# The pages that take their colours from a cover (ui/CoverPages.kt), beside the dark Seaglass ones above.
+shot 34-seaglass-album-light 15 --es scene album --es query "'Random Access Memories'"
+shot 35-seaglass-library-light 12 --es scene library
+shot 36-classic-album 15 --es scene album --es query "'Random Access Memories'" --es style classic --es mode dark
+shot 37-classic-artist-light 15 --es scene artist --es query "'Daft Punk'" --es style classic --es mode light
+shot 38-onda-album 15 --es scene album --es query "'Random Access Memories'" --es style onda --es mode dark
 # A tablet: the same emulator's screen made 800 × 1280 dp, upright and then turned, for the layouts that
 # follow the width (the Home's tiles, the player kept to a phone's proportions, the settings' width).
 adb shell wm size 1600x2560
@@ -120,6 +126,7 @@ sleep 3
 shot 40-tablet-home 20 --es scene home --es style seaglass --es mode dark
 shot 41-tablet-player 25 --es scene player --es query "'Daft Punk Get Lucky'"
 shot 42-tablet-updates 12 --es scene settings/updates
+shot 42b-tablet-album 20 --es scene album --es query "'Random Access Memories'" --es style seaglass --es mode dark
 shot 43-tablet-classic-home 25 --es scene mini --es style classic --es mode dark
 shot 44-tablet-classic-player 25 --es scene player --es query "'Daft Punk Get Lucky'" --es style classic --es mode dark
 adb shell wm size 2560x1600

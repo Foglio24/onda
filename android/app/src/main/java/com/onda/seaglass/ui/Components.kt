@@ -202,7 +202,7 @@ fun ItemCard(item: MusicItem, modifier: Modifier = Modifier, width: Dp = 150.dp,
     Column(
         modifier
             .width(width)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(if (LocalStyle.current.isFlat) 12.dp else 20.dp))
             .clickable {
                 onOpen(item)
                 val route = item.route()
@@ -213,7 +213,7 @@ fun ItemCard(item: MusicItem, modifier: Modifier = Modifier, width: Dp = 150.dp,
         Artwork(
             item.artworkUrl,
             Modifier.fillMaxWidth().aspectRatio(1f),
-            if (round) CircleShape else RoundedCornerShape(coverCorner(10.dp)),
+            if (round) CircleShape else RoundedCornerShape(if (LocalStyle.current.isFlat) coverCorner(10.dp) else 20.dp),
             if (round) Icons.Rounded.Person else Icons.Rounded.MusicNote,
         )
         Spacer(Modifier.height(8.dp))
@@ -275,28 +275,11 @@ fun Message(title: String, detail: String? = null, modifier: Modifier = Modifier
     }
 }
 
-/**
- * A round back button floating over a page's header: a dark tinted disc with the glass rim, which
- * reads on any artwork (Haze can't refract a page from inside the page itself).
- */
+/** A round back button floating over a page's top (see [BarButton]). */
 @Composable
 fun GlassBackButton(modifier: Modifier = Modifier) {
     val app = LocalApp.current
-    Box(
-        modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.38f))
-            .border(
-                0.5.dp,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.08f))),
-                CircleShape,
-            )
-            .clickable { app.back() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White)
-    }
+    BarButton(Icons.AutoMirrored.Rounded.ArrowBack, tr("Indietro"), modifier) { app.back() }
 }
 
 /**

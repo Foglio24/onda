@@ -497,7 +497,7 @@ private fun OndaProgressRing(modifier: Modifier = Modifier) {
 
 /** First letter of the signed-in name, or "S" when there is none. */
 @Composable
-private fun profileLetter(): String {
+internal fun profileLetter(): String {
     val details by Account.details.collectAsStateWithLifecycle()
     val name = details?.name?.trim().orEmpty()
     return name.firstOrNull()?.uppercase() ?: "S"
@@ -532,6 +532,19 @@ fun ProfileButton() {
             letter, color = if (onda) Color.White else Color.Black,
             fontSize = if (onda) 15.sp else 14.sp, fontWeight = if (onda) FontWeight.Black else FontWeight.Bold,
         )
+    }
+}
+
+/** Whose playlist it is, on its page, as the common streaming apps: the profile's letter in its colour, the name. */
+@Composable
+fun OwnerRow() {
+    val details by Account.details.collectAsStateWithLifecycle()
+    val letter = profileLetter()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(24.dp).clip(CircleShape).background(avatarTint(letter)), contentAlignment = Alignment.Center) {
+            Text(letter, color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(details?.name?.trim().orEmpty().ifEmpty { tr("Seaglass") }, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

@@ -1,5 +1,9 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.onda.seaglass.data.Prefs
+import com.onda.seaglass.playback.PlayerController
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -7,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -71,16 +76,25 @@ private fun lerp(a: Color, b: Color, t: Float) = Color(
 )
 
 /**
- * The browsing pages' background, as on the iPhone: the theme's colour washed down from the top of
- * the screen and fading out by its bottom. It only changes from top to bottom, so every page draws
- * the same wash.
+ * The browsing pages' background in Seaglass's style, in the colours of the music, as on the iPhone: the
+ * cover of the song playing, blurred across the top of the screen and fading into the page. With nothing
+ * playing (or "Colori dalla copertina" off), the theme's colour washed down from the top.
  */
 @Composable
 fun BrowseBackground(modifier: Modifier = Modifier) {
+    val dynamic by Prefs.artworkColors.collectAsStateWithLifecycle()
+    val playing by PlayerController.artworkTone.collectAsStateWithLifecycle()
+    Crossfade(playing.takeIf { dynamic }, modifier.fillMaxSize(), tween(800), label = "backdrop") { tone ->
+        if (tone != null) CoverGlowBackdrop(tone.backdrop) else ThemeWash()
+    }
+}
+
+@Composable
+private fun ThemeWash() {
     val accent by animateColorAsState(LocalAccent.current, tween(450), label = "wash")
-    val strength = if (LocalPalette.current.dark) 0.30f else 0.16f
+    val strength = if (LocalPalette.current.dark) 0.42f else 0.22f
     Box(
-        modifier
+        Modifier
             .fillMaxSize()
             .background(Background)
             .background(
@@ -89,7 +103,7 @@ fun BrowseBackground(modifier: Modifier = Modifier) {
                     0.22f to accent.copy(alpha = strength * 0.55f),
                     0.5f to accent.copy(alpha = strength * 0.2f),
                     0.78f to accent.copy(alpha = strength * 0.06f),
-                    1f to Color.Transparent,
+                    1f to accent.copy(alpha = 0f),
                 ),
             ),
     )
@@ -125,11 +139,11 @@ fun Modifier.pressScale(interaction: MutableInteractionSource): Modifier {
     }
 }
 
-/** A click that sinks the element a little, as the iPhone's browse buttons. */
+/** A click that sinks the element a little, as the iPhone's browse buttons; held, [onLongClick] if there is one. */
 @Composable
-fun Modifier.pressable(onClick: () -> Unit): Modifier {
+fun Modifier.pressable(onLongClick: (() -> Unit)? = null, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
-    return pressScale(interaction).clickable(interaction, indication = null, onClick = onClick)
+    return pressScale(interaction).combinedClickable(interaction, indication = null, onLongClick = onLongClick, onClick = onClick)
 }
 
 /** A section title of the browsing pages. */
@@ -140,9 +154,11 @@ fun BrowseHeading(title: String, modifier: Modifier = Modifier) {
 
 /** A square of colour with a white symbol: tiles that aren't covers (favourites, downloads). */
 @Composable
-fun SymbolArtwork(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, iconSize: Dp = 22.dp) {
-    Box(modifier.background(tint.gradient()), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(iconSize))
+fun SymbolArtwork(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, large: Boolean = false) {
+    // On a cover rather than a small tile: a bigger symbol, a deeper gradient.
+    val fill = if (large) Brush.linearGradient(listOf(mixBlack(tint, 0.12f), mix(tint, Color.White, 0.38f))) else tint.gradient()
+    Box(modifier.background(fill), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(if (large) 46.dp else 22.dp))
     }
 }
 

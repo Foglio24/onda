@@ -332,6 +332,8 @@ class PlaybackService : MediaSessionService() {
             .put("tracks", JSONArray().apply { tracks.forEach { put(it.toJson()) } })
             .put("index", index - start)
             .put("position", player.currentPosition)
+            .put("source", PlayerController.state.value.source)
+            .put("playlistId", PlayerController.state.value.playlistId.orEmpty())
             .toString()
     }
 }
