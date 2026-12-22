@@ -24,7 +24,8 @@ import com.onda.seaglass.model.Track
 @Composable
 fun DownloadBadge(track: Track, modifier: Modifier = Modifier) {
     val items by Downloads.items.collectAsStateWithLifecycle()
-    val item = items[track.videoId] ?: return
+    // A failed or removed one has no mark: an empty space would push the song's second line in.
+    val item = items[track.videoId]?.takeIf { it.isComplete || it.isActive } ?: return
     val accent = LocalAccent.current
     Box(modifier.size(18.dp), contentAlignment = Alignment.Center) {
         when {

@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -401,20 +402,45 @@ fun CoverPageHead(
     }
 }
 
-/** The subtitle and the details on one line, going under each other when they don't fit. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** The subtitle and the details on one line with a dot between them, or one under the other, without it, when they don't fit. */
 @Composable
 private fun HeadLine(subtitle: (@Composable () -> Unit)?, details: String, centred: Boolean) {
-    androidx.compose.foundation.layout.FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp, if (centred) Alignment.CenterHorizontally else Alignment.Start),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        // On the cover's shade grey would sink: the text's own colour, thinned, stays as readable on any of them.
-        val faint = Ink.copy(alpha = 0.72f)
-        subtitle?.invoke()
-        if (subtitle != null && details.isNotEmpty()) Text("·", fontSize = 15.sp, color = faint)
+    // On the cover's shade grey would sink: the text's own colour, thinned, stays as readable on any of them.
+    val faint = Ink.copy(alpha = 0.72f)
+    Layout({
         if (details.isNotEmpty()) Text(details, fontSize = 15.sp, color = faint, textAlign = if (centred) TextAlign.Center else TextAlign.Start)
+        if (subtitle != null) {
+            Box { subtitle() }
+            Text("·", fontSize = 15.sp, color = faint)
+        }
+    }) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val parts = measurables.map { it.measure(loose) }
+        val gap = 6.dp.roundToPx()
+        // In reading order: the subtitle, the dot, the details. Alone, either is a line of its own.
+        val line = if (parts.size == 3) listOf(parts[1], parts[2], parts[0]) else parts.take(1)
+        val across = line.sumOf { it.width } + gap * (line.size - 1)
+        if (across <= constraints.maxWidth && line.all { it.height <= line.first().height * 3 / 2 }) {
+            val height = line.maxOfOrNull { it.height } ?: 0
+            layout(across.coerceAtLeast(0), height) {
+                var x = 0
+                line.forEach { part ->
+                    part.placeRelative(x, (height - part.height) / 2)
+                    x += part.width + gap
+                }
+            }
+        } else {
+            val stacked = listOfNotNull(parts.getOrNull(1), parts.firstOrNull())
+            val width = stacked.maxOf { it.width }
+            val space = 4.dp.roundToPx()
+            layout(width, stacked.sumOf { it.height } + space * (stacked.size - 1)) {
+                var y = 0
+                stacked.forEach { part ->
+                    part.placeRelative(if (centred) (width - part.width) / 2 else 0, y)
+                    y += part.height + space
+                }
+            }
+        }
     }
 }
 

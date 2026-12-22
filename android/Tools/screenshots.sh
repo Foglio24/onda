@@ -118,6 +118,26 @@ shot 35-seaglass-library-light 12 --es scene library
 shot 36-classic-album 15 --es scene album --es query "'Random Access Memories'" --es style classic --es mode dark
 shot 37-classic-artist-light 15 --es scene artist --es query "'Daft Punk'" --es style classic --es mode light
 shot 38-onda-album 15 --es scene album --es query "'Random Access Memories'" --es style onda --es mode dark
+adb shell am start -W -S -n "$pkg/.MainActivity" --es scene home --es style seaglass --es mode automatic > /dev/null
+sleep 3
+
+# The notification shade with the media controls.
+adb shell cmd statusbar expand-notifications
+sleep 3
+adb exec-out screencap -p > "$out/12-notification.png"
+adb shell cmd statusbar collapse
+
+# What went wrong, if anything: the app's ANR and crash reports, and the log. ANRs come from the other
+# apps only, since Seaglass is marked as being debugged; a stalled Seaglass shows in the screenshots.
+# Saved before the tablet's screens too: they are the heaviest, and an emulator that stops there would
+# take the reports with it (and leave adb waiting for it: hence the time limits).
+reports() {
+  timeout 30 adb shell dumpsys dropbox --print data_app_anr > "$out/anr$1.txt" 2>&1 || true
+  timeout 30 adb shell dumpsys dropbox --print data_app_crash > "$out/crash$1.txt" 2>&1 || true
+  timeout 60 adb logcat -d -b main,system,crash '*:I' > "$out/logcat$1.txt" || true
+}
+reports ""
+
 # A tablet: the same emulator's screen made 800 × 1280 dp, upright and then turned, for the layouts that
 # follow the width (the Home's tiles, the player kept to a phone's proportions, the settings' width).
 adb shell wm size 1600x2560
@@ -137,19 +157,6 @@ adb shell wm size reset
 adb shell wm density reset
 sleep 3
 
-adb shell am start -W -S -n "$pkg/.MainActivity" --es scene home --es style seaglass --es mode automatic > /dev/null
-sleep 3
-
-# The notification shade with the media controls.
-adb shell cmd statusbar expand-notifications
-sleep 3
-adb exec-out screencap -p > "$out/12-notification.png"
-adb shell cmd statusbar collapse
-
-# What went wrong, if anything: the app's ANR and crash reports, and the log. ANRs come from the other
-# apps only, since Seaglass is marked as being debugged; a stalled Seaglass shows in the screenshots.
-adb shell am clear-debug-app
-adb shell dumpsys dropbox --print data_app_anr > "$out/anr.txt" 2>&1 || true
-adb shell dumpsys dropbox --print data_app_crash > "$out/crash.txt" 2>&1 || true
-adb logcat -d -b main,system,crash '*:I' > "$out/logcat.txt" || true
+timeout 20 adb shell am clear-debug-app || true
+reports "-tablet"
 ls -la "$out"

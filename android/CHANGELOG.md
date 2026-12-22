@@ -19,6 +19,7 @@
 ### Fixed
 - Over the lyrics in Seaglass's style, the translation is a button in the header, where the heart is elsewhere, instead of covering the first lines.
 - The player's background is blurred on Android 10 and 11 too, where the cover used to show enlarged and sharp.
+- A song whose download failed no longer has its second line pushed to the right.
 
 ### Notes
 - On the iPhone the keyboard now follows the app's light or dark mode. On Android the keyboard's colours are its own app's (Gboard's theme), so Seaglass can't choose them.
