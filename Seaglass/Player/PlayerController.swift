@@ -67,7 +67,11 @@ final class NowPlayingState: ObservableObject {
     /// Nothing loaded, or only the queue restored at launch: the Home offers "Riprendi".
     @Published private(set) var isIdle = true
 
-    fileprivate func update(currentID: String?, isPlaying: Bool, isIdle: Bool) {
+    /// The playlist whose songs play, as long as they come from one.
+    @Published private(set) var playlistID: UUID?
+
+    fileprivate func update(currentID: String?, isPlaying: Bool, isIdle: Bool, playlistID: UUID?) {
+        if self.playlistID != playlistID { self.playlistID = playlistID }
         if self.currentID != currentID { self.currentID = currentID }
         if self.isPlaying != isPlaying { self.isPlaying = isPlaying }
         if self.isIdle != isIdle { self.isIdle = isIdle }
@@ -356,7 +360,7 @@ final class PlayerController: ObservableObject {
 
     private func syncNowPlaying() {
         nowPlaying.update(currentID: current?.id, isPlaying: isPlaying,
-                          isIdle: current == nil || isRestoredSession)
+                          isIdle: current == nil || isRestoredSession, playlistID: playlistContext)
     }
 
     // MARK: Queue

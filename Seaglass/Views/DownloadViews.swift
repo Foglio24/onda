@@ -192,6 +192,7 @@ struct DownloadsView: View {
                         player.play(songs, startAt: position, source: String(localized: "Download"))
                     }
                     .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                 }
                 .onDelete { offsets in
                     for track in offsets.map({ songs[$0] }) { downloads.remove(track) }

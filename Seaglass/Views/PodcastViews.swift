@@ -213,6 +213,9 @@ struct PodcastShowView: View {
     @State private var failure: String?
     @State private var loadingMore = false
     @State private var showsAllAbout = false
+    @State private var tone: CoverTone?
+    @State private var scroll = PageScroll()
+    @Environment(\.interfaceStyle) private var style
 
     var body: some View {
         ScrollView {
@@ -226,9 +229,9 @@ struct PodcastShowView: View {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 140)
             }
         }
-        .background { BrowseBackground() }
-        .navigationTitle(page?.show.title ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        .tracksPageScroll(scroll)
+        .background { CoverPageBackdrop(url: page?.show.artworkURL, scroll: scroll, tone: $tone) }
+        .modifier(CoverPageTitle(title: page?.show.title ?? "", scroll: scroll))
         .task {
             guard page == nil else { return }
             do {
@@ -241,8 +244,13 @@ struct PodcastShowView: View {
 
     private func content(_ page: PodcastShowPage) -> some View {
         VStack(alignment: .leading, spacing: 24) {
-            header(page)
-                .modifier(BrowsePanel(featured: true))
+            if style == .onda {
+                ondaHeader(page)
+                    .modifier(BrowsePanel(featured: true))
+            } else {
+                header(page)
+                about(page)
+            }
             LazyVStack(alignment: .leading, spacing: 16) {
                 ForEach(page.episodes) { episode in
                     EpisodeRow(episode: episode, linksShow: false)
@@ -261,6 +269,52 @@ struct PodcastShowView: View {
     }
 
     private func header(_ page: PodcastShowPage) -> some View {
+        CoverPageHeader(title: page.show.title, details: page.show.author, hasCover: page.show.artworkURL != nil) { size in
+            CachedImage(url: page.show.artworkURL, pixels: 720) { Rectangle().fill(.quaternary) }
+                .frame(width: size, height: size)
+                .clipShape(.rect(cornerRadius: style.coverRadius(28), style: .continuous))
+        } subtitle: {
+            EmptyView()
+        } actions: {
+            HStack(spacing: 10) {
+                let resumed = resumable(page)
+                if let first = resumed ?? page.episodes.first {
+                    Button { podcasts.play(first) } label: {
+                        Label(resumed != nil ? "Continua" : "Ultima puntata", systemImage: "play.fill").solidCapsule()
+                    }
+                    .buttonStyle(.browsePress)
+                }
+                let following = podcasts.isFollowing(page.show.id)
+                Button { podcasts.toggleFollow(page.show) } label: {
+                    Image(systemName: following ? "checkmark" : "plus")
+                        .contentTransition(.symbolEffect(.replace))
+                        .roundGlass()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(following ? "Seguito" : "Segui"))
+            }
+        }
+    }
+
+    @ViewBuilder private func about(_ page: PodcastShowPage) -> some View {
+        if let about = page.about, !about.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(about)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(showsAllAbout ? nil : 3)
+                Button(showsAllAbout ? "Mostra meno" : "Mostra tutto") {
+                    withAnimation { showsAllAbout.toggle() }
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 6)
+        }
+    }
+
+    /// Onda's head: everything centred on a panel.
+    private func ondaHeader(_ page: PodcastShowPage) -> some View {
         VStack(spacing: 10) {
             CachedImage(url: page.show.artworkURL, pixels: 690) { Rectangle().fill(.quaternary) }
                 .frame(width: 230, height: 230)
@@ -295,20 +349,7 @@ struct PodcastShowView: View {
                 .styledButton()
             }
             .padding(.top, 4)
-            if let about = page.about, !about.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(about)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(showsAllAbout ? nil : 3)
-                    Button(showsAllAbout ? "Mostra meno" : "Mostra tutto") {
-                        withAnimation { showsAllAbout.toggle() }
-                    }
-                    .font(.subheadline.weight(.semibold))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 6)
-            }
+            about(page)
         }
         .frame(maxWidth: .infinity)
     }

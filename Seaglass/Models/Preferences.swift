@@ -172,7 +172,10 @@ enum Preferences {
     /// not in it are recognized by name (`CarNames`).
     static let carDevices = "audio.carDevices"
     /// The volume bar under the player's controls (iPhone and iPad; a Mac always has its own).
+    /// Off unless asked for since 1.49.0 (it used to be on): the buttons on the side are always there.
     static let playerVolumeBar = "player.volumeBar"
+    /// The library as covers in a grid (Seaglass, Classico); off, as a list.
+    static let libraryGrid = "library.grid"
     static let equalizerOn = "audio.equalizer.on"
     static let equalizerPreset = "audio.equalizer.preset"
     static let equalizerCustom = "audio.equalizer.custom"

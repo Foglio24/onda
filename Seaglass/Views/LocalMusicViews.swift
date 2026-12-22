@@ -26,6 +26,7 @@ struct LocalMusicView: View {
                     player.play(local.tracks, startAt: position, source: String(localized: "File locali"))
                 }
                 .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
         }
         .listStyle(.plain)

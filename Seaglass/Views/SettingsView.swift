@@ -330,7 +330,7 @@ private struct AudioSettingsView: View {
     @AppStorage(Preferences.spatialAudio) private var spatialAudio = true
     @AppStorage(Preferences.normalizeVolume) private var normalizeVolume = true
     @AppStorage(Preferences.volumeLevel) private var volumeLevel: VolumeLevel = .normal
-    @AppStorage(Preferences.playerVolumeBar) private var playerVolumeBar = true
+    @AppStorage(Preferences.playerVolumeBar) private var playerVolumeBar = false
     @AppStorage(Preferences.seaglassSpatial) private var seaglassSpatial = false
     @AppStorage(Preferences.seaglassSpatialWidth) private var spatialWidth = 0.7
     @AppStorage(Preferences.loudnessCompensation) private var loudness = false
