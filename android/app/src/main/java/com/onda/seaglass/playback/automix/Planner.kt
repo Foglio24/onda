@@ -67,7 +67,9 @@ data class TransitionPlan(
 
     fun levels(progress: Double): Levels {
         val p = progress.coerceIn(0.0, 1.0)
-        fun ramp(from: Double, to: Double) = if (to > from) ((p - from) / (to - from)).coerceIn(0.0, 1.0) else if (p >= from) 1.0 else 0.0
+        // A step (from = to) comes after its point: at 0, a cut on the next song's very first moment, the
+        // outgoing song is still alone, and must keep its bass until then.
+        fun ramp(from: Double, to: Double) = if (to > from) ((p - from) / (to - from)).coerceIn(0.0, 1.0) else if (p > from) 1.0 else 0.0
         // Equal-power curves: over the same stretch (the whole mix, unless the song fades out by itself)
         // the two add up to a steady loudness, with no rise or dip in the middle.
         val comeIn = ramp(fadeInFrom, fadeIn)
@@ -106,7 +108,7 @@ data class TransitionPlan(
 /**
  * Chooses the transition between two songs from the end of one and the start of the other, as the
  * iPhone app's planner does in its main lines: beats matched over 8 or 4 bars when both have a
- * steady beat at tempos the next song can reach (see [AutoMixTempoBend]), the bass passing from one
+ * steady beat there (see [WindowAnalysis.isSteady]) at tempos the next song can reach (see [AutoMixTempoBend]), the bass passing from one
  * to the other half way; into the song's own fade-out when it has one; a cut on a shared downbeat
  * when both have a beat but their tempos are too far apart; otherwise a long crossfade, with no
  * silence left between them.
@@ -114,6 +116,12 @@ data class TransitionPlan(
 object Planner {
     /** How far the next song's speed may change by default (the iPhone's "Normale"). */
     const val DEFAULT_RATE_CHANGE = 0.08
+    /**
+     * How long before the end of its sound (seconds) a song's beats may be left for the next one's, where
+     * its last bars keep no steady beat (an ending that slows down). The iPhone weighs each 20 s left out
+     * against a beat-matched mix's advantage, which comes to as much.
+     */
+    private const val LONGEST_SKIP = 30.0
 
     /** The next song's speed for its beats to fall on the outgoing song's, counting half and double time. */
     private fun rateFor(outgoing: WindowAnalysis, incoming: WindowAnalysis, maxRateChange: Double): Pair<Double, Double>? =
@@ -130,7 +138,7 @@ object Planner {
     ): TransitionPlan {
         val soundEnd = min(outgoing.soundEnd, duration)
         val soundStart = max(0.0, incoming.soundStart)
-        beatMatched(outgoing, soundEnd, incoming, soundStart, maxRateChange)?.let { return it }
+        beatMatched(outgoing, duration, soundEnd, incoming, soundStart, maxRateChange)?.let { return it }
 
         val fade = fadeOut(outgoing, soundEnd)
         if (fade != null) {
@@ -158,6 +166,7 @@ object Planner {
 
     private fun beatMatched(
         outgoing: WindowAnalysis,
+        duration: Double,
         soundEnd: Double,
         incoming: WindowAnalysis,
         soundStart: Double,
@@ -168,17 +177,18 @@ object Planner {
         val (windowRate, multiple) = rateFor(outgoing, incoming, maxRateChange) ?: return null
         val beat = 60 / outgoing.tempo
         val bar = beat * 4
-        // The last downbeat before the sound ends (one beat of margin) ends the mix.
+        // The last downbeat before the sound ends (one beat of margin) ends the mix, or an earlier one.
         val downbeats = outgoing.downbeats.filter { it <= soundEnd - beat * 0.5 }
         if (downbeats.size < 5) return null
         // The next song's first downbeat with sound, and enough of its beats to keep in step.
         val entry = incoming.downbeats.firstOrNull { it >= soundStart - beat * 0.25 } ?: return null
-        for (bars in listOf(8, 4)) {
-            val endIndex = downbeats.size - 1
+        for (endIndex in downbeats.indices.reversed()) for (bars in listOf(8, 4)) {
             val startIndex = endIndex - bars
             if (startIndex < 0) continue
             val outStart = downbeats[startIndex]
             val outEnd = downbeats[endIndex]
+            // Ending early never cuts deep into the song, nor into the first part of a short one.
+            if (endIndex < downbeats.size - 1 && (outEnd < soundEnd - LONGEST_SKIP || outStart < max(30.0, duration * 0.45))) continue
             // The whole mix inside the analysed minute, and the next song's part too.
             if (outStart < outgoing.start + 2 || outEnd - outStart < bar * bars * 0.9) continue
             // The speed from the beats the two play together (a line through each song's beats there):
@@ -191,6 +201,8 @@ object Planner {
             val incomingRate = localRate.takeIf { abs(it / windowRate - 1) <= 0.03 && abs(it - 1) <= maxRateChange } ?: windowRate
             val incomingNeeded = (outEnd - outStart) / incomingRate
             if (entry + incomingNeeded > incoming.end) continue
+            // Only where both songs' beats are sure: matched on doubtful ones they clash all through.
+            if (!outgoing.isSteady(outStart, outEnd) || !incoming.isSteady(entry, entry + incomingNeeded)) continue
             return TransitionPlan(
                 style = TransitionPlan.Style.BEAT_MATCHED,
                 outStart = outStart, outEnd = outEnd, inStart = entry, incomingRate = incomingRate,
@@ -217,7 +229,9 @@ object Planner {
         val alignment = outgoing.downbeats.lastOrNull { it <= soundEnd - beat && it >= outgoing.start + 8 * beat } ?: return null
         val entry = incoming.downbeats.firstOrNull { it >= soundStart - incomingBar / 16 } ?: return null
         if (entry > incoming.start + 30) return null
-        val inStart = max(0.0, max(soundStart - 0.01, entry - incomingBar))
+        // From the downbeat itself when that comes just before the sound: a start after it would put the
+        // cut before the mix, and take the outgoing song's bass away while it still plays alone.
+        val inStart = min(entry, max(0.0, max(soundStart - 0.01, entry - incomingBar)))
         val lead = entry - inStart
         val outStart = alignment - lead
         val outEnd = alignment + beat * 0.25
