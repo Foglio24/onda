@@ -30,8 +30,9 @@ data class SongAnalysis(val videoId: String, val duration: Double, val head: Win
         .put("head", head.toJson()).put("tail", tail.toJson())
 
     companion object {
-        // 2: steady songs' beats on a straight grid (analyses made before are made again).
-        const val VERSION = 2
+        // 2: steady songs' beats on a straight grid. 3: the grid checked against the onsets and
+        // placed on the bass, with how sure each beat is (analyses made before are made again).
+        const val VERSION = 3
 
         fun fromJson(json: JSONObject): SongAnalysis? = runCatching {
             if (json.getInt("version") != VERSION) return null

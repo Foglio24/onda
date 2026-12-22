@@ -268,6 +268,17 @@ See `git log` on `main` and `windows` for the heads; this file is updated with e
 "events near you" card under the classic-style player stays empty. Don't put a key in the
 repository; remind the owner if events come up.
 
+**AutoMix's beats on Android (2026-12-22, 0.10.2, on `claude/nice-dirac-iglebe`; see the changelog).** `RealMusicCheck`
+failed on "Despacito" before 0.9.0, and passed after it for the wrong reason: `steadyGrid` drew a straight line
+through strayed beats, both ends half a beat off, and a song mixed into itself agrees with itself. `Analyzer` now has
+the iPhone's tracker and grid fit (`fitGrid`, judged on the onsets), tries each half of the minute, and settles the
+half beat with the bass (`onTheBeat`); `WindowAnalysis.isSteady` decides whether `Planner` may match
+(`SongAnalysis.VERSION` 3). Measured against Beat This! on the 79 JamendoLyrics songs, each mixed into itself: 28 of
+72 matched mixes in step before, 33 of 46 now (11 out of step, against 40; the others have no beat there to judge).
+**Never judge the beats only by the analysis's own**: `AnalyzerCheck` uses songs whose beats are known. Still open:
+tempos read at 4/3, and off-beats the bass doesn't settle; the iPhone has Beat This! for those. Windows' copy of
+`Analyzer` and `Planner` (branch `windows`) still has the old code.
+
 ## 3. Branches: get this right
 
 - `main`: iPhone/iPad/Mac (`Seaglass/`, `Mac/`), Android (`android/`), the account service, the
