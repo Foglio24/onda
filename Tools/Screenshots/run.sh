@@ -57,6 +57,11 @@ if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   shot browse-playlist en 6 library-playlist -theme.style seaglass
   shot browse-playlist-end en 8 library-playlist-end -theme.style seaglass
   shot browse-playlist-light it 6 library-playlist -theme.style seaglass -theme.mode light
+  shot browse-library-light it 5 library -theme.style seaglass -theme.mode light
+  shot browse-album en 9 "album:MPREb_ePmUY37w4pZ" -theme.style seaglass
+  shot browse-artist en 10 "artist:UCRr1xG_2WIDs18a6cIiCxeA" -theme.style seaglass
+  shot browse-artist-light it 10 "artist:UCRr1xG_2WIDs18a6cIiCxeA" -theme.style seaglass -theme.mode light
+  shot browse-lyrics en 6 player-demo -SeaglassPanel lyrics -theme.style seaglass
   xcrun simctl ui "$device" content_size accessibility-extra-extra-extra-large
   shot browse-playlist-large-text en 6 library-playlist -theme.style seaglass -theme.mode light
   xcrun simctl ui "$device" content_size large

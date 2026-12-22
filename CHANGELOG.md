@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.49.0 (2026-12-22)
+
+### Changed
+- **Seaglass, refreshed** (iPhone, iPad and Mac, dark and light): more covers, fewer boxes, and the glass only where it's touched.
+  - **The colours follow the music.** The pages take the blurred colours of the cover that is playing (the theme's colour with nothing playing, or with "Colori dinamici" off).
+  - **Home** opens with the greeting, large, and the day's mix across the page; the moods are a row of capsules, and the song to resume, the favourites and the playlists are rows of covers.
+  - **Playlists, albums, artists and podcasts**: the cover fills the top of the page and melts into its own colour (beside the name on an iPad and a Mac). One solid button plays, and pauses a playlist that is already playing; shuffle and the Mix are round glass buttons beside it, download and the menu are at the top.
+  - **Library**: four glass tiles (Preferiti, Download, Cronologia, File locali), then your playlists, albums, artists, podcasts and smart collections as covers, one kind at a time. A button at the top switches to a list; touch and hold a cover to delete a playlist, or take away an album or an artist. New playlists and imports are under the plus.
+  - **Player**: a bigger, rounder cover, and shuffle, repeat, lyrics, tempo, AirPlay and queue together in one capsule of glass. The format, the spatial audio and the timer are written between the times. "Aggiungi a playlist" is in the ··· menu.
+- **Classico, refreshed** (iPhone, iPad and Mac, dark and light):
+  - **Home** has a shade of green at the top, tidier shortcuts (the playlist that is playing shows it) and the day's mix on a card of its cover's colour, with a button that saves it as a playlist.
+  - **Playlists, albums and artists** take the colour of their cover at the top of the page. Download, the Mix and the menu are in one row under the name; share and reorder are in the menu.
+  - **Your library** opens as a grid of covers, with a line under each name; the button on the right brings the list back.
+  - **Player**: the cover's colour goes all the way down, and the lyrics' card rises from the bottom.
+- **The volume bar in the player is off** unless you ask for it: Impostazioni › Audio › "Volume nel player". If you had chosen yourself, your choice stays.
+
+Onda looks as it did.
+
+### Elsewhere
+- Android and Windows keep the previous Seaglass and Classico looks for now.
+
 ## 1.48.0 (2026-12-21)
 
 ### Added

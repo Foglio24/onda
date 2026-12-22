@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.48.0 (build 121) | `v1.48.0`, the repository's "Latest"; AltStore source at 1.48.0 / 121 | `main` |
+| iPhone, iPad, Mac | 1.49.0 (build 122) | `v1.49.0`, the repository's "Latest"; AltStore source at 1.49.0 / 122 | `main` |
 | Android | 0.10.1 (versionCode 16), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.10.1` (not Latest) | `main`, `android/` |
 | Windows | 1.11.0 | `windows-v1.11.0` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -203,6 +203,14 @@ means `SegueRender` waiting for the echo before handing back, an engine change l
 the audio), never the network, and never moves the next song or the songs added with Riproduci dopo
 (`PlayerController.partyStretch`, `reorderUpcoming`). Android doesn't have it (said in the changelog). Since 1.48.0
 its page opens from Settings › Riproduzione only: the owner asked to take its row out of the queue.
+1.49.0 (the owner saw both looks as mockups and approved them): **Seaglass and Classico refreshed**, Onda left as it
+was, so a change for Classico alone tests `style == .classic`, not `isFlat`. `Views/CoverPages.swift` holds what the
+pages take from a cover (`CoverTones`, the backdrops, `CoverPageHeader`, the title that shows once scrolled) and
+`Views/HomeCards.swift` the Home's cards; Onda's heads are the `ondaHead`/`ondaHeader` functions beside them. What
+follows the scrolling reads `PageScroll` in a view of its own, so the page isn't drawn again. On a Mac
+`BrowseBackground` must stay a wash that only changes from top to bottom: the window draws it behind the sidebar too.
+The library's grid is `library.grid` (on), the volume bar `player.volumeBar` now defaults to off. Android and Windows
+still have the earlier Seaglass and Classico: bringing this there is the next step.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
 **The website redrawn (2026-12-21).** The owner asked for it "more Apple style, with the same marketing logic and
