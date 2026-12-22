@@ -66,7 +66,8 @@ class ReadmeScreenshotTest {
 
         val songs = runBlocking {
             listOf(
-                "Daft Punk Get Lucky", "Dua Lipa Houdini", "The Weeknd Blinding Lights", "Billie Eilish Birds of a Feather",
+                // The first one's cover is the playlist's, and colours the page.
+                "The Weeknd Blinding Lights", "Dua Lipa Houdini", "Daft Punk Get Lucky", "Billie Eilish Birds of a Feather",
                 "Calvin Harris Feel So Close", "Fred again.. Delilah", "Avicii Levels", "Disclosure Latch", "Rosalía Despechá",
             ).mapNotNull { runCatching { InnerTube.searchSongs(it).firstOrNull() }.getOrNull() }.distinctBy { it.videoId }
         }
@@ -80,7 +81,7 @@ class ReadmeScreenshotTest {
         )
 
         // A playlist with a real song playing and the panel's artist and credits cards (no lyrics).
-        show(mix.tracks, 0, "Weekend mix", position = 52.0, lyrics = LyricsState.Unavailable)
+        show(mix.tracks, 0, "Weekend mix", position = 52.0, lyrics = LyricsState.Unavailable, playlistId = mix.id)
         shoot(out, "windows-home", Style.SEAGLASS, dark = true, route = Route.Playlist(mix.id), settle = 20)
 
         // The full player with the demo song's lines.
@@ -97,11 +98,11 @@ class ReadmeScreenshotTest {
 
     /** What's playing, set directly: the demo song has no sound to load, and the pictures shouldn't wait on one. */
     @Suppress("UNCHECKED_CAST")
-    private fun show(tracks: List<Track>, index: Int, source: String, position: Double, lyrics: LyricsState) {
+    private fun show(tracks: List<Track>, index: Int, source: String, position: Double, lyrics: LyricsState, playlistId: String? = null) {
         val state = field<MutableStateFlow<Player.State>>(Player, "_state")
         state.value = state.value.copy(
             queue = tracks.map { QueueEntry(it) }, index = index, isPlaying = true, isLoading = false,
-            duration = tracks[index].duration ?: 200.0, source = source, error = null,
+            duration = tracks[index].duration ?: 200.0, source = source, playlistId = playlistId, error = null,
         )
         field<MutableStateFlow<Double>>(Player, "_position").value = position
         field<MutableStateFlow<LyricsState>>(NowPlayingLyrics, "_state").value = lyrics
