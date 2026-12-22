@@ -22,6 +22,8 @@ else:
     pro = [d for d in phones if "Pro" in d["name"] and "Max" not in d["name"]]
     print((pro or phones)[-1]["udid"])')
 echo "Simulator: $device"
+# The keyboard on the screen, not the Mac's.
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false 2>/dev/null || true
 xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b >/dev/null
 xcrun simctl ui "$device" appearance dark
@@ -59,6 +61,10 @@ if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   shot browse-playlist-shuffled it 6 library-playlist -SeaglassShuffled YES -theme.style seaglass
   shot browse-playlist-shuffled-classic it 6 library-playlist -SeaglassShuffled YES -theme.style classic
   shot browse-playlist-shuffled-onda it 6 library-playlist -SeaglassShuffled YES -theme.style onda
+  # The keyboard in the app's own mode, whatever the phone's.
+  shot browse-keyboard-dark it 9 "search:Artemide" -SeaglassTyping YES -theme.style classic -theme.mode dark
+  shot browse-keyboard-light it 9 "search:Artemide" -SeaglassTyping YES -theme.style classic -theme.mode light
+  shot browse-keyboard-onda it 9 "search:Artemide" -SeaglassTyping YES -theme.style onda -theme.mode dark
   shot browse-tempo it 6 player-demo -SeaglassPanel tempo -theme.style seaglass
   shot browse-playlist-end en 8 library-playlist-end -theme.style seaglass
   shot browse-playlist-light it 6 library-playlist -theme.style seaglass -theme.mode light

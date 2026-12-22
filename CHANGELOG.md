@@ -5,6 +5,7 @@
 ### Fixed
 - **Pause and play answer wherever you touch them.** In Seaglass's player only the symbol in the middle of the glass disc took the tap: touched nearer its edge, the glass lit up as if pressed and the music went on. Now the whole disc is the button, and so is the whole space of every other button in the player and in the mini players, where a near miss could open the player instead.
 - **Nothing lights up behind the player's sheets.** Dragging the tempo's fader made the play button behind it light up, as if it was being touched too.
+- **The keyboard follows the app's light or dark mode** in Classico's search too, where it was always light. With it open, the songs no longer show through behind the names of the tabs.
 - **The day's mix has no grey card any more** when its first song has no cover: it takes the next song's, or the theme's colour.
 
 ### Changed

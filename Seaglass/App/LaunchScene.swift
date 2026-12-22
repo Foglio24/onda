@@ -156,6 +156,9 @@ enum LaunchScene {
         }
     }
 
+    /// `search` with `-SeaglassTyping YES`: the field of the flat styles has the keyboard up.
+    static var typesInSearch: Bool { (scene ?? "").hasPrefix("search") && UserDefaults.standard.bool(forKey: "SeaglassTyping") }
+
     /// CI captures the Mac layout at two real window sizes, without Accessibility permissions.
     static var macWindowSize: CGSize? {
         guard scene != nil, let value = UserDefaults.standard.string(forKey: "SeaglassWindowSize") else { return nil }
@@ -201,6 +204,7 @@ enum LaunchScene {
         case "search":
             select(.search)
             router.pendingSearch = value
+            if typesInSearch { PlayerController.shared.cue(previewTracks, source: "Seaglass Demo") }
         case "artist":
             router.page = .artist(id: value, name: "")
         case "album":
