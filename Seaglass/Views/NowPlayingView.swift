@@ -1539,9 +1539,11 @@ private struct PlayerScrubber<Note: View>: View {
             HStack(spacing: 10) {
                 Text(shown.formattedTime)
                     .frame(minWidth: 44, alignment: .leading)
+                // The spacers keep the times at the ends when there is no note.
+                Spacer(minLength: 0)
                 note
                     .font(.caption.weight(.medium))
-                    .frame(maxWidth: .infinity)
+                Spacer(minLength: 0)
                 Text("-" + max(0, progress.duration - shown).formattedTime)
                     .frame(minWidth: 44, alignment: .trailing)
             }

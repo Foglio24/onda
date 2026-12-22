@@ -107,6 +107,7 @@ struct SmartCollectionView: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 4)
+                .listRowSeparator(.hidden)
                 if kind != .downloaded, !all.isEmpty {
                     Toggle(isOn: $offlineOnly.animation()) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -117,6 +118,7 @@ struct SmartCollectionView: View {
                                 .monospacedDigit()
                         }
                     }
+                    .listRowSeparator(.hidden)
                 }
                 if !shown.isEmpty {
                     PlayShuffleButtons(tracks: shown, source: kind.title)

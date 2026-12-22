@@ -274,12 +274,13 @@ struct ClassicBottomBar: View {
             .padding(.top, 2)
         }
         // As the common streaming apps' bar: a fade from clear above the mini player to nearly
-        // opaque at the screen's edge, so the page shows through it, dimmer towards the bottom.
+        // opaque under the tabs, so the page shows through at the top and never crosses their names.
         .background {
             LinearGradient(stops: [
                 .init(color: ClassicPalette.background.opacity(0), location: 0),
-                .init(color: ClassicPalette.background.opacity(0.72), location: 0.42),
-                .init(color: ClassicPalette.background.opacity(0.9), location: 1),
+                .init(color: ClassicPalette.background.opacity(0.76), location: 0.36),
+                .init(color: ClassicPalette.background.opacity(0.95), location: 0.58),
+                .init(color: ClassicPalette.background.opacity(0.98), location: 1),
             ], startPoint: .top, endPoint: .bottom)
             .padding(.top, player.current != nil ? 0 : -28)
             .ignoresSafeArea(edges: .bottom)

@@ -474,6 +474,8 @@ private struct SolidCapsule: ViewModifier {
             .font(.headline)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
+            // The button keeps its height: larger text wouldn't fit in it.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .foregroundStyle(style.isFlat ? Color.black : Color(uiColor: .systemBackground))
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
@@ -490,6 +492,7 @@ private struct RoundGlass: ViewModifier {
     func body(content: Content) -> some View {
         let shaped = content
             .font(.title3.weight(.semibold))
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(width: PlayShuffleButtons.height, height: PlayShuffleButtons.height)
             .contentShape(.circle)
         if style.isFlat {

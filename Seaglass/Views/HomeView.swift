@@ -124,19 +124,22 @@ struct HomeView: View {
 
     private var classicPhone: Bool { style.isFlat && !Self.isMac }
 
+    /// Seaglass's pages start where the system puts their large title.
+    private var phoneMargin: CGFloat { sizeClass == .regular ? 20 : 16 }
+
     /// Seaglass on the iPhone and the iPad: the day's mix big, the moods in a row, then rows of covers.
     private var phoneSections: some View {
         let mixes = Recommendations.dailyMixes()
         let heroes = sizeClass == .regular ? 2 : 1
         return VStack(alignment: .leading, spacing: 28) {
-            if !mixes.isEmpty { mixHeroes(Array(mixes.prefix(heroes)), margin: 20).browseAppear(0) }
-            moodChips(margin: 20).browseAppear(1)
+            if !mixes.isEmpty { mixHeroes(Array(mixes.prefix(heroes)), margin: phoneMargin).browseAppear(0) }
+            moodChips(margin: phoneMargin).browseAppear(1)
             coversRow
             if mixes.count > heroes { dailyMixesSection(Array(mixes.dropFirst(heroes))).browseAppear(3) }
             if !quickPicks.isEmpty { quickPicksShelf.browseAppear(4).transition(.opacity) }
             if !library.history.isEmpty { recentShelf.browseAppear(5) }
             AutoMixDemoCard()
-                .padding(.horizontal, 20)
+                .padding(.horizontal, phoneMargin)
                 .browseAppear(6)
         }
         .padding(.top, 10)
@@ -175,6 +178,8 @@ struct HomeView: View {
                     .padding(.vertical, 6)
             }
             .scrollIndicators(.hidden)
+            // The chips' shadow isn't cut into a band.
+            .scrollClipDisabled()
             .padding(.vertical, -6)
         }
     }
@@ -199,11 +204,12 @@ struct HomeView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, phoneMargin)
                     // Room for the covers' shadows.
                     .padding(.bottom, 14)
                 }
                 .scrollIndicators(.hidden)
+                .scrollClipDisabled()
                 .padding(.bottom, -14)
             }
             .browseAppear(2)
@@ -475,7 +481,7 @@ struct HomeView: View {
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             BrowseHeading(title: title)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, phoneMargin)
             content()
         }
     }
@@ -590,7 +596,7 @@ struct HomeView: View {
                         .buttonStyle(.browsePress)
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, phoneMargin)
             }
             .scrollIndicators(.hidden)
         }
@@ -653,7 +659,7 @@ struct HomeView: View {
                     }
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal, 20)
+                .padding(.horizontal, phoneMargin)
             }
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
@@ -669,7 +675,7 @@ struct HomeView: View {
                             .buttonStyle(.browsePress)
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, phoneMargin)
             }
             .scrollIndicators(.hidden)
         }

@@ -64,7 +64,8 @@ struct PlayDisc: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(white ? Color.white : Color.primary)
+            // `label`, not `primary`: on glass that one is thinned to a grey.
+            Circle().fill(white ? Color.white : Color(uiColor: .label))
             if busy {
                 ProgressView()
                     .tint(white ? .black : Color(uiColor: .systemBackground))

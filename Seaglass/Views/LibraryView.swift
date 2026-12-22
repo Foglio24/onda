@@ -263,7 +263,11 @@ struct LibraryView: View {
     // MARK: Seaglass
 
     private var wide: Bool { CoverPageLayout.isWide(sizeClass) }
-    private var margin: CGFloat { ProcessInfo.processInfo.isMacCatalystApp ? 28 : 20 }
+    private var margin: CGFloat {
+        if ProcessInfo.processInfo.isMacCatalystApp { return 28 }
+        // Where the system puts the page's large title.
+        return sizeClass == .regular ? 20 : 16
+    }
 
     /// Seaglass: the user's own songs on four tiles of glass, then what they saved as covers, one kind at
     /// a time.
@@ -365,6 +369,7 @@ struct LibraryView: View {
                 .padding(.vertical, 6)
         }
         .scrollIndicators(.hidden)
+        .scrollClipDisabled()
         .padding(.vertical, -6)
     }
 
