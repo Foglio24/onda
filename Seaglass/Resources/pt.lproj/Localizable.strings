@@ -39,7 +39,6 @@
 "Accesso rapido" = "Acesso rápido";
 "I tuoi mix del giorno" = "Seus mixes do dia";
 "Mix %lld" = "Mix %lld";
-"Mix %lld · %@" = "Mix %lld · %@";
 "%@ e simili" = "%@ e similares";
 "Mix del giorno · %@" = "Mix do dia · %@";
 "Scelti per te" = "Escolhidas para você";
@@ -135,7 +134,6 @@
 "Scegli un brano: parte una radio di canzoni simili." = "Escolha uma música para iniciar uma rádio de músicas parecidas.";
 "Ricerca non riuscita" = "Falha na busca";
 "Niente in riproduzione" = "Nada tocando";
-"IN RIPRODUZIONE DA" = "TOCANDO DE";
 "Coda" = "Fila";
 "Stai ascoltando" = "A tocar";
 "Prossima traccia da: %@" = "A seguir de: %@";
@@ -542,7 +540,6 @@
 "Già nei preferiti" = "Já está nas favoritas";
 "Cambia" = "Alterar";
 "Importa playlist da file" = "Importar playlist de arquivo";
-"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "Para playlists do Spotify com mais de 100 músicas, você pode importar um CSV ou o arquivo Playlist1.json dos seus dados do Spotify.";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Cole o link de uma playlist ou álbum público do Spotify, Apple Music, YouTube ou YouTube Music. Se o Spotify mostrar só as primeiras 100 músicas, você pode importar a lista completa de um arquivo.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "Arquivo não reconhecido. Escolha um arquivo JSON de playlist do Spotify ou um CSV com títulos e artistas.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "Não foi possível ler o arquivo CSV. Verifique se ele foi exportado corretamente.";
@@ -941,7 +938,6 @@
 "Ascolti spesso tutti i tuoi preferiti" = "Você ouve sempre todas as suas favoritas";
 "Nessun preferito rientra nella regola qui sopra." = "Nenhuma favorita se encaixa na regra acima.";
 "Raccolte intelligenti" = "Coleções inteligentes";
-"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "Atualizam-se sozinhas no dispositivo: abra uma para ver a regra dela.";
 "Raccolta intelligente · %lld brani" = "Coleção inteligente · %lld músicas";
 
 /* Monthly recap */
@@ -968,7 +964,6 @@
 "Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "Somente dados registrados neste dispositivo: uma audição conta a partir de 30 segundos (metade de uma música com menos de um minuto), uma música retomada de onde parou conta uma vez, e pausas e saltos na música não somam audições. As demos não contam.";
 "L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "A imagem fica no dispositivo até você escolher compartilhá-la ou salvá-la.";
 "Immagine salvata nelle Foto." = "Imagem salva em Fotos.";
-"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Suas audições do mês em um cartão no formato de story, para salvar ou compartilhar.";
 "Scheda da salvare o condividere" = "Cartão para salvar ou compartilhar";
 
 /* Spotify sync */
@@ -1129,3 +1124,4 @@
 "Volume normale" = "Normal";
 "Volume basso" = "Baixo";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Com Nível do volume, as músicas mais altas descem para -11 LUFS (Alto), para -14 LUFS como no YouTube (Normal) ou para -19 LUFS (Baixo); as mais baixas ficam como estão.";
+"Ripeti" = "Repetir";

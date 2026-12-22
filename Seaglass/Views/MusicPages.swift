@@ -78,7 +78,7 @@ struct MusicItemCard: View {
                 Rectangle().fill(.quaternary)
             }
             .frame(width: size, height: size)
-            .clipShape(item.isArtist ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: style.coverRadius(14))))
+            .clipShape(item.isArtist ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: style == .seaglass ? 20 : style.coverRadius(14))))
             Text(item.title)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
@@ -103,7 +103,7 @@ struct MusicItemRow: View {
         HStack(spacing: 12) {
             CachedImage(url: item.artworkURL, pixels: 192) { Rectangle().fill(.quaternary) }
                 .frame(width: 64, height: 64)
-                .clipShape(item.isArtist ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: style.coverRadius(10))))
+                .clipShape(item.isArtist ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: style == .seaglass ? 14 : style.coverRadius(10))))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
                     .font(.headline)
@@ -171,6 +171,11 @@ struct ArtistView: View {
     let name: String
 
     private var player: PlayerController { .shared }
+    @Environment(\.interfaceStyle) private var style
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
+    @State private var tone: CoverTone?
+    @State private var scroll = PageScroll()
     @State private var page: ArtistPage?
     @State private var failure: String?
     /// The page's own ID: an artist opened by name (a song from Last.fm) has none until it loads.
@@ -183,9 +188,10 @@ struct ArtistView: View {
                 if let page { content(page) }
             }
         }
-        .background { BrowseBackground() }
-        .navigationTitle(page?.name ?? name)
-        .navigationBarTitleDisplayMode(.inline)
+        .tracksPageScroll(scroll)
+        .tint(style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color)
+        .background { CoverPageBackdrop(url: page?.artworkURL, scroll: scroll, tone: $tone) }
+        .modifier(CoverPageTitle(title: page?.name ?? name, scroll: scroll))
         .task { await load() }
     }
 
@@ -219,37 +225,7 @@ struct ArtistView: View {
 
     private func content(_ page: ArtistPage) -> some View {
         VStack(alignment: .leading, spacing: 28) {
-            VStack(spacing: 14) {
-                CachedImage(url: page.artworkURL, pixels: 660) { Circle().fill(.quaternary) }
-                    .frame(width: 210, height: 210)
-                    .clipShape(.circle)
-                    .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
-                Text(page.name)
-                    .font(.largeTitle.bold())
-                    .multilineTextAlignment(.center)
-                if let browseID {
-                    let following = catalog.isFollowing(artist: browseID)
-                    Button { toggleFollow(page) } label: {
-                        Label(following ? "Seguito" : "Segui", systemImage: following ? "checkmark" : "plus")
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 8)
-                    }
-                    .styledButton()
-                }
-                if let first = page.topSongs.first {
-                    PlayShuffleButtons(tracks: page.topSongs, source: page.name)
-                    Button { player.playRadio(from: first) } label: {
-                        Label("Radio dell'artista", systemImage: "dot.radiowaves.left.and.right")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 4)
-                    }
-                    .styledButton()
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .modifier(BrowsePanel(featured: true))
-            .padding(.horizontal)
+            head(page)
 
             if !page.topSongs.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
@@ -290,6 +266,84 @@ struct ArtistView: View {
         }
         .padding(.vertical)
     }
+
+    @ViewBuilder private func head(_ page: ArtistPage) -> some View {
+        if style == .onda {
+            ondaHead(page)
+        } else {
+            CoverPageHeader(title: page.name, details: "", hasCover: page.artworkURL != nil) { size in
+                CachedImage(url: page.artworkURL, pixels: 720) { Circle().fill(.quaternary) }
+                    .frame(width: size, height: size)
+                    .clipShape(.circle)
+            } subtitle: {
+                if let browseID {
+                    let following = catalog.isFollowing(artist: browseID)
+                    Button { toggleFollow(page) } label: {
+                        Label(following ? "Seguito" : "Segui", systemImage: following ? "checkmark" : "plus")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.primary)
+                    }
+                    .styledButton()
+                }
+            } actions: {
+                if let first = page.topSongs.first {
+                    HStack(spacing: 10) {
+                        if style.isFlat {
+                            Button { player.playRadio(from: first) } label: {
+                                Image(systemName: "dot.radiowaves.left.and.right").classicRowIcon()
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Radio dell'artista"))
+                        }
+                        PlayShuffleButtons(tracks: page.topSongs, source: page.name)
+                        if !style.isFlat {
+                            Button { player.playRadio(from: first) } label: {
+                                Image(systemName: "dot.radiowaves.left.and.right").roundGlass()
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Radio dell'artista"))
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal)
+        }
+    }
+
+    /// Onda's head: the photo in a circle, on a panel.
+    private func ondaHead(_ page: ArtistPage) -> some View {
+        VStack(spacing: 14) {
+            CachedImage(url: page.artworkURL, pixels: 660) { Circle().fill(.quaternary) }
+                .frame(width: 210, height: 210)
+                .clipShape(.circle)
+                .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
+            Text(page.name)
+                .font(.largeTitle.bold())
+                .multilineTextAlignment(.center)
+            if let browseID {
+                let following = catalog.isFollowing(artist: browseID)
+                Button { toggleFollow(page) } label: {
+                    Label(following ? "Seguito" : "Segui", systemImage: following ? "checkmark" : "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 8)
+                }
+                .styledButton()
+            }
+            if let first = page.topSongs.first {
+                PlayShuffleButtons(tracks: page.topSongs, source: page.name)
+                Button { player.playRadio(from: first) } label: {
+                    Label("Radio dell'artista", systemImage: "dot.radiowaves.left.and.right")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                }
+                .styledButton()
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .modifier(BrowsePanel(featured: true))
+        .padding(.horizontal)
+    }
 }
 
 // MARK: Album
@@ -302,7 +356,11 @@ struct AlbumView: View {
     @State private var page: AlbumPage?
     @State private var failure: String?
     @State private var saved = false
+    @State private var tone: CoverTone?
+    @State private var scroll = PageScroll()
     @Environment(\.interfaceStyle) private var style
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
     @ObservedObject private var catalog = SavedCatalog.shared
 
     var body: some View {
@@ -311,11 +369,15 @@ struct AlbumView: View {
                 if let page { content(page) }
             }
         }
-        .background { BrowseBackground() }
-        .navigationTitle(page?.title ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        .tracksPageScroll(scroll)
+        .tint(style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color)
+        .background { CoverPageBackdrop(url: page?.artworkURL, scroll: scroll, tone: $tone) }
+        .modifier(CoverPageTitle(title: page?.title ?? "", scroll: scroll))
         .toolbar {
             if let page {
+                if style == .seaglass {
+                    ToolbarItem(placement: .topBarTrailing) { CollectionDownloadIcon(tracks: page.tracks) }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     let inLibrary = catalog.isSaved(album: id)
                     Button {
@@ -343,52 +405,8 @@ struct AlbumView: View {
     }
 
     private func content(_ page: AlbumPage) -> some View {
-        // The classic style lays the title, the artist and the details out on the left, under the cover.
-        let classic = style.isFlat
-        return VStack(alignment: .leading, spacing: 24) {
-            VStack(alignment: classic ? .leading : .center, spacing: 10) {
-                CachedImage(url: page.artworkURL, pixels: 720) { Rectangle().fill(.quaternary) }
-                    .frame(width: 230, height: 230)
-                    .clipShape(.rect(cornerRadius: style.coverRadius(22)))
-                    .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, classic ? 6 : 0)
-                Text(page.title)
-                    .font(classic ? .title.bold() : .title2.bold())
-                    .multilineTextAlignment(classic ? .leading : .center)
-                NavigationLink {
-                    ArtistView(id: page.artistID, name: page.artist)
-                } label: {
-                    Text(page.artist)
-                        .font(classic ? .subheadline.weight(.bold) : .title3)
-                        .foregroundStyle(classic ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.tint))
-                }
-                .buttonStyle(.plain)
-                Text([page.kindAndYear, page.details].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                PlayShuffleButtons(tracks: page.tracks, source: page.title)
-                HStack(spacing: 10) {
-                    CollectionDownloadButton(tracks: page.tracks, compact: true)
-                        .styledButton()
-                    Button {
-                        library.createPlaylist(named: page.title, tracks: page.tracks)
-                        saved = true
-                    } label: {
-                        Label(saved ? "Salvato" : "Salva come playlist",
-                              systemImage: saved ? "checkmark" : "text.badge.plus")
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 4)
-                    }
-                    .styledButton()
-                    .disabled(saved)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .modifier(BrowsePanel(featured: true))
+        VStack(alignment: .leading, spacing: 24) {
+            if style == .onda { ondaHead(page) } else { head(page) }
 
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(page.tracks.enumerated()), id: \.offset) { position, track in
@@ -407,6 +425,101 @@ struct AlbumView: View {
         .padding()
         .readableWidth()
     }
+
+    private func artistLink(_ page: AlbumPage) -> some View {
+        NavigationLink {
+            ArtistView(id: page.artistID, name: page.artist)
+        } label: {
+            Text(page.artist)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Color.primary)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func details(_ page: AlbumPage) -> String {
+        [page.kindAndYear, page.details].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func saveAsPlaylist(_ page: AlbumPage) {
+        library.createPlaylist(named: page.title, tracks: page.tracks)
+        saved = true
+    }
+
+    private func head(_ page: AlbumPage) -> some View {
+        CoverPageHeader(title: page.title, details: details(page), hasCover: page.artworkURL != nil) { size in
+            CachedImage(url: page.artworkURL, pixels: 720) { Rectangle().fill(.quaternary) }
+                .frame(width: size, height: size)
+                .clipShape(.rect(cornerRadius: style.coverRadius(28), style: .continuous))
+        } subtitle: {
+            artistLink(page)
+        } actions: {
+            HStack(spacing: style.isFlat ? 6 : 10) {
+                if style.isFlat {
+                    CollectionDownloadIcon(tracks: page.tracks)
+                        .buttonStyle(.plain)
+                        .classicRowIcon()
+                    SaveAsPlaylistButton(saved: saved) { saveAsPlaylist(page) }
+                }
+                PlayShuffleButtons(tracks: page.tracks, source: page.title)
+                if !style.isFlat { SaveAsPlaylistButton(saved: saved) { saveAsPlaylist(page) } }
+            }
+        }
+    }
+
+    /// Onda's head: everything on a panel, the title and the artist on the left under the cover.
+    private func ondaHead(_ page: AlbumPage) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            CachedImage(url: page.artworkURL, pixels: 720) { Rectangle().fill(.quaternary) }
+                .frame(width: 230, height: 230)
+                .clipShape(.rect(cornerRadius: style.coverRadius(22)))
+                .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 6)
+            Text(page.title)
+                .font(.title.bold())
+            artistLink(page)
+            Text(details(page))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            PlayShuffleButtons(tracks: page.tracks, source: page.title)
+            HStack(spacing: 10) {
+                CollectionDownloadButton(tracks: page.tracks, compact: true)
+                    .styledButton()
+                Button { saveAsPlaylist(page) } label: {
+                    Label(saved ? "Salvato" : "Salva come playlist",
+                          systemImage: saved ? "checkmark" : "text.badge.plus")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                }
+                .styledButton()
+                .disabled(saved)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .modifier(BrowsePanel(featured: true))
+    }
+}
+
+/// "Save as a playlist" as a symbol beside an album's or a playlist's play button.
+private struct SaveAsPlaylistButton: View {
+    let saved: Bool
+    let action: () -> Void
+    @Environment(\.interfaceStyle) private var style
+
+    var body: some View {
+        Button(action: action) {
+            let symbol = Image(systemName: saved ? "checkmark" : "text.badge.plus")
+                .contentTransition(.symbolEffect(.replace))
+            if style.isFlat { symbol.classicRowIcon(on: saved) } else { symbol.roundGlass() }
+        }
+        .buttonStyle(.plain)
+        .disabled(saved)
+        .accessibilityLabel(Text(saved ? "Salvato" : "Salva come playlist"))
+    }
 }
 
 // MARK: YouTube playlist
@@ -422,6 +535,11 @@ struct RemotePlaylistView: View {
     @State private var loadedTitle: String?
     @State private var failure: String?
     @State private var saved = false
+    @State private var tone: CoverTone?
+    @State private var scroll = PageScroll()
+    @Environment(\.interfaceStyle) private var style
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
     var body: some View {
         ScrollView {
@@ -429,9 +547,10 @@ struct RemotePlaylistView: View {
                 if let tracks { content(tracks) }
             }
         }
-        .background { BrowseBackground() }
-        .navigationTitle(loadedTitle ?? title)
-        .navigationBarTitleDisplayMode(.inline)
+        .tracksPageScroll(scroll)
+        .tint(style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color)
+        .background { CoverPageBackdrop(url: tracks?.first?.coverURL, scroll: scroll, tone: $tone) }
+        .modifier(CoverPageTitle(title: loadedTitle ?? title, scroll: scroll))
         .task {
             guard tracks == nil else { return }
             do {
@@ -447,23 +566,7 @@ struct RemotePlaylistView: View {
     private func content(_ tracks: [Track]) -> some View {
         let name = loadedTitle ?? title
         return VStack(alignment: .leading, spacing: 16) {
-            Text(name)
-                .font(.title2.bold())
-            Text("\(tracks.count) brani")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            PlayShuffleButtons(tracks: tracks, source: name)
-            Button {
-                library.createPlaylist(named: name, tracks: tracks)
-                saved = true
-            } label: {
-                Label(saved ? "Salvato" : "Salva come playlist", systemImage: saved ? "checkmark" : "text.badge.plus")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-            }
-            .styledButton()
-            .disabled(saved)
+            if style == .onda { ondaHead(tracks) } else { head(tracks) }
             ForEach(Array(tracks.enumerated()), id: \.offset) { position, track in
                 TrackRow(track: track, swipe: .drag) {
                     player.play(tracks, startAt: position, source: name)
@@ -472,5 +575,46 @@ struct RemotePlaylistView: View {
         }
         .padding()
         .readableWidth()
+    }
+
+    private func save(_ tracks: [Track]) {
+        library.createPlaylist(named: loadedTitle ?? title, tracks: tracks)
+        saved = true
+    }
+
+    private func head(_ tracks: [Track]) -> some View {
+        CoverPageHeader(title: loadedTitle ?? title, details: String(localized: "\(tracks.count) brani"),
+                        hasCover: tracks.first?.coverURL != nil) { size in
+            PlaylistArtwork(playlist: Playlist(id: UUID(), name: title, tracks: Array(tracks.prefix(4)), createdAt: .distantPast),
+                            size: size, cornerRadius: 28)
+        } subtitle: {
+            EmptyView()
+        } actions: {
+            HStack(spacing: style.isFlat ? 6 : 10) {
+                if style.isFlat { SaveAsPlaylistButton(saved: saved) { save(tracks) } }
+                PlayShuffleButtons(tracks: tracks, source: loadedTitle ?? title)
+                if !style.isFlat { SaveAsPlaylistButton(saved: saved) { save(tracks) } }
+            }
+        }
+    }
+
+    @ViewBuilder private func ondaHead(_ tracks: [Track]) -> some View {
+        let name = loadedTitle ?? title
+        Text(name)
+            .font(.title2.bold())
+        Text("\(tracks.count) brani")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        PlayShuffleButtons(tracks: tracks, source: name)
+        Button {
+            save(tracks)
+        } label: {
+            Label(saved ? "Salvato" : "Salva come playlist", systemImage: saved ? "checkmark" : "text.badge.plus")
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+        }
+        .styledButton()
+        .disabled(saved)
     }
 }

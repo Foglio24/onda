@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Seaglass — Make every playlist flow</title>
-  <meta name="description" content="Seaglass is a hands-on music player for iPhone, iPad, Mac, Android and Windows: beat-aware AutoMix transitions, tempo control, synced lyrics, AI karaoke and a library you can shape.">
-  <meta name="theme-color" content="#121212">
+  <meta name="description" content="Seaglass is a hands-on music player for iPhone, iPad, Mac, Android and Windows: beat-aware AutoMix transitions, tempo control, synced lyrics, AI karaoke, three looks and a library you can shape.">
+  <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Seaglass — Make every playlist flow">
@@ -34,6 +34,12 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-github" viewBox="0 0 24 24"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16v-3.5L6 7h12l2 5.500V16M3.500 12.500h17M4 16h16v2.500h-2.500V16M6.500 16v2.500H4"/></symbol>
+    <symbol id="i-party" viewBox="0 0 24 24"><path d="M4 20l5-12 7 7zM14 4v3M20 10h-3M18.500 5.500l-2.500 2.500"/></symbol>
   </svg>
 
   <a class="skip" href="#main">Skip to the content</a>
@@ -41,20 +47,20 @@
   <header class="nav" id="top">
     <div class="wrap nav-in">
       <a class="brand" href="#top" aria-label="Seaglass">
-        <img src="assets/icon-256.webp" alt="" width="34" height="34">
+        <img src="assets/icon-256.webp" alt="" width="26" height="26">
         <span>Seaglass</span>
       </a>
       <nav class="links" id="links" aria-label="Seaglass">
-        <a href="#automix">Features</a>
-        <a href="#devices">Everywhere</a>
-        <a href="#install">Install</a>
+        <a href="#highlights">Highlights</a>
+        <a href="#looks">Looks</a>
+        <a href="#features">Features</a>
+        <a href="#compare">Compare</a>
         <a href="#faq">FAQ</a>
+        <a href="#premium" data-stamp="account" hidden>Account</a>
       </nav>
       <div class="nav-end">
-        <a class="btn small" href="#install">Download</a>
-        <button class="burger" type="button" id="burger" aria-expanded="false" aria-controls="links" aria-label="Menu">
-          <svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg>
-        </button>
+        <a class="btn small" href="#install">Get</a>
+        <button class="burger" type="button" id="burger" aria-expanded="false" aria-controls="links" aria-label="Menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
       </div>
     </div>
   </header>
@@ -62,58 +68,50 @@
   <main id="main">
     <!-- Hero -->
     <section class="hero" aria-labelledby="hero-title">
-      <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="wrap hero-in">
-        <div class="hero-copy">
-          <p class="eyebrow">iPhone · iPad · Mac · Android · Windows</p>
-          <h1 id="hero-title">Make every playlist <em>flow</em>.</h1>
-          <p class="lead">Seaglass is a hands-on music player: beat-aware transitions, tempo control, synced lyrics and a library you can shape.</p>
-          <div class="cta">
-            <a class="btn big" href="#install"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Download Seaglass</span></a>
-            <a class="btn big ghost" href="#automix"><span>See what it does</span><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          </div>
-          <ul class="chips" aria-label="Platforms">
-            <li><a href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass.ipa">iPhone &amp; iPad</a></li>
-            <li><a href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass-mac.zip">Mac</a></li>
-            <li><a href="https://github.com/Foglio24/onda/releases?q=android-v&amp;expanded=true">Android</a></li>
-            <li><a href="https://github.com/Foglio24/onda/releases?q=windows-v&amp;expanded=true" data-windows-download>Windows</a></li>
-          </ul>
-          <p class="fine">An unofficial, independent project: not affiliated with Google, YouTube, Spotify or Apple.</p>
-        </div>
-
-        <div class="hero-art" id="heroArt">
-          <div class="halo" aria-hidden="true"></div>
-          <img class="phone p1" src="assets/shots/ios-home.webp" alt="" width="380" height="826" loading="eager" decoding="async">
-          <img class="phone p2" src="assets/shots/ios-player.webp" alt="" width="380" height="826" loading="eager" decoding="async">
-          <img class="phone p3" src="assets/shots/ios-mix.webp" alt="" width="380" height="826" loading="eager" decoding="async">
-          <img class="note" src="assets/note.webp" alt="The Seaglass logo: a music note on a round badge" width="600" height="600" decoding="async">
-          <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        </div>
-      </div>
-
       <div class="wrap">
-        <ul class="stats">
-          <li class="reveal"><b>5</b><span>apps: iPhone, iPad, Mac, Android, Windows</span></li>
-          <li class="reveal"><b>11</b><span>languages, Arabic right to left</span></li>
-          <li class="reveal"><b>±15%</b><span>tempo, with key lock</span></li>
-        </ul>
+        <p class="kicker">Seaglass</p>
+        <h1 id="hero-title">Make every playlist <em>flow</em>.</h1>
+        <p class="lead">The music player that mixes like a DJ, sings along with you and looks the way you like.</p>
+        <div class="cta">
+          <a class="btn" href="#install">Get Seaglass</a>
+          <a class="link" href="assets/film/seaglass.mp4" data-film><span>Watch the film</span><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></a>
+        </div>
+        <p class="fine">An unofficial, independent project: not affiliated with Google, YouTube, Spotify or Apple.</p>
+      </div>
+      <div class="lineup">
+        <img class="window" src="assets/shots/mac-onda.webp" alt="A playlist and the queue on the Mac, in the Wave look" width="1024" height="677" decoding="async" fetchpriority="high">
+        <img class="phone left" src="assets/shots/seaglass-player-dark.webp" alt="The player on iPhone, in the Seaglass look" width="600" height="1304" loading="eager" decoding="async">
+        <img class="phone right" src="assets/shots/android-onda-home.webp" alt="Home on Android, in the Wave look" width="600" height="1333" loading="eager" decoding="async">
+      </div>
+      <p class="platforms">iPhone · iPad · Mac · Android · Windows</p>
+    </section>
+
+    <!-- Highlights -->
+    <section class="band" id="highlights" aria-labelledby="highlights-title">
+      <div class="wrap row-head reveal">
+        <h2 id="highlights-title">Get the highlights.</h2>
+        <a class="link" href="assets/film/seaglass.mp4" data-film><span>Watch the film</span><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></a>
+      </div>
+      <div class="gallery" id="gallery" tabindex="0" role="group" aria-label="Highlights">
+        <article class="slide s-mix"><p><b>Your songs, mixed.</b> AutoMix finds the beat and slides one song into the next.</p><img class="phone" src="assets/shots/seaglass-queue-dark.webp" alt="The queue, with AutoMix switched on" width="600" height="1304" loading="lazy" decoding="async"></article>
+        <article class="slide s-looks"><p><b>Three looks.</b> Glass, flat or by the sea. In dark and light.</p><div class="trio"><img class="phone a" src="assets/shots/seaglass-playlist-dark.webp" alt="A playlist in the Seaglass look" width="600" height="1304" loading="lazy" decoding="async"><img class="phone b" src="assets/shots/onda-playlist-dark.webp" alt="A playlist in the Wave look" width="600" height="1304" loading="lazy" decoding="async"><img class="phone c" src="assets/shots/classic-playlist-dark.webp" alt="A playlist in the Classic look" width="600" height="1304" loading="lazy" decoding="async"></div></article>
+        <article class="slide s-lyrics"><p><b>Read it. Sing it.</b> Lyrics in time, and AI karaoke that takes the voice out.</p><img class="phone" src="assets/shots/seaglass-lyrics-dark.webp" alt="Lyrics in time with the song, with the vocals slider" width="600" height="1304" loading="lazy" decoding="async"></article>
+        <article class="slide s-tempo"><p><b>Faster. Slower. Same key.</b> A DJ’s tempo fader, in the player.</p><img class="phone" src="assets/shots/seaglass-tempo-dark.webp" alt="The tempo fader over the player" width="600" height="1304" loading="lazy" decoding="async"></article>
+        <article class="slide s-recap"><p><b>Your month, on one card.</b> The minutes, the artists, the finds. Ready to share.</p><img class="phone" src="assets/shots/seaglass-recap-dark.webp" alt="The monthly recap" width="600" height="1304" loading="lazy" decoding="async"></article>
+      </div>
+      <div class="player-dots" id="dots" hidden>
+        <div class="dots"></div>
+        <button type="button" class="round" id="dotsPlay" aria-label="Pause the highlights"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
       </div>
     </section>
 
     <!-- AutoMix -->
-    <section class="band" id="automix" aria-labelledby="automix-title">
-      <div class="wrap split">
-        <div class="copy reveal">
-          <p class="eyebrow"><span>Your music, in motion</span> <span class="tag beta">Beta</span> <span class="tag pro">Premium</span></p>
-          <h2 id="automix-title">AutoMix: transitions that listen</h2>
-          <p>AutoMix analyses your songs and chooses a transition that suits them. When the rhythm allows, it lines up the beats by gliding the tempo gradually, without changing the pitch; when two songs don't suit each other it picks another kind of transition instead.</p>
-          <ul class="ticks">
-            <li>Finds each song's tempo, beats and bars on your device.</li>
-            <li>Mixes in time, bar by bar, with a bass swap and a filter sweep.</li>
-            <li>Falls back to a simple crossfade when a mix wouldn't sound right.</li>
-            <li>Choose short, normal or long mixes, or switch it off.</li>
-          </ul>
-          <p class="fine">AutoMix is a beta feature: it works, but it is still being tuned, and some transitions may not sound right yet.</p>
+    <section class="band dark" id="automix" aria-labelledby="automix-title">
+      <div class="wrap">
+        <div class="head reveal">
+          <p class="eyebrow"><span class="grad">AutoMix</span> <span class="tag beta">Beta</span> <span class="tag pro">Premium</span></p>
+          <h2 id="automix-title">Transitions that listen.</h2>
+          <p class="lead">AutoMix studies your songs on your device, then picks the transition that suits them. <b>When the rhythm allows, the beats line up and the tempo glides. The pitch never moves.</b></p>
         </div>
         <figure class="stage reveal" id="mixStage">
           <canvas id="mixCanvas" width="960" height="560" role="img" aria-label="An animation of one song fading into the next with their beats lined up"></canvas>
@@ -124,140 +122,161 @@
             <span class="readout" id="mixReadout" aria-hidden="true">124 BPM</span>
           </figcaption>
         </figure>
+        <ul class="facts">
+          <li class="reveal"><b>In time.</b> It finds each song’s tempo, beats and bars, and starts the mix on a downbeat.</li>
+          <li class="reveal"><b>Like a DJ.</b> The bass swaps from one song to the other, with a filter sweep between them.</li>
+          <li class="reveal"><b>It knows when not to.</b> If a mix wouldn’t sound right, you get a clean crossfade.</li>
+        </ul>
+        <p class="fine center">AutoMix is a beta feature: it works, but it is still being tuned, and some transitions may not sound right yet.</p>
       </div>
     </section>
 
     <!-- Playlist Mix -->
-    <section class="band alt" id="playlist-mix" aria-labelledby="mix-title">
-      <div class="wrap split flip">
-        <div class="shot-col reveal">
-          <div class="phone-frame"><img src="assets/shots/ios-mix.webp" alt="The transition editor: two waveforms with their volume and EQ curves, and presets underneath" width="380" height="826" loading="lazy" decoding="async"></div>
+    <section class="band dark tight" id="playlist-mix" aria-labelledby="mix-title">
+      <div class="wrap split tile reveal">
+        <div class="copy">
+          <p class="eyebrow"><span class="grad">Playlist Mix</span> <span class="tag beta">Beta</span> <span class="tag pro">Premium</span></p>
+          <h2 id="mix-title">Or be the DJ.</h2>
+          <p>Open a playlist of downloaded songs and <b>design every transition yourself</b>. See the waveforms, draw the volume, swap the bass, add a filter. Then listen before you save.</p>
+          <span class="chip">iPhone, iPad &amp; Mac</span>
         </div>
-        <div class="copy reveal">
-          <p class="eyebrow"><span class="tag beta">Beta</span> <span class="tag pro">Premium</span></p>
-          <h2 id="mix-title">Playlist Mix: design every transition</h2>
-          <p>Open a playlist of downloaded songs and shape each transition yourself, with waveforms to see exactly where the songs meet.</p>
-          <ul class="ticks">
-            <li>Pick the length in bars, or let Auto choose a preset: Fade, Rise, Blur and more.</li>
-            <li>Draw the volume curves, swap the bass, add a filter or an effect.</li>
-            <li>Listen to the transition before you save it.</li>
-          </ul>
-          <p class="fine">The playlist Mix is a beta feature too.</p>
-        </div>
+        <div class="crop"><img class="phone" src="assets/shots/ios-mix.webp" alt="The transition editor: two waveforms with their volume and EQ curves" width="600" height="1304" loading="lazy" decoding="async"></div>
       </div>
     </section>
 
-    <!-- Tempo -->
-    <section class="band" id="tempo" aria-labelledby="tempo-title">
-      <div class="wrap split">
-        <div class="copy reveal">
-          <p class="eyebrow"><span class="tag pro">Premium</span></p>
-          <h2 id="tempo-title">Tempo fader, as in a DJ app</h2>
-          <p>Speed a song up or slow it down by up to 15% (or 8, 25, 50%) and see its BPM. Key lock keeps voices at their pitch; switch it off and the pitch moves with the tempo, as on a turntable.</p>
-          <p class="fine">iPhone, iPad and Mac.</p>
-        </div>
-        <div class="deck reveal" id="deck">
-          <div class="record" aria-hidden="true"><div class="disc"><i></i></div></div>
-          <div class="readouts">
-            <div><small>Speed</small><output id="tSpeed" for="tRange">0%</output></div>
-            <div><small>BPM</small><output id="tBpm" for="tRange">124.0</output></div>
-            <div><small>Pitch</small><output id="tPitch" for="tRange">original key</output></div>
-          </div>
-          <label class="fader"><span class="sr">Speed</span>
-            <input type="range" id="tRange" min="-15" max="15" step="1" value="0" aria-describedby="tHint">
-          </label>
-          <p class="hint" id="tHint">Drag the slider</p>
-          <label class="switch"><input type="checkbox" id="tLock" checked><span class="knob" aria-hidden="true"></span><span>Key lock</span></label>
-        </div>
-      </div>
-    </section>
-
-    <!-- Lyrics and karaoke -->
-    <section class="band alt" id="lyrics" aria-labelledby="lyrics-title">
-      <div class="wrap split flip">
-        <div class="lyr reveal" id="lyricsDemo" role="img" aria-label="Lyrics scrolling in time, with a vocals slider">
-          <ol class="lines" aria-hidden="true">
-            <li>Lights come up, the room starts to move</li>
-            <li>Every step lands right inside the groove</li>
-            <li>Hold the line, we're nearly there</li>
-            <li>Let the chorus fill the air</li>
-            <li>One more bar and we're alive</li>
-            <li>Seaglass sound, we're in the drive</li>
-          </ol>
-          <div class="vocals" aria-hidden="true">
-            <svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>
-            <span>Vocals</span>
-            <div class="track"><div class="fill" id="vocalFill"></div></div>
-            <output id="vocalOut">100%</output>
-          </div>
-        </div>
-        <div class="copy reveal">
-          <p class="eyebrow"><span class="tag pro">Premium</span></p>
-          <h2 id="lyrics-title">Follow along, then sing</h2>
-          <p>Synced lyrics scroll with the song and jump to a line when you tap it. Translate them with on-device tools, and let AI karaoke take the voice out of the song: it all happens on your device.</p>
-          <ul class="ticks">
-            <li>Synced lyrics from LRCLIB, with automatic scrolling.</li>
-            <li>Translation where your device supports the language.</li>
-            <li>AI karaoke: slide the vocals down to silence, or keep them and lose the band.</li>
-            <li>Recognise music playing nearby with one tap.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- Sound -->
-    <section class="band" id="sound" aria-labelledby="sound-title">
-      <div class="wrap split">
-        <div class="copy reveal">
-          <h2 id="sound-title">Sound that's yours</h2>
-          <p>Choose the audio quality for Wi-Fi, mobile data and downloads. Maximum quality can use Opus; Dolby Digital Plus or AAC when they're available. The format depends on the song and your device.</p>
-          <ul class="ticks">
-            <li>Equaliser with presets, or a curve of your own.</li>
-            <li>Volume normalisation, so songs sit at the same level.</li>
-            <li>Controls on the Lock Screen, in Control Center, over AirPlay and Bluetooth.</li>
-            <li>Bit-perfect output to USB DACs on Android 14 and later.</li>
-          </ul>
-        </div>
-        <div class="eq reveal" id="eq" role="group" aria-label="An equaliser with six bands and a few presets">
-          <div class="eq-bars" aria-hidden="true">
-            <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>60</small></div>
-            <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>150</small></div>
-            <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>400</small></div>
-            <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>1k</small></div>
-            <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>2.4k</small></div>
-            <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>15k</small></div>
-          </div>
-          <div class="presets">
-            <button type="button" data-eq="flat" aria-pressed="true">Flat</button>
-            <button type="button" data-eq="bass" aria-pressed="false">Bass booster</button>
-            <button type="button" data-eq="vocal" aria-pressed="false">Vocal booster</button>
-            <button type="button" data-eq="treble" aria-pressed="false">Treble booster</button>
-            <button type="button" data-eq="rock" aria-pressed="false">Rock</button>
-            <button type="button" data-eq="classical" aria-pressed="false">Classical</button>
-          </div>
-          <p class="fine">An illustration: the presets in the app differ.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Library -->
-    <section class="band alt" id="library" aria-labelledby="library-title">
+    <!-- Looks -->
+    <section class="band" id="looks" aria-labelledby="looks-title">
       <div class="wrap">
         <div class="head reveal">
-          <h2 id="library-title">A library of your own</h2>
-          <p class="lead">Everything you'd expect from a music app, and a few things you wouldn't.</p>
+          <h2 id="looks-title">Three looks. One you.</h2>
+          <p class="lead">Change the whole app in a tap, on every device.</p>
         </div>
-        <ul class="grid">
-          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><h3>Downloads</h3><p>Songs, albums and playlists for offline listening, with storage usage in settings.</p></li>
-          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><h3>Your own songs</h3><p>Choose a folder on your device and its MP3, M4A, FLAC, WAV and AIFF files play where they are, with the queue, playlists, AutoMix and karaoke.</p><span class="chip">iPhone &amp; iPad</span></li>
-          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-import"/></svg><h3>Import playlists</h3><p>Bring them from Spotify, Apple Music and YouTube links or files, then review what couldn't be matched.</p></li>
-          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-queue"/></svg><h3>Swipe to queue</h3><p>Swipe a song right to add it to the queue; hold it for more options.</p><span class="chip">iPhone &amp; iPad</span></li>
-          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-radio"/></svg><h3>Radio and mixes</h3><p>Radio stations and personalised mixes from the YouTube Music catalogue.</p></li>
-          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><h3>Podcasts</h3><p>Follow shows, pick up each episode where you left it, change the speed, skip 15 or 30 seconds and jump between chapters.</p></li>
-          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><h3>Last.fm</h3><p>Connect Last.fm to scrobble what you play and get more from your listening.</p></li>
-          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg><h3>Song recognition</h3><p>Tap to identify what's playing nearby, then save it to your favourites, downloads or a playlist.</p><span class="chip">iPhone, iPad &amp; Mac</span></li>
-          <li class="card reveal"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><h3>One account, every device</h3><p>An optional Seaglass account keeps favourites, playlists, history and listening preferences the same on iPhone, iPad, Mac and Windows.</p><span class="chip">iPhone, iPad, Mac &amp; Windows</span></li>
-        </ul>
+        <div class="looks reveal" id="lookStage" data-look="seaglass" data-mode="dark">
+          <div class="look" data-look="seaglass" data-mode="dark">
+            <img class="phone" src="assets/shots/seaglass-playlist-dark.webp" alt="A playlist in the Seaglass look, dark" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/seaglass-player-dark.webp" alt="The player in the Seaglass look, dark" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/seaglass-home-dark.webp" alt="Home in the Seaglass look, dark" width="600" height="1304" loading="lazy" decoding="async">
+          </div>
+          <div class="look" data-look="seaglass" data-mode="light">
+            <img class="phone" src="assets/shots/seaglass-playlist-light.webp" alt="A playlist in the Seaglass look, light" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/seaglass-player-light.webp" alt="The player in the Seaglass look, light" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/seaglass-home-light.webp" alt="Home in the Seaglass look, light" width="600" height="1304" loading="lazy" decoding="async">
+          </div>
+          <div class="look" data-look="classic" data-mode="dark">
+            <img class="phone" src="assets/shots/classic-playlist-dark.webp" alt="A playlist in the Classic look, dark" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/classic-player-dark.webp" alt="The player in the Classic look, dark" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/classic-home-dark.webp" alt="Home in the Classic look, dark" width="600" height="1304" loading="lazy" decoding="async">
+          </div>
+          <div class="look" data-look="classic" data-mode="light">
+            <img class="phone" src="assets/shots/classic-playlist-light.webp" alt="A playlist in the Classic look, light" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/classic-player-light.webp" alt="The player in the Classic look, light" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/classic-home-light.webp" alt="Home in the Classic look, light" width="600" height="1304" loading="lazy" decoding="async">
+          </div>
+          <div class="look" data-look="onda" data-mode="dark">
+            <img class="phone" src="assets/shots/onda-playlist-dark.webp" alt="A playlist in the Wave look, dark" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/onda-player-dark.webp" alt="The player in the Wave look, dark" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/onda-home-dark.webp" alt="Home in the Wave look, dark" width="600" height="1304" loading="lazy" decoding="async">
+          </div>
+          <div class="look" data-look="onda" data-mode="light">
+            <img class="phone" src="assets/shots/onda-playlist-light.webp" alt="A playlist in the Wave look, light" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/onda-player-light.webp" alt="The player in the Wave look, light" width="600" height="1304" loading="lazy" decoding="async">
+            <img class="phone" src="assets/shots/onda-home-light.webp" alt="Home in the Wave look, light" width="600" height="1304" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="look-bar" id="lookBar" hidden>
+          <div class="seg" role="group" aria-label="Choose a look">
+            <button type="button" data-set-look="seaglass" aria-pressed="true">Seaglass</button>
+            <button type="button" data-set-look="classic" aria-pressed="false">Classic</button>
+            <button type="button" data-set-look="onda" aria-pressed="false">Wave</button>
+          </div>
+          <div class="seg" role="group" aria-label="Dark or light">
+            <button type="button" data-set-mode="dark" aria-pressed="true">Dark</button>
+            <button type="button" data-set-mode="light" aria-pressed="false">Light</button>
+          </div>
+        </div>
+        <p class="look-note" id="lookNote" aria-live="polite">Seaglass. Layers of glass, in the colour you choose.</p>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="band dark" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <div class="head reveal">
+          <h2 id="features-title">Play with your music. Literally.</h2>
+          <p class="lead">Go on, try it. These ones work.</p>
+        </div>
+        <div class="bento">
+          <article class="tile wide reveal" id="lyrics" aria-labelledby="lyrics-title">
+            <h3 id="lyrics-title"><b>Follow along. Then sing.</b> Lyrics scroll with the song and jump where you tap. Translate them, or slide the voice away. <span class="tag pro">Premium</span></h3>
+            <div class="lyr" id="lyricsDemo" role="img" aria-label="Lyrics scrolling in time, with a vocals slider">
+              <ol class="lines" aria-hidden="true">
+                <li>Lights come up, the room starts to move</li>
+                <li>Every step lands right inside the groove</li>
+                <li>Hold the line, we're nearly there</li>
+                <li>Let the chorus fill the air</li>
+                <li>One more bar and we're alive</li>
+                <li>Seaglass sound, we're in the drive</li>
+              </ol>
+              <div class="vocals" aria-hidden="true">
+                <svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>
+                <span>Vocals</span>
+                <div class="track"><div class="fill" id="vocalFill"></div></div>
+                <output id="vocalOut">100%</output>
+              </div>
+            </div>
+          </article>
+
+          <article class="tile reveal" id="tempo" aria-labelledby="tempo-title">
+            <h3 id="tempo-title"><b>Tempo, your way.</b> Up to 50% faster or slower. <span class="tag pro">Premium</span></h3>
+            <div class="deck" id="deck">
+              <div class="record" aria-hidden="true"><div class="disc"><i></i></div></div>
+              <div class="readouts">
+                <div><small>Speed</small><output id="tSpeed" for="tRange">0%</output></div>
+                <div><small>BPM</small><output id="tBpm" for="tRange">124.0</output></div>
+                <div><small>Pitch</small><output id="tPitch" for="tRange">original key</output></div>
+              </div>
+              <label class="fader"><span class="sr">Speed</span>
+                <input type="range" id="tRange" min="-15" max="15" step="1" value="0" aria-describedby="tHint">
+              </label>
+              <p class="hint" id="tHint">Drag the slider</p>
+              <label class="switch"><input type="checkbox" id="tLock" checked><span class="knob" aria-hidden="true"></span><span>Key lock</span></label>
+            </div>
+          </article>
+
+          <article class="tile reveal" id="sound" aria-labelledby="sound-title">
+            <h3 id="sound-title"><b>Sound that’s yours.</b> Start from a preset, then save your own.</h3>
+            <div class="eq" id="eq" role="group" aria-label="An equaliser with six bands and a few presets">
+              <div class="eq-bars" aria-hidden="true">
+                <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>60</small></div>
+                <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>150</small></div>
+                <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>400</small></div>
+                <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>1k</small></div>
+                <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>2.4k</small></div>
+                <div class="band-col"><span class="db"></span><div class="rail"><i></i></div><small>15k</small></div>
+              </div>
+              <div class="presets">
+                <button type="button" data-eq="flat" aria-pressed="true">Flat</button>
+                <button type="button" data-eq="bass" aria-pressed="false">Bass</button>
+                <button type="button" data-eq="vocal" aria-pressed="false">Vocal</button>
+                <button type="button" data-eq="treble" aria-pressed="false">Treble</button>
+                <button type="button" data-eq="rock" aria-pressed="false">Rock</button>
+                <button type="button" data-eq="classical" aria-pressed="false">Classical</button>
+              </div>
+              <p class="fine">An illustration: the presets in the app differ.</p>
+            </div>
+          </article>
+
+          <article class="tile num reveal"><b class="big">53</b><h3><b>headphones, corrected.</b> Pick your model and hear the song, not the headphones.</h3></article>
+          <article class="tile icon reveal"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><h3><b>Night mode.</b> Quiet passages come up, loud ones come down. The neighbours sleep.</h3></article>
+          <article class="tile icon reveal"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><h3><b>Car mode.</b> The voice moves to the middle of the dashboard, above the noise of the road.</h3><span class="chip">iPhone, iPad, Mac &amp; Android</span></article>
+          <article class="tile icon reveal"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg><h3><b>Loud, normal or quiet.</b> Every song at the same level. You choose which.</h3></article>
+          <article class="tile icon reveal"><svg class="ic" aria-hidden="true"><use href="#i-party"/></svg><h3><b>Party mode.</b> AutoMix, for a whole evening. <span class="tag beta">Beta</span> <span class="tag pro">Premium</span></h3><span class="chip">iPhone, iPad &amp; Mac</span></article>
+          <article class="tile icon reveal"><svg class="ic" aria-hidden="true"><use href="#i-import"/></svg><h3><b>Bring your playlists.</b> From Spotify, Apple Music, YouTube, or a file. <span class="tag pro">Premium</span></h3></article>
+          <article class="tile icon reveal"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><h3><b>Take it offline.</b> Songs, albums, whole playlists. Your own files play too.</h3></article>
+          <article class="tile icon reveal"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><h3><b>One library. Every device.</b> Favourites, playlists and history stay in sync, with a free account if you want one.</h3></article>
+          <article class="tile icon reveal"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><h3><b>What’s that song?</b> Tap once to recognise the music around you. <span class="tag pro">Premium</span></h3><span class="chip">iPhone, iPad &amp; Mac</span></article>
+        </div>
+        <p class="fine center more">Also in Seaglass: podcasts, radio and personal mixes, smart collections, Last.fm, a sleep timer, and an interface in 11 languages.</p>
       </div>
     </section>
 
@@ -265,142 +284,164 @@
     <section class="band" id="devices" aria-labelledby="devices-title">
       <div class="wrap">
         <div class="head reveal">
-          <h2 id="devices-title">One player, everywhere</h2>
-          <p class="lead">The same catalogue and the same ideas on the phone in your pocket, the tablet, the Mac, Android and Windows.</p>
+          <h2 id="devices-title">At home on every screen.</h2>
         </div>
         <div class="tabs reveal" id="tabs">
-          <div class="seg big" role="tablist" aria-label="Choose a device">
-            <button type="button" role="tab" id="tab-ios" aria-controls="panel-ios" aria-selected="true">iPhone &amp; iPad</button>
+          <div class="seg full" role="tablist" aria-label="Choose a device">
+            <button type="button" role="tab" id="tab-ios" aria-controls="panel-ios" aria-selected="true">iPhone</button>
             <button type="button" role="tab" id="tab-mac" aria-controls="panel-mac" aria-selected="false" tabindex="-1">Mac</button>
             <button type="button" role="tab" id="tab-android" aria-controls="panel-android" aria-selected="false" tabindex="-1">Android</button>
             <button type="button" role="tab" id="tab-windows" aria-controls="panel-windows" aria-selected="false" tabindex="-1">Windows</button>
           </div>
-
           <div class="panel" role="tabpanel" id="panel-ios" aria-labelledby="tab-ios">
-            <p class="panel-text">iOS 26 or later, and iPadOS 26 or later with a layout of its own. Every feature on this page, in a design built for Liquid Glass.</p>
+            <p class="panel-text"><b>Built for Liquid Glass.</b> With widgets, the Lock Screen and an iPad layout of its own.</p>
             <div class="reel">
-              <img src="assets/shots/ios-home.webp" alt="Home" width="380" height="826" loading="lazy" decoding="async">
-              <img src="assets/shots/ios-search.webp" alt="Search" width="380" height="826" loading="lazy" decoding="async">
-              <img src="assets/shots/ios-player.webp" alt="Player" width="380" height="826" loading="lazy" decoding="async">
-              <img src="assets/shots/ios-artist.webp" alt="Artist page" width="380" height="826" loading="lazy" decoding="async">
-              <img src="assets/shots/ios-album.webp" alt="Album page" width="380" height="826" loading="lazy" decoding="async">
-              <img src="assets/shots/ios-equalizer.webp" alt="Equaliser" width="380" height="826" loading="lazy" decoding="async">
-              <img src="assets/shots/ios-settings.webp" alt="Audio settings" width="380" height="826" loading="lazy" decoding="async">
-              <img src="assets/shots/ios-song-info.webp" alt="Song information" width="380" height="826" loading="lazy" decoding="async">
+              <img class="phone" src="assets/shots/ios-search.webp" alt="Search on iPhone" width="600" height="1304" loading="lazy" decoding="async">
+              <img class="phone" src="assets/shots/ios-artist.webp" alt="An artist's page on iPhone" width="600" height="1304" loading="lazy" decoding="async">
+              <img class="phone" src="assets/shots/ios-album.webp" alt="An album on iPhone" width="600" height="1304" loading="lazy" decoding="async">
+              <img class="phone" src="assets/shots/ios-equalizer.webp" alt="The equaliser on iPhone" width="600" height="1304" loading="lazy" decoding="async">
+              <img class="phone" src="assets/shots/ios-settings.webp" alt="Settings on iPhone" width="600" height="1304" loading="lazy" decoding="async">
             </div>
           </div>
-
-          <div class="panel" role="tabpanel" id="panel-mac" aria-labelledby="tab-mac" hidden>
-            <p class="panel-text">Laid out like Apple Music on the Mac: the sidebar with your library and playlists, the player bar along the bottom and the player in glass. Closing the window keeps the music playing, with Seaglass's note in the menu bar, and updates install themselves. Needs Apple silicon and macOS 26 or later.</p>
-            <div class="duo">
-              <img src="assets/shots/mac-home.webp" alt="Home on the Mac" width="1024" height="677" loading="lazy" decoding="async">
-              <img src="assets/shots/mac-player.webp" alt="The player and the queue on the Mac" width="1024" height="677" loading="lazy" decoding="async">
-            </div>
+          <div class="panel" role="tabpanel" id="panel-mac" aria-labelledby="tab-mac">
+            <p class="panel-text"><b>A real Mac app.</b> Close the window and the music plays on, from the menu bar.</p>
+            <img class="window" src="assets/shots/mac-home.webp" alt="Home on the Mac" width="1024" height="677" loading="lazy" decoding="async">
           </div>
-
-          <div class="panel" role="tabpanel" id="panel-android" aria-labelledby="tab-android" hidden>
-            <p class="panel-text">Android 10 or later, with liquid glass on Android 13 and later. AutoMix (beta), crossfade, an equaliser with Spotify's 22 presets, AI karaoke, lyrics with translation, downloads and a sleep timer. It is a younger app (0.x) that grows with each release.</p>
+          <div class="panel" role="tabpanel" id="panel-android" aria-labelledby="tab-android">
+            <p class="panel-text"><b>Phones and tablets.</b> Updates arrive in the app, and install over the old version.</p>
             <div class="reel">
-              <img src="assets/shots/android-home.webp" alt="Home on Android" width="380" height="844" loading="lazy" decoding="async">
-              <img src="assets/shots/android-search.webp" alt="Search on Android" width="380" height="844" loading="lazy" decoding="async">
-              <img src="assets/shots/android-player.webp" alt="Player in the Classico look on Android" width="380" height="844" loading="lazy" decoding="async">
-              <img src="assets/shots/android-onda.webp" alt="Home in the Onda look on Android" width="380" height="844" loading="lazy" decoding="async">
-              <img src="assets/shots/android-automix.webp" alt="AutoMix in the playback settings on Android" width="380" height="844" loading="lazy" decoding="async">
-              <img src="assets/shots/android-equalizer.webp" alt="Equaliser on Android" width="380" height="844" loading="lazy" decoding="async">
+              <img class="phone" src="assets/shots/android-home.webp" alt="Home on Android" width="600" height="1333" loading="lazy" decoding="async">
+              <img class="phone" src="assets/shots/android-player.webp" alt="The player on Android" width="600" height="1333" loading="lazy" decoding="async">
+              <img class="phone" src="assets/shots/android-search.webp" alt="Search on Android" width="600" height="1333" loading="lazy" decoding="async">
+              <img class="phone" src="assets/shots/android-automix.webp" alt="AutoMix in the settings on Android" width="600" height="1333" loading="lazy" decoding="async">
+              <img class="phone" src="assets/shots/android-equalizer.webp" alt="The equaliser on Android" width="600" height="1333" loading="lazy" decoding="async">
             </div>
           </div>
-
-          <div class="panel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows" hidden>
-            <p class="panel-text">Windows 10 (1809) or 11, 64-bit, laid out like Spotify on the computer: your library, the page and what's playing side by side, each one resized by dragging its edge. AutoMix (beta) on the beat, Tempo with key lock, lyrics with translation, the equaliser, downloads, your own music files, Spotify and Apple Music playlists, and the music keeps playing in the notification area. A real installer, and updates install themselves.</p>
-            <div class="duo">
-              <img src="assets/shots/windows-home.webp" alt="A playlist, the artist and what's next on Windows" width="1024" height="640" loading="lazy" decoding="async">
-              <img src="assets/shots/windows-player.webp" alt="The full-screen player with synced lyrics on Windows" width="1024" height="640" loading="lazy" decoding="async">
-            </div>
+          <div class="panel" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows">
+            <p class="panel-text"><b>Room to spread out.</b> Your library, the page and what’s playing, side by side.</p>
+            <img class="window" src="assets/shots/windows-onda.webp" alt="Home on Windows, in the Wave look" width="1024" height="640" loading="lazy" decoding="async">
           </div>
-          <p class="fine center">Screenshots from the simulators. Artwork, names and music belong to their rights holders.</p>
         </div>
+        <p class="fine center">Screenshots from simulators and test computers. Artwork, names and music belong to their rights holders.</p>
       </div>
     </section>
 
     <!-- Premium -->
-    <section class="band alt" id="premium" aria-labelledby="premium-title">
-      <div class="wrap narrow reveal">
-        <p class="eyebrow center"><span class="tag pro">Premium</span></p>
-        <h2 id="premium-title" class="center">Premium, when you want more</h2>
-        <p class="center">Seaglass Premium is a subscription on Patreon, linked to your Seaglass account. It unlocks AutoMix (beta), the playlist Mix (beta), importing playlists from links, song recognition, lyrics translation, AI karaoke and Tempo on iPhone, iPad and Mac.</p>
-        <p class="center fine">As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in.</p>
-        <p class="center"><a class="btn" id="accountLink" href="#premium" data-stamp="account" hidden><span>Open the account page</span><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
-        <p class="center fine"><span>Or support the project on GitHub Sponsors or Buy Me a Coffee.</span>
-          <a href="https://github.com/sponsors/Foglio24">GitHub Sponsors</a> · <a href="https://buymeacoffee.com/foglio">Buy Me a Coffee</a></p>
+    <section class="band dark" id="premium" aria-labelledby="premium-title">
+      <div class="wrap narrow head reveal">
+        <p class="eyebrow"><span class="grad">Seaglass Premium</span></p>
+        <h2 id="premium-title">Free to play. More to play with.</h2>
+        <p class="lead">Premium adds AutoMix, the playlist Mix, Tempo, AI karaoke, lyrics translation, song recognition and playlist imports. <b>One subscription on Patreon, linked to your Seaglass account.</b></p>
+        <p class="cta"><a class="btn" id="accountLink" href="#premium" data-stamp="account" hidden>Open the account page</a></p>
+        <p class="fine">Each app has the Premium features listed for it below. You manage your name, password and subscription on the account page. You can also support the project on <a href="https://github.com/sponsors/Foglio24">GitHub Sponsors</a> or <a href="https://buymeacoffee.com/foglio">Buy Me a Coffee</a>.</p>
       </div>
     </section>
 
-    <!-- Languages -->
-    <section class="band" id="languages" aria-labelledby="lang-title">
-      <div class="wrap narrow">
-        <h2 id="lang-title" class="center reveal">In your language</h2>
-        <p class="center lead reveal">The interface follows your device's language.</p>
-        <ul class="langs reveal">
-          <li lang="en">English</li><li lang="it">Italiano</li><li lang="fr">Français</li><li lang="es">Español</li><li lang="de">Deutsch</li><li lang="pt">Português</li>
-          <li lang="zh-Hans">简体中文</li><li lang="ja">日本語</li><li lang="ru">Русский</li><li lang="tr">Türkçe</li><li lang="ar" dir="rtl">العربية</li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- Install -->
-    <section class="band alt" id="install" aria-labelledby="install-title">
+    <!-- Compare -->
+    <section class="band light" id="compare" aria-labelledby="compare-title">
       <div class="wrap">
         <div class="head reveal">
-          <h2 id="install-title">Install Seaglass</h2>
-          <p class="lead">Seaglass isn't on the App Store, Google Play or the Microsoft Store: it comes straight from GitHub.</p>
+          <h2 id="compare-title">Compare every version.</h2>
         </div>
-        <div class="grid four">
-          <article class="card install reveal">
-            <h3>iPhone &amp; iPad</h3>
-            <p>iOS or iPadOS 26 or later. The IPA is unsigned: sign and install it with Sideloadly, AltStore Classic or SideStore.</p>
-            <ol><li>Download Seaglass.ipa.</li><li>Open it in your sideloading tool and follow its steps.</li><li>If asked, turn on Developer Mode and trust the profile in Settings.</li></ol>
-            <a class="btn" href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass.ipa"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Download the IPA</span></a>
-          </article>
-          <article class="card install reveal">
-            <h3>AltStore Classic</h3>
-            <p>Add Seaglass's source once, then install and update from AltStore.</p>
-            <div class="copybox"><code id="altSource">https://raw.githubusercontent.com/Foglio24/onda/main/altstore-source.json</code>
-              <button type="button" id="copyAlt" class="icon-btn" aria-label="Copy the source address"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
-            <p class="copied" id="copied" role="status" aria-live="polite"></p>
-            <a class="btn" href="https://altdirect.app/?url=https%3A%2F%2Fraw.githubusercontent.com%2FFoglio24%2Fonda%2Fmain%2Faltstore-source.json&amp;r=altstore"><span>Add to AltStore</span><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          </article>
-          <article class="card install reveal">
-            <h3>Mac</h3>
-            <p>A Mac with Apple silicon (M1 or later) on macOS 26 Tahoe or later.</p>
-            <ol><li>Download and open Seaglass-mac.zip.</li><li>Drag Seaglass to Applications.</li><li>The first time, go to System Settings → Privacy &amp; Security and click Open Anyway.</li></ol>
-            <a class="btn" href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass-mac.zip"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Download for Mac</span></a>
-          </article>
-          <article class="card install reveal">
-            <h3>Android</h3>
-            <p>Android 10 or later.</p>
-            <ol><li>Download the latest Seaglass APK from the releases.</li><li>Open it and allow installs from your browser when Android asks.</li><li>Updates install over the app and keep your library.</li></ol>
-            <a class="btn" href="https://github.com/Foglio24/onda/releases?q=android-v&amp;expanded=true"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Android releases</span></a>
-          </article>
-          <article class="card install reveal">
-            <h3>Windows</h3>
-            <p>Windows 10 (1809) or 11, 64-bit.</p>
-            <ol><li>Download Seaglass-Setup.exe and open it.</li><li>If Windows says it doesn't recognise the app, choose More info, then Run anyway.</li><li>Choose whether to put an icon on the desktop. Updates install themselves.</li></ol>
-            <a class="btn" href="https://github.com/Foglio24/onda/releases?q=windows-v&amp;expanded=true" data-windows-download><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Download for Windows</span></a>
-          </article>
+        <table class="compare" role="table" aria-labelledby="compare-title">
+          <thead role="rowgroup">
+            <tr role="row"><th role="columnheader" scope="col"><span class="sr">Feature</span></th><th role="columnheader" scope="col">iPhone, iPad</th><th role="columnheader" scope="col">Mac</th><th role="columnheader" scope="col">Android</th><th role="columnheader" scope="col">Windows</th></tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th role="rowheader" scope="row">Three looks, dark and light</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">AutoMix <i>Beta · Premium</i></th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Playlist Mix editor <i>Beta · Premium</i></th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Party mode <i>Beta · Premium</i></th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Tempo with key lock <i>Premium</i></th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Synced lyrics</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Lyrics translation <i>Premium</i></th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">AI karaoke <i>Premium</i></th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Equaliser with your own presets</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Headphone correction and night mode</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Volume level: loud, normal or quiet</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Seaglass spatial mix</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Downloads and your own files</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Import from Spotify, Apple Music and YouTube</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Podcasts</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Song recognition <i>Premium</i></th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Home Screen widgets</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td><td role="cell" class="no"><span aria-hidden="true">—</span><span class="sr">No</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Library sync with an account</th><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td><td role="cell"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">Yes</span></td></tr>
+            <tr role="row"><th role="rowheader" scope="row">Updates</th><td role="cell">AltStore</td><td role="cell">Built in</td><td role="cell">Built in</td><td role="cell">Built in</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Get -->
+    <section class="band light" id="install" aria-labelledby="install-title">
+      <div class="wrap">
+        <div class="head reveal">
+          <h2 id="install-title">Get Seaglass.</h2>
+          <p class="lead">It isn’t on the App Store, Google Play or the Microsoft Store. It comes straight from GitHub, free.</p>
+        </div>
+        <div class="tabs" id="getTabs" data-by-device>
+          <div class="seg full" role="tablist" aria-label="Choose your device">
+            <button type="button" role="tab" id="get-ios" aria-controls="get-panel-ios" aria-selected="true">iPhone, iPad</button>
+            <button type="button" role="tab" id="get-mac" aria-controls="get-panel-mac" aria-selected="false" tabindex="-1">Mac</button>
+            <button type="button" role="tab" id="get-android" aria-controls="get-panel-android" aria-selected="false" tabindex="-1">Android</button>
+            <button type="button" role="tab" id="get-windows" aria-controls="get-panel-windows" aria-selected="false" tabindex="-1">Windows</button>
+          </div>
+          <div class="panel get" role="tabpanel" id="get-panel-ios" aria-labelledby="get-ios">
+            <article class="card">
+              <h3>With AltStore</h3>
+              <p>Best for updates: add the source once, and new versions show up in AltStore Classic. iOS or iPadOS 26 or later.</p>
+              <a class="btn" href="https://altdirect.app/?url=https%3A%2F%2Fraw.githubusercontent.com%2FFoglio24%2Fonda%2Fmain%2Faltstore-source.json&amp;r=altstore">Add to AltStore</a>
+              <div class="copybox"><code id="altSource">https://raw.githubusercontent.com/Foglio24/onda/main/altstore-source.json</code>
+                <button type="button" id="copyAlt" class="round" aria-label="Copy the source address"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+              <p class="copied" id="copied" role="status" aria-live="polite"></p>
+            </article>
+            <article class="card">
+              <h3>With another tool</h3>
+              <ol><li>Download the unsigned IPA.</li><li>Open it in Sideloadly or SideStore and follow its steps.</li><li>If asked, turn on Developer Mode and trust the profile in Settings.</li></ol>
+              <a class="btn plain" href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass.ipa">Download the IPA</a>
+            </article>
+          </div>
+          <div class="panel get one" role="tabpanel" id="get-panel-mac" aria-labelledby="get-mac">
+            <article class="card">
+              <h3>For your Mac</h3>
+              <p>Apple silicon (M1 or later), macOS 26 Tahoe or later.</p>
+              <ol><li>Open Seaglass-mac.zip and drag Seaglass to Applications.</li><li>The first time, go to System Settings → Privacy &amp; Security and click Open Anyway.</li><li>From then on, updates install themselves.</li></ol>
+              <a class="btn" href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass-mac.zip">Download for Mac</a>
+            </article>
+          </div>
+          <div class="panel get one" role="tabpanel" id="get-panel-android" aria-labelledby="get-android">
+            <article class="card">
+              <h3>For your Android phone or tablet</h3>
+              <p>Android 10 or later.</p>
+              <ol><li>Download the APK and open it.</li><li>Allow installs from your browser when Android asks.</li><li>From then on, Seaglass finds its own updates and keeps your library.</li></ol>
+              <a class="btn" href="https://github.com/Foglio24/onda/releases?q=android-v&amp;expanded=true" data-android-download>Download for Android</a>
+              <p class="fine">An older 32-bit phone? Choose the 32-bit APK from <a href="https://github.com/Foglio24/onda/releases?q=android&amp;expanded=true">all the Android releases</a>.</p>
+            </article>
+          </div>
+          <div class="panel get one" role="tabpanel" id="get-panel-windows" aria-labelledby="get-windows">
+            <article class="card">
+              <h3>For your PC</h3>
+              <p>Windows 10 (1809) or 11, 64-bit.</p>
+              <ol><li>Open Seaglass-Setup.exe.</li><li>If Windows doesn’t recognise the app, choose More info, then Run anyway.</li><li>From then on, updates install themselves.</li></ol>
+              <a class="btn" href="https://github.com/Foglio24/onda/releases?q=windows-v&amp;expanded=true" data-windows-download>Download for Windows</a>
+            </article>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- FAQ -->
-    <section class="band" id="faq" aria-labelledby="faq-title">
+    <section class="band light" id="faq" aria-labelledby="faq-title">
       <div class="wrap narrow">
-        <h2 id="faq-title" class="center reveal">Questions</h2>
+        <h2 id="faq-title" class="reveal">Questions? Answers.</h2>
         <div class="faq reveal">
-          <details><summary>Why is AutoMix called beta?</summary><p>It's new and still being tuned on many kinds of music: the choice of transition and its timing can still be off for some songs. The playlist Mix is the same. They improve with every version.</p></details>
-          <details><summary>Does AutoMix always beat-match?</summary><p>No. It favours transitions in time when they suit the songs, but picks another transition when their rhythms or vocals would make a mix sound wrong.</p></details>
-          <details><summary>Why isn't the audio always Opus?</summary><p>What's available varies by song. The app may use another format, for example when Dolby is available or Opus can't be decoded. The player shows the format, and the settings have diagnostics.</p></details>
-          <details><summary>Why are some songs missing after an import?</summary><p>Some recordings can't be found or matched with enough confidence. The import report lists them and offers alternatives. For long Spotify playlists, import a JSON or CSV file.</p></details>
-          <details><summary>How do I report a problem?</summary><p>Open an issue on GitHub with your app version, your device and the steps to reproduce it. Settings → Diagnostics can build a report.</p></details>
+          <details><summary>Is Seaglass free?</summary><p>Yes. Playing, downloading, lyrics, the equaliser, the three looks and library sync cost nothing. Premium, a subscription on Patreon, unlocks the features marked Premium on this page.</p></details>
+          <details><summary>Do I need an account?</summary><p>No. An account keeps favourites, playlists, history and listening preferences in sync between your devices, and carries your Premium.</p></details>
+          <details><summary>Why are AutoMix and the playlist Mix called beta?</summary><p>They are still being tuned on many kinds of music: the choice of a transition and its timing can still be off for some songs. AutoMix favours transitions in time, but picks another kind when the rhythms or the voices would make a mix sound wrong.</p></details>
+          <details><summary>How good is the audio?</summary><p>You choose the quality for Wi-Fi, mobile data and downloads. Maximum can use Opus, or Dolby Digital Plus and AAC where they’re available. It varies by song and device.</p></details>
+          <details><summary>Why are some songs missing after an import?</summary><p>Some recordings can’t be found or matched with enough confidence. The import report lists them and offers alternatives. For Spotify playlists over 100 songs, import a file.</p></details>
+          <details><summary>Which languages does it speak?</summary><p lang="en">The interface follows your device: English, Italian, French, Spanish, German, Portuguese, Simplified Chinese, Japanese, Russian, Turkish and Arabic, right to left.</p></details>
+          <details><summary>How do I report a problem?</summary><p>Open an issue on <a href="https://github.com/Foglio24/onda/issues">GitHub</a> with your app’s version, your device and the steps to repeat it.</p></details>
         </div>
       </div>
     </section>
@@ -408,22 +449,23 @@
 
   <footer class="foot">
     <div class="wrap">
-      <div class="foot-top">
-        <a class="brand" href="#top" aria-label="Seaglass"><img src="assets/icon-256.webp" alt="" width="34" height="34"><span>Seaglass</span></a>
-        <p>Your music, in motion.</p>
-        <ul class="foot-links">
-          <li><a href="https://github.com/Foglio24/onda"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg><span>Source on GitHub</span></a></li>
-          <li><a href="https://github.com/Foglio24/onda/releases">Releases</a></li>
-          <li><a href="https://github.com/Foglio24/onda/blob/main/CHANGELOG.md">Changelog</a></li>
-          <li><a href="https://github.com/Foglio24/onda/blob/main/android/CHANGELOG.md">Android changelog</a></li>
-          <li><a href="https://github.com/Foglio24/onda/blob/windows/windows/CHANGELOG.md">Windows changelog</a></li>
-          <li><a href="https://github.com/Foglio24/onda/issues">Report a problem</a></li>
-          <li><a href="https://github.com/Foglio24/onda/blob/main/LICENSE">Licence</a></li>
-        </ul>
-      </div>
       <p class="disclaimer">Seaglass is an independent personal project, not affiliated with or endorsed by Google, YouTube, YouTube Music, Spotify, Apple, Patreon, Last.fm or LRCLIB. Music, artwork, lyrics and trademarks belong to their respective rights holders. Use of unofficial clients and downloading songs may be subject to the terms of the services used.</p>
+      <ul class="foot-links">
+        <li><a href="https://github.com/Foglio24/onda">Source on GitHub</a></li>
+        <li><a href="https://github.com/Foglio24/onda/releases">Releases</a></li>
+        <li><a href="https://github.com/Foglio24/onda/blob/main/CHANGELOG.md">What’s new on iPhone and Mac</a></li>
+        <li><a href="https://github.com/Foglio24/onda/blob/main/android/CHANGELOG.md">On Android</a></li>
+        <li><a href="https://github.com/Foglio24/onda/blob/windows/windows/CHANGELOG.md">On Windows</a></li>
+        <li><a href="https://github.com/Foglio24/onda/issues">Report a problem</a></li>
+        <li><a href="https://github.com/Foglio24/onda/blob/main/LICENSE">Licence</a></li>
+      </ul>
     </div>
   </footer>
+
+  <dialog class="film" id="film" aria-label="The Seaglass film">
+    <button type="button" class="round" id="filmClose" aria-label="Close the film"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <video id="filmVideo" controls playsinline preload="none" poster="assets/film/poster.webp" width="1920" height="1080"></video>
+  </dialog>
 
   <script src="main.js" defer></script>
 </body>

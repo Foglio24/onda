@@ -48,7 +48,6 @@
 "Accesso rapido" = "Quick access";
 "I tuoi mix del giorno" = "Your daily mixes";
 "Mix %lld" = "Mix %lld";
-"Mix %lld · %@" = "Mix %lld · %@";
 "%@ e simili" = "%@ and similar";
 "Mix del giorno · %@" = "Daily mix · %@";
 "Scelti per te" = "Picked for you";
@@ -158,7 +157,6 @@
 
 /* Player */
 "Niente in riproduzione" = "Not playing";
-"IN RIPRODUZIONE DA" = "PLAYING FROM";
 "Coda" = "Queue";
 "Stai ascoltando" = "Now playing";
 "Prossima traccia da: %@" = "Next from: %@";
@@ -615,7 +613,6 @@
 
 /* Playlist import and recovery */
 "Importa playlist da file" = "Import playlist from file";
-"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "For Spotify playlists over 100 songs, you can import a CSV or the Playlist1.json file from your Spotify data.";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Paste a link to a public Spotify, Apple Music, YouTube or YouTube Music playlist or album. If Spotify only shows the first 100 songs, you can import a complete list from a file.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "File not recognized. Choose a Spotify Playlist JSON file or a CSV with song titles and artists.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "The CSV file cannot be read. Check that it was exported correctly.";
@@ -1020,7 +1017,6 @@
 "Ascolti spesso tutti i tuoi preferiti" = "You often play all your favourites";
 "Nessun preferito rientra nella regola qui sopra." = "No favourite fits the rule above.";
 "Raccolte intelligenti" = "Smart collections";
-"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "They update by themselves on this device: open one to see its rule.";
 "Raccolta intelligente · %lld brani" = "Smart collection · %lld songs";
 
 /* Monthly recap */
@@ -1047,7 +1043,6 @@
 "Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "Only data recorded on this device: a listen counts from 30 seconds (half of a song under a minute), a song taken up again where it was left counts once, and pausing or skipping within a song adds no listens. Demos don't count.";
 "L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "The image stays on your device until you choose to share or save it.";
 "Immagine salvata nelle Foto." = "Image saved to Photos.";
-"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Your month of listening on a story-sized card, to save or share.";
 "Scheda da salvare o condividere" = "A card to save or share";
 
 /* Spotify sync */
@@ -1208,3 +1203,4 @@
 "Volume normale" = "Normal";
 "Volume basso" = "Quiet";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "With Volume level, louder songs come down to -11 LUFS (Loud), to -14 LUFS as on YouTube (Normal) or to -19 LUFS (Quiet); quieter ones stay as they are.";
+"Ripeti" = "Repeat";

@@ -37,15 +37,17 @@ enum HomeShortcut: Identifiable {
 
 /// A mix built from the user's own listening: one per most-played artist, starting each day
 /// from a different song of theirs, followed by YouTube Music's radio of similar songs.
-/// Compact quick access tile: artwork on the left, title on the right, on Liquid Glass.
+/// Compact quick access tile: artwork on the left, title on the right (Classico, Onda).
 struct ShortcutTile<Artwork: View>: View {
     let title: String
     var busy = false
+    /// Its songs are the ones playing: the moving bars, in green (Classico).
+    var playing = false
     @ViewBuilder let artwork: Artwork
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        if style == .onda { onda } else if style.isFlat { classic } else { seaglass }
+        if style == .onda { onda } else { classic }
     }
 
     /// Onda: a pebble of the card colour, the cover rounded inside it.
@@ -68,7 +70,8 @@ struct ShortcutTile<Artwork: View>: View {
         .contentShape(.rect(cornerRadius: 22))
     }
 
-    /// Flat and grey, the cover against the left edge, the name in bold: the common streaming apps' shortcut.
+    /// Flat and see-through, the cover against the left edge, the name in bold: the common streaming apps'
+    /// shortcut. The Home's green shows through it.
     private var classic: some View {
         HStack(spacing: 10) {
             artwork
@@ -78,31 +81,21 @@ struct ShortcutTile<Artwork: View>: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
-            if busy { ProgressView().controlSize(.small).padding(.trailing, 8) }
+            if busy {
+                ProgressView().controlSize(.small).padding(.trailing, 8)
+            } else if playing {
+                Image(systemName: "waveform")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(ClassicPalette.accent)
+                    .symbolEffect(.variableColor.iterative, isActive: playing)
+                    .padding(.trailing, 10)
+                    .accessibilityLabel(Text("In riproduzione"))
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ClassicPalette.elevated)
-        .clipShape(.rect(cornerRadius: 4))
-        .contentShape(.rect(cornerRadius: 4))
-    }
-
-    private var seaglass: some View {
-        HStack(spacing: 10) {
-            artwork
-                .frame(width: 50, height: 50)
-                .clipShape(.rect(cornerRadius: 10))
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-            if busy { ProgressView().controlSize(.small) }
-        }
-        .padding(6)
-        .padding(.trailing, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect(cornerRadius: 16))
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+        .background(Color.primary.opacity(0.09))
+        .clipShape(.rect(cornerRadius: 8, style: .continuous))
+        .contentShape(.rect(cornerRadius: 8))
     }
 }
 
@@ -110,13 +103,17 @@ struct ShortcutTile<Artwork: View>: View {
 struct SymbolArtwork: View {
     let symbol: String
     let tint: Color
+    /// On a cover rather than a small tile: a bigger symbol, a deeper gradient.
+    var large = false
 
     var body: some View {
         Rectangle()
-            .fill(tint.gradient)
+            .fill(large ? AnyShapeStyle(LinearGradient(colors: [tint.mix(with: .black, by: 0.12), tint.mix(with: .white, by: 0.38)],
+                                                       startPoint: .topLeading, endPoint: .bottomTrailing))
+                        : AnyShapeStyle(tint.gradient))
             .overlay {
                 Image(systemName: symbol)
-                    .font(.title3.weight(.semibold))
+                    .font(large ? .system(size: 38, weight: .semibold) : .title3.weight(.semibold))
                     .foregroundStyle(.white)
             }
     }
@@ -135,7 +132,7 @@ struct ResumeCard: View {
             // Flat square cover card with the song under it, as "Continua ad ascoltare".
             Button(action: action) {
                 VStack(alignment: .leading, spacing: 8) {
-                    ArtworkView(track: point.track, size: 152, cornerRadius: 4)
+                    ArtworkView(track: point.track, size: 150, cornerRadius: 8)
                         .overlay {
                             Image(systemName: "play.fill")
                                 .font(.title3)
@@ -154,7 +151,7 @@ struct ResumeCard: View {
                         .foregroundStyle(ClassicPalette.secondaryText)
                         .lineLimit(1)
                 }
-                .frame(width: 152, alignment: .leading)
+                .frame(width: 150, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -196,7 +193,7 @@ struct ResumeCard: View {
 }
 
 /// A daily mix: the mosaic of the artist's songs with a glass "Mix N" badge (Seaglass), or a flat
-/// square cover and a "Playlist" line under the name (classic).
+/// square cover with its number and artist under it (classic).
 struct DailyMixCard: View {
     let mix: DailyMix
     let busy: Bool
@@ -207,9 +204,9 @@ struct DailyMixCard: View {
     }
 
     var body: some View {
-        let size: CGFloat = style.isFlat ? 152 : 150
+        let size: CGFloat = style.isFlat ? 150 : 148
         VStack(alignment: .leading, spacing: style.isFlat ? 8 : 6) {
-            PlaylistArtwork(playlist: cover, size: size, cornerRadius: style.radius(flat: 4, seaglass: 18))
+            PlaylistArtwork(playlist: cover, size: size, cornerRadius: style.radius(flat: 8, seaglass: 24))
                 .overlay(alignment: .bottomLeading) {
                     if !style.isFlat {
                         Text("Mix \(mix.number)")
@@ -231,11 +228,11 @@ struct DailyMixCard: View {
                     }
                 }
             if style.isFlat {
-                Text("Mix \(mix.number) · \(mix.artist)")
+                Text("Mix \(mix.number)")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(ClassicPalette.primaryText)
-                    .lineLimit(2)
-                Text("Playlist")
+                    .lineLimit(1)
+                Text("\(mix.artist) e simili")
                     .font(.caption)
                     .foregroundStyle(ClassicPalette.secondaryText)
                     .lineLimit(1)

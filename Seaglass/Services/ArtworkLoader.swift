@@ -26,6 +26,12 @@ actor ArtworkLoader {
         return LoadedArtwork(image: image, tint: tint(of: image), backdrop: backdrop(of: image))
     }
 
+    /// The colour and the blurred copy of any cover (a page's), from a small copy of it.
+    func look(of url: URL) async -> LoadedArtwork? {
+        guard let image = await ImageCache.shared.image(for: url, pixels: 192) else { return nil }
+        return LoadedArtwork(image: image, tint: tint(of: image), backdrop: backdrop(of: image))
+    }
+
     private func backdrop(of image: UIImage) -> UIImage? {
         guard let input = CIImage(image: image), input.extent.width > 0 else { return nil }
         let scale = 64 / max(input.extent.width, input.extent.height)

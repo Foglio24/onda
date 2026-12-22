@@ -1,5 +1,17 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.Image
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -113,6 +125,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsTranslator
@@ -244,20 +257,25 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                 }
             },
     ) {
-        if (LocalStyle.current.isFlat) FlatPlayerBackground(panel == Panel.LYRICS) else PlayerBackground(track, haze)
+        if (LocalStyle.current.isFlat) FlatPlayerBackground(panel == Panel.LYRICS) else PlayerBackground(haze)
         CompositionLocalProvider(LocalHazeState provides haze) {
-            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
                 val wide = maxWidth > maxHeight && maxWidth >= 600.dp
+                val flat = LocalStyle.current.isFlat
+                // The flat styles' page scrolls down to the screen's very edge; everything else stops above
+                // the system's bar.
+                val foot = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+                val scrolls = flat && !wide && panel == Panel.ARTWORK
                 // Upright on a tablet the player keeps a phone's proportions, centred, as on the iPad.
                 Column(
-                    if (wide) Modifier.fillMaxSize()
-                    else Modifier.fillMaxHeight().widthIn(max = 620.dp).fillMaxWidth().align(Alignment.TopCenter),
+                    (if (wide) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 620.dp).fillMaxWidth().align(Alignment.TopCenter))
+                        .padding(bottom = if (scrolls) 0.dp else foot),
                 ) {
                     // In the flat styles the lyrics and the queue have no button of their own to close them
                     // with: the chevron takes them back to the cover, as on the iPhone.
                     TopBar(
-                        onClose = if (LocalStyle.current.isFlat && panel != Panel.ARTWORK) ({ panel = Panel.ARTWORK }) else onClose,
-                        track = track,
+                        onClose = if (flat && panel != Panel.ARTWORK) ({ panel = Panel.ARTWORK }) else onClose,
+                        track = track, source = state.source,
                     )
                     if (wide) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -266,19 +284,22 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                             }
                             Spacer(Modifier.width(32.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Controls(track, position, state, panel, wide = true) { panel = if (panel == it) Panel.ARTWORK else it }
+                                Controls(track, position, state, panel, lyrics, wide = true) { panel = if (panel == it) Panel.ARTWORK else it }
                             }
                         }
-                    } else if (LocalStyle.current.isFlat && panel == Panel.ARTWORK) {
-                        ClassicPlayerPage(track, position, state, lyrics, pullDown, Modifier.weight(1f)) {
+                    } else if (scrolls) {
+                        ClassicPlayerPage(track, position, state, lyrics, pullDown, foot, Modifier.weight(1f)) {
                             panel = if (panel == it) Panel.ARTWORK else it
                         }
                     } else {
+                        // Over Seaglass's lyrics and queue the song is a small header, and the room is theirs.
+                        val compact = !flat && panel != Panel.ARTWORK
+                        if (compact) CompactHeader(track, panel, lyrics, Modifier.padding(horizontal = 24.dp, vertical = 10.dp))
                         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
                             PanelContent(panel, track, position, state, lyrics) { panel = Panel.LYRICS }
                         }
                         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp)) {
-                            Controls(track, position, state, panel) { panel = if (panel == it) Panel.ARTWORK else it }
+                            Controls(track, position, state, panel, lyrics, title = !compact) { panel = if (panel == it) Panel.ARTWORK else it }
                         }
                     }
                 }
@@ -287,16 +308,21 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
     }
 }
 
-/**
- * The classic styles' player, laid out as the common streaming apps': the cover and the controls fill the
- * screen, and it scrolls down to the lyrics' preview, the next songs, the artist and the credits, as on the
- * iPhone. The scroll is as wide as the screen with the margins inside it, so it never clips the cover's
- * shadow; scrolled, the page fades out under the header.
- */
 /** For the CI screenshots: the next classic player opens scrolled down to its cards. */
 internal object PlayerLaunch {
     @Volatile var showCards = false
 }
+
+/**
+ * The classic styles' player, laid out as the common streaming apps': the cover and the controls fill the
+ * screen, and it scrolls down to the lyrics' preview, the next songs, the artist and the credits, as on the
+ * iPhone. The scroll is as wide as the screen with the margins inside it, so it never clips the cover's
+ * shadow; scrolled, the page fades out under the header. In Classico the lyrics' card shows its top at the
+ * foot of the screen, so one sees there is more below; not with the lines already under the cover. [foot] is
+ * the system bar's height, over which the page goes on.
+ */
+/** Between the cards of the classic styles' player. */
+private val PageGap = 18.dp
 
 @Composable
 private fun ClassicPlayerPage(
@@ -305,12 +331,16 @@ private fun ClassicPlayerPage(
     state: PlayerController.State,
     lyrics: PlayerLyrics,
     pullDown: NestedScrollConnection,
+    foot: Dp,
     modifier: Modifier = Modifier,
     onPanel: (Panel) -> Unit,
 ) {
     val scroll = rememberScrollState()
+    val inPlayer by Prefs.lyricsInPlayer.flow.collectAsStateWithLifecycle()
+    val peeks = LocalStyle.current == InterfaceStyle.CLASSIC && !inPlayer
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val page = maxHeight
+        // The card's 74 points include a thin gesture bar, not three buttons.
+        val page = maxHeight - if (peeks) 74.dp + PageGap + (foot - 34.dp).coerceAtLeast(0.dp) else foot
         LaunchedEffect(Unit) {
             if (PlayerLaunch.showCards) {
                 PlayerLaunch.showCards = false
@@ -336,42 +366,46 @@ private fun ClassicPlayerPage(
                 .nestedScroll(pullDown)
                 .verticalScroll(scroll)
                 .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(PageGap),
         ) {
             Column(Modifier.height(page)) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     PanelContent(Panel.ARTWORK, track, position, state, lyrics) { onPanel(Panel.LYRICS) }
                 }
                 Column(Modifier.padding(bottom = 12.dp)) {
-                    Controls(track, position, state, Panel.ARTWORK, onPanel = onPanel)
+                    Controls(track, position, state, Panel.ARTWORK, lyrics, onPanel = onPanel)
                 }
             }
             LyricsPreviewCard(lyrics, position) { onPanel(Panel.LYRICS) }
             UpNextCard(state.upNext) { onPanel(Panel.QUEUE) }
             SongCards(track)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(6.dp + foot))
         }
     }
 }
 
-/** The artwork, blurred and enlarged behind everything (and refracted by the glass controls). */
+/**
+ * The artwork, blurred and enlarged behind everything (and refracted by the glass controls), under its own
+ * colour. Blurred once per song (see [com.onda.seaglass.playback.CoverTones]), so it's there on every
+ * Android version and costs nothing while the player opens.
+ */
 @Composable
-private fun PlayerBackground(track: Track, haze: HazeState) {
-    val color by PlayerController.artworkColor.collectAsStateWithLifecycle()
-    val tint = color ?: LocalAccent.current
-    Box(Modifier.fillMaxSize().hazeSource(haze)) {
-        AsyncImage(
-            model = track.mediumArtwork,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().scale(1.6f).blur(90.dp),
-        )
+private fun PlayerBackground(haze: HazeState) {
+    val playing by PlayerController.artworkTone.collectAsStateWithLifecycle()
+    val color by animateColorAsState(playing?.tint ?: LocalAccent.current, tween(800), label = "tint")
+    Box(Modifier.fillMaxSize().hazeSource(haze).background(Color.Black)) {
+        Crossfade(playing, Modifier.fillMaxSize(), tween(800), label = "backdrop") { tone ->
+            if (tone != null) {
+                Image(
+                    tone.backdrop, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.65f,
+                    filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+                )
+            }
+        }
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to tint.copy(alpha = 0.35f),
-                    0.5f to Color.Black.copy(alpha = 0.35f),
-                    1f to Color.Black.copy(alpha = 0.7f),
+                    listOf(color.copy(alpha = 0.75f), mixBlack(color, 0.35f).copy(alpha = 0.5f), Color.Black.copy(alpha = 0.72f)),
                 ),
             ),
         )
@@ -379,20 +413,22 @@ private fun PlayerBackground(track: Track, haze: HazeState) {
 }
 
 /**
- * The flat styles' player background: from the cover's colour at the top down to the page's colour (to
- * white in the light mode), nothing blurred; the lyrics on the cover's colour itself; and in Onda its
- * waves at the foot, in the cover's colour and the wave's.
+ * The flat styles' player background, nothing blurred: in Classico the cover's colour all the way down,
+ * darker and darker (paler in the light mode); in Onda down to the page's colour; the lyrics on the cover's
+ * colour itself; and in Onda its waves at the foot, in the cover's colour and the wave's.
  */
 @Composable
 private fun FlatPlayerBackground(lyrics: Boolean) {
     val palette = LocalPalette.current
     val cover by PlayerController.artworkColor.collectAsStateWithLifecycle()
     val color by animateColorAsState(cover ?: Color(0xFF5A5A62), tween(800), label = "player")
-    val onda = LocalStyle.current == com.onda.seaglass.data.InterfaceStyle.ONDA
+    val onda = LocalStyle.current == InterfaceStyle.ONDA
     Box(
         Modifier.fillMaxSize().background(palette.background).background(
             when {
                 lyrics -> androidx.compose.ui.graphics.SolidColor(mixBlack(color, 0.2f))
+                palette.dark && !onda -> Brush.verticalGradient(listOf(mixBlack(color, 0.12f), mixBlack(color, 0.5f), mixBlack(color, 0.8f)))
+                !onda -> Brush.verticalGradient(listOf(mix(color, Color.White, 0.5f), mix(color, Color.White, 0.72f), mix(color, Color.White, 0.88f)))
                 palette.dark -> Brush.verticalGradient(listOf(mixBlack(color, 0.15f), mixBlack(color, 0.6f), palette.background))
                 else -> Brush.verticalGradient(listOf(mix(color, Color.White, 0.5f), mix(color, Color.White, 0.85f), Color.White))
             },
@@ -412,7 +448,7 @@ private fun FlatPlayerBackground(lyrics: Boolean) {
 
 /** The player's buttons' surface: glass in Seaglass's style, a faint fill of the text's colour in the flat ones. */
 @Composable
-private fun PlayerChrome(modifier: Modifier, corner: androidx.compose.ui.unit.Dp, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+private fun PlayerChrome(modifier: Modifier, corner: Dp, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     if (LocalStyle.current.isFlat) {
         Box(modifier.clip(RoundedCornerShape(corner)).background(Ink.copy(alpha = 0.12f)), content = content)
     } else {
@@ -421,7 +457,7 @@ private fun PlayerChrome(modifier: Modifier, corner: androidx.compose.ui.unit.Dp
 }
 
 @Composable
-private fun TopBar(onClose: () -> Unit, track: Track, modifier: Modifier = Modifier) {
+private fun TopBar(onClose: () -> Unit, track: Track, source: String, modifier: Modifier = Modifier) {
     val app = LocalApp.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -430,21 +466,20 @@ private fun TopBar(onClose: () -> Unit, track: Track, modifier: Modifier = Modif
     var equalizerSheet by remember { mutableStateOf(false) }
     var karaokeDialog by remember { mutableStateOf(false) }
     val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
-    Row(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        PlayerChrome(Modifier.size(44.dp), corner = 22.dp) {
-            IconButton(onClick = onClose, modifier = Modifier.fillMaxSize()) { Icon(Icons.Rounded.KeyboardArrowDown, null) }
-        }
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(width = 36.dp, height = 5.dp).clip(CircleShape).background(Ink.copy(alpha = 0.35f)))
-            Spacer(Modifier.height(6.dp))
-            Text(tr("In riproduzione"), fontSize = 12.sp, color = Ink.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold)
-        }
-        PlayerChrome(Modifier.size(44.dp), corner = 22.dp) {
-            IconButton(onClick = { menu = true }, modifier = Modifier.fillMaxSize()) { Icon(Icons.Rounded.MoreHoriz, tr("Altro")) }
-        }
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = if (LocalStyle.current.isFlat) 12.dp else 20.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TopButton(Icons.Rounded.KeyboardArrowDown, tr("Chiudi player"), onClose)
+        // What plays: the playlist, the album, the mix; a song on its own has only "In riproduzione".
+        Text(
+            source.ifEmpty { tr("In riproduzione") }, Modifier.weight(1f), fontSize = 13.sp, color = Ink.copy(alpha = 0.8f),
+            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        TopButton(Icons.Rounded.MoreHoriz, tr("Altro")) { menu = true }
     }
-    // The song's actions, then the player's own, as on the iPhone: the sleep timer and the equalizer, and
-    // in the flat styles (whose bottom row has no karaoke button) the karaoke.
+    // The song's actions, then the player's own, as on the iPhone: the sleep timer, the
+    // equalizer and the karaoke.
     if (menu) {
         TrackMenu(
             track = track, playlistId = null, playlistIndex = null,
@@ -460,17 +495,80 @@ private fun TopBar(onClose: () -> Unit, track: Track, modifier: Modifier = Modif
                 dismiss()
                 equalizerSheet = true
             })
-            if (LocalStyle.current.isFlat) {
-                MenuItem(Icons.Rounded.Mic, tr("Karaoke AI"), {
-                    dismiss()
-                    if (openKaraoke()) karaokeDialog = true
-                })
-            }
+            MenuItem(Icons.Rounded.Mic, tr("Karaoke AI"), {
+                dismiss()
+                if (openKaraoke()) karaokeDialog = true
+            })
         }
     }
     if (timerDialog) SleepTimerDialog { timerDialog = false }
     if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
     if (karaokeDialog) KaraokeDialog { karaokeDialog = false }
+}
+
+/** Closing the player and its menu: round glass in Seaglass's style, in Classico the bare symbol. */
+@Composable
+private fun TopButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    val touch = Modifier.clip(CircleShape).clickable(onClick = onClick)
+    if (LocalStyle.current == InterfaceStyle.CLASSIC) {
+        Box(Modifier.size(44.dp).then(touch), contentAlignment = Alignment.Center) { Icon(icon, description, tint = Ink, modifier = Modifier.size(28.dp)) }
+    } else {
+        PlayerChrome(Modifier.size(44.dp).then(touch), corner = 22.dp) { Icon(icon, description, Modifier.align(Alignment.Center), tint = Ink) }
+    }
+}
+
+/** The heart: on a disc of glass in Seaglass's style; in Classico a plus that becomes a green tick. */
+@Composable
+private fun LikeButton(track: Track) {
+    val liked by Library.liked.collectAsStateWithLifecycle()
+    val on = liked.any { it.videoId == track.videoId }
+    val style = LocalStyle.current
+    val classic = style == InterfaceStyle.CLASSIC
+    val touch = Modifier.clip(CircleShape).clickable { Library.toggleLike(track) }.semantics { selected = on }
+    val symbol: @Composable (Modifier) -> Unit = {
+        Icon(
+            when {
+                classic -> if (on) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline
+                on -> Icons.Rounded.Favorite
+                else -> Icons.Rounded.FavoriteBorder
+            },
+            tr("Mi piace"), it.size(if (style == InterfaceStyle.SEAGLASS) 24.dp else 28.dp),
+            tint = if (!on) Ink else if (style == InterfaceStyle.SEAGLASS) SystemColors.pink else LocalAccent.current,
+        )
+    }
+    if (style == InterfaceStyle.SEAGLASS) PlayerChrome(Modifier.size(46.dp).then(touch), corner = 23.dp) { symbol(Modifier.align(Alignment.Center)) }
+    else Box(Modifier.size(48.dp).then(touch), contentAlignment = Alignment.Center) { symbol(Modifier) }
+}
+
+/** The lyrics' translation, where the heart is elsewhere, on a lighter disc while it shows. */
+@Composable
+private fun TranslateButton(lyrics: PlayerLyrics) {
+    val on = lyrics.showTranslation
+    PlayerChrome(Modifier.size(46.dp).clip(CircleShape).clickable { lyrics.toggle() }.semantics { selected = on }, corner = 23.dp) {
+        Box(Modifier.fillMaxSize().background(Ink.copy(alpha = if (on) 0.22f else 0f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Translate, tr(if (on) "Nascondi traduzione" else "Mostra traduzione"), tint = Ink, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+/** What goes beside the title: over Seaglass's lyrics their translation (the heart stays in "···"), else the heart. */
+@Composable
+private fun TitleButton(track: Track, panel: Panel, lyrics: PlayerLyrics) {
+    if (LocalStyle.current != InterfaceStyle.SEAGLASS || panel != Panel.LYRICS) LikeButton(track)
+    else if (lyrics.lines.any { it.isNotBlank() }) TranslateButton(lyrics)
+}
+
+/** The song over Seaglass's lyrics and queue: its cover small, its name. */
+@Composable
+private fun CompactHeader(track: Track, panel: Panel, lyrics: PlayerLyrics, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Artwork(track.largeArtwork, Modifier.size(56.dp), RoundedCornerShape(14.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(track.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.artist, fontSize = 15.sp, color = Ink.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        TitleButton(track, panel, lyrics)
+    }
 }
 
 @Composable
@@ -487,7 +585,13 @@ private fun PanelContent(
         when (shown) {
             Panel.ARTWORK -> Column(Modifier.fillMaxSize()) {
                 val scale by animateFloatAsState(if (state.isPlaying) 1f else 0.86f, label = "artwork")
-                val corner = RoundedCornerShape(coverCorner(18.dp))
+                val corner = RoundedCornerShape(
+                    when (LocalStyle.current) {
+                        InterfaceStyle.SEAGLASS -> 38.dp
+                        InterfaceStyle.CLASSIC -> 12.dp
+                        InterfaceStyle.ONDA -> 22.dp
+                    },
+                )
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Artwork(
                         track.largeArtwork,
@@ -516,19 +620,20 @@ private fun Controls(
     position: () -> Long,
     state: PlayerController.State,
     panel: Panel,
+    lyrics: PlayerLyrics,
     wide: Boolean = false,
+    title: Boolean = true,
     onPanel: (Panel) -> Unit,
 ) {
     val app = LocalApp.current
-    val accent = LocalAccent.current
-    val liked by Library.liked.collectAsStateWithLifecycle()
-    val isLiked = liked.any { it.videoId == track.videoId }
+    val seaglass = LocalStyle.current == InterfaceStyle.SEAGLASS
 
-    KaraokeBadge(Modifier.padding(bottom = 10.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // Seaglass's says it between the times.
+    if (!seaglass) KaraokeBadge(Modifier.padding(bottom = 10.dp))
+    if (title) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             Text(
-                track.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                track.title, fontSize = if (LocalStyle.current == InterfaceStyle.ONDA) 22.sp else 26.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                 modifier = Modifier.basicMarquee(),
             )
             Text(
@@ -536,18 +641,24 @@ private fun Controls(
                 modifier = Modifier.clickable { track.artistId?.let { app.open("artist/$it") } ?: app.showMenu(track) },
             )
         }
-        IconButton(onClick = { Library.toggleLike(track) }) {
-            Icon(
-                if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                tr("Mi piace"), tint = if (isLiked) accent else Ink, modifier = Modifier.size(28.dp),
-            )
-        }
+        TitleButton(track, panel, lyrics)
     }
     Spacer(Modifier.height(16.dp))
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Scrubber(position, state.durationMs, track.videoId)
         Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        // Seaglass's: back, play and forward alone; the rest is in the capsule under them.
+        if (seaglass) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = PlayerController::previous, modifier = Modifier.size(64.dp)) {
+                    Icon(Icons.Rounded.FastRewind, tr("Brano precedente"), modifier = Modifier.size(46.dp))
+                }
+                PlayButton(state.isPlaying, state.isBuffering && state.isPlaying)
+                IconButton(onClick = PlayerController::next, modifier = Modifier.size(64.dp)) {
+                    Icon(Icons.Rounded.FastForward, tr("Brano successivo"), modifier = Modifier.size(46.dp))
+                }
+            }
+        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = PlayerController::toggleShuffle) {
                 ToggleLook(Icons.Rounded.Shuffle, tr("Casuale"), state.shuffle)
             }
@@ -586,15 +697,18 @@ private fun Controls(
             }
         }
     } else {
-        // As Seaglass's on the iPhone: the lyrics, the tempo, where the sound goes, the karaoke and the queue
-        // (the sleep timer and the equalizer are in "···").
+        // As Seaglass's on the iPhone: everything that isn't back, play and forward in one capsule of glass.
         Spacer(Modifier.height(18.dp))
-        PlayerChrome(Modifier.fillMaxWidth().height(56.dp), corner = 28.dp) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        PlayerChrome(Modifier.fillMaxWidth().height(60.dp), corner = 30.dp) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 PanelButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
-                TempoButton(track, size = 48.dp)
+                PanelButton(Icons.Rounded.Shuffle, tr("Casuale"), state.shuffle, PlayerController::toggleShuffle)
+                TempoButton(track)
                 OutputButton(showName = false)
-                KaraokeButton()
+                PanelButton(
+                    if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, tr("Ripeti"),
+                    state.repeatMode != Player.REPEAT_MODE_OFF, PlayerController::cycleRepeat,
+                )
                 PanelButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), panel == Panel.QUEUE) { onPanel(Panel.QUEUE) }
             }
         }
@@ -617,7 +731,7 @@ private fun FlatBarButton(icon: ImageVector, description: String, selected: Bool
 private fun PlayButton(playing: Boolean, buffering: Boolean) {
     val style = LocalStyle.current
     val palette = LocalPalette.current
-    val symbol: @Composable (Color, androidx.compose.ui.unit.Dp) -> Unit = { tint, size ->
+    val symbol: @Composable (Color, Dp) -> Unit = { tint, size ->
         if (buffering) {
             CircularProgressIndicator(color = tint, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.75f))
         } else {
@@ -625,7 +739,7 @@ private fun PlayButton(playing: Boolean, buffering: Boolean) {
         }
     }
     when (style) {
-        com.onda.seaglass.data.InterfaceStyle.ONDA -> {
+        InterfaceStyle.ONDA -> {
             val glow = OndaColors.blue.copy(alpha = 0.45f)
             Box(
                 Modifier
@@ -638,39 +752,36 @@ private fun PlayButton(playing: Boolean, buffering: Boolean) {
                 contentAlignment = Alignment.Center,
             ) { symbol(Color.White, 40.dp) }
         }
-        com.onda.seaglass.data.InterfaceStyle.CLASSIC -> Box(
+        InterfaceStyle.CLASSIC -> Box(
             Modifier.size(80.dp).padding(4.dp).clip(CircleShape).background(palette.text).clickable(onClick = PlayerController::toggle),
             contentAlignment = Alignment.Center,
         ) { symbol(palette.background, 40.dp) }
-        else -> GlassSurface(Modifier.size(80.dp), corner = 40.dp, tint = Ink.copy(alpha = 0.10f)) {
+        else -> GlassSurface(Modifier.size(86.dp).clip(CircleShape), corner = 43.dp, tint = Ink.copy(alpha = 0.10f)) {
             Box(Modifier.fillMaxSize().clickable(onClick = PlayerController::toggle), contentAlignment = Alignment.Center) {
-                symbol(Ink, 48.dp)
+                symbol(Ink, 52.dp)
             }
         }
     }
 }
 
-/** Shuffle or repeat: the theme's colour when on (with a dot under it in the flat styles). */
+/** The flat styles' shuffle and repeat: in the theme's colour with a dot under it when on. */
 @Composable
 private fun ToggleLook(icon: ImageVector, description: String?, on: Boolean) {
     val accent = LocalAccent.current
-    if (LocalStyle.current.isFlat) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, description, tint = if (on) accent else Ink.copy(alpha = 0.7f))
-            Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(if (on) accent else Color.Transparent))
-        }
-    } else {
-        Icon(icon, description, tint = if (on) accent else Ink.copy(alpha = 0.75f))
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, description, tint = if (on) accent else Ink.copy(alpha = 0.7f))
+        Box(Modifier.padding(top = 2.dp).size(4.dp).clip(CircleShape).background(if (on) accent else Color.Transparent))
     }
 }
 
+/** A button of Seaglass's capsule: on a lighter disc while it's on. */
 @Composable
-private fun PanelButton(icon: ImageVector, description: String, selected: Boolean, onClick: () -> Unit) {
+private fun PanelButton(icon: ImageVector, description: String, on: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(Ink.copy(alpha = if (selected) 0.18f else 0f)).clickable(onClick = onClick),
+        Modifier.size(44.dp).clip(CircleShape).background(Ink.copy(alpha = if (on) 0.22f else 0f)).clickable(onClick = onClick).semantics { selected = on },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, description, tint = if (selected) LocalAccent.current else Ink, modifier = Modifier.size(24.dp))
+        Icon(icon, description, tint = Ink, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -770,8 +881,8 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
         contentAlignment = Alignment.CenterStart,
     ) {
         when (LocalStyle.current) {
-            com.onda.seaglass.data.InterfaceStyle.ONDA -> OndaLine(fraction, scrubbing = dragging != null, mark, markAlpha)
-            com.onda.seaglass.data.InterfaceStyle.CLASSIC -> {
+            InterfaceStyle.ONDA -> OndaLine(fraction, scrubbing = dragging != null, mark, markAlpha)
+            InterfaceStyle.CLASSIC -> {
                 // Classico: a thin line with a knob at where the song is.
                 val line by animateDpAsState(if (dragging != null) 12.dp else 4.dp, label = "line")
                 val knob by animateDpAsState(if (dragging != null) 16.dp else 12.dp, label = "knob")
@@ -788,12 +899,21 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
         }
     }
     val shown = dragging?.let { (it * duration).toLong() } ?: position
-    val label = remember(videoId, duration) { Streams.current(videoId)?.label }
+    val format = remember(videoId, duration) { Streams.current(videoId)?.label }
+    // In Seaglass's style also the sleep timer and what the karaoke is doing, in the format's place.
+    val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
+    val karaoke = karaokeNote()
+    val label = if (LocalStyle.current == InterfaceStyle.SEAGLASS && (timer != null || karaoke != null)) {
+        listOfNotNull(timer?.let { "☾ " + timerLabel(it) }, karaoke).joinToString(" · ")
+    } else {
+        format
+    }
     Row(Modifier.fillMaxWidth()) {
         Text(formatDuration(shown / 1000.0), fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
         Text(
             label.orEmpty(), Modifier.weight(1f), fontSize = 11.sp, color = Ink.copy(alpha = 0.45f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Text("-" + formatDuration(((duration - shown) / 1000.0).coerceAtLeast(0.0)), fontSize = 12.sp, color = Ink.copy(alpha = 0.6f))
     }
@@ -822,7 +942,16 @@ private fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
             }
             else -> Message(tr("Testo non disponibile"), tr("LRCLIB non ha il testo di questo brano."), Modifier.align(Alignment.Center))
         }
-        if (lines.any { it.isNotBlank() }) {
+        if (LocalStyle.current == InterfaceStyle.SEAGLASS) {
+            // The translation's button is in the header (see [TitleButton]); here only how it's going, and the
+            // karaoke beside the words it's for, as Apple Music's Sing.
+            holder.status?.let {
+                Text(it, Modifier.align(Alignment.TopEnd).padding(top = 4.dp), fontSize = 12.sp, color = Ink.copy(alpha = 0.7f))
+            }
+            if (lines.any { it.isNotBlank() }) {
+                PlayerChrome(Modifier.align(Alignment.BottomEnd).padding(bottom = 10.dp).clip(CircleShape), corner = 24.dp) { KaraokeButton() }
+            }
+        } else if (lines.any { it.isNotBlank() }) {
             Column(Modifier.align(Alignment.TopEnd).padding(top = 4.dp), horizontalAlignment = Alignment.End) {
                 GlassSurface(corner = 18.dp) {
                     Row(

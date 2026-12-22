@@ -25,13 +25,13 @@ enum InterfaceStyle: String, CaseIterable, Identifiable {
     /// draws it in its own way (see `OndaStyle.swift`).
     var isFlat: Bool { self != .seaglass }
 
-    /// A cover's corner radius: as asked in Seaglass's style; nearly square (6 points at most) in the
+    /// A cover's corner radius: as asked in Seaglass's style; nearly square (8 points at most) in the
     /// classic one, as covers are in the common streaming apps; round in Onda (14 at least, never more
     /// than a third of the cover's side, which the views don't know: 14 to 22).
     func coverRadius(_ radius: CGFloat) -> CGFloat {
         switch self {
         case .seaglass: return radius
-        case .classic: return min(radius, 6)
+        case .classic: return min(radius, 8)
         case .onda: return min(max(radius * 1.4, 14), 22)
         }
     }
@@ -274,15 +274,17 @@ struct ClassicBottomBar: View {
             .padding(.top, 2)
         }
         // As the common streaming apps' bar: a fade from clear above the mini player to nearly
-        // opaque at the screen's edge, so the page shows through it, dimmer towards the bottom.
+        // opaque under the tabs, so the page shows through at the top and never crosses their names.
         .background {
             LinearGradient(stops: [
                 .init(color: ClassicPalette.background.opacity(0), location: 0),
-                .init(color: ClassicPalette.background.opacity(0.72), location: 0.42),
-                .init(color: ClassicPalette.background.opacity(0.9), location: 1),
+                .init(color: ClassicPalette.background.opacity(0.76), location: 0.36),
+                .init(color: ClassicPalette.background.opacity(0.95), location: 0.58),
+                .init(color: ClassicPalette.background.opacity(0.98), location: 1),
             ], startPoint: .top, endPoint: .bottom)
             .padding(.top, player.current != nil ? 0 : -28)
-            .ignoresSafeArea(edges: .bottom)
+            // Not under the keyboard: stretched down there, the fade was still clear behind the tabs.
+            .ignoresSafeArea(.container, edges: .bottom)
             .allowsHitTesting(false)
         }
     }
@@ -318,7 +320,7 @@ struct ClassicMiniPlayer: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ArtworkView(track: player.current, size: 40, cornerRadius: style.flatRadius(4))
+            ArtworkView(track: player.current, size: 42, cornerRadius: style.flatRadius(7))
             VStack(alignment: .leading, spacing: 1) {
                 Text(player.current?.title ?? "")
                     .font(.footnote.weight(.bold))
@@ -341,7 +343,8 @@ struct ClassicMiniPlayer: View {
                             .contentTransition(.symbolEffect(.replace))
                     }
                 }
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
         }
@@ -349,7 +352,8 @@ struct ClassicMiniPlayer: View {
         .padding(.trailing, 6)
         .padding(.vertical, 8)
         .foregroundStyle(.white)
-        .background(player.artworkColor.mix(with: .black, by: 0.5), in: .rect(cornerRadius: style == .onda ? 14 : 8))
+        .background(player.artworkColor.mix(with: .black, by: style == .onda ? 0.5 : 0.42),
+                    in: .rect(cornerRadius: style == .onda ? 14 : 12, style: .continuous))
         .overlay(alignment: .bottom) { ClassicMiniProgress().padding(.horizontal, 8) }
         .contentShape(.rect)
         .onTapGesture { onOpen() }
@@ -430,6 +434,8 @@ struct ProfileButton: View {
 struct ClassicHeader<Middle: View, Trailing: View>: View {
     @Environment(\.interfaceStyle) private var style
     var title: LocalizedStringKey?
+    /// The Home's green behind it, as on the page under it (Classico).
+    var washed = false
     @ViewBuilder var middle: Middle
     @ViewBuilder var trailing: Trailing
 
@@ -454,7 +460,9 @@ struct ClassicHeader<Middle: View, Trailing: View>: View {
         }
         .frame(height: 48)
         .padding(.horizontal, 16)
-        .background { AmbientBackground() }
+        .background {
+            if washed, style == .classic { ClassicWash.home } else { FlatBackground(mac: ProcessInfo.processInfo.isMacCatalystApp) }
+        }
     }
 }
 
@@ -588,7 +596,8 @@ struct ClassicProfileDrawer: View {
     }
 }
 
-/// A filter chip of the classic style (Home, Libreria): green when on, dark grey when off.
+/// A filter chip of the classic style (Home, Libreria): green when on, a see-through grey when off, so
+/// the Home's green shows through it.
 struct ClassicPill: View {
     @Environment(\.interfaceStyle) private var style
     let title: LocalizedStringKey
@@ -604,7 +613,7 @@ struct ClassicPill: View {
                 .foregroundStyle(selected ? (onda ? OndaColors.ink : Color.black) : ClassicPalette.primaryText)
                 .padding(.horizontal, onda ? 16 : 14)
                 .padding(.vertical, onda ? 9 : 8)
-                .background(selected ? ClassicPalette.accent : ClassicPalette.pill, in: .capsule)
+                .background(selected ? ClassicPalette.accent : (onda ? ClassicPalette.pill : Color.primary.opacity(0.12)), in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

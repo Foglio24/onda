@@ -35,8 +35,8 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.48.0 (build 121) | `v1.48.0`, the repository's "Latest"; AltStore source at 1.48.0 / 121 | `main` |
-| Android | 0.10.0 (versionCode 15), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.10.0` (not Latest) | `main`, `android/` |
+| iPhone, iPad, Mac | 1.49.1 (build 123) | `v1.49.1`, the repository's "Latest"; AltStore source at 1.49.1 / 123 | `main` |
+| Android | 0.11.0 (versionCode 17), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.11.0` (not Latest) | `main`, `android/` |
 | Windows | 1.11.0 | `windows-v1.11.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
@@ -148,7 +148,9 @@ was the test-key 0.8.0 APK sent on 2026-12-19, fixed by uninstalling once). Andr
 networks only, verifies the APK (release URL, GitHub's size and SHA-256 `digest`, package, higher version code, the
 installed app's signing certificate) and installs it with `PackageInstaller` when nothing plays, nothing downloads
 and the app isn't visible; silent (`USER_ACTION_NOT_REQUIRED`) on Android 12+ once Seaglass is the installer of
-record, otherwise Android's confirmation through a notification. SECURITY.md lists these checks. 0.10.0 itself still
+record, otherwise Android's confirmation through a notification (0.10.0 lacked the
+`UPDATE_PACKAGES_WITHOUT_USER_ACTION` permission, so it always asked; 0.10.1 has it, and a `Mutex` around the
+downloaded file). Nobody has watched an update install itself on a real phone yet. SECURITY.md lists these checks. 0.10.0 itself still
 installs from the browser. Windows 1.11.0 (`update/AppUpdater.kt` `installIfIdle`) installs a ready update straight
 away when the window is in the tray, nothing plays (for 2 minutes) and nothing downloads, and the installer
 (`/SEAGLASSBACKGROUND`) starts Seaglass again with `--background`. Android tablets (`isRegularWidth()`, 600 dp, in
@@ -227,8 +229,32 @@ means `SegueRender` waiting for the echo before handing back, an engine change l
 the audio), never the network, and never moves the next song or the songs added with Riproduci dopo
 (`PlayerController.partyStretch`, `reorderUpcoming`). Android doesn't have it (said in the changelog). Since 1.48.0
 its page opens from Settings › Riproduzione only: the owner asked to take its row out of the queue.
+1.49.0 (the owner saw both looks as mockups and approved them): **Seaglass and Classico refreshed**, Onda left as it
+was, so a change for Classico alone tests `style == .classic`, not `isFlat`. `Views/CoverPages.swift` holds what the
+pages take from a cover (`CoverTones`, the backdrops, `CoverPageHeader`, the title that shows once scrolled) and
+`Views/HomeCards.swift` the Home's cards; Onda's heads are the `ondaHead`/`ondaHeader` functions beside them. What
+follows the scrolling reads `PageScroll` in a view of its own, so the page isn't drawn again. On a Mac
+`BrowseBackground` must stay a wash that only changes from top to bottom: the window draws it behind the sidebar too.
+The library's grid is `library.grid` (on), the volume bar `player.volumeBar` now defaults to off. Android 0.11.0
+has the same: `ui/CoverPages.kt` and `ui/HomeCards.kt` are those two files, `playback/CoverTones.kt` the covers' colours
+and small blurred copies (drawn stretched, so no live blur), and `PlayerController.State.source`/`playlistId` say what
+plays (`plays()` lights a page's shuffle; every `play()` from a page passes its `source`). Windows is next.
+1.49.1: a `.plain` button with glass takes taps only on its symbol unless it has a `contentShape`, while interactive
+glass lights up everywhere (that was "pause doesn't always work"): give every new button one. The player's glass goes
+through `PlayerGlass`, still while a sheet is open over it (`playerCovered`), as interactive glass follows touches on
+the sheet too. A list's shuffle button is lit through `NowPlayingState.plays(playlist:source:)`.
 | Account service | deployed | none | `main`, `server/account/` (deploys by itself) |
 | Website | deployed | none | `main`, `site/` (deploys by itself) |
+**The website redrawn (2026-12-21).** The owner asked for it "more Apple style, with the same marketing logic and
+functions": one page of black and light bands, a highlights carousel, a switcher for the three looks, tabs for the
+devices, a comparison of the four versions (`#compare`: update it when a feature reaches another version) and
+downloads opened on the visitor's own device. The account page (`server/account`) is a separate service and was not
+touched: the build stamps its address on the two links marked `data-stamp="account"`. The build also points the
+Windows and Android buttons at the newest release's file, so `windows.yml` and `android.yml` deploy the site again
+after a release. The film (`site/assets/film/seaglass.mp4`) goes through a small Worker (`site/worker.js`, for that
+folder only) because Safari plays a video only from a server that answers `Range`, which static assets don't.
+The pictures come from `Tools/Screenshots/run.sh` with the kind `site` (the `ui-preview.yml` workflow), as 600 px
+WebP; the ones that show lyrics use the demo's invented lines.
 Also in 1.45.0: the lyrics' preview under the player's cover (`NowPlayingView.playerLyricLines`) has one fixed
 height (`lyricLinesHeight`, scaled with the text size), kept empty when there is nothing to show, and
 `PlayerLyricLines` picks the largest font that fits (`ViewThatFits`). The owner saw the cover resize, and

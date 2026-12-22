@@ -5,6 +5,10 @@ import UIKit
 extension EnvironmentValues {
     /// The Mac player's text follows its panel's space; other lists keep their normal typography.
     @Entry var playerTextScale: CGFloat = 1
+    /// One of the player's sheets (the tempo, the equalizer, the queue…) is open over it.
+    @Entry var playerCovered = false
+    /// The translation's button is in the player's header, not on the lyrics.
+    @Entry var translatesFromHeader = false
 }
 
 /// The full-screen player. It doesn't observe the playback position itself: only the scrubber
@@ -17,7 +21,7 @@ struct NowPlayingView: View {
     /// The card the player sits on (see `PlayerCard`): it follows drags and animates closing.
     @Environment(\.playerCard) private var card
     @AppStorage(Preferences.spatialAudio) private var spatialAudio = true
-    @AppStorage(Preferences.playerVolumeBar) private var playerVolumeBar = true
+    @AppStorage(Preferences.playerVolumeBar) private var playerVolumeBar = false
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
     @Environment(\.interfaceStyle) private var style
     /// The app's light or dark mode (the player sets its own for what's inside it).
@@ -78,6 +82,7 @@ struct NowPlayingView: View {
         // Dark on the cover's colours; in the classic style's light mode, light (the text and the
         // controls follow it: they are drawn in the primary colour).
         .environment(\.colorScheme, lightPlayer ? .light : .dark)
+        .environment(\.playerCovered, isCovered)
         .animation(.smooth(duration: 0.35), value: panel)
         .sheet(item: router.addToPlaylistBinding(fromPlayer: true)) { track in
             AddToPlaylistSheet(track: track).appEnvironment()
@@ -136,6 +141,10 @@ struct NowPlayingView: View {
         }
     }
 
+    private var isCovered: Bool {
+        showTempo || showEqualizer || showClassicQueue || paywall != nil || router.trackToAdd != nil || router.page != nil
+    }
+
     /// An iPad in landscape (or a wide window): the lyrics or the queue open beside the player
     /// instead of in the cover's place.
     @ViewBuilder private func layout(for size: CGSize) -> some View {
@@ -182,12 +191,12 @@ struct NowPlayingView: View {
             .simultaneousGesture(dismissDrag)
             if panel != .artwork {
                 panelContent
+                    .environment(\.translatesFromHeader, true)
                     .frame(maxHeight: .infinity)
                     .overlay(alignment: .bottomTrailing) { singControl }
             }
             errorLabel
-            PlayerScrubber()
-            badges
+            PlayerScrubber { scrubberNote }
             controls
             if playerVolumeBar { PlayerVolumeBar() }
             bottomBar
@@ -209,17 +218,19 @@ struct NowPlayingView: View {
                 classicTopBar
                     .contentShape(.rect)
                     .simultaneousGesture(dismissDrag)
+                let peek = peeksLyrics ? Self.lyricsPeek : 0
+                let below = peeksLyrics ? 8 + Self.bottomInset : 0
                 GeometryReader { geometry in
                     ScrollView(.vertical) {
                         VStack(spacing: 18) {
                             classicPlayerPage
-                                .frame(height: geometry.size.height)
+                                .frame(height: geometry.size.height - (peek > 0 ? peek + 18 : 0))
                             if !isEpisode { classicLyricsCard }
                             classicUpNextCard
                             // The artist, their concerts and the song's credits, as the streaming apps.
                             if !isEpisode, let track = player.current { ClassicSongCards(track: track) }
                         }
-                        .padding(.bottom, 24)
+                        .padding(.bottom, 24 + below)
                         // Never wider than the screen, whatever a card holds (a wide photo once made the
                         // whole page wider, cutting off its right side).
                         .frame(width: geometry.size.width)
@@ -260,8 +271,21 @@ struct NowPlayingView: View {
                     // cover's shadow along two straight lines, a dark band on each side of the cover.
                     .padding(.horizontal, -Self.sideMargin)
                 }
+                // Down to the screen's edge, where the lyrics' card shows its top.
+                .padding(.bottom, -below)
             }
         }
+    }
+
+    /// In Classico the lyrics' card rises a little from the bottom of the screen, as the common streaming
+    /// apps', so one sees there is more under the player. Not with the lines already under the cover.
+    private var peeksLyrics: Bool { style == .classic && !isEpisode && !lyricsInPlayer }
+    /// How much of the card shows.
+    private static let lyricsPeek: CGFloat = 74
+    /// The space of the Home indicator.
+    private static var bottomInset: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.safeAreaInsets.bottom ?? 0
     }
 
     /// The line being sung and the next, under the cover, when Settings › Testi › Anteprima nel player
@@ -296,7 +320,7 @@ struct NowPlayingView: View {
             classicTitleRow
             errorLabel
                 .padding(.top, 6)
-            PlayerScrubber(classic: true, onda: style == .onda, waving: player.isPlaying)
+            PlayerScrubber(classic: true, onda: style == .onda, waving: player.isPlaying) { EmptyView() }
                 .padding(.top, 14)
             controls
                 .padding(.top, 6)
@@ -315,7 +339,7 @@ struct NowPlayingView: View {
             }
             .frame(maxHeight: .infinity)
             .overlay(alignment: .bottomTrailing) { singControl }
-            PlayerScrubber(classic: true, onda: style == .onda, waving: player.isPlaying)
+            PlayerScrubber(classic: true, onda: style == .onda, waving: player.isPlaying) { EmptyView() }
             HStack {
                 Spacer()
                 playButton
@@ -330,7 +354,7 @@ struct NowPlayingView: View {
             Button { withAnimation { panel = .artwork } } label: {
                 Image(systemName: "chevron.down")
                     .font(.title3.weight(.semibold))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(.rect)
             }
             .accessibilityLabel(Text("Chiudi"))
             Spacer(minLength: 8)
@@ -409,8 +433,7 @@ struct NowPlayingView: View {
                 .contentShape(.rect)
                 .simultaneousGesture(dismissDrag)
                 errorLabel
-                PlayerScrubber()
-                badges
+                PlayerScrubber { scrubberNote }
                 controls
                 if playerVolumeBar { PlayerVolumeBar() }
                 bottomBar
@@ -504,7 +527,7 @@ struct NowPlayingView: View {
 
     @ViewBuilder private var background: some View {
         if style.isFlat {
-            // From the cover's colour at the top down to the page's black, with nothing blurred behind.
+            // From the cover's colour at the top down, with nothing blurred behind.
             ZStack {
                 ClassicPalette.background
                 if panel == .lyrics, style == .onda {
@@ -517,8 +540,14 @@ struct NowPlayingView: View {
                     // The lyrics sit on the cover's colour itself.
                     player.artworkColor.mix(with: .black, by: 0.2)
                 } else if lightPlayer {
-                    LinearGradient(colors: [player.artworkColor.mix(with: .white, by: 0.5), player.artworkColor.mix(with: .white, by: 0.85),
-                                            Color.white],
+                    LinearGradient(colors: [player.artworkColor.mix(with: .white, by: 0.5),
+                                            player.artworkColor.mix(with: .white, by: style == .onda ? 0.85 : 0.72),
+                                            style == .onda ? Color.white : player.artworkColor.mix(with: .white, by: 0.88)],
+                                   startPoint: .top, endPoint: .bottom)
+                } else if style == .classic {
+                    // The cover's colour all the way down, darker and darker.
+                    LinearGradient(colors: [player.artworkColor.mix(with: .black, by: 0.12), player.artworkColor.mix(with: .black, by: 0.5),
+                                            player.artworkColor.mix(with: .black, by: 0.8)],
                                    startPoint: .top, endPoint: .bottom)
                 } else {
                     LinearGradient(colors: [player.artworkColor.mix(with: .black, by: 0.15), player.artworkColor.mix(with: .black, by: 0.6),
@@ -546,41 +575,42 @@ struct NowPlayingView: View {
                 Image(uiImage: backdrop)
                     .resizable()
                     .scaledToFill()
-                    .opacity(0.55)
+                    .opacity(0.65)
             }
-            LinearGradient(colors: [player.artworkColor.opacity(0.85), player.artworkColor.opacity(0.4), .black.opacity(0.9)],
+            LinearGradient(colors: [player.artworkColor.opacity(0.75), player.artworkColor.mix(with: .black, by: 0.35).opacity(0.5),
+                                    .black.opacity(0.72)],
                            startPoint: .top, endPoint: .bottom)
         }
         .ignoresSafeArea()
         .animation(.easeInOut(duration: 0.8), value: player.artworkColor)
     }
 
+    /// Seaglass's header: closing and the song's actions in round glass, what plays between them.
     private var topBar: some View {
-        HStack {
-            Button { close() } label: {
-                Image(systemName: "chevron.down")
-                    .font(.title3.weight(.semibold))
-                    .frame(width: 44, height: 44)
-            }
-            Spacer()
-            VStack(spacing: 2) {
-                Text("IN RIPRODUZIONE DA")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Color.primary.opacity(0.6))
-                Text(player.source)
-                    .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
-            }
-            Spacer()
+        HStack(spacing: 12) {
+            Button { close() } label: { roundButton("chevron.down") }
+                .accessibilityLabel(Text("Chiudi player"))
+            Text(player.source)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.primary.opacity(0.8))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
             Menu {
                 moreMenu
             } label: {
-                Image(systemName: "ellipsis")
-                    .font(.title3.weight(.semibold))
-                    .frame(width: 44, height: 44)
+                roundButton("ellipsis")
             }
+            .accessibilityLabel(Text("Opzioni"))
         }
         .buttonStyle(.plain)
+    }
+
+    private func roundButton(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.body.weight(.semibold))
+            .frame(width: 44, height: 44)
+            .contentShape(.circle)
+            .modifier(PlayerGlass(shape: .circle))
     }
 
     /// Classic header: just the source between chevron and ···, as the common streaming apps.
@@ -589,7 +619,7 @@ struct NowPlayingView: View {
             Button { close() } label: {
                 Image(systemName: "chevron.down")
                     .font(.title3.weight(.semibold))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(.rect)
             }
             Spacer(minLength: 8)
             Text(player.source)
@@ -601,7 +631,7 @@ struct NowPlayingView: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.title3.weight(.semibold))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(.rect)
             }
         }
         .buttonStyle(.plain)
@@ -644,14 +674,14 @@ struct NowPlayingView: View {
                 ShareLink(item: url) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.title3)
-                        .frame(width: 44, height: 44)
+                        .frame(width: 44, height: 44).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
             }
             Button { showClassicQueue = true } label: {
                 Image(systemName: "list.bullet")
                     .font(.title3)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Coda"))
@@ -676,10 +706,11 @@ struct NowPlayingView: View {
                         return
                     }
                     translateLyrics.toggle()
+                    UserDefaults.standard.set(true, forKey: Preferences.lyricsTranslateUsed)
                 } label: {
                     Image(systemName: "translate")
                         .font(.body.weight(.semibold))
-                        .frame(width: 40, height: 40)
+                        .frame(width: 40, height: 40).contentShape(.rect)
                         .background(Color.black.opacity(translateLyrics ? 0.45 : 0.22), in: .circle)
                 }
                 .buttonStyle(.plain)
@@ -851,7 +882,8 @@ struct NowPlayingView: View {
     }
 
     private var artwork: some View {
-        InteractiveArtwork(track: player.current, isPlaying: player.isPlaying, tiltsWithFinger: !style.isFlat || Self.isMac) {
+        InteractiveArtwork(track: player.current, isPlaying: player.isPlaying, tiltsWithFinger: !style.isFlat || Self.isMac,
+                           cornerRadius: style == .seaglass ? (Self.isMac ? 28 : 38) : style == .classic ? 12 : 22) {
             // Double tap likes the song (never un-likes it, like a double tap on a photo).
             if let track = player.current, !track.isPodcastEpisode, !library.isLiked(track) { library.toggleLike(track) }
         }
@@ -866,8 +898,9 @@ struct NowPlayingView: View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(player.current?.title ?? "—")
-                    .font(.title2.bold())
+                    .font(.title.bold())
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Button {
                     if let track = player.current, track.isPodcastEpisode {
                         if let show = track.podcastID, !show.isEmpty { router.page = .podcast(id: show) }
@@ -883,16 +916,13 @@ struct NowPlayingView: View {
                 .buttonStyle(.plain)
             }
             Spacer()
-            if !isEpisode {
-                addToPlaylistButton
-                likeButton
-            }
+            if !isEpisode { likeButton }
         }
     }
 
     private var compactHeader: some View {
         HStack(spacing: 12) {
-            ArtworkView(track: player.current, size: 56, cornerRadius: 10)
+            ArtworkView(track: player.current, size: 56, cornerRadius: 14)
             VStack(alignment: .leading, spacing: 2) {
                 Text(player.current?.title ?? "")
                     .font(.headline)
@@ -904,22 +934,20 @@ struct NowPlayingView: View {
             }
             Spacer()
             if !isEpisode {
-                addToPlaylistButton
-                likeButton
+                // Over the lyrics, their translation where the heart is elsewhere (the heart stays in ···).
+                if panel == .lyrics {
+                    if hasSyncedLyrics { LyricsTranslateButton(inHeader: true) }
+                } else {
+                    likeButton
+                }
             }
         }
     }
 
-    private var addToPlaylistButton: some View {
-        Button {
-            router.trackToAdd = player.current
-        } label: {
-            Image(systemName: "text.badge.plus")
-                .font(.title3)
-                .frame(width: 40, height: 44)
-        }
-        .buttonStyle(.plain)
-        .disabled(player.current == nil)
+    private var hasSyncedLyrics: Bool {
+        if LaunchScene.playerPreviewLyrics != nil { return true }
+        if case .synced = player.lyrics { return true }
+        return false
     }
 
     private var likeButton: some View {
@@ -930,9 +958,11 @@ struct NowPlayingView: View {
                 .font(.title2)
                 .foregroundStyle(isLiked ? (style.isFlat ? ClassicPalette.accent : Color.pink) : Color.primary)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 40, height: 44)
+                .modifier(LikeButtonLook(glass: style == .seaglass && !Self.isMac))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text("Mi piace"))
+        .accessibilityAddTraits(isLiked ? .isSelected : [])
     }
 
     private var isLiked: Bool {
@@ -940,7 +970,35 @@ struct NowPlayingView: View {
         return library.isLiked(track)
     }
 
-    /// Format, spatial audio and sleep timer, like the badges in the Music app.
+    /// Between the times, in Seaglass's style: what is being prepared, the timer, or the format and the
+    /// spatial audio, on one line of plain text.
+    @ViewBuilder private var scrubberNote: some View {
+        HStack(spacing: 6) {
+            switch player.sleepTimer {
+            case .off: EmptyView()
+            case .at(let end): Label { Text(end, style: .timer) } icon: { Image(systemName: "moon.fill") }
+            case .endOfTrack: Label("Fine brano", systemImage: "moon.fill")
+            }
+            if player.karaokeMode != .off, !isEpisode {
+                switch player.karaokeStatus {
+                case .preparing(let value, let remaining): Text(Self.karaokeProgressText(value, remaining: remaining))
+                case .failed: Text("Karaoke non riuscito")
+                case .ready, .idle: Text(player.karaokeMode.title)
+                }
+            } else if case .preparing(let value) = player.spatialStatus {
+                Text("Spazio Seaglass \(value.formatted(.percent.precision(.fractionLength(0))))")
+            } else if player.sleepTimer == .off {
+                Text(verbatim: [player.streamInfo, spatialAudio ? String(localized: "Audio spaziale") : nil]
+                    .compactMap(\.self).joined(separator: " · "))
+            }
+        }
+        .labelStyle(.titleAndIcon)
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+
+    /// Format, spatial audio and sleep timer, like the badges in the Music app (the Mac's player).
     private var badges: some View {
         HStack(spacing: 8) {
             if let info = player.streamInfo {
@@ -1023,22 +1081,22 @@ struct NowPlayingView: View {
     private var episodeControls: some View {
         HStack {
             Button { player.previous() } label: {
-                Image(systemName: "backward.fill").font(.title3).frame(width: 44, height: 44)
+                Image(systemName: "backward.fill").font(.title3).frame(width: 44, height: 44).contentShape(.rect)
             }
             .foregroundStyle(Color.primary.opacity(0.7))
             Spacer()
             Button { player.skip(by: -15) } label: {
-                Image(systemName: "gobackward.15").font(.system(size: 30)).frame(width: 56, height: 56)
+                Image(systemName: "gobackward.15").font(.system(size: 30)).frame(width: 56, height: 56).contentShape(.rect)
             }
             Spacer()
             playButton
             Spacer()
             Button { player.skip(by: 30) } label: {
-                Image(systemName: "goforward.30").font(.system(size: 30)).frame(width: 56, height: 56)
+                Image(systemName: "goforward.30").font(.system(size: 30)).frame(width: 56, height: 56).contentShape(.rect)
             }
             Spacer()
             Button { player.next() } label: {
-                Image(systemName: "forward.fill").font(.title3).frame(width: 44, height: 44)
+                Image(systemName: "forward.fill").font(.title3).frame(width: 44, height: 44).contentShape(.rect)
             }
             .foregroundStyle(Color.primary.opacity(0.7))
         }
@@ -1057,25 +1115,53 @@ struct NowPlayingView: View {
                         .contentTransition(.symbolEffect(.replace))
                 }
             }
-            .frame(width: 76, height: 76)
+            .frame(width: gathersControls ? 86 : 76, height: gathersControls ? 86 : 76)
+            // The whole disc is the button: without it only the symbol in the middle took the tap, while
+            // the glass around it lit up as if pressed and the music played on.
+            .contentShape(.circle)
             .modifier(PlayButtonLook(classic: style.isFlat, onda: style == .onda))
         }
     }
 
-    private var songControls: some View {
+    /// Seaglass on the iPhone and the iPad: back, play and forward alone, shuffle and repeat with the
+    /// player's other buttons in the capsule at the bottom.
+    private var gathersControls: Bool { style == .seaglass && !Self.isMac }
+
+    @ViewBuilder private var songControls: some View {
+        if gathersControls {
+            HStack(spacing: 34) {
+                Button { player.previous() } label: {
+                    Image(systemName: "backward.fill").font(.system(size: 32)).frame(width: 64, height: 64).contentShape(.rect)
+                }
+                .accessibilityLabel(Text("Brano precedente"))
+                playButton
+                Button { player.next() } label: {
+                    Image(systemName: "forward.fill").font(.system(size: 32)).frame(width: 64, height: 64).contentShape(.rect)
+                }
+                .accessibilityLabel(Text("Brano successivo"))
+            }
+            .buttonStyle(.plain)
+        } else {
+            rowControls
+        }
+    }
+
+    private var rowControls: some View {
         HStack {
             Button { player.toggleShuffle() } label: {
                 toggleLook("shuffle", on: player.shuffleEnabled)
             }
             Spacer()
             Button { player.previous() } label: {
-                Image(systemName: "backward.fill").font(.system(size: 30)).frame(width: 56, height: 56)
+                Image(systemName: style == .classic ? "backward.end.fill" : "backward.fill")
+                    .font(.system(size: 30)).frame(width: 56, height: 56).contentShape(.rect)
             }
             Spacer()
             playButton
             Spacer()
             Button { player.next() } label: {
-                Image(systemName: "forward.fill").font(.system(size: 30)).frame(width: 56, height: 56)
+                Image(systemName: style == .classic ? "forward.end.fill" : "forward.fill")
+                    .font(.system(size: 30)).frame(width: 56, height: 56).contentShape(.rect)
             }
             Spacer()
             Button { player.cycleRepeat() } label: {
@@ -1095,34 +1181,50 @@ struct NowPlayingView: View {
                     .frame(width: 4, height: 4)
                     .opacity(on ? 1 : 0)
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 44, height: 44).contentShape(.rect)
             .foregroundStyle(on ? ClassicPalette.accent : Color.primary.opacity(0.7))
         } else {
             Image(systemName: symbol)
                 .font(.title3)
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44).contentShape(.rect)
                 .background(Color.primary.opacity(on ? 0.22 : 0), in: .circle)
-                .foregroundStyle(Color.primary.opacity(on ? 1 : 0.55))
+                .foregroundStyle(Color.primary.opacity(on || gathersControls ? 1 : 0.55))
         }
     }
 
+    /// Everything that isn't back, play and forward, in one capsule of glass.
     private var bottomBar: some View {
-        HStack {
+        HStack(spacing: 0) {
             panelButton(.lyrics, symbol: isEpisode ? "list.bullet.rectangle" : "quote.bubble")
-            Spacer()
+                .accessibilityLabel(Text(isEpisode ? "Capitoli" : "Mostra testo"))
+            Spacer(minLength: 0)
             // A song's karaoke is beside its lyrics (see `singControl`), as Apple Music's Sing.
             if isEpisode {
                 speedMenu
-                Spacer()
-            }
-            if !isEpisode {
+            } else {
+                Button { player.toggleShuffle() } label: { toggleLook("shuffle", on: player.shuffleEnabled) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Casuale"))
+                Spacer(minLength: 0)
                 tempoButton
-                Spacer()
             }
+            Spacer(minLength: 0)
             AirPlayButton(activeTint: accent.color).frame(width: 44, height: 44)
-            Spacer()
+            Spacer(minLength: 0)
+            if !isEpisode {
+                Button { player.cycleRepeat() } label: {
+                    toggleLook(player.repeatMode.symbol, on: player.repeatMode != .off)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Ripeti"))
+                Spacer(minLength: 0)
+            }
             panelButton(.queue, symbol: "list.bullet")
+                .accessibilityLabel(Text("Coda"))
         }
+        .padding(.horizontal, 12)
+        .frame(height: 60)
+        .glassEffect(.regular, in: .capsule)
     }
 
     private static let speeds: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
@@ -1146,7 +1248,7 @@ struct NowPlayingView: View {
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44).contentShape(.rect)
                 .background(Color.primary.opacity(player.episodeSpeed == 1 ? 0 : 0.2), in: .circle)
         }
         .buttonStyle(.plain)
@@ -1167,7 +1269,7 @@ struct NowPlayingView: View {
                         .minimumScaleFactor(0.6)
                 }
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 44, height: 44).contentShape(.rect)
             .modifier(PlayerButtonOn(on: player.songTempo != 0, onda: style == .onda))
             .overlay(alignment: .topTrailing) {
                 if !account.unlocks(.tempo) { PremiumLock().offset(x: -2, y: 4) }
@@ -1186,7 +1288,7 @@ struct NowPlayingView: View {
             Button { paywall = .karaoke } label: {
                 Image(systemName: "music.mic")
                     .font(.title3)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: 44).contentShape(.rect)
                     .overlay(alignment: .topTrailing) { PremiumLock().offset(x: -2, y: 4) }
             }
             .buttonStyle(.plain)
@@ -1216,7 +1318,7 @@ struct NowPlayingView: View {
         } label: {
             Image(systemName: player.karaokeMode == .off ? "music.mic" : player.karaokeMode.symbol)
                 .font(.title3)
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44).contentShape(.rect)
                 .modifier(PlayerButtonOn(on: player.karaokeMode != .off, onda: style == .onda))
         }
         .buttonStyle(.plain)
@@ -1306,12 +1408,12 @@ struct NowPlayingView: View {
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.body.weight(.semibold))
-                            .frame(width: 32, height: 32)
+                            .frame(width: 32, height: 32).contentShape(.rect)
                             .modifier(MacPlayerChrome(classic: style.isFlat, shape: .circle))
                     }
                     .buttonStyle(.plain)
                 }
-                PlayerScrubber(classic: style.isFlat, onda: style == .onda, waving: player.isPlaying)
+                PlayerScrubber(classic: style.isFlat, onda: style == .onda, waving: player.isPlaying) { EmptyView() }
                 badges
                 controls
                 errorLabel
@@ -1346,7 +1448,7 @@ struct NowPlayingView: View {
         } label: {
             Image(systemName: symbol)
                 .font(.title3)
-                .frame(width: 44, height: 44)
+                .frame(width: 44, height: 44).contentShape(.rect)
                 .background(Color.primary.opacity(panel == target ? 0.2 : 0), in: .circle)
         }
         .buttonStyle(.plain)
@@ -1387,11 +1489,13 @@ private struct MacPlayerCloseButton: UIViewRepresentable {
 /// competes with the slider and often swallows the end of the drag, so the seek never happened.
 /// A high-priority drag gesture always wins and seeks to wherever the finger lifts.
 /// It is the only part of the player that follows the position, four times a second.
-private struct PlayerScrubber: View {
+private struct PlayerScrubber<Note: View>: View {
     var classic = false
     /// Onda's line: the part played in the wave's colours, waving while the song plays.
     var onda = false
     var waving = false
+    /// What stands between the two times.
+    @ViewBuilder let note: Note
     @EnvironmentObject private var progress: PlaybackProgress
     @State private var isScrubbing = false
     @State private var scrubTime: TimeInterval = 0
@@ -1430,7 +1534,7 @@ private struct PlayerScrubber: View {
                             .offset(x: max(0, width * CGFloat(fraction) - (isScrubbing ? 8 : 6)))
                     }
                 }
-                .frame(height: onda ? 14 : (isScrubbing ? 12 : (classic ? 4 : 6)))
+                .frame(height: onda ? 14 : (classic ? (isScrubbing ? 12 : 4) : (isScrubbing ? 14 : 9)))
                 // The position comes four times a second: the bar glides between those at the
                 // screen's own rate (120 Hz on ProMotion) instead of stepping.
                 .animation(isScrubbing ? nil : .linear(duration: 0.25), value: shown)
@@ -1459,10 +1563,16 @@ private struct PlayerScrubber: View {
             .frame(height: 30)
             .animation(.spring(duration: 0.25), value: isScrubbing)
             .animation(.easeInOut(duration: 0.6), value: progress.transitionMark)
-            HStack {
+            HStack(spacing: 10) {
                 Text(shown.formattedTime)
-                Spacer()
+                    .frame(minWidth: 44, alignment: .leading)
+                // The spacers keep the times at the ends when there is no note.
+                Spacer(minLength: 0)
+                note
+                    .font(.caption.weight(.medium))
+                Spacer(minLength: 0)
                 Text("-" + max(0, progress.duration - shown).formattedTime)
+                    .frame(minWidth: 44, alignment: .trailing)
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(Color.primary.opacity(0.6))
@@ -1474,7 +1584,7 @@ private struct PlayerScrubber: View {
     /// Where the transition into the next song will happen, shown once it is less than a minute
     /// away (Settings › Riproduzione), under the part already played.
     @ViewBuilder private func transitionMarkView(width: CGFloat, duration: TimeInterval, shown: TimeInterval) -> some View {
-        if let mark = progress.transitionMark, shown >= mark.start - Self.markLead, mark.end > mark.start {
+        if let mark = progress.transitionMark, shown >= mark.start - markLead, mark.end > mark.start {
             let start = CGFloat(min(max(mark.start / duration, 0), 1)) * width
             let end = CGFloat(min(max(mark.end / duration, 0), 1)) * width
             Capsule()
@@ -1487,7 +1597,7 @@ private struct PlayerScrubber: View {
     }
 
     /// How long before the transition its mark appears.
-    private static let markLead: TimeInterval = 60
+    private var markLead: TimeInterval { 60 }
 }
 
 /// During a mix on the beat the cover pulses with it, a little larger on each beat and settling
@@ -1689,7 +1799,37 @@ private struct PlayButtonLook: ViewModifier {
                 .scaleEffect(0.8)
                 .background(Circle().fill(Color.primary).padding(4))
         } else {
-            content.glassEffect(.regular.interactive(), in: .circle)
+            content.modifier(PlayerGlass(shape: .circle))
+        }
+    }
+}
+
+/// The player's glass that answers the finger. Not while one of the player's own sheets is open: the
+/// glass followed the touches on the sheet too, and lit up behind the tempo's fader.
+private struct PlayerGlass<S: Shape>: ViewModifier {
+    let shape: S
+    var tint: Color? = nil
+    @Environment(\.playerCovered) private var covered
+
+    func body(content: Content) -> some View {
+        content.glassEffect(.regular.tint(tint).interactive(!covered), in: shape)
+    }
+}
+
+/// The heart (and, on the lyrics, the translation in its place): on a disc of glass in Seaglass's player,
+/// bare in the others.
+struct LikeButtonLook: ViewModifier {
+    let glass: Bool
+    var tint: Color? = nil
+
+    func body(content: Content) -> some View {
+        if glass {
+            content
+                .frame(width: 48, height: 48)
+                .contentShape(.circle)
+                .modifier(PlayerGlass(shape: .circle, tint: tint))
+        } else {
+            content.frame(width: 40, height: 44).contentShape(.rect)
         }
     }
 }
@@ -1733,7 +1873,7 @@ private struct MacPlayerChrome<S: Shape>: ViewModifier {
         if classic {
             content.background(Color.primary.opacity(0.12), in: shape)
         } else {
-            content.glassEffect(.regular.interactive(), in: shape)
+            content.modifier(PlayerGlass(shape: shape))
         }
     }
 }

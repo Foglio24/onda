@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: "Screenshots to take (iphone, ipad, classic, onda, browse, browse-ipad)"
+        description: "Screenshots to take (iphone, ipad, classic, onda, browse, browse-ipad, site)"
         default: browse
       mac:
         description: "Also the Mac screenshots"

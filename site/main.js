@@ -1,4 +1,4 @@
-// Seaglass's website: reveal on scroll and the small demos. No libraries, no requests.
+// Seaglass's website: the film, the highlights, the looks and the small demos. No libraries, no requests.
 (() => {
   "use strict";
 
@@ -42,8 +42,8 @@
 
   // ---- Reveal on scroll -------------------------------------------------------------------------
   const revealed = $$(".reveal");
-  for (const group of $$(".grid, .stats, .langs")) {
-    $$(".reveal", group).forEach((el, index) => el.style.setProperty("--d", `${Math.min(index, 8) * 70}ms`));
+  for (const group of $$(".bento, .facts")) {
+    $$(".reveal", group).forEach((el, index) => el.style.setProperty("--d", `${(index % 3) * 90}ms`));
   }
   if (reduced.matches || !("IntersectionObserver" in window)) {
     revealed.forEach((el) => el.classList.add("in"));
@@ -58,18 +58,124 @@
     revealed.forEach((el) => observer.observe(el));
   }
 
-  // ---- Hero: the art leans towards the pointer --------------------------------------------------
-  const art = $("#heroArt");
-  if (art && !reduced.matches && window.matchMedia("(pointer: fine)").matches) {
+  // ---- The film: in a window over the page. Without it (an old browser), the links open the file. -----
+  (function film() {
+    const dialog = $("#film");
+    const video = $("#filmVideo");
+    if (!dialog || !dialog.showModal) return;
+    for (const link of $$("[data-film]")) {
+      link.addEventListener("click", (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        if (!video.getAttribute("src")) video.src = link.getAttribute("href");
+        dialog.showModal();
+        const started = video.play();
+        if (started) started.catch(() => { /* the controls are there to start it */ });
+      });
+    }
+    $("#filmClose").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", () => video.pause());
+  })();
+
+  // ---- Highlights: cards that go by on their own until someone takes over ------------------------------
+  (function highlights() {
+    const gallery = $("#gallery");
+    const bar = $("#dots");
+    if (!gallery || !bar) return;
+    const slides = $$(".slide", gallery);
+    const play = $("#dotsPlay");
+    const EACH = 6000;
+    let active = 0;
+    let playing = !reduced.matches;
     let frame = 0;
-    const lean = (x, y) => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => { art.style.setProperty("--px", x.toFixed(3)); art.style.setProperty("--py", y.toFixed(3)); });
-    };
-    document.addEventListener("pointermove", (event) => {
-      lean((event.clientX / window.innerWidth - 0.5) * 2, (event.clientY / window.innerHeight - 0.5) * 2);
+    let last = 0;
+    let spent = 0;
+    const dots = slides.map((slide, index) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.setAttribute("aria-label", $("b", slide).textContent);
+      dot.append(document.createElement("i"));
+      dot.addEventListener("click", () => { setPlaying(false); go(index); });
+      return dot;
+    });
+    $(".dots", bar).append(...dots);
+    bar.hidden = false;
+    const fill = () => dots[active].style.setProperty("--p", playing ? `${Math.min(1, spent / EACH) * 100}%` : "100%");
+    function mark(index) {
+      active = index;
+      spent = 0;
+      dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === index)));
+      fill();
+    }
+    function go(index) {
+      gallery.scrollTo({ left: slides[index].offsetLeft - slides[0].offsetLeft, behavior: reduced.matches ? "auto" : "smooth" });
+      mark(index);
+    }
+    function setPlaying(on) {
+      playing = on;
+      play.classList.toggle("off", !on);
+      play.setAttribute("aria-label", on ? "Pause the highlights" : "Play the highlights");
+      spent = 0;
+      fill();
+    }
+    play.addEventListener("click", () => setPlaying(!playing));
+    // Swiped, wheeled or moved by keyboard: it stops by itself, and the dots follow the card shown.
+    for (const kind of ["pointerdown", "wheel", "keydown"]) gallery.addEventListener(kind, () => { if (playing) setPlaying(false); }, { passive: true });
+    let settled = 0;
+    gallery.addEventListener("scroll", () => {
+      clearTimeout(settled);
+      settled = setTimeout(() => {
+        const left = gallery.scrollLeft + slides[0].offsetLeft;
+        const atEnd = gallery.scrollLeft + gallery.clientWidth >= gallery.scrollWidth - 4;
+        const nearest = atEnd ? slides.length - 1 : slides.reduce((best, slide, i) =>
+          (Math.abs(slide.offsetLeft - left) < Math.abs(slides[best].offsetLeft - left) ? i : best), 0);
+        if (nearest !== active) mark(nearest);
+      }, 160);
     }, { passive: true });
-  }
+    const tick = (now) => {
+      if (playing) {
+        spent += Math.min(100, now - last);
+        fill();
+        if (spent >= EACH) go((active + 1) % slides.length);
+      }
+      last = now;
+      frame = requestAnimationFrame(tick);
+    };
+    mark(0);
+    setPlaying(playing);
+    if (reduced.matches) return;
+    whileVisible(gallery, () => { last = performance.now(); frame = requestAnimationFrame(tick); }, () => cancelAnimationFrame(frame));
+  })();
+
+  // ---- Looks ------------------------------------------------------------------------------------------
+  (function looks() {
+    const stage = $("#lookStage");
+    const bar = $("#lookBar");
+    if (!stage || !bar) return;
+    const notes = {
+      seaglass: "Seaglass. Layers of glass, in the colour you choose.",
+      classic: "Classic. Flat, green and straight to the music.",
+      onda: "Wave. The colours of the sea, and waves that follow the song.",
+    };
+    const show = () => {
+      for (const look of $$(".look", stage)) look.hidden = look.dataset.look !== stage.dataset.look || look.dataset.mode !== stage.dataset.mode;
+      for (const button of $$("[data-set-look]", bar)) button.setAttribute("aria-pressed", String(button.dataset.setLook === stage.dataset.look));
+      for (const button of $$("[data-set-mode]", bar)) button.setAttribute("aria-pressed", String(button.dataset.setMode === stage.dataset.mode));
+      const note = notes[stage.dataset.look];
+      if ($("#lookNote").textContent !== note) $("#lookNote").textContent = note;
+    };
+    bar.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.setLook) stage.dataset.look = button.dataset.setLook;
+      if (button.dataset.setMode) stage.dataset.mode = button.dataset.setMode;
+      show();
+    });
+    show();
+    stage.classList.add("ready");
+    bar.hidden = false;
+  })();
 
   // ---- AutoMix: one song gliding into the next ----------------------------------------------
   (function autoMix() {
@@ -326,10 +432,10 @@
     }, () => clearInterval(timer));
   })();
 
-  // ---- Devices: tabs ------------------------------------------------------------------------------
-  (function tabs() {
-    const list = $$('[role="tab"]');
-    if (list.length === 0) return;
+  // ---- Tabs: the devices, and how to get Seaglass (opened on the visitor's device) -------------------
+  for (const root of $$(".tabs")) {
+    const list = $$('[role="tab"]', root);
+    if (list.length === 0) continue;
     const select = (tab, focus) => {
       for (const other of list) {
         const on = other === tab;
@@ -348,7 +454,13 @@
         else if (event.key === "End") { event.preventDefault(); select(list[list.length - 1], true); }
       });
     });
-  })();
+    const agent = navigator.userAgent;
+    // An iPad says it's a Mac; a Mac has no touch screen.
+    const mine = /android/i.test(agent) ? "android" : /windows/i.test(agent) ? "windows"
+      : /macintosh/i.test(agent) && navigator.maxTouchPoints < 2 ? "mac" : "ios";
+    select((root.hasAttribute("data-by-device") && list.find((tab) => tab.id.endsWith(mine))) || list[0], false);
+    root.classList.add("ready");
+  }
 
   // ---- Copy the AltStore address ---------------------------------------------------------------
   (function copy() {

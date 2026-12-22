@@ -8,11 +8,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import androidx.palette.graphics.Palette
-import coil3.SingletonImageLoader
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.toBitmap
 import com.google.common.util.concurrent.ListenableFuture
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
@@ -40,9 +35,20 @@ object PlayerController {
         val durationMs: Long = 0,
         val shuffle: Boolean = false,
         val repeatMode: Int = Player.REPEAT_MODE_OFF,
+        /** The page the queue was started from ("Preferiti", an album's title), empty for a radio or a single song. */
+        val source: String = "",
+        /** The user's playlist the queue was started from. */
+        val playlistId: String? = null,
     ) {
         val current: Track? get() = queue.getOrNull(index)
         val upNext: List<Track> get() = if (index < 0) emptyList() else queue.drop(index + 1)
+
+        /** The songs playing were started from this playlist or, for what isn't one, this page. */
+        fun plays(playlistId: String?, source: String): Boolean {
+            if (current == null) return false
+            if (playlistId != null || this.playlistId != null) return playlistId == this.playlistId
+            return source.isNotEmpty() && source == this.source
+        }
     }
 
     private val _state = MutableStateFlow(State())
@@ -51,6 +57,10 @@ object PlayerController {
     /** The main colour of the playing song's artwork, for the backgrounds. */
     private val _artworkColor = MutableStateFlow<Color?>(null)
     val artworkColor: StateFlow<Color?> = _artworkColor
+
+    /** That colour with the artwork's blurred copy, for the pages behind which the music shows. */
+    private val _artworkTone = MutableStateFlow<CoverTone?>(null)
+    val artworkTone: StateFlow<CoverTone?> = _artworkTone
 
     /** Minutes left on the sleep timer (-1: end of the song), or null when it is off. */
     private val _sleepTimer = MutableStateFlow<Int?>(null)
@@ -78,6 +88,9 @@ object PlayerController {
      */
     private var shuffled = false
     private var unshuffled: List<MediaItem> = emptyList()
+    /** Where the queue was started from, for the page's own buttons (see [State.plays]) and the player's title. */
+    private var source = ""
+    private var playlistId: String? = null
     /** The songs of this queue that have played (or started): turning shuffle on brings back the others. */
     private val played = HashSet<String>()
 
@@ -151,6 +164,8 @@ object PlayerController {
             durationMs = player.duration.takeIf { it > 0 } ?: queue.getOrNull(index)?.duration?.times(1000)?.toLong() ?: 0,
             shuffle = shuffled,
             repeatMode = player.repeatMode,
+            source = source,
+            playlistId = playlistId,
         )
         updateArtworkColor(queue.getOrNull(index))
     }
@@ -163,9 +178,10 @@ object PlayerController {
     /**
      * Plays [tracks] from [start]. With [shuffle] (the "Casuale" buttons) a random song first;
      * otherwise shuffle stays as it is: on, the song chosen first and all the others after it in a
-     * random order (those before it in the list too).
+     * random order (those before it in the list too). [source] and [playlistId] say which page or playlist
+     * they are.
      */
-    fun play(tracks: List<Track>, start: Int = 0, shuffle: Boolean? = null) {
+    fun play(tracks: List<Track>, start: Int = 0, shuffle: Boolean? = null, source: String = "", playlistId: String? = null) {
         if (tracks.isEmpty()) return
         val items = tracks.map { it.toMediaItem() }
         withController { player ->
@@ -173,6 +189,8 @@ object PlayerController {
             queuedAhead = 0
             lastIndex = -1
             played.clear()
+            this.source = source
+            this.playlistId = playlistId
             if (shuffle != null) shuffled = shuffle
             if (shuffled) {
                 // The song first, then the rest in a random order (their own order kept to put back).
@@ -317,7 +335,10 @@ object PlayerController {
 
     // MARK: Resume
 
-    data class ResumePoint(val tracks: List<Track>, val index: Int, val positionMs: Long) {
+    data class ResumePoint(
+        val tracks: List<Track>, val index: Int, val positionMs: Long,
+        val source: String = "", val playlistId: String? = null,
+    ) {
         val track: Track? get() = tracks.getOrNull(index)
     }
 
@@ -327,12 +348,17 @@ object PlayerController {
         val tracks = Track.listFromJson(json.optJSONArray("tracks"))
         val index = json.optInt("index")
         if (index !in tracks.indices) return null
-        return ResumePoint(tracks, index, json.optLong("position"))
+        return ResumePoint(
+            tracks, index, json.optLong("position"), json.optString("source"),
+            json.optString("playlistId").takeIf { it.isNotEmpty() },
+        )
     }
 
     fun resume(point: ResumePoint) {
         val items: List<MediaItem> = point.tracks.map { it.toMediaItem() }
         withController { player ->
+            source = point.source
+            playlistId = point.playlistId
             player.setMediaItems(items, point.index, point.positionMs)
             player.prepare()
             player.play()
@@ -367,14 +393,14 @@ object PlayerController {
         colorFor = url
         if (url == null) {
             _artworkColor.value = null
+            _artworkTone.value = null
             return
         }
         scope.launch {
-            val request = ImageRequest.Builder(appContext).data(url).allowHardware(false).size(96).build()
-            val image = SingletonImageLoader.get(appContext).execute(request).image ?: return@launch
-            val palette = kotlinx.coroutines.withContext(Dispatchers.Default) { Palette.from(image.toBitmap()).generate() }
-            val swatch = palette.vibrantSwatch ?: palette.lightVibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
-            if (colorFor == url) _artworkColor.value = swatch?.rgb?.let { Color(it) }
+            val tone = CoverTones.tone(appContext, url) ?: return@launch
+            if (colorFor != url) return@launch
+            _artworkColor.value = tone.tint
+            _artworkTone.value = tone
         }
     }
 

@@ -39,7 +39,6 @@
 "Accesso rapido" = "Быстрый доступ";
 "I tuoi mix del giorno" = "Ваши миксы дня";
 "Mix %lld" = "Микс %lld";
-"Mix %lld · %@" = "Микс %lld · %@";
 "%@ e simili" = "%@ и похожие";
 "Mix del giorno · %@" = "Микс дня · %@";
 "Scelti per te" = "Подобрано для вас";
@@ -135,7 +134,6 @@
 "Scegli un brano: parte una radio di canzoni simili." = "Выберите песню, чтобы запустить радио из похожих песен.";
 "Ricerca non riuscita" = "Поиск не удался";
 "Niente in riproduzione" = "Ничего не играет";
-"IN RIPRODUZIONE DA" = "ВОСПРОИЗВЕДЕНИЕ ИЗ";
 "Coda" = "Очередь";
 "Stai ascoltando" = "Сейчас играет";
 "Prossima traccia da: %@" = "Далее из: %@";
@@ -542,7 +540,6 @@
 "Già nei preferiti" = "Уже в избранном";
 "Cambia" = "Изменить";
 "Importa playlist da file" = "Импорт плейлиста из файла";
-"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "Для плейлистов Spotify длиннее 100 песен можно импортировать CSV или файл Playlist1.json из ваших данных Spotify.";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Вставьте ссылку на открытый плейлист или альбом Spotify, Apple Music, YouTube или YouTube Music. Если Spotify показывает только первые 100 песен, полный список можно импортировать из файла.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "Файл не распознан. Выберите JSON-файл плейлиста Spotify или CSV с названиями песен и исполнителями.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "Не удаётся прочитать файл CSV. Убедитесь, что он экспортирован правильно.";
@@ -941,7 +938,6 @@
 "Ascolti spesso tutti i tuoi preferiti" = "Вы часто слушаете всё своё избранное";
 "Nessun preferito rientra nella regola qui sopra." = "Ни одна песня из избранного не подходит под правило выше.";
 "Raccolte intelligenti" = "Умные подборки";
-"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "Обновляются сами на устройстве: откройте любую, чтобы увидеть её правило.";
 "Raccolta intelligente · %lld brani" = "Умная подборка · %lld треков";
 
 /* Monthly recap */
@@ -968,7 +964,6 @@
 "Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "Только данные с этого устройства: прослушивание засчитывается от 30 секунд (половина трека короче минуты), трек, продолженный с места остановки, считается один раз, паузы и перемотка внутри трека прослушиваний не добавляют. Демо не учитываются.";
 "L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "Изображение остаётся на устройстве, пока вы не решите поделиться им или сохранить его.";
 "Immagine salvata nelle Foto." = "Изображение сохранено в Фото.";
-"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Ваши прослушивания за месяц на карточке в формате сторис — сохраните или поделитесь.";
 "Scheda da salvare o condividere" = "Карточка, чтобы сохранить или поделиться";
 
 /* Spotify sync */
@@ -1129,3 +1124,4 @@
 "Volume normale" = "Нормально";
 "Volume basso" = "Тихо";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "С «Уровнем громкости» более громкие треки снижаются до -11 LUFS («Громко»), до -14 LUFS, как на YouTube («Нормально»), или до -19 LUFS («Тихо»); более тихие остаются как есть.";
+"Ripeti" = "Повтор";

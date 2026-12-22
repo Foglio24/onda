@@ -39,7 +39,6 @@
 "Accesso rapido" = "Hızlı erişim";
 "I tuoi mix del giorno" = "Günlük mikslerin";
 "Mix %lld" = "Miks %lld";
-"Mix %lld · %@" = "Miks %lld · %@";
 "%@ e simili" = "%@ ve benzerleri";
 "Mix del giorno · %@" = "Günün miksi · %@";
 "Scelti per te" = "Senin için seçildi";
@@ -135,7 +134,6 @@
 "Scegli un brano: parte una radio di canzoni simili." = "Benzer şarkılardan bir radyo başlatmak için bir şarkı seç.";
 "Ricerca non riuscita" = "Arama başarısız";
 "Niente in riproduzione" = "Çalan bir şey yok";
-"IN RIPRODUZIONE DA" = "ÇALINAN YER";
 "Coda" = "Sıra";
 "Stai ascoltando" = "Şu an çalıyor";
 "Prossima traccia da: %@" = "Sonraki: %@";
@@ -542,7 +540,6 @@
 "Già nei preferiti" = "Zaten favorilerinde";
 "Cambia" = "Değiştir";
 "Importa playlist da file" = "Dosyadan çalma listesi içe aktar";
-"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "100’den fazla şarkılı Spotify çalma listeleri için Spotify verilerindeki bir CSV’yi veya Playlist1.json dosyasını içe aktarabilirsin.";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Herkese açık bir Spotify, Apple Music, YouTube veya YouTube Music çalma listesinin ya da albümünün bağlantısını yapıştır. Spotify yalnızca ilk 100 şarkıyı gösteriyorsa tam listeyi bir dosyadan içe aktarabilirsin.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "Dosya tanınmadı. Bir Spotify çalma listesi JSON dosyası ya da şarkı başlıkları ve sanatçıları içeren bir CSV seç.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "CSV dosyası okunamıyor. Doğru dışa aktarıldığından emin ol.";
@@ -941,7 +938,6 @@
 "Ascolti spesso tutti i tuoi preferiti" = "Tüm favorilerini sık dinliyorsun";
 "Nessun preferito rientra nella regola qui sopra." = "Yukarıdaki kurala uyan favori yok.";
 "Raccolte intelligenti" = "Akıllı koleksiyonlar";
-"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "Cihazda kendiliğinden güncellenir: kuralını görmek için birini aç.";
 "Raccolta intelligente · %lld brani" = "Akıllı koleksiyon · %lld şarkı";
 
 /* Monthly recap */
@@ -968,7 +964,6 @@
 "Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "Yalnızca bu cihazda kaydedilen veriler: bir dinleme 30 saniyeden itibaren sayılır (bir dakikadan kısa şarkılarda yarısı), kaldığı yerden sürdürülen şarkı bir kez sayılır, şarkı içindeki duraklatma ve atlamalar dinleme eklemez. Demolar sayılmaz.";
 "L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "Görsel, paylaşmayı veya kaydetmeyi seçene kadar cihazda kalır.";
 "Immagine salvata nelle Foto." = "Görsel Fotoğraflar’a kaydedildi.";
-"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Ayın dinlemeleri hikâye boyutunda bir kartta; kaydet ya da paylaş.";
 "Scheda da salvare o condividere" = "Kaydedilecek ya da paylaşılacak kart";
 
 /* Spotify sync */
@@ -1129,3 +1124,4 @@
 "Volume normale" = "Normal";
 "Volume basso" = "Düşük";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Ses seviyesi ile daha yüksek şarkılar -11 LUFS'ye (Yüksek), YouTube'daki gibi -14 LUFS'ye (Normal) ya da -19 LUFS'ye (Düşük) indirilir; daha düşük olanlar olduğu gibi kalır.";
+"Ripeti" = "Tekrarla";

@@ -6,7 +6,7 @@ struct PlaylistRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            PlaylistArtwork(playlist: playlist, size: 56, cornerRadius: 10)
+            PlaylistArtwork(playlist: playlist, size: 56, cornerRadius: 13)
             VStack(alignment: .leading, spacing: 2) {
                 Text(playlist.name)
                     .font(.body.weight(.medium))
@@ -49,7 +49,11 @@ struct PlaylistDetailView: View {
     @State private var editMode: EditMode = .inactive
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
     @Environment(\.interfaceStyle) private var style
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The cover's colour, and how far the page is scrolled, for the background (see `CoverPageBackdrop`).
+    @State private var tone: CoverTone?
+    @State private var scroll = PageScroll()
 
     private var isEditing: Bool { editMode.isEditing }
 
@@ -104,29 +108,38 @@ struct PlaylistDetailView: View {
                         }
                         .allowsHitTesting(!isEditing)
                         .listRowBackground(Color.clear)
-                        // No lines between the songs in the classic style.
-                        .listRowSeparator(style.isFlat ? .hidden : .automatic)
+                        .listRowSeparator(.hidden)
                     }
                     .onDelete { library.removeTracks(atOffsets: $0, from: playlistID) }
                     .onMove { library.moveTracks(fromOffsets: $0, toOffset: $1, in: playlistID) }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .tracksPageScroll(scroll)
                 .environment(\.editMode, $editMode)
                 .toolbar {
                     if isEditing {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Fine") { withAnimation { editMode = .inactive } }
                         }
-                    } else if playlist.tracks.count >= 2 {
+                    } else if style == .seaglass {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            CollectionDownloadIcon(tracks: playlist.tracks, title: "Scarica tutta la playlist",
+                                                   doneTitle: "Playlist scaricata")
+                        }
+                    } else if style == .onda, playlist.tracks.count >= 2 {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button { openMix() } label: {
                                 Label("Mix", systemImage: "slider.horizontal.3")
                             }
                         }
                     }
-                    if !isEditing {
-                        ToolbarItem(placement: .topBarTrailing) { toolbarMenu(playlist) }
+                    // Classico's menu is in the row of buttons under the name.
+                    if !isEditing, style != .classic || playlist.tracks.isEmpty {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Menu { menuItems(playlist) } label: { Image(systemName: "ellipsis") }
+                                .accessibilityLabel(Text("Opzioni"))
+                        }
                     }
                 }
                 .task {
@@ -140,8 +153,10 @@ struct PlaylistDetailView: View {
                 ContentUnavailableView("Playlist eliminata", systemImage: "music.note.list")
             }
         }
-        .background { BrowseBackground() }
-        .navigationBarTitleDisplayMode(.inline)
+        .tint(style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color)
+        .background { CoverPageBackdrop(url: library.playlist(playlistID)?.pageCoverURL, scroll: scroll, tone: $tone) }
+        // Onda's page never showed its name in the bar.
+        .modifier(CoverPageTitle(title: style == .onda ? "" : library.playlist(playlistID)?.name ?? "", scroll: scroll))
         .onAppear {
             PlaylistUsage.noteOpened(playlistID)
             if LaunchScene.opensMixOrder { showMixOrder = true }
@@ -184,8 +199,8 @@ struct PlaylistDetailView: View {
         }
     }
 
-    private func toolbarMenu(_ playlist: Playlist) -> some View {
-        Menu {
+    @ViewBuilder private func menuItems(_ playlist: Playlist) -> some View {
+        Group {
             Button { showPhotoPicker = true } label: {
                 Label("Cambia copertina", systemImage: "photo")
             }
@@ -226,62 +241,42 @@ struct PlaylistDetailView: View {
             Button(role: .destructive) { confirmDelete = true } label: {
                 Label("Elimina playlist", systemImage: "trash")
             }
-        } label: {
-            Image(systemName: "ellipsis")
         }
     }
 
     @ViewBuilder private func header(_ playlist: Playlist) -> some View {
-        if style.isFlat {
-            classicHeader(playlist)
+        if style == .onda {
+            ondaHeader(playlist)
         } else {
-            VStack(alignment: .leading, spacing: 16) {
-                ViewThatFits(in: .horizontal) {
-                    if !dynamicTypeSize.isAccessibilitySize {
-                        HStack(spacing: 22) {
-                            artworkButton(playlist, size: 154)
-                            playlistIdentity(playlist)
-                                .frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
+            CoverPageHeader(title: playlist.name, details: summary(playlist), hasCover: playlist.pageCoverURL != nil) { size in
+                if style.isFlat {
+                    Button { showPhotoPicker = true } label: { PlaylistArtwork(playlist: playlist, size: size, cornerRadius: 8) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Cambia copertina"))
+                } else {
+                    artworkButton(playlist, size: size)
+                }
+            } subtitle: {
+                // Not "Playlist": that text names the library's list of playlists, plural in other languages.
+                if style.isFlat { ownerRow } else { Text("La tua playlist") }
+            } actions: {
+                if !playlist.tracks.isEmpty {
+                    if style.isFlat {
+                        classicActionRow(playlist)
+                    } else {
+                        HStack(spacing: 10) {
+                            PlayShuffleButtons(tracks: playlist.tracks, source: playlist.name, playlist: playlist.id)
+                            if playlist.tracks.count >= 2 { mixMenu(playlist) }
                         }
                     }
-                    VStack(alignment: .leading, spacing: 14) {
-                        artworkButton(playlist, size: 142)
-                        playlistIdentity(playlist)
-                    }
-                }
-                if !playlist.tracks.isEmpty {
-                    PlayShuffleButtons(tracks: playlist.tracks, source: playlist.name, playlist: playlist.id)
-                    if playlist.tracks.count >= 2 { mixRow(playlist) }
-                    downloadButton(playlist)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(BrowsePanel(featured: true))
-            .padding(.vertical, 8)
-        }
-    }
-
-    private func playlistIdentity(_ playlist: Playlist) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            // Not "Playlist": that text names the library's list of playlists, plural in other languages.
-            Text("La tua playlist")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Text(playlist.name)
-                .font(.largeTitle.bold())
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            Text(summary(playlist))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func artworkButton(_ playlist: Playlist, size: CGFloat) -> some View {
         Button { showPhotoPicker = true } label: {
-            PlaylistArtwork(playlist: playlist, size: size, cornerRadius: 20)
+            PlaylistArtwork(playlist: playlist, size: size, cornerRadius: 28)
                 .overlay(alignment: .bottomTrailing) {
                     Image(systemName: "camera.fill")
                         .font(.footnote.weight(.semibold))
@@ -291,13 +286,13 @@ struct PlaylistDetailView: View {
                         .glassEffect(.regular.interactive(), in: .circle)
                         .padding(7)
                 }
-                .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
+                .shadow(color: .black.opacity(0.3), radius: 22, y: 12)
         }
         .buttonStyle(.browsePress)
         .accessibilityLabel(Text("Cambia copertina"))
     }
 
-    private func classicHeader(_ playlist: Playlist) -> some View {
+    private func ondaHeader(_ playlist: Playlist) -> some View {
         VStack(spacing: 16) {
             Button { showPhotoPicker = true } label: {
                 PlaylistArtwork(playlist: playlist, size: 232, cornerRadius: 4)
@@ -315,7 +310,7 @@ struct PlaylistDetailView: View {
                     .foregroundStyle(ClassicPalette.secondaryText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if !playlist.tracks.isEmpty { classicActionRow(playlist) }
+            if !playlist.tracks.isEmpty { ondaActionRow(playlist) }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
@@ -336,9 +331,30 @@ struct PlaylistDetailView: View {
         }
     }
 
-    /// Classic playlist chrome: download, share and reorder on the left, shuffle and the green play on
-    /// the right. The Mix and the playlist's menu are the buttons at the top right, so not here again.
+    /// Classico's row of buttons: download, the Mix and the playlist's menu on the left, shuffle and the
+    /// green play on the right.
     private func classicActionRow(_ playlist: Playlist) -> some View {
+        HStack(spacing: 6) {
+            CollectionDownloadIcon(tracks: playlist.tracks, title: "Scarica tutta la playlist", doneTitle: "Playlist scaricata")
+                .buttonStyle(.plain)
+                .classicRowIcon()
+            if playlist.tracks.count >= 2 { mixMenu(playlist) }
+            Menu {
+                menuItems(playlist)
+                ShareLink(item: playlistShareText(playlist)) { Label("Condividi", systemImage: "square.and.arrow.up") }
+            } label: {
+                Image(systemName: "ellipsis").classicRowIcon()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Opzioni"))
+            Spacer(minLength: 0)
+            PlayShuffleButtons(tracks: playlist.tracks, source: playlist.name, playlist: playlist.id, fillsWidth: false)
+        }
+    }
+
+    /// Onda's: download, share and reorder on the left, shuffle and the green play on
+    /// the right. The Mix and the playlist's menu are the buttons at the top right, so not here again.
+    private func ondaActionRow(_ playlist: Playlist) -> some View {
         let status = downloads.status(of: playlist.tracks)
         let isComplete = status.total > 0 && status.saved == status.total
         return HStack(spacing: 16) {
@@ -392,13 +408,13 @@ struct PlaylistDetailView: View {
         "\(playlist.name) · \(playlist.countLabel)"
     }
 
-    /// The playlist's Mix on or off in one tap, and its transitions (the Mix sheet). On, every
-    /// transition of the playlist is mixed when it plays: the ones designed in the sheet, AutoMix's
-    /// choice for the others, whatever "Transizioni tra brani" says.
-    private func mixRow(_ playlist: Playlist) -> some View {
+    /// The playlist's Mix on or off, and its transitions (the Mix sheet), in a menu that says what it does.
+    /// On, every transition of the playlist is mixed when it plays: the ones designed in the sheet,
+    /// AutoMix's choice for the others, whatever "Transizioni tra brani" says.
+    private func mixMenu(_ playlist: Playlist) -> some View {
         let isOn = (playlist.mix?.enabled ?? false) && account.unlocks(.playlistMix)
-        return VStack(spacing: 6) {
-            HStack(spacing: 12) {
+        return Menu {
+            Section {
                 Button {
                     guard account.unlocks(.playlistMix) else {
                         paywall = .playlistMix
@@ -407,54 +423,24 @@ struct PlaylistDetailView: View {
                     library.setMixEnabled(!isOn, for: playlistID)
                     player.applyTransitionPreference()
                 } label: {
-                    HStack(spacing: 6) {
-                        Label(isOn ? "Mix attivo" : "Attiva il Mix",
-                              systemImage: isOn ? "checkmark.circle.fill" : "slider.horizontal.3")
-                        BetaBadge()
-                    }
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .contentShape(.capsule)
+                    Label(isOn ? "Mix attivo" : "Attiva il Mix", systemImage: isOn ? "checkmark" : "slider.horizontal.3")
                 }
-                .buttonStyle(.plain)
-                .styledSurface(in: .capsule, interactive: true, tint: isOn ? accent.color.opacity(0.55) : nil)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-
-                Button { openMix() } label: {
-                    HStack(spacing: 6) {
-                        Label("Transizioni", systemImage: "arrow.left.arrow.right")
-                        BetaBadge()
-                    }
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .styledSurface(in: .capsule, interactive: true)
+                Button { openMix() } label: { Label("Transizioni", systemImage: "arrow.left.arrow.right") }
+            } header: {
+                Text(isOn
+                     ? "Quando ascolti questa playlist i brani sono mixati: con le transizioni che hai creato, e con AutoMix dove non ne hai create."
+                     : "Mixa tutti i brani di questa playlist quando la ascolti, anche con AutoMix spento.")
             }
-            Text(isOn
-                 ? "Quando ascolti questa playlist i brani sono mixati: con le transizioni che hai creato, e con AutoMix dove non ne hai create."
-                 : "Mixa tutti i brani di questa playlist quando la ascolti, anche con AutoMix spento.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+        } label: {
+            if style.isFlat {
+                Image(systemName: "slider.horizontal.3").classicRowIcon(on: isOn)
+            } else {
+                Image(systemName: "slider.horizontal.3").roundGlass(on: isOn ? accent.color.opacity(0.7) : nil)
+            }
         }
-    }
-
-    /// One tap saves the whole playlist, with the Music app's progress ring while it runs.
-    /// Last.fm songs are resolved by the download queue, rather than silently skipped.
-    private func downloadButton(_ playlist: Playlist) -> some View {
-        CollectionDownloadButton(tracks: playlist.tracks,
-                                 downloadTitle: String(localized: "Scarica tutta la playlist"),
-                                 doneTitle: String(localized: "Playlist scaricata"), verticalPadding: 11)
-            .buttonStyle(.plain)
-            .styledSurface(in: .capsule, interactive: true)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Mix"))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func summary(_ playlist: Playlist) -> String {

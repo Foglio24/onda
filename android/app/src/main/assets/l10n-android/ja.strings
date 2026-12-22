@@ -61,3 +61,7 @@
 "Tocca per vedere le novità e installarla." = "タップして新機能を確認し、インストールします。";
 "Pronta da installare: tocca per aggiornare." = "インストールの準備ができました。タップしてアップデートします。";
 "Aggiornamento installato: tocca per aprire Seaglass." = "アップデートをインストールしました。タップして Seaglass を開きます。";
+"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "100曲を超える Spotify のプレイリストは、Spotify データの CSV または Playlist1.json ファイルから読み込めます。";
+"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "デバイス上で自動的に更新されます。開くとそれぞれのルールが表示されます。";
+"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "今月の再生をストーリーサイズのカードに。保存も共有もできます。";
+"Indietro" = "戻る";

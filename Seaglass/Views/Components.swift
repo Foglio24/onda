@@ -8,6 +8,8 @@ struct ArtworkView: View {
     var size: CGFloat? = nil
     var cornerRadius: CGFloat = 8
     var highRes = false
+    /// The corner as it is, whatever the style (the player's cover, bigger than any other).
+    var exactRadius = false
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
@@ -16,7 +18,7 @@ struct ArtworkView: View {
             .overlay { image }
             .aspectRatio(1, contentMode: .fit)
             .frame(width: size, height: size)
-            .clipShape(.rect(cornerRadius: style.coverRadius(cornerRadius)))
+            .clipShape(.rect(cornerRadius: exactRadius ? cornerRadius : style.coverRadius(cornerRadius), style: .continuous))
     }
 
     private var url: URL? {
@@ -289,7 +291,8 @@ struct TrackRow: View {
     }
 
     private var artwork: some View {
-        ArtworkView(track: track, size: 50 * textScale, cornerRadius: 6)
+        let radius: CGFloat = style == .seaglass ? 13 : 6
+        return ArtworkView(track: track, size: 50 * textScale, cornerRadius: radius)
             .overlay {
                 if isCurrent {
                     Image(systemName: "waveform")
@@ -297,7 +300,7 @@ struct TrackRow: View {
                         .foregroundStyle(.white)
                         .symbolEffect(.variableColor.iterative, isActive: nowPlaying.isPlaying)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.black.opacity(0.45), in: .rect(cornerRadius: 6))
+                        .background(.black.opacity(0.45), in: .rect(cornerRadius: style.coverRadius(radius), style: .continuous))
                 }
             }
     }
@@ -325,7 +328,7 @@ struct TrackCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ArtworkView(track: track, size: size, cornerRadius: style.radius(flat: 4, seaglass: 14))
+            ArtworkView(track: track, size: size, cornerRadius: style.radius(flat: 8, seaglass: 20))
             Text(track.title)
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
@@ -368,8 +371,41 @@ struct PlayShuffleButtons: View {
     /// Classic: when false, only the shuffle + play pair (for a row that already has a Spacer).
     var fillsWidth = true
     private var player: PlayerController { .shared }
+    @EnvironmentObject private var nowPlaying: NowPlayingState
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
     @Environment(\.interfaceStyle) private var style
+
+    /// Seaglass's buttons' height (a little lower on a Mac, for a pointer).
+    static let height: CGFloat = ProcessInfo.processInfo.isMacCatalystApp ? 44 : 52
+
+    /// This very playlist is the one playing: play then pauses it and carries on, rather than starting over.
+    private var isCurrent: Bool {
+        playlist != nil && nowPlaying.playlistID == playlist && !nowPlaying.isIdle && style != .onda
+    }
+
+    private var showsPause: Bool { isCurrent && nowPlaying.isPlaying }
+
+    /// These songs are the ones playing (in every style), and in shuffle: the button is lit.
+    private var isPlayingHere: Bool { nowPlaying.plays(playlist: playlist, source: source) }
+    private var isShuffled: Bool { isPlayingHere && nowPlaying.isShuffled }
+
+    /// While they play, shuffle goes on and off without stopping the song; otherwise it starts them shuffled.
+    private func shuffle() {
+        if isPlayingHere {
+            player.toggleShuffle()
+        } else {
+            player.play(tracks, startAt: Int.random(in: tracks.indices), source: source, shuffled: true,
+                        playlist: playlist)
+        }
+    }
+
+    private func play() {
+        if isCurrent {
+            player.togglePlayPause()
+        } else {
+            player.play(tracks, source: source, shuffled: false, playlist: playlist)
+        }
+    }
 
     var body: some View {
         if style.isFlat { classic } else { seaglass }
@@ -379,27 +415,32 @@ struct PlayShuffleButtons: View {
     private var classic: some View {
         HStack(spacing: 18) {
             if fillsWidth { Spacer(minLength: 0) }
-            Button {
-                player.play(tracks, startAt: Int.random(in: tracks.indices), source: source, shuffled: true,
-                            playlist: playlist)
-            } label: {
+            Button(action: shuffle) {
                 Image(systemName: "shuffle")
                     .font(.title2.weight(.semibold))
-                    .foregroundStyle(ClassicPalette.secondaryText)
+                    .foregroundStyle(isShuffled ? (style == .onda ? Color.white : ClassicPalette.accent) : ClassicPalette.secondaryText)
                     .frame(width: 44, height: 44)
+                    // On: Onda's disc of the wave's colours, or Classico's green with a dot under it,
+                    // as in their players.
+                    .background { if isShuffled, style == .onda { Circle().fill(OndaColors.diagonal) } }
+                    .overlay(alignment: .bottom) {
+                        if isShuffled, style == .classic {
+                            Circle().fill(ClassicPalette.accent).frame(width: 5, height: 5)
+                        }
+                    }
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Casuale"))
-            Button {
-                player.play(tracks, source: source, shuffled: false, playlist: playlist)
-            } label: {
+            .accessibilityAddTraits(isShuffled ? .isSelected : [])
+            Button(action: play) {
                 if style == .onda {
                     // Onda: white on the wave's gradient, as its player's play button.
                     OndaPlayDisc(size: 56)
                 } else {
-                    Image(systemName: "play.fill")
+                    Image(systemName: showsPause ? "pause.fill" : "play.fill")
                         .font(.title2)
+                        .contentTransition(.symbolEffect(.replace))
                         .foregroundStyle(.black)
                         .frame(width: 56, height: 56)
                         .background(ClassicPalette.accent, in: .circle)
@@ -407,48 +448,31 @@ struct PlayShuffleButtons: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Riproduci"))
+            .accessibilityLabel(Text(showsPause ? "Pausa" : "Riproduci"))
         }
         .disabled(tracks.isEmpty)
     }
 
-    /// Play filled with the theme's colour, the first thing to see; Shuffle in glass beside it. Play
-    /// used to be glass tinted with the colour, which nearly vanished on the light panel of a Mac.
+    /// Play as the one solid button of the page (white in the dark, black in the light), the first thing to
+    /// see; Shuffle, a round glass one beside it.
     private var seaglass: some View {
-        HStack(spacing: 12) {
-            Button {
-                player.play(tracks, source: source, shuffled: false, playlist: playlist)
-            } label: {
-                Label("Riproduci", systemImage: "play.fill")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background {
-                        Capsule().fill(LinearGradient(colors: [accent.color, accent.color.mix(with: .black, by: 0.18)],
-                                                      startPoint: .top, endPoint: .bottom))
-                    }
-                    .shadow(color: accent.color.opacity(0.35), radius: 10, y: 4)
-                    .contentShape(.capsule)
+        HStack(spacing: 10) {
+            Button(action: play) {
+                Label(showsPause ? "Pausa" : "Riproduci", systemImage: showsPause ? "pause.fill" : "play.fill")
+                    .contentTransition(.symbolEffect(.replace))
+                    .solidCapsule()
             }
             .buttonStyle(.browsePress)
 
-            Button {
-                player.play(tracks, startAt: Int.random(in: tracks.indices), source: source, shuffled: true,
-                            playlist: playlist)
-            } label: {
-                Label("Casuale", systemImage: "shuffle")
-                    .font(.headline)
-                    .foregroundStyle(accent.color)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .contentShape(.capsule)
+            Button(action: shuffle) {
+                Image(systemName: "shuffle")
+                    .roundGlass(on: isShuffled ? accent.color.opacity(0.7) : nil)
             }
             .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .accessibilityLabel(Text("Casuale"))
+            .accessibilityAddTraits(isShuffled ? .isSelected : [])
         }
         .disabled(tracks.isEmpty)
-        .opacity(tracks.isEmpty ? 0.5 : 1)
     }
 }
 
@@ -541,8 +565,9 @@ struct MiniPlayer: View {
     let onOpen: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            ArtworkView(track: player.current, size: 32, cornerRadius: 6)
+        HStack(spacing: 6) {
+            ArtworkView(track: player.current, size: 34, cornerRadius: 17)
+                .padding(.trailing, 4)
             VStack(alignment: .leading, spacing: 0) {
                 Text(player.current?.title ?? String(localized: "Niente in riproduzione"))
                     .font(.subheadline.weight(.semibold))
@@ -566,12 +591,15 @@ struct MiniPlayer: View {
                         }
                     }
                     .font(.title3)
-                    .frame(width: 34, height: 34)
+                    .frame(width: 40, height: 40)
+                    // Beside the symbol too: a near miss opened the player instead of pausing.
+                    .contentShape(.rect)
                 }
                 Button { player.next() } label: {
                     Image(systemName: "forward.fill")
                         .font(.title3)
-                        .frame(width: 34, height: 34)
+                        .frame(width: 40, height: 40)
+                        .contentShape(.rect)
                 }
             }
         }

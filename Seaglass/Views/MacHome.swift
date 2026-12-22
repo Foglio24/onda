@@ -128,7 +128,7 @@ struct MacPickCard<Artwork: View>: View {
                             .overlay(Color.black.opacity(0.3))
                     }
             }
-            .clipShape(.rect(cornerRadius: style.coverRadius(12)))
+            .clipShape(.rect(cornerRadius: style == .seaglass ? 20 : style.coverRadius(12)))
             .shadow(color: .black.opacity(hovering ? 0.28 : 0.14), radius: hovering ? 12 : 5, y: 4)
         }
         .frame(width: width, alignment: .leading)
@@ -155,7 +155,7 @@ struct MacCoverCard<Artwork: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             artwork
                 .frame(width: size, height: size)
-                .clipShape(.rect(cornerRadius: style.coverRadius(8)))
+                .clipShape(.rect(cornerRadius: style == .seaglass ? 16 : style.coverRadius(8)))
                 .overlay(alignment: .bottomLeading) {
                     if busy || (plays && hovering) { HoverPlayBadge(busy: busy).padding(8) }
                 }
@@ -172,47 +172,6 @@ struct MacCoverCard<Artwork: View>: View {
         }
         .frame(width: size, alignment: .leading)
         .contentShape(.rect)
-        .onHover { hovering = $0 }
-        .animation(.easeOut(duration: 0.15), value: hovering)
-    }
-}
-
-/// A mood as a coloured card with its symbol, as Apple Music's categories.
-struct MacMoodCard: View {
-    let title: String
-    let symbol: String
-    let tint: Color
-    var busy = false
-    @State private var hovering = false
-
-    var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: [tint, tint.mix(with: .black, by: 0.35)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-            // Darker under the title, so it reads on the light colours too.
-            LinearGradient(colors: [.clear, .black.opacity(0.3)], startPoint: .center, endPoint: .bottom)
-            Image(systemName: symbol)
-                .font(.system(size: 44, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.4))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .padding(14)
-            Text(title)
-                .font(.title3.bold())
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(14)
-            if busy {
-                ProgressView()
-                    .tint(.white)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 118)
-        .clipShape(.rect(cornerRadius: 12))
-        .shadow(color: .black.opacity(hovering ? 0.28 : 0.12), radius: hovering ? 10 : 4, y: 3)
-        .contentShape(.rect(cornerRadius: 12))
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: hovering)
     }

@@ -39,7 +39,6 @@
 "Accesso rapido" = "快速访问";
 "I tuoi mix del giorno" = "你的每日混音";
 "Mix %lld" = "混音 %lld";
-"Mix %lld · %@" = "混音 %lld · %@";
 "%@ e simili" = "%@ 及类似";
 "Mix del giorno · %@" = "每日混音 · %@";
 "Scelti per te" = "为你精选";
@@ -135,7 +134,6 @@
 "Scegli un brano: parte una radio di canzoni simili." = "选择一首歌曲，开始播放相似歌曲的电台。";
 "Ricerca non riuscita" = "搜索失败";
 "Niente in riproduzione" = "未在播放";
-"IN RIPRODUZIONE DA" = "播放来源";
 "Coda" = "队列";
 "Stai ascoltando" = "正在播放";
 "Prossima traccia da: %@" = "接下来来自：%@";
@@ -542,7 +540,6 @@
 "Già nei preferiti" = "已在收藏中";
 "Cambia" = "更改";
 "Importa playlist da file" = "从文件导入播放列表";
-"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "对于超过 100 首歌曲的 Spotify 播放列表，你可以导入 Spotify 数据中的 CSV 或 Playlist1.json 文件。";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "粘贴公开的 Spotify、Apple Music、YouTube 或 YouTube Music 播放列表或专辑链接。如果 Spotify 只显示前 100 首歌曲，你可以从文件导入完整列表。";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "无法识别文件。请选择 Spotify 播放列表 JSON 文件，或包含歌曲标题和艺人的 CSV 文件。";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "无法读取 CSV 文件。请确认它已正确导出。";
@@ -941,7 +938,6 @@
 "Ascolti spesso tutti i tuoi preferiti" = "你的收藏都经常听";
 "Nessun preferito rientra nella regola qui sopra." = "没有收藏符合上面的规则。";
 "Raccolte intelligenti" = "智能合集";
-"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "它们会在设备上自动更新：打开即可查看各自的规则。";
 "Raccolta intelligente · %lld brani" = "智能合集 · %lld 首歌曲";
 
 /* Monthly recap */
@@ -968,7 +964,6 @@
 "Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "仅限此设备上记录的数据：收听满 30 秒才算一次（不足一分钟的歌曲为一半时长），从中断处继续播放的歌曲只算一次，暂停和在歌曲内跳转不会增加次数。演示不计入。";
 "L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "在你选择分享或保存之前，图片只留在设备上。";
 "Immagine salvata nelle Foto." = "图片已存储到照片。";
-"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "把本月收听做成快拍尺寸的卡片，可保存或分享。";
 "Scheda da salvare o condividere" = "可保存或分享的卡片";
 
 /* Spotify sync */
@@ -1129,3 +1124,4 @@
 "Volume normale" = "正常";
 "Volume basso" = "安静";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "使用“音量级别”时，较响的歌曲会降到 -11 LUFS（响亮）、与 YouTube 相同的 -14 LUFS（正常）或 -19 LUFS（安静）；较轻的歌曲保持不变。";
+"Ripeti" = "循环播放";

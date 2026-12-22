@@ -42,6 +42,12 @@ private struct PlaybackCheck {
         expect(PlaybackQueueOrder.restoring(original: ["B", "B", "C"], upcoming: ["C"], id: { $0 })
                == ["C"], "consumed entries must not return")
 
+        expect(LyricsOrder.fromSung(count: 5, sung: 3) == [3, 4, 0, 1, 2],
+               "lyrics turned on halfway must be translated from the line being sung")
+        expect(LyricsOrder.fromSung(count: 3, sung: nil) == [0, 1, 2], "with nothing sung, from the top")
+        expect(LyricsOrder.fromSung(count: 3, sung: 9) == [2, 0, 1], "past the end, every line is still translated")
+        expect(LyricsOrder.fromSung(count: 0, sung: nil).isEmpty, "no lines, nothing to translate")
+
         var seek = StreamingSeekPosition(time: 60, isPlaying: true, now: 0)
         seek.setPlaying(false, now: 1)
         seek.setPlaying(true, now: 11)

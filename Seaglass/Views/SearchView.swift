@@ -52,6 +52,11 @@ struct SearchView: View {
             .navigationDestination(for: MusicPage.self) { MusicPageView(page: $0) }
             .task(id: query) { await search() }
             .onAppear(perform: takePendingSearch)
+            .task {
+                guard LaunchScene.typesInSearch else { return }
+                try? await Task.sleep(for: .seconds(1))
+                classicSearchFocused = true
+            }
             .onChange(of: router.pendingSearch) { _, _ in takePendingSearch() }
         }
     }
@@ -140,7 +145,10 @@ struct SearchView: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.black.opacity(0.7))
-            TextField("Cosa vuoi ascoltare?", text: $query)
+            // The colours are given one by one, never a light `colorScheme`: the keyboard takes its
+            // light or dark look from the field.
+            TextField("Cosa vuoi ascoltare?", text: $query,
+                      prompt: Text("Cosa vuoi ascoltare?").foregroundStyle(.black.opacity(0.5)))
                 .focused($classicSearchFocused)
                 .onChange(of: classicSearchFocused) { _, focused in
                     if focused { showsRecent = true }
@@ -155,7 +163,6 @@ struct SearchView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
         .background(ClassicPalette.field, in: .rect(cornerRadius: 8))
-        .environment(\.colorScheme, .light)
     }
 
     /// Onda's field: a pebble of its card colour in the page's own mode, the glass in aqua, ringed with

@@ -90,4 +90,13 @@ class UpdatesCheck {
         assertFalse(Updates.signersMatch(ours, setOf("1".repeat(64))))
         assertFalse(Updates.signersMatch(emptySet(), ours))
     }
+
+    /** What Android wants before it lets Seaglass install an update, and then install it without asking (12 and later). */
+    @Test
+    fun declaresWhatInstallingNeeds() {
+        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        for (permission in listOf("REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION", "RECEIVE_BOOT_COMPLETED")) {
+            assertTrue(permission, "\"android.permission.$permission\"" in manifest)
+        }
+    }
 }

@@ -44,7 +44,7 @@ jobs:
       - run: npm ci
       - name: Check the scripts
         run: |
-          for file in scripts/*.mjs tests/*.mjs main.js boot.js; do node --check "$file"; done
+          for file in scripts/*.mjs tests/*.mjs worker.js main.js boot.js; do node --check "$file"; done
       - run: npx playwright install --with-deps chromium
       - name: The page and its files, then the page in a browser (a computer, a phone, reduced motion, no JavaScript)
         env:
@@ -114,11 +114,18 @@ jobs:
         if: steps.token.outputs.ready == 'true'
         env:
           ORIGIN: ${{ steps.cloudflare.outputs.origin }}
+          ACCOUNT_URL: ${{ steps.cloudflare.outputs.account_url }}
         run: |
           for attempt in $(seq 1 20); do
             if curl -fsS --max-time 10 "$ORIGIN/" | grep -q "Make every playlist"; then
               echo "$ORIGIN is up."
               curl -fsSI --max-time 10 "$ORIGIN/" | grep -i "content-security-policy" > /dev/null && echo "Security headers are on."
+              # Safari plays the film only when it comes in parts (worker.js).
+              part=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -H 'Range: bytes=0-1' "$ORIGIN/assets/film/seaglass.mp4")
+              [ "$part" = 206 ] || { echo "::error::The film isn't sent in parts (HTTP $part)."; exit 1; }
+              # The page's links to the account page, and the page itself.
+              curl -fsS --max-time 10 "$ORIGIN/" | grep -q "href=\"$ACCOUNT_URL\"" || { echo "::error::The page doesn't link the account page."; exit 1; }
+              curl -fsS --max-time 10 -o /dev/null "$ACCOUNT_URL" || { echo "::error::The account page doesn't answer."; exit 1; }
               echo "### Website: $ORIGIN" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi

@@ -97,8 +97,11 @@ struct InteractiveArtwork: View {
     /// player, and a drag of the cover's own would take the finger first (a view's gestures go before
     /// those of what holds it), so dragging down from the cover did nothing.
     var tiltsWithFinger = true
+    /// The cover's corner in Seaglass's style and in Classico (Onda keeps its own).
+    var cornerRadius: CGFloat = 22
     let onDoubleTap: () -> Void
 
+    @Environment(\.interfaceStyle) private var style
     @ObservedObject private var motion = MotionTilt.shared
     @AppStorage(Preferences.interactiveArtwork) private var enabled = true
     @State private var drag: CGSize = .zero
@@ -110,14 +113,14 @@ struct InteractiveArtwork: View {
         let tiltY = enabled ? motion.roll * 10 + Double(drag.width) / 10 : 0
         let shift = CGFloat(tiltY / 30)
 
-        ArtworkView(track: track, cornerRadius: 22, highRes: true)
+        ArtworkView(track: track, cornerRadius: cornerRadius, highRes: true, exactRadius: style != .onda)
             .overlay {
                 if enabled {
                     LinearGradient(colors: [Color.white.opacity(0), Color.white.opacity(0.22), Color.white.opacity(0)],
                                    startPoint: UnitPoint(x: 0.3 - shift, y: 0),
                                    endPoint: UnitPoint(x: 0.9 - shift, y: 1))
                         .blendMode(.screen)
-                        .clipShape(.rect(cornerRadius: 22))
+                        .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
                         .allowsHitTesting(false)
                 }
             }

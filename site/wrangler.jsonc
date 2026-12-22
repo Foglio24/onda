@@ -4,11 +4,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "seaglass-site",
+  // Runs for the film alone (see worker.js); the page and its other files never go through it.
+  "main": "worker.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
   "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/assets/film/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   }

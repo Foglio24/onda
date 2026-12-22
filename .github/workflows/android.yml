@@ -19,6 +19,8 @@ on:
 
 permissions:
   contents: write
+  # To deploy the website again after a release, so its "Download for Android" points at it.
+  actions: write
 
 jobs:
   # Android versions published before they were stable releases (as pre-releases) become releases
@@ -208,3 +210,12 @@ jobs:
           files: |
             android/Seaglass-${{ env.VERSION }}.apk
             android/Seaglass-${{ env.VERSION }}-32bit.apk
+
+      # The website links the newest APK straight (its build looks it up), so it is deployed again from
+      # main. A website that doesn't deploy doesn't undo the release.
+      - name: Point the website's download at this release
+        if: startsWith(github.ref, 'refs/tags/android-v') || inputs.release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main -f deploy=true

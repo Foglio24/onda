@@ -39,7 +39,6 @@
 "Accesso rapido" = "クイックアクセス";
 "I tuoi mix del giorno" = "今日のミックス";
 "Mix %lld" = "ミックス %lld";
-"Mix %lld · %@" = "ミックス %lld · %@";
 "%@ e simili" = "%@ と類似曲";
 "Mix del giorno · %@" = "今日のミックス · %@";
 "Scelti per te" = "あなたへのおすすめ";
@@ -135,7 +134,6 @@
 "Scegli un brano: parte una radio di canzoni simili." = "曲を選ぶと、似た曲のステーションが始まります。";
 "Ricerca non riuscita" = "検索できませんでした";
 "Niente in riproduzione" = "再生停止中";
-"IN RIPRODUZIONE DA" = "再生元";
 "Coda" = "キュー";
 "Stai ascoltando" = "再生中";
 "Prossima traccia da: %@" = "次の曲の再生元: %@";
@@ -542,7 +540,6 @@
 "Già nei preferiti" = "すでにお気に入りにあります";
 "Cambia" = "変更";
 "Importa playlist da file" = "ファイルからプレイリストを読み込む";
-"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "100曲を超える Spotify のプレイリストは、Spotify データの CSV または Playlist1.json ファイルから読み込めます。";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "公開されている Spotify、Apple Music、YouTube、YouTube Music のプレイリストまたはアルバムのリンクを貼り付けてください。Spotify が最初の100曲しか表示しない場合は、ファイルから完全なリストを読み込めます。";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "ファイルを認識できません。Spotify のプレイリスト JSON ファイルか、曲名とアーティストを含む CSV を選んでください。";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "CSV ファイルを読み込めません。正しく書き出されているか確認してください。";
@@ -941,7 +938,6 @@
 "Ascolti spesso tutti i tuoi preferiti" = "お気に入りはどれもよく聴いています";
 "Nessun preferito rientra nella regola qui sopra." = "上のルールに当てはまるお気に入りはありません。";
 "Raccolte intelligenti" = "スマートコレクション";
-"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "デバイス上で自動的に更新されます。開くとそれぞれのルールが表示されます。";
 "Raccolta intelligente · %lld brani" = "スマートコレクション・%lld曲";
 
 /* Monthly recap */
@@ -968,7 +964,6 @@
 "Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "このデバイスで記録したデータのみ：30秒以上（1分未満の曲は半分以上）で1回、止めたところから再開した曲は1回、曲内の一時停止や移動は回数に加わりません。デモは数えません。";
 "L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "共有または保存を選ぶまで、画像はデバイスに残ります。";
 "Immagine salvata nelle Foto." = "画像を写真に保存しました。";
-"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "今月の再生をストーリーサイズのカードに。保存も共有もできます。";
 "Scheda da salvare o condividere" = "保存・共有できるカード";
 
 /* Spotify sync */
@@ -1129,3 +1124,4 @@
 "Volume normale" = "標準";
 "Volume basso" = "小さめ";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "音量レベルでは、音の大きい曲を -11 LUFS（大きめ）、YouTube と同じ -14 LUFS（標準）、または -19 LUFS（小さめ）まで下げます。それより小さい曲はそのままです。";
+"Ripeti" = "リピート";

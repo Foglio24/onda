@@ -67,7 +67,24 @@ final class NowPlayingState: ObservableObject {
     /// Nothing loaded, or only the queue restored at launch: the Home offers "Riprendi".
     @Published private(set) var isIdle = true
 
-    fileprivate func update(currentID: String?, isPlaying: Bool, isIdle: Bool) {
+    /// The playlist whose songs play, as long as they come from one.
+    @Published private(set) var playlistID: UUID?
+    /// What the queue was started from (a playlist's or an album's name…), and whether it's in shuffle.
+    @Published private(set) var source = ""
+    @Published private(set) var isShuffled = false
+
+    /// The songs playing were started from this playlist or, for what isn't one, this page.
+    func plays(playlist: UUID?, source: String) -> Bool {
+        guard !isIdle, currentID != nil else { return false }
+        if playlist != nil || playlistID != nil { return playlist == playlistID }
+        return !source.isEmpty && source == self.source
+    }
+
+    fileprivate func update(currentID: String?, isPlaying: Bool, isIdle: Bool, playlistID: UUID?, source: String,
+                            isShuffled: Bool) {
+        if self.source != source { self.source = source }
+        if self.isShuffled != isShuffled { self.isShuffled = isShuffled }
+        if self.playlistID != playlistID { self.playlistID = playlistID }
         if self.currentID != currentID { self.currentID = currentID }
         if self.isPlaying != isPlaying { self.isPlaying = isPlaying }
         if self.isIdle != isIdle { self.isIdle = isIdle }
@@ -116,14 +133,18 @@ final class PlayerController: ObservableObject {
     }
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String? = nil
-    @Published private(set) var source = ""
+    @Published private(set) var source = "" {
+        didSet { syncNowPlaying() }
+    }
     @Published private(set) var lyrics: LyricsState = .idle
     @Published private(set) var artworkColor = PlayerController.defaultTint
     /// Blurred cover for the full-screen player's background (see `ArtworkLoader`).
     @Published private(set) var backdrop: UIImage?
     /// "AAC · 129 kbps", "Opus · 160 kbps", or "… · offline" for downloaded songs.
     @Published private(set) var streamInfo: String? = nil
-    @Published private(set) var shuffleEnabled = false
+    @Published private(set) var shuffleEnabled = false {
+        didSet { syncNowPlaying() }
+    }
     @Published private(set) var sleepTimer: SleepTimer = .off
     @Published private(set) var karaokeMode: KaraokeMode = .off
     @Published private(set) var karaokeAmount: Float = 1
@@ -356,7 +377,8 @@ final class PlayerController: ObservableObject {
 
     private func syncNowPlaying() {
         nowPlaying.update(currentID: current?.id, isPlaying: isPlaying,
-                          isIdle: current == nil || isRestoredSession)
+                          isIdle: current == nil || isRestoredSession, playlistID: playlistContext,
+                          source: source, isShuffled: shuffleEnabled)
     }
 
     // MARK: Queue
@@ -562,7 +584,8 @@ final class PlayerController: ObservableObject {
     /// `SegueSession.returnToOwnSpeed`): played from it from now on, its stage the one the next
     /// transition is planned on. False when the song or its player changed meanwhile.
     private func adoptOwnSpeed(_ own: SegueSession.OwnSpeed, from session: SegueSession) -> Bool {
-        guard segueSession === session, current?.id == session.next.id, player === session.player,
+        // Paused as the two crossed over: it stays on its player, paused.
+        guard playWhenReady, segueSession === session, current?.id == session.next.id, player === session.player,
               let track = current else { return false }
         player = own.player
         attach(own.player)
@@ -639,8 +662,9 @@ final class PlayerController: ObservableObject {
     }
 
     /// Shows a queue paused on its first song without loading anything, as after a relaunch: for
-    /// the screenshots (see `LaunchScene`), as YouTube doesn't hand audio to CI's machines.
-    func cue(_ tracks: [Track], source: String) {
+    /// the screenshots (see `LaunchScene`), as YouTube doesn't hand audio to CI's machines. With
+    /// `shuffledPlaylist`, as that playlist left in pause, in shuffle.
+    func cue(_ tracks: [Track], source: String, shuffledPlaylist: UUID? = nil) {
         guard let first = tracks.first else { return }
         stopMusicRecognitionForPlayback()
         requests.replaceQueue()
@@ -651,9 +675,10 @@ final class PlayerController: ObservableObject {
         queuedAhead = 0
         self.source = source
         unshuffledUpcoming = []
-        playlistContext = nil
+        playlistContext = shuffledPlaylist
+        if shuffledPlaylist != nil { shuffleEnabled = true }
         playWhenReady = false
-        isRestoredSession = true
+        isRestoredSession = shuffledPlaylist == nil
         progress.duration = first.duration ?? 0
         loadArtwork(for: first)
     }

@@ -4,6 +4,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { parseRange } from "./range.mjs";
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -15,6 +16,8 @@ const types = {
   ".jpg": "image/jpeg",
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
+  ".mp4": "video/mp4",
+  ".woff2": "font/woff2",
 };
 
 /** The blocks of a _headers file: [{ pattern, headers }]. */
@@ -52,6 +55,14 @@ export async function serve(directory, port = 0) {
     }
     const headers = { "Content-Type": types[path.extname(status === 404 ? "404.html" : file)] ?? "application/octet-stream" };
     for (const rule of rules) if (matches(rule.pattern, url.pathname)) Object.assign(headers, rule.headers);
+    // The film in parts, as worker.js sends it.
+    const range = status === 200 && url.pathname.startsWith("/assets/film/") ? parseRange(request.headers.range, body.length) : null;
+    if (range === "unsatisfiable") { response.writeHead(416, { ...headers, "Content-Range": `bytes */${body.length}` }).end(); return; }
+    if (range) {
+      response.writeHead(206, { ...headers, "Accept-Ranges": "bytes", "Content-Range": `bytes ${range.start}-${range.end}/${body.length}` })
+        .end(body.subarray(range.start, range.end + 1));
+      return;
+    }
     response.writeHead(status, headers).end(body);
   });
   await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));

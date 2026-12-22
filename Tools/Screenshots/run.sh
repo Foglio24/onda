@@ -2,7 +2,7 @@
 # Opens Seaglass on an iPhone simulator at each main screen (see Seaglass/App/LaunchScene.swift) and saves
 # a screenshot of each, so the UI can be checked without a device. In English (the README shows
 # them), with two in Italian. With "ipad", a 13-inch iPad Pro instead (its player also as in landscape).
-# Usage: bash Tools/Screenshots/run.sh <Seaglass.app built for the simulator> <output folder> [iphone|ipad|classic|onda|browse]
+# Usage: bash Tools/Screenshots/run.sh <Seaglass.app built for the simulator> <output folder> [iphone|ipad|classic|onda|browse|site]
 set -uo pipefail
 app="$1"
 out="$2"
@@ -22,6 +22,8 @@ else:
     pro = [d for d in phones if "Pro" in d["name"] and "Max" not in d["name"]]
     print((pro or phones)[-1]["udid"])')
 echo "Simulator: $device"
+# The keyboard on the screen, not the Mac's.
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false 2>/dev/null || true
 xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b >/dev/null
 xcrun simctl ui "$device" appearance dark
@@ -55,8 +57,22 @@ if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   shot browse-search en 5 search -theme.style seaglass
   shot browse-library en 5 library -theme.style seaglass
   shot browse-playlist en 6 library-playlist -theme.style seaglass
+  # The playlist that is playing, in shuffle: its button lit, in the three looks.
+  shot browse-playlist-shuffled it 6 library-playlist -SeaglassShuffled YES -theme.style seaglass
+  shot browse-playlist-shuffled-classic it 6 library-playlist -SeaglassShuffled YES -theme.style classic
+  shot browse-playlist-shuffled-onda it 6 library-playlist -SeaglassShuffled YES -theme.style onda
+  # The keyboard in the app's own mode, whatever the phone's.
+  shot browse-keyboard-dark it 9 "search:Artemide" -SeaglassTyping YES -theme.style classic -theme.mode dark
+  shot browse-keyboard-light it 9 "search:Artemide" -SeaglassTyping YES -theme.style classic -theme.mode light
+  shot browse-keyboard-onda it 9 "search:Artemide" -SeaglassTyping YES -theme.style onda -theme.mode dark
+  shot browse-tempo it 6 player-demo -SeaglassPanel tempo -theme.style seaglass
   shot browse-playlist-end en 8 library-playlist-end -theme.style seaglass
   shot browse-playlist-light it 6 library-playlist -theme.style seaglass -theme.mode light
+  shot browse-library-light it 5 library -theme.style seaglass -theme.mode light
+  shot browse-album en 9 "album:MPREb_ePmUY37w4pZ" -theme.style seaglass
+  shot browse-artist en 10 "artist:UCRr1xG_2WIDs18a6cIiCxeA" -theme.style seaglass
+  shot browse-artist-light it 10 "artist:UCRr1xG_2WIDs18a6cIiCxeA" -theme.style seaglass -theme.mode light
+  shot browse-lyrics en 6 player-demo -SeaglassPanel lyrics -theme.style seaglass
   xcrun simctl ui "$device" content_size accessibility-extra-extra-extra-large
   shot browse-playlist-large-text en 6 library-playlist -theme.style seaglass -theme.mode light
   xcrun simctl ui "$device" content_size large
@@ -102,6 +118,37 @@ if [ "$kind" = "classic" ]; then
   shot classic-16-library-light en 6 library-playlist -theme.style classic -theme.mode light
   shot classic-17-search-light en 5 search -theme.style classic -theme.mode light
   shot classic-18-queue en 7 player-demo -SeaglassPanel queue -theme.style classic
+  xcrun simctl shutdown "$device" || true
+  exit 0
+fi
+
+# The website's pictures (site/assets/shots): each interface style, dark and light, in English on the
+# demo songs. Home comes after the player, so it has something played to show.
+if [ "$kind" = "site" ]; then
+  # A slow simulator can be photographed before the app has drawn anything: such a picture is nearly
+  # all black, so its file is small. It gets more time.
+  site_shot() {
+    shot "$@"
+    for _ in 1 2 3; do
+      [ "$(stat -f %z "$out/$1.png" 2>/dev/null || echo 0)" -gt 250000 ] && return
+      echo "$1 is empty: taken again"
+      sleep 8
+      xcrun simctl io "$device" screenshot "$out/$1.png" >/dev/null
+    done
+  }
+  for style in seaglass classic onda; do
+    for mode in dark light; do
+      # Installed again, so the library holds the demo's playlist once.
+      xcrun simctl uninstall "$device" com.onda.player && xcrun simctl install "$device" "$app"
+      site_shot "site-$style-player-$mode" en 7 player-demo -theme.style "$style" -theme.mode "$mode"
+      site_shot "site-$style-playlist-$mode" en 7 library-playlist -theme.style "$style" -theme.mode "$mode"
+      site_shot "site-$style-home-$mode" en 12 home -theme.style "$style" -theme.mode "$mode"
+    done
+    site_shot "site-$style-lyrics-dark" en 7 player-demo -SeaglassPanel lyrics -theme.style "$style" -theme.mode dark
+    site_shot "site-$style-queue-dark" en 7 player-demo -SeaglassPanel queue -theme.style "$style" -theme.mode dark
+  done
+  site_shot site-recap en 8 recap -theme.style seaglass -theme.mode dark
+  site_shot site-tempo en 10 player-demo -SeaglassPanel tempo -playback.tempo 0.045 -theme.style seaglass -theme.mode dark
   xcrun simctl shutdown "$device" || true
   exit 0
 fi

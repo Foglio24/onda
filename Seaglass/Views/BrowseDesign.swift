@@ -1,27 +1,34 @@
 import SwiftUI
 import UIKit
 
-/// A stable colour field for browsing, independent of the artwork in Now Playing: the theme's colour
-/// washed down from the top of the screen and fading out by its bottom, over the whole height.
+/// The background of the pages in Seaglass's style, in the colours of the music: the cover of the song
+/// playing, blurred across the top of the screen and fading into the page. Every page draws the same one,
+/// so opening one doesn't change the colour. With nothing playing (or "Colori dinamici" off, or Reduce
+/// Transparency), the theme's colour washed down from the top.
 ///
-/// It only changes from top to bottom, never sideways, and always over the whole screen: the same
-/// wash, drawn by every page and (on a Mac) by the window behind the sidebar, then lines up wherever
-/// they meet. The first version faded diagonally inside a band 410 points high, which ended in a
-/// straight edge across the screen (mid-page on an iPhone, under the sidebar's top on a Mac), and
-/// pages that drew another background (the account, the equaliser) changed colour as they opened.
+/// On a Mac it's a wash of the cover's colour that only changes from top to bottom, never sideways: drawn
+/// by every page and by the window behind the sidebar, it lines up wherever they meet.
 struct BrowseBackground: View {
     @Environment(\.interfaceStyle) private var style
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
+    @AppStorage(Preferences.dynamicColors) private var dynamicColors = true
+    @EnvironmentObject private var player: PlayerController
 
     var body: some View {
         if style.isFlat {
-            AmbientBackground()
+            FlatBackground(mac: Self.isMac)
+        } else if let image = player.backdrop, player.current != nil, dynamicColors, !reduceTransparency, !Self.isMac {
+            CoverGlowBackdrop(image: image, tint: player.artworkColor)
+                .animation(.easeInOut(duration: 0.8), value: player.artworkColor)
         } else {
-            SeaglassBackdrop(tint: accent.color, dark: scheme == .dark, plain: reduceTransparency)
+            let follows = dynamicColors && player.current != nil && player.backdrop != nil
+            SeaglassBackdrop(tint: follows ? player.artworkColor : accent.color, dark: scheme == .dark, plain: reduceTransparency)
         }
     }
+
+    private static let isMac = ProcessInfo.processInfo.isMacCatalystApp
 }
 
 /// See `BrowseBackground`.
@@ -31,7 +38,7 @@ struct SeaglassBackdrop: View {
     var plain = false
 
     var body: some View {
-        let strength = dark ? 0.30 : 0.16
+        let strength = dark ? 0.42 : 0.22
         Color(uiColor: .systemBackground)
             .overlay {
                 if !plain {

@@ -18,6 +18,8 @@ struct HomeView: View {
     /// Classic Home filter: Tutti / Musica / Podcast (nil = Tutti selected via the first pill).
     @State private var homeFilter: HomeFilter = .all
     @State private var showAllRecent = false
+    /// The day's mix saved as a playlist from its card (Classico).
+    @State private var savedMix: String?
 
     fileprivate enum HomeFilter: Hashable {
         case all, music, podcasts
@@ -78,10 +80,10 @@ struct HomeView: View {
                     phoneSections
                 }
             }
-            .background { BrowseBackground() }
-            .navigationTitle(style.isFlat ? "" : String(localized: "Home"))
-            .navigationBarTitleDisplayMode(.inline)
-            .modifier(ClassicHomeHeader(enabled: style.isFlat, filter: $homeFilter))
+            .background {
+                if style == .classic { ClassicWash.home } else { BrowseBackground() }
+            }
+            .modifier(HomeHeader(greeting: greeting, filter: $homeFilter))
             // Once a day, and as soon as there is a first song to go on.
             .task(id: "\(Recommendations.today)|\(library.history.isEmpty)") {
                 quickPicks = await Recommendations.quickPicks(refresh: false)
@@ -101,90 +103,153 @@ struct HomeView: View {
         }
     }
 
-    /// The day and the greeting, with song recognition (the Home's only button for it) always on the
-    /// right: a greeting too long for the line wraps or shrinks a little instead of pushing the button
-    /// under it, as "Good morning" did. Under each other only at the accessibility text sizes.
-    private func welcome(margin: CGFloat) -> some View {
+    /// The greeting on a Mac, with song recognition on the right (on the iPhone and the iPad they are in
+    /// the page's bar, see `HomeHeader`). Under each other only at the accessibility text sizes.
+    private var macWelcome: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
         return layout {
-            welcomeTitle
-                .frame(maxWidth: .infinity, alignment: .leading)
-            RecognitionButton(large: true, tint: accent.color)
-        }
-        .modifier(BrowsePanel(featured: true))
-        .padding(.horizontal, margin)
-    }
-
-    private var welcomeTitle: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // The date as the system writes it in the user's language (no text of ours to translate).
-            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(accent.color)
-                .textCase(.uppercase)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
             Text(greeting)
-                .font(.largeTitle.weight(.bold))
+                .font(.system(size: 38, weight: .bold))
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
-                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
+            RecognitionButton(large: true)
         }
+        .padding(.horizontal, Self.macMargin)
+        .padding(.top, 8)
     }
 
     private var classicPhone: Bool { style.isFlat && !Self.isMac }
 
+    /// Seaglass's pages start where the system puts their large title.
+    private var phoneMargin: CGFloat { sizeClass == .regular ? 20 : 16 }
+
+    /// Seaglass on the iPhone and the iPad: the day's mix big, the moods in a row, then rows of covers.
     private var phoneSections: some View {
-        VStack(alignment: .leading, spacing: 30) {
-            welcome(margin: 16)
-                .browseAppear(0)
-            if nowPlaying.isIdle, let point = player.resumePoint {
-                section("Riprendi da dove eri") {
-                    ResumeCard(point: point, accent: accent.color) { player.continueListening(point) }
-                        .padding(.horizontal)
-                }
-                .browseAppear(1)
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-            let shortcuts = self.shortcuts
-            if !shortcuts.isEmpty { shortcutsSection(shortcuts).browseAppear(2) }
-            let mixes = Recommendations.dailyMixes()
-            if !mixes.isEmpty { dailyMixesSection(mixes).browseAppear(3) }
+        let mixes = Recommendations.dailyMixes()
+        let heroes = sizeClass == .regular ? 2 : 1
+        return VStack(alignment: .leading, spacing: 28) {
+            if !mixes.isEmpty { mixHeroes(Array(mixes.prefix(heroes)), margin: phoneMargin).browseAppear(0) }
+            moodChips(margin: phoneMargin).browseAppear(1)
+            coversRow
+            if mixes.count > heroes { dailyMixesSection(Array(mixes.dropFirst(heroes))).browseAppear(3) }
+            if !quickPicks.isEmpty { quickPicksShelf.browseAppear(4).transition(.opacity) }
+            if !library.history.isEmpty { recentShelf.browseAppear(5) }
             AutoMixDemoCard()
-                .padding(.horizontal, 16)
-                .browseAppear(3)
-            moodsSection.browseAppear(4)
-            if !quickPicks.isEmpty { quickPicksShelf.browseAppear(5).transition(.opacity) }
-            if !library.history.isEmpty { recentShelf.browseAppear(6) }
+                .padding(.horizontal, phoneMargin)
+                .browseAppear(6)
         }
-        .padding(.vertical, 8)
-        // Sections that arrive or leave later (the picks once loaded, the resume card as a song
+        .padding(.top, 10)
+        .padding(.bottom, 16)
+        // Sections that arrive or leave later (the picks once loaded, the song to resume as another
         // starts) slide in and out instead of jumping.
         .animation(.smooth(duration: 0.35), value: quickPicks.isEmpty)
         .animation(.smooth(duration: 0.35), value: nowPlaying.isIdle)
     }
 
-    /// Classic Home: profile + filter pills, quick-access grid with no title, then Continua /
-    /// Recenti as on the common streaming apps.
+    /// The day's first mix across the page, two beside each other where there's room.
+    private func mixHeroes(_ mixes: [DailyMix], margin: CGFloat) -> some View {
+        HStack(spacing: 18) {
+            ForEach(mixes) { mix in
+                MixHeroCard(mix: mix, busy: busyItem == mix.id) { playMix(mix) }
+            }
+        }
+        .padding(.horizontal, margin)
+    }
+
+    /// The moods as capsules of glass: a row that scrolls on a phone, as many rows as they need on a
+    /// wider page (a mouse can't scroll sideways).
+    @ViewBuilder private func moodChips(margin: CGFloat) -> some View {
+        let chips = ForEach(orderedMoods) { mood in
+            Button { playMood(mood) } label: { GlassChip(title: Text(verbatim: mood.title), busy: busyItem == mood.id) }
+                .buttonStyle(.plain)
+        }
+        if Self.isMac || sizeClass == .regular {
+            OndaFlowLayout(spacing: 10) { chips }
+                .padding(.horizontal, margin)
+        } else {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) { chips }
+                    .padding(.horizontal, margin)
+                    // Room for the glass as it swells under the finger.
+                    .padding(.vertical, 6)
+            }
+            .scrollIndicators(.hidden)
+            // The chips' shadow isn't cut into a band.
+            .scrollClipDisabled()
+            .padding(.vertical, -6)
+        }
+    }
+
+    /// The song to carry on with, then favourites, the playlists in use and the downloads, as covers.
+    @ViewBuilder private var coversRow: some View {
+        let point = nowPlaying.isIdle ? player.resumePoint : nil
+        let shortcuts = self.shortcuts
+        if point != nil || !shortcuts.isEmpty {
+            section(point == nil ? "Accesso rapido" : "Riprendi da dove eri") {
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 14) {
+                        if let point {
+                            ResumeCoverCard(point: point) { player.continueListening(point) }
+                                .transition(.opacity)
+                        }
+                        ForEach(shortcuts) { shortcut in
+                            shortcutLink(shortcut) {
+                                CoverCard(title: title(of: shortcut), subtitle: subtitle(of: shortcut), busy: busyItem == shortcut.id) {
+                                    artwork(of: shortcut, large: true)
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, phoneMargin)
+                    // Room for the covers' shadows.
+                    .padding(.bottom, 14)
+                }
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+                .padding(.bottom, -14)
+            }
+            .browseAppear(2)
+        }
+    }
+
+    /// Classic Home: profile + filter pills, quick-access grid with no title, the day's mix on a card of
+    /// its cover's colour, then the other mixes and the songs, as on the common streaming apps.
     private var classicSections: some View {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: 26) {
             if homeFilter != .podcasts {
                 // Tutti and Musica share the music home; Podcast is its own page of followed shows.
                 let shortcuts = Array(self.shortcuts.prefix(8))
                 if !shortcuts.isEmpty {
-                    tileGrid(shortcuts, columns: sizeClass == .regular ? 3 : 2) { shortcutTile($0) }
+                    tileGrid(shortcuts, columns: sizeClass == .regular ? 3 : 2, spacing: 8) { shortcutTile($0) }
                         .padding(.horizontal, 16)
                 }
-                if nowPlaying.isIdle, let point = player.resumePoint {
+                let mixes = Recommendations.dailyMixes()
+                if let first = mixes.first {
                     VStack(alignment: .leading, spacing: 12) {
-                        ClassicSectionHeader(title: "Continua ad ascoltare")
+                        ClassicSectionHeader(title: "Il tuo mix di oggi")
+                        ClassicMixCard(mix: first, busy: busyItem == first.id, saved: savedMix == first.id) {
+                            saveMix(first)
+                        } action: {
+                            playMix(first)
+                        }
+                        .frame(maxWidth: 560)
+                        .padding(.horizontal, 16)
+                    }
+                }
+                let point = nowPlaying.isIdle ? player.resumePoint : nil
+                if point != nil || mixes.count > 1 {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ClassicSectionHeader(title: point == nil ? "I tuoi mix del giorno" : "Continua ad ascoltare")
                         ScrollView(.horizontal) {
-                            HStack(spacing: 14) {
-                                ResumeCard(point: point, accent: accent.color) { player.continueListening(point) }
-                                ForEach(Recommendations.dailyMixes().prefix(6)) { mix in
+                            LazyHStack(alignment: .top, spacing: 12) {
+                                if let point {
+                                    ResumeCard(point: point, accent: accent.color) { player.continueListening(point) }
+                                }
+                                ForEach(mixes.dropFirst()) { mix in
                                     Button { playMix(mix) } label: {
                                         DailyMixCard(mix: mix, busy: busyItem == mix.id)
                                     }
@@ -195,25 +260,6 @@ struct HomeView: View {
                         }
                         .scrollIndicators(.hidden)
                     }
-                } else {
-                    let mixes = Recommendations.dailyMixes()
-                    if !mixes.isEmpty {
-                        VStack(alignment: .leading, spacing: 12) {
-                            ClassicSectionHeader(title: "Continua ad ascoltare")
-                            ScrollView(.horizontal) {
-                                LazyHStack(spacing: 14) {
-                                    ForEach(mixes) { mix in
-                                        Button { playMix(mix) } label: {
-                                            DailyMixCard(mix: mix, busy: busyItem == mix.id)
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-                                .padding(.horizontal, 16)
-                            }
-                            .scrollIndicators(.hidden)
-                        }
-                    }
                 }
                 if !quickPicks.isEmpty { classicQuickPicks }
                 if !library.history.isEmpty {
@@ -223,7 +269,7 @@ struct HomeView: View {
                             LazyHStack(spacing: 12) {
                                 ForEach(library.history.prefix(20)) { track in
                                     Button { player.playRadio(from: track) } label: {
-                                        ArtworkView(track: track, size: 112, cornerRadius: 4)
+                                        ArtworkView(track: track, size: 112, cornerRadius: 8)
                                             .contextMenu { TrackMenu(track: track) }
                                     }
                                     .buttonStyle(.plain)
@@ -242,7 +288,7 @@ struct HomeView: View {
                 classicPodcasts
             }
         }
-        .padding(.top, 4)
+        .padding(.top, 8)
         .padding(.bottom, 16)
     }
 
@@ -435,38 +481,30 @@ struct HomeView: View {
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             BrowseHeading(title: title)
-                .padding(.horizontal)
+                .padding(.horizontal, phoneMargin)
             content()
         }
     }
 
     /// Favourites and the playlists opened most recently (see `PlaylistUsage`), then the downloads if
-    /// there is room: up to eight in classic, six otherwise, and twelve on a Mac, whose shelf scrolls.
+    /// there is room: up to eight in the flat styles' grids, twelve in Seaglass's, whose row scrolls.
     private var shortcuts: [HomeShortcut] {
         var items: [HomeShortcut] = []
         if !library.liked.isEmpty { items.append(.liked) }
         items += PlaylistUsage.sorted(library.playlists).map(HomeShortcut.playlist)
         if !library.downloads.isEmpty { items.append(.downloads) }
-        return Array(items.prefix(Self.isMac ? 12 : classicPhone ? 8 : 6))
+        return Array(items.prefix(Self.isMac || !style.isFlat ? 12 : 8))
     }
 
-    private func shortcutsSection(_ shortcuts: [HomeShortcut]) -> some View {
-        section("Accesso rapido") {
-            tileGrid(shortcuts, columns: sizeClass == .regular ? 3 : 2) { shortcutTile($0) }
-                .padding(.horizontal)
-        }
-    }
-
-    /// A plain grid of glass tiles. A LazyVGrid inside a GlassEffectContainer left some tiles
-    /// undrawn on iOS 26, so these few tiles go in ordinary rows, each glass on its own.
-    private func tileGrid<Item: Identifiable, Tile: View>(_ items: [Item], columns: Int,
+    /// A plain grid of tiles, in ordinary rows: they are few.
+    private func tileGrid<Item: Identifiable, Tile: View>(_ items: [Item], columns: Int, spacing: CGFloat = 10,
                                                           @ViewBuilder tile: @escaping (Item) -> Tile) -> some View {
         let rows = stride(from: 0, to: items.count, by: columns).map {
             Array(items[$0..<min($0 + columns, items.count)])
         }
-        return VStack(spacing: 10) {
+        return VStack(spacing: spacing) {
             ForEach(rows.indices, id: \.self) { row in
-                HStack(spacing: 10) {
+                HStack(spacing: spacing) {
                     ForEach(rows[row]) { item in tile(item) }
                     // Keeps the last row's tiles as wide as the others.
                     ForEach(rows[row].count..<columns, id: \.self) { _ in
@@ -479,8 +517,15 @@ struct HomeView: View {
 
     private func shortcutTile(_ shortcut: HomeShortcut) -> some View {
         shortcutLink(shortcut) {
-            ShortcutTile(title: title(of: shortcut), busy: busyItem == shortcut.id) { artwork(of: shortcut) }
+            ShortcutTile(title: title(of: shortcut), busy: busyItem == shortcut.id, playing: isPlaying(shortcut)) {
+                artwork(of: shortcut)
+            }
         }
+    }
+
+    private func isPlaying(_ shortcut: HomeShortcut) -> Bool {
+        guard case .playlist(let playlist) = shortcut else { return false }
+        return nowPlaying.isPlaying && nowPlaying.playlistID == playlist.id
     }
 
     private func title(of shortcut: HomeShortcut) -> String {
@@ -492,14 +537,14 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder private func artwork(of shortcut: HomeShortcut) -> some View {
+    @ViewBuilder private func artwork(of shortcut: HomeShortcut, large: Bool = false) -> some View {
         switch shortcut {
         // Purple heart tile in classic, as the common streaming apps' liked songs.
         // Onda's heart is the violet of its wave.
         case .liked: SymbolArtwork(symbol: "heart.fill",
                                    tint: style == .classic ? Color(red: 0.45, green: 0.20, blue: 0.85)
-                                       : style == .onda ? OndaColors.violet : .pink)
-        case .downloads: SymbolArtwork(symbol: "arrow.down.circle.fill", tint: .blue)
+                                       : style == .onda ? OndaColors.violet : .pink, large: large)
+        case .downloads: SymbolArtwork(symbol: large ? "arrow.down" : "arrow.down.circle.fill", tint: .blue, large: large)
         case .playlist(let playlist): PlaylistArtwork(playlist: playlist, cornerRadius: 0)
         }
     }
@@ -551,14 +596,16 @@ struct HomeView: View {
                         .buttonStyle(.browsePress)
                     }
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, phoneMargin)
             }
             .scrollIndicators(.hidden)
         }
     }
 
+    /// Classico's moods: tiles filled with their colour.
     private var moodsSection: some View {
-        section("Mood") {
+        VStack(alignment: .leading, spacing: 12) {
+            ClassicSectionHeader(title: "Mood")
             tileGrid(orderedMoods, columns: sizeClass == .regular ? 4 : 3) { mood in
                 Button { playMood(mood) } label: {
                     VStack(alignment: .leading, spacing: 8) {
@@ -577,12 +624,13 @@ struct HomeView: View {
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect(cornerRadius: 18))
-                    .modifier(MoodTileLook(tint: mood.tint, classic: style.isFlat))
+                    .foregroundStyle(.white)
+                    .background(mood.tint.mix(with: .black, by: 0.25), in: .rect(cornerRadius: 8, style: .continuous))
+                    .contentShape(.rect(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, 16)
         }
     }
 
@@ -611,7 +659,7 @@ struct HomeView: View {
                     }
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal)
+                .padding(.horizontal, phoneMargin)
             }
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
@@ -621,13 +669,13 @@ struct HomeView: View {
     private var recentShelf: some View {
         section("Ascoltati di recente") {
             ScrollView(.horizontal) {
-                LazyHStack(spacing: 12) {
+                LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(library.history.prefix(20)) { track in
-                        Button { player.playRadio(from: track) } label: { TrackCard(track: track, size: 112) }
+                        Button { player.playRadio(from: track) } label: { TrackCard(track: track, size: 124) }
                             .buttonStyle(.browsePress)
                     }
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, phoneMargin)
             }
             .scrollIndicators(.hidden)
         }
@@ -647,9 +695,12 @@ struct HomeView: View {
     private static let macMargin: CGFloat = 28
 
     private var macSections: some View {
-        VStack(alignment: .leading, spacing: 26) {
-            welcome(margin: Self.macMargin)
+        let mixes = Recommendations.dailyMixes()
+        return VStack(alignment: .leading, spacing: 28) {
+            macWelcome
                 .browseAppear(0)
+            if !mixes.isEmpty { mixHeroes(Array(mixes.prefix(2)), margin: Self.macMargin).browseAppear(1) }
+            moodChips(margin: Self.macMargin).browseAppear(1)
             if nowPlaying.isIdle, let point = player.resumePoint {
                 VStack(alignment: .leading, spacing: 12) {
                     macHeader("Riprendi da dove eri")
@@ -660,10 +711,10 @@ struct HomeView: View {
                 .browseAppear(1)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            let mixes = Recommendations.dailyMixes()
-            if !mixes.isEmpty {
-                MacShelf(title: "I tuoi mix del giorno", count: mixes.count, itemWidth: 230, margin: Self.macMargin) { position in
-                    let mix = mixes[position]
+            if mixes.count > 2 {
+                let others = Array(mixes.dropFirst(2))
+                MacShelf(title: "I tuoi mix del giorno", count: others.count, itemWidth: 230, margin: Self.macMargin) { position in
+                    let mix = others[position]
                     Button { playMix(mix) } label: {
                         MacPickCard(caption: String(localized: "Mix \(mix.number)"),
                                     title: String(localized: "\(mix.artist) e simili"), busy: busyItem == mix.id) {
@@ -675,10 +726,6 @@ struct HomeView: View {
                 }
                 .browseAppear(2)
             }
-            AutoMixDemoCard()
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.horizontal, Self.macMargin)
-                .browseAppear(2)
             if !library.history.isEmpty {
                 let recent = Array(library.history.prefix(20))
                 MacShelf(title: "Ascoltati di recente", count: recent.count, itemWidth: 180, margin: Self.macMargin) { position in
@@ -700,7 +747,7 @@ struct HomeView: View {
                     let shortcut = shortcuts[position]
                     shortcutLink(shortcut) {
                         MacCoverCard(title: title(of: shortcut), subtitle: subtitle(of: shortcut),
-                                     busy: busyItem == shortcut.id, plays: false) { artwork(of: shortcut) }
+                                     busy: busyItem == shortcut.id, plays: false) { artwork(of: shortcut, large: true) }
                     }
                 }
                 .browseAppear(3)
@@ -721,17 +768,10 @@ struct HomeView: View {
                 }
                 .browseAppear(4)
             }
-            VStack(alignment: .leading, spacing: 12) {
-                macHeader("Mood")
-                tileGrid(orderedMoods, columns: 4) { mood in
-                    Button { playMood(mood) } label: {
-                        MacMoodCard(title: mood.title, symbol: mood.symbol, tint: mood.tint, busy: busyItem == mood.id)
-                    }
-                    .buttonStyle(.browsePress)
-                }
+            AutoMixDemoCard()
+                .frame(maxWidth: 560, alignment: .leading)
                 .padding(.horizontal, Self.macMargin)
-            }
-            .browseAppear(5)
+                .browseAppear(5)
         }
         .padding(.top, 4)
         .padding(.bottom, 24)
@@ -771,6 +811,16 @@ struct HomeView: View {
         }
     }
 
+    /// Puts the day's mix in the library, as a playlist of its own that stays when the day's changes.
+    private func saveMix(_ mix: DailyMix) {
+        perform(mix.id) {
+            let tracks = try await Recommendations.tracks(for: mix)
+            guard !tracks.isEmpty else { throw InnerTubeError.notFound }
+            library.createPlaylist(named: String(localized: "\(mix.artist) e simili"), tracks: tracks)
+            withAnimation { savedMix = mix.id }
+        }
+    }
+
     /// Runs one action at a time, showing a spinner on the element that started it.
     private func perform(_ id: String, _ work: @escaping () async throws -> Void) {
         guard busyItem == nil else { return }
@@ -786,44 +836,59 @@ struct HomeView: View {
     }
 }
 
-/// A mood's tile: glass tinted with its colour (Seaglass), or filled with it (classic).
-private struct MoodTileLook: ViewModifier {
-    let tint: Color
-    let classic: Bool
-
-    func body(content: Content) -> some View {
-        if classic {
-            content
-                .foregroundStyle(.white)
-                .background(tint.mix(with: .black, by: 0.25), in: .rect(cornerRadius: 6))
-        } else {
-            content.glassEffect(.regular.tint(tint.opacity(0.3)).interactive(), in: .rect(cornerRadius: 18))
-        }
-    }
-}
-
-/// The classic Home's header: the profile with the Tutti / Musica / Podcast filters beside it, in one
-/// row, as the common streaming apps. Seaglass's Home and the Mac's keep the navigation bar.
-private struct ClassicHomeHeader: ViewModifier {
-    let enabled: Bool
+/// The top of the Home. Classico and Onda: the profile with the Tutti / Musica / Podcast filters beside it,
+/// in one row, as the common streaming apps. Seaglass: the greeting, large, in line with song recognition
+/// and the profile in glass. The Mac's page starts with the greeting instead (see `macWelcome`).
+private struct HomeHeader: ViewModifier {
+    let greeting: String
     @Binding var filter: HomeView.HomeFilter
+    @Environment(\.interfaceStyle) private var style
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @EnvironmentObject private var router: AppRouter
+    @ObservedObject private var account = AccountService.shared
 
     func body(content: Content) -> some View {
-        if enabled {
-            content.classicHeader {
-                ClassicHeader(title: nil) {
-                    HStack(spacing: 8) {
-                        // One selected at a time (Tutti by default).
-                        ClassicPill(title: "Tutti", selected: filter == .all) { filter = .all }
-                        ClassicPill(title: "Musica", selected: filter == .music) { filter = .music }
-                        ClassicPill(title: "Podcast", selected: filter == .podcasts) { filter = .podcasts }
+        if style.isFlat {
+            content
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
+                .classicHeader {
+                    ClassicHeader(title: nil, washed: true) {
+                        HStack(spacing: 8) {
+                            // One selected at a time (Tutti by default).
+                            ClassicPill(title: "Tutti", selected: filter == .all) { filter = .all }
+                            ClassicPill(title: "Musica", selected: filter == .music) { filter = .music }
+                            ClassicPill(title: "Podcast", selected: filter == .podcasts) { filter = .podcasts }
+                        }
+                    } trailing: {
+                        EmptyView()
                     }
-                } trailing: {
-                    EmptyView()
                 }
-            }
+        } else if ProcessInfo.processInfo.isMacCatalystApp {
+            content
+                .navigationTitle("Home")
+                .navigationBarTitleDisplayMode(.inline)
         } else {
             content
+                .navigationTitle(greeting)
+                // On an iPad the tabs are in the bar and take the title's place there: it goes under them.
+                .toolbarTitleDisplayMode(sizeClass == .regular ? .large : .inlineLarge)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) { RecognitionButton().labelStyle(.iconOnly) }
+                    // Each in a glass circle of its own.
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    if account.isAvailable {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { router.profilePage = .account } label: {
+                                Text(verbatim: ProfileButton.letter(for: account))
+                                    .font(.headline.weight(.bold))
+                                    .frame(minWidth: 24)
+                            }
+                            .accessibilityLabel(Text("Profilo"))
+                        }
+                    }
+                }
+                .tint(.primary)
         }
     }
 }

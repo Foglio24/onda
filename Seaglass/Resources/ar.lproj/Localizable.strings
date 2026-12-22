@@ -39,7 +39,6 @@
 "Accesso rapido" = "وصول سريع";
 "I tuoi mix del giorno" = "مزيجاتك اليومية";
 "Mix %lld" = "مزيج %lld";
-"Mix %lld · %@" = "مزيج %lld · %@";
 "%@ e simili" = "%@ وما يشبهه";
 "Mix del giorno · %@" = "مزيج اليوم · %@";
 "Scelti per te" = "مختارات لك";
@@ -135,7 +134,6 @@
 "Scegli un brano: parte una radio di canzoni simili." = "اختر أغنية لبدء راديو من أغانٍ مشابهة.";
 "Ricerca non riuscita" = "فشل البحث";
 "Niente in riproduzione" = "لا يتم تشغيل شيء";
-"IN RIPRODUZIONE DA" = "يتم التشغيل من";
 "Coda" = "قائمة الانتظار";
 "Stai ascoltando" = "تشغل الآن";
 "Prossima traccia da: %@" = "التالي من: %@";
@@ -542,7 +540,6 @@
 "Già nei preferiti" = "موجودة بالفعل في المفضلة";
 "Cambia" = "تغيير";
 "Importa playlist da file" = "استيراد قائمة تشغيل من ملف";
-"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "لقوائم Spotify التي تتجاوز 100 أغنية، يمكنك استيراد ملف CSV أو ملف Playlist1.json من بياناتك على Spotify.";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "الصق رابط قائمة تشغيل أو ألبوم عام من Spotify أو Apple Music أو YouTube أو YouTube Music. إذا عرض Spotify أول 100 أغنية فقط، يمكنك استيراد القائمة كاملة من ملف.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "لم يُتعرّف على الملف. اختر ملف JSON لقائمة تشغيل Spotify أو ملف CSV يتضمن عناوين الأغاني والفنانين.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "تعذّرت قراءة ملف CSV. تحقّق من أنه صُدّر بشكل صحيح.";
@@ -941,7 +938,6 @@
 "Ascolti spesso tutti i tuoi preferiti" = "تستمع كثيرًا إلى كل مفضلاتك";
 "Nessun preferito rientra nella regola qui sopra." = "لا توجد مفضلة تنطبق عليها القاعدة أعلاه.";
 "Raccolte intelligenti" = "مجموعات ذكية";
-"Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "تتحدّث تلقائيًا على الجهاز: افتح إحداها لترى قاعدتها.";
 "Raccolta intelligente · %lld brani" = "مجموعة ذكية · %lld أغنية";
 
 /* Monthly recap */
@@ -968,7 +964,6 @@
 "Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano." = "بيانات مسجّلة على هذا الجهاز فقط: يُحتسب الاستماع من 30 ثانية فأكثر (نصف الأغنية إن كانت أقصر من دقيقة)، والأغنية المستأنفة من حيث توقفت تُحتسب مرة واحدة، ولا يضيف الإيقاف المؤقت أو التنقل داخل الأغنية مرات استماع. العروض التجريبية لا تُحتسب.";
 "L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla." = "تبقى الصورة على جهازك إلى أن تختار مشاركتها أو حفظها.";
 "Immagine salvata nelle Foto." = "حُفظت الصورة في الصور.";
-"I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "استماعك هذا الشهر في بطاقة بحجم القصص، لحفظها أو مشاركتها.";
 "Scheda da salvare o condividere" = "بطاقة للحفظ أو المشاركة";
 
 /* Spotify sync */
@@ -1129,3 +1124,4 @@
 "Volume normale" = "عادي";
 "Volume basso" = "منخفض";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "مع «مستوى الصوت» تنخفض الأغاني الأعلى صوتًا إلى -11 LUFS (مرتفع) أو إلى -14 LUFS كما في YouTube (عادي) أو إلى -19 LUFS (منخفض)، وتبقى الأخفض كما هي.";
+"Ripeti" = "تكرار";

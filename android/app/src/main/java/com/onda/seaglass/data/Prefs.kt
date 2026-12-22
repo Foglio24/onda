@@ -246,12 +246,15 @@ object Prefs {
     /** "Anteprima nel player": the line being sung and the next under the player's cover. */
     val lyricsInPlayer = Flag("lyrics.inPlayer", false)
 
+    /** The library as covers in a grid (the default) or as a list, in Seaglass's style and in Classico. */
+    val libraryGrid = Flag("library.grid", true)
+
     const val LONG_MIX_THRESHOLD = 15 * 60.0
 
     fun init(context: Context) {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
-        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock).forEach { it.load(prefs) }
+        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid).forEach { it.load(prefs) }
         listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel).forEach { it.load(prefs) }
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
         tempoLimitState.value = com.onda.seaglass.playback.PlaybackTempo.limitOf(prefs.getFloat("playback.tempoRange", 0f).toDouble())

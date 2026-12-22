@@ -172,7 +172,10 @@ enum Preferences {
     /// not in it are recognized by name (`CarNames`).
     static let carDevices = "audio.carDevices"
     /// The volume bar under the player's controls (iPhone and iPad; a Mac always has its own).
+    /// Off unless asked for since 1.49.0 (it used to be on): the buttons on the side are always there.
     static let playerVolumeBar = "player.volumeBar"
+    /// The library as covers in a grid (Seaglass, Classico); off, as a list.
+    static let libraryGrid = "library.grid"
     static let equalizerOn = "audio.equalizer.on"
     static let equalizerPreset = "audio.equalizer.preset"
     static let equalizerCustom = "audio.equalizer.custom"
@@ -233,6 +236,9 @@ enum Preferences {
     static let tempoRange = "playback.tempoRange"
     static let keyLock = "playback.keyLock"
     static let lyricsTranslate = "lyrics.translate"
+    /// The translation has been turned on at least once: with it off, open lyrics are translated anyway in
+    /// the background, so turning it on shows them at once (see `LyricsTranslator.prepare`).
+    static let lyricsTranslateUsed = "lyrics.translateUsed"
     /// The line being sung (and the next) under the player's cover, besides the preview under the page.
     static let lyricsInPlayer = "lyrics.inPlayer"
     static let updateMode = "updates.mode"
