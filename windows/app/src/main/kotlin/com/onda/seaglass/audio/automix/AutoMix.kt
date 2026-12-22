@@ -12,10 +12,14 @@ import kotlin.math.sqrt
 
 /** What AutoMix knows of a song: its length and both ends. */
 data class SongAnalysis(val id: String, val duration: Double, val head: WindowAnalysis, val tail: WindowAnalysis) {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("duration", duration).put("head", head.toJson()).put("tail", tail.toJson())
+    fun toJson(): JSONObject = JSONObject().put("version", VERSION).put("id", id).put("duration", duration).put("head", head.toJson()).put("tail", tail.toJson())
 
     companion object {
+        /** Android's numbering. 3: the beats checked against the sound; analyses without it (up to 1.12.0) are made again. */
+        const val VERSION = 3
+
         fun fromJson(json: JSONObject): SongAnalysis? = runCatching {
+            if (json.optInt("version") != VERSION) return null
             SongAnalysis(json.getString("id"), json.getDouble("duration"), WindowAnalysis.fromJson(json.getJSONObject("head")), WindowAnalysis.fromJson(json.getJSONObject("tail")))
         }.getOrNull()
     }
@@ -41,23 +45,15 @@ object AutoMix {
     /** An end's last 80 seconds ("-w80"), as kept since 1.5.0. */
     private fun file(id: String): File? = safeName(id)?.let { File(directory, "$it-w80.json") }
 
-    /** What earlier versions kept: 60 seconds. Still read (a 60 s window plans everything but a 32-bar mix). */
+    /** What versions before 1.5.0 kept, no longer read: deleted once the song is analysed again. */
     private fun oldFile(id: String): File? = safeName(id)?.let { File(directory, "$it.json") }
 
     fun known(id: String): SongAnalysis? =
-        listOfNotNull(file(id), oldFile(id)).firstNotNullOfOrNull { f -> runCatching { SongAnalysis.fromJson(JSONObject(f.readText())) }.getOrNull() }
+        file(id)?.let { f -> runCatching { SongAnalysis.fromJson(JSONObject(f.readText())) }.getOrNull() }
 
-    /** Whether the analysis covers the whole window (or the whole song, when it is shorter). */
-    private fun isFull(analysis: SongAnalysis) = analysis.tail.end - analysis.tail.start >= minOf(WINDOW, analysis.duration) - 1.0
-
-    fun analyze(id: String, source: () -> ByteSource): SongAnalysis? = analyze(id, false, source)
-
-    /**
-     * Analyses both ends of a song from its bytes (only the parts needed are read). With [full] (a
-     * "Lunga" mix) an analysis of only 60 seconds, as earlier versions kept, is made again.
-     */
-    fun analyze(id: String, full: Boolean, source: () -> ByteSource): SongAnalysis? {
-        known(id)?.takeIf { !full || isFull(it) }?.let { return it }
+    /** Analyses both ends of a song from its bytes (only the parts needed are read), or reads what is kept of it. */
+    fun analyze(id: String, source: () -> ByteSource): SongAnalysis? {
+        known(id)?.let { return it }
         val analysis = runCatching {
             val (duration, head) = Decoder(source()).use { decoder -> decoder.duration to window(decoder, 0.0) }
             if (duration <= 0) return@runCatching null
@@ -69,7 +65,6 @@ object AutoMix {
             SongAnalysis(id, duration, head, tail)
         }.getOrNull() ?: return null
         file(id)?.let { runCatching { it.writeText(analysis.toJson().toString()) } }
-        // The new analysis replaces the old file's.
         oldFile(id)?.let { runCatching { it.delete() } }
         return analysis
     }
@@ -98,8 +93,8 @@ object AutoMix {
         return Analyzer.analyze(if (produced == out.size) out else out.copyOf(produced), offset)
     }
 
-    fun plan(outgoing: SongAnalysis, incoming: SongAnalysis, options: MixOptions = MixOptions.LEGACY): TransitionPlan =
-        Planner.plan(outgoing.tail, outgoing.duration, incoming.head, options)
+    fun plan(outgoing: SongAnalysis, incoming: SongAnalysis, options: MixOptions = MixOptions.LEGACY, notBefore: Double = 0.0): TransitionPlan =
+        Planner.plan(outgoing.tail, outgoing.duration, incoming.head, options, notBefore)
 }
 
 /**

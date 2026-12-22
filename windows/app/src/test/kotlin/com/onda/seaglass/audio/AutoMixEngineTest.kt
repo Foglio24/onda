@@ -419,4 +419,56 @@ class AutoMixEngineTest {
             startAt = 60.0, seconds = 100.0,
         )
     }
+
+    /**
+     * A reggaeton song at [bpm]: a kick on every beat (a deeper one on each bar's first), a snare off
+     * the beat, a hi-hat on the eighths. The noises are sums of high tones, so it is the same every time.
+     */
+    private fun dembowSong(bpm: Double, seconds: Double) = wav(seconds) { t ->
+        val beat = 60 / bpm
+        val n = (t / beat).toInt()
+        val x = t - n * beat
+        fun hiss(at: Double) = sin(2 * PI * 2_300 * at) + sin(2 * PI * 2_911 * at + 1) + sin(2 * PI * 3_547 * at + 2)
+        fun hit(from: Double, decay: Double) = if (x >= from) kotlin.math.exp(-(x - from) * decay) * minOf(1.0, (x - from) / 0.002) else 0.0
+        0.35 * hit(0.0, 18.0) * sin(2 * PI * (if (n % 4 == 0) 50.0 else 62.0) * x) +
+            0.06 * hit((if (n % 2 == 0) 0.75 else 0.5) * beat, 40.0) * hiss(t) +
+            0.03 * (hit(0.0, 120.0) + hit(beat / 2, 120.0)) * hiss(t)
+    }
+
+    @Test
+    fun aSyncopatedMixIsHeardOnTheBeatAndNeverJumps() {
+        val a = dembowSong(89.0, 90.0)
+        val b = dembowSong(93.0, 90.0)
+        val first = AutoMix.analyze("local:b2b2") { FileSource(a) } ?: error("no analysis")
+        val second = AutoMix.analyze("local:c3c3") { FileSource(b) } ?: error("no analysis")
+        val plan = AutoMix.plan(first, second, com.onda.seaglass.audio.automix.MixOptions(maxBars = 8))
+        assertEquals(TransitionPlan.Style.BEAT_MATCHED, plan.style, "plan: $plan")
+        // On the songs' true beats (beat n at n × 60 / BPM), all through the mix.
+        val beat = 60 / 89.0
+        val worst = (0..200).map { it * beat }.filter { it in plan.outStart..plan.outEnd }.maxOf { at ->
+            val n = (plan.inStart + (at - plan.outStart) * plan.incomingRate) / (60 / 93.0)
+            abs(n - Math.round(n)) * 60 / 93.0
+        }
+        assertTrue(worst < 0.02, "true beats off by ${worst * 1000} ms")
+        // Heard: before the glide the playing song as it is, and never a step the two songs don't make themselves.
+        val startAt = plan.outStart - 14
+        val (capture, _) = play(plan, a, b, startAt = startAt, outgoingTempo = first.tail.tempo, after = 3.0)
+        fun own(file: File) = Decoder(FileSource(file)).use { decoder ->
+            val all = FloatArray(Decoder.RATE * 90 * 2)
+            val block = FloatArray(8192 * 2)
+            var got = 0
+            while (true) {
+                val n = decoder.read(block, 8192)
+                if (n == 0) break
+                System.arraycopy(block, 0, all, got * 2, minOf(n * 2, all.size - got * 2))
+                got += n
+            }
+            (1 until got).maxOf { abs(all[it * 2] - all[it * 2 - 2]) } * 32767
+        }
+        val step = largestStep(capture.samples, 1, capture.frames)
+        val reach = (own(a) + own(b)) * 1.05
+        println("Mix ${plan.bars} bars, true beats within ${"%.1f".format(worst * 1000)} ms, largest step $step of ${reach.toInt()}")
+        assertTrue(capture.frames > (plan.outEnd - startAt + 1) * Decoder.RATE, "captured ${capture.frames / Decoder.RATE} s")
+        assertTrue(step <= reach, "largest step $step, the songs' own reach ${reach.toInt()}")
+    }
 }

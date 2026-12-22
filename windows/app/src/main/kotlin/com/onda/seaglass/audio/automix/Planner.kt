@@ -150,7 +150,8 @@ data class MixOptions(
 
 /**
  * Chooses the transition between two songs from the end of one and the start of the other, as the
- * iPhone app's planner does in its main lines: beats matched when both have a steady beat at tempos
+ * iPhone app's planner does in its main lines: beats matched when both have a steady beat there
+ * (see [WindowAnalysis.isSteady]) at tempos
  * up to about 25 % apart (counting half and double time: each song changes by at most 12 %, both
  * meeting halfway, as on the iPhone), over 16 bars when the tempos are close, 8 or 4
  * otherwise, the bass passing from one to the other on a downbeat half way; otherwise a crossfade on
@@ -172,14 +173,21 @@ object Planner {
     private const val CUT_LENGTH = 0.03
     /** A next song this much louder (or quieter) than the playing one, in dB, counts as a rise (or a drop). */
     private const val ENERGY_STEP_DB = 3f
+    /**
+     * How long before the end of its sound (seconds) a song's beats may be left for the next one's, where
+     * its last bars keep no steady beat (an ending that slows down). The iPhone weighs each 20 s left out
+     * against a beat-matched mix's advantage, which comes to as much.
+     */
+    private const val LONGEST_SKIP = 30.0
 
-    fun plan(outgoing: WindowAnalysis, duration: Double, incoming: WindowAnalysis, options: MixOptions = MixOptions.LEGACY): TransitionPlan {
+    /** The mix from one song to the next; a beat-matched one never starts before [notBefore], where the playing song has got to. */
+    fun plan(outgoing: WindowAnalysis, duration: Double, incoming: WindowAnalysis, options: MixOptions = MixOptions.LEGACY, notBefore: Double = 0.0): TransitionPlan {
         val soundEnd = min(outgoing.soundEnd, duration)
         val soundStart = max(0.0, incoming.soundStart)
         val plan = when (options.style) {
             MixOptions.Style.CUT -> cut(outgoing, duration, soundEnd, incoming, soundStart)
             MixOptions.Style.FADE -> blend(outgoing, duration, soundEnd, incoming, soundStart, options, plain = true)
-            else -> beatMatched(outgoing, duration, soundEnd, incoming, soundStart, options)
+            else -> beatMatched(outgoing, duration, soundEnd, incoming, soundStart, options, notBefore)
                 ?: blend(outgoing, duration, soundEnd, incoming, soundStart, options)
         }
         return shaped(plan, outgoing, incoming, soundEnd, options)
@@ -204,13 +212,30 @@ object Planner {
         return shaped
     }
 
-    /** The next song's tempo as heard against this one's: the ratio to play it at (half or double folded in). */
-    fun tempoRatio(outgoing: WindowAnalysis, incoming: WindowAnalysis, tempoGap: Double = 2 * MAX_TEMPO_CHANGE): Double? {
+    /** The next song's tempo as heard against this one's: the ratio to play it at, and the multiple (half or double) folded in. */
+    private fun tempoRatio(outgoing: WindowAnalysis, incoming: WindowAnalysis, tempoGap: Double): Pair<Double, Double>? {
         if (outgoing.tempo <= 0 || incoming.tempo <= 0) return null
         return listOf(1.0, 2.0, 0.5)
-            .map { multiple -> outgoing.tempo / (incoming.tempo * multiple) }
-            .minByOrNull { abs(ln(it)) }
-            ?.takeIf { abs(ln(it)) <= ln(1 + tempoGap) + 1e-9 }
+            .map { multiple -> outgoing.tempo / (incoming.tempo * multiple) to multiple }
+            .minByOrNull { abs(ln(it.first)) }
+            ?.takeIf { within(it.first, tempoGap) }
+    }
+
+    private fun within(ratio: Double, tempoGap: Double) = abs(ln(ratio)) <= ln(1 + tempoGap) + 1e-9
+
+    /** The time from one beat to the next between two moments, by a line through the beats there; null for too few. */
+    private fun period(beats: List<Double>, from: Double, to: Double): Double? {
+        val inside = beats.filter { it >= from - 0.05 && it <= to + 0.05 }
+        if (inside.size < 6) return null
+        val meanIndex = (inside.size - 1) / 2.0
+        val meanTime = inside.average()
+        var num = 0.0
+        var den = 0.0
+        for (i in inside.indices) {
+            num += (i - meanIndex) * (inside[i] - meanTime)
+            den += (i - meanIndex) * (i - meanIndex)
+        }
+        return (num / den).takeIf { it > 0 }
     }
 
     /** A cut: the next song starts on a downbeat of the playing one, as its sound ends or on its last downbeat. */
@@ -228,24 +253,23 @@ object Planner {
     }
 
     private fun beatMatched(
-        outgoing: WindowAnalysis, duration: Double, soundEnd: Double, incoming: WindowAnalysis, soundStart: Double, options: MixOptions,
+        outgoing: WindowAnalysis, duration: Double, soundEnd: Double, incoming: WindowAnalysis, soundStart: Double, options: MixOptions, notBefore: Double,
     ): TransitionPlan? {
         if (!outgoing.hasBeat || !incoming.hasBeat) return null
-        val incomingRate = tempoRatio(outgoing, incoming, options.tempoGap) ?: return null
+        val (windowRate, multiple) = tempoRatio(outgoing, incoming, options.tempoGap) ?: return null
         val beat = 60 / outgoing.tempo
         val bar = beat * 4
-        // The last downbeat before the sound ends (half a beat of margin) ends the mix.
+        // The last downbeat before the sound ends (half a beat of margin) ends the mix, or an earlier one.
         val downbeats = outgoing.downbeats.filter { it <= soundEnd - beat * 0.5 }
         if (downbeats.size < 5) return null
         // The next song's first downbeat with sound, and enough of its beats to keep in step.
         val entry = incoming.downbeats.firstOrNull { it >= soundStart - beat * 0.25 } ?: return null
-        val close = abs(ln(incomingRate)) <= ln(1 + min(CLOSE_TEMPO, options.tempoGap))
+        val close = abs(ln(windowRate)) <= ln(1 + min(CLOSE_TEMPO, options.tempoGap))
         // The lengths tried, longest first: tempos close together take the longest, others at most 8
         // bars (16 in a long mix).
         val lengths = (if (close) listOf(32, 16, 8, 4) else listOf(16, 8, 4)).filter { it <= options.maxBars && (close || it <= 8 || options.maxBars > 16) }
         val longest = if (options.maxBars > 16) LONGEST_LONG_OVERLAP else LONGEST_OVERLAP
-        for (bars in lengths) {
-            val endIndex = downbeats.size - 1
+        for (endIndex in downbeats.indices.reversed()) for (bars in lengths) {
             val startIndex = endIndex - bars
             if (startIndex < 0) continue
             val outStart = downbeats[startIndex]
@@ -253,11 +277,20 @@ object Planner {
             val overlap = outEnd - outStart
             // The whole mix inside the analysed minute, on a steady grid, and at most 48 s long.
             if (outStart < outgoing.start + 2 || overlap < bar * bars * 0.9 || overlap > bar * bars * 1.1 || overlap > longest) continue
-            // The song keeps at least its first half.
-            if (outStart < duration * 0.5) continue
+            // The song keeps at least its first half, and no more than half a minute of its end is left out.
+            if (outStart < duration * 0.5 || outStart < notBefore) continue
+            if (endIndex < downbeats.size - 1 && outEnd < soundEnd - LONGEST_SKIP) continue
+            // The speed from the beats the two play together: a whole window's tempo can be out by a percent
+            // where the song's intro or ending wanders, and over 16 bars that puts the beats half a beat apart.
+            val outPeriod = period(outgoing.beats, outStart, outEnd) ?: beat
+            val inPeriod = period(incoming.beats, entry, entry + overlap * windowRate) ?: (60 / incoming.tempo)
+            val localRate = inPeriod / (outPeriod * multiple)
+            val incomingRate = localRate.takeIf { abs(it / windowRate - 1) <= 0.03 && within(it, options.tempoGap) } ?: windowRate
             // The next song moves on by incomingRate of its seconds for each of this one's.
             val incomingNeeded = overlap * incomingRate
             if (entry + incomingNeeded > incoming.end) continue
+            // Only where both songs' beats are sure: matched on doubtful ones they clash all through.
+            if (!outgoing.isSteady(outStart, outEnd) || !incoming.isSteady(entry, entry + incomingNeeded)) continue
             // The bass passes over in one beat, on the downbeat half way through.
             val swapStart = ((downbeats[startIndex + bars / 2] - outStart) / overlap).coerceIn(0.2, 0.8)
             val swapEnd = min(1.0, swapStart + beat / overlap)

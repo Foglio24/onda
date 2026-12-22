@@ -598,14 +598,16 @@ object Player {
                     withContext(Dispatchers.IO) {
                         val outgoingSource = sourceFor(playing.track)
                         val incomingSource = sourceFor(entry.track)
-                        val long = Prefs.liveMix.value && Prefs.mixLength.value == 2
-                        val outgoing = com.onda.seaglass.audio.automix.AutoMix.analyze(playing.track.videoId, long, outgoingSource)
-                        val incoming = com.onda.seaglass.audio.automix.AutoMix.analyze(entry.track.videoId, long, incomingSource)
+                        val outgoing = com.onda.seaglass.audio.automix.AutoMix.analyze(playing.track.videoId, outgoingSource)
+                        val incoming = com.onda.seaglass.audio.automix.AutoMix.analyze(entry.track.videoId, incomingSource)
                         if (outgoing == null || incoming == null) {
                             Log.warn("AutoMix: couldn't analyse ${if (outgoing == null) "the playing song" else "the next song"}; a crossfade instead")
                             return@withContext
                         }
-                        val plan = com.onda.seaglass.audio.automix.AutoMix.plan(outgoing, incoming, com.onda.seaglass.audio.automix.MixOptions.fromPrefs())
+                        // The next song still has to be opened: a mix that starts within three seconds would come too late.
+                        val plan = com.onda.seaglass.audio.automix.AutoMix.plan(
+                            outgoing, incoming, com.onda.seaglass.audio.automix.MixOptions.fromPrefs(), notBefore = engine.position + 3,
+                        )
                         Log.info(
                             "AutoMix: ${plan.style} %.1f–%.1f s, next from %.1f s at %.3f×, tempos %.1f → %.1f BPM"
                                 .format(plan.outStart, plan.outEnd, plan.inStart, plan.incomingRate, outgoing.tail.tempo, incoming.head.tempo),

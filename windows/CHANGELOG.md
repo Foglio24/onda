@@ -1,5 +1,16 @@
 # Seaglass for Windows changelog
 
+## 1.12.1 (2026-12-22)
+
+### Fixed
+- **AutoMix mixes on the beat you hear** (as Android since 0.10.2). In songs whose snare or hi-hat is louder off the beat (reggaeton), and in songs that start or end without drums, Seaglass could take the off-beats for the beats, and the two songs played half a beat apart. It now checks the beats against the sound itself and places them on the bass.
+- AutoMix matches two songs' beats only where both keep a steady one; elsewhere it fades from one to the other. When a song slows down at the end, the mix can start up to half a minute earlier, on its last steady bars.
+- The next song's speed comes from the beats the two songs play together, so they stay in step to the end of a long mix.
+- When little of the playing song is left, AutoMix makes a shorter mix instead of falling back to a plain crossfade.
+- In a small window, a playlist's or an album's line under its name no longer ends with a stray dot.
+
+Songs already analysed are analysed again the next time they are mixed.
+
 ## 1.12.0 (2026-12-22)
 
 ### Changed

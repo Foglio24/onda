@@ -19,7 +19,7 @@ class AutoMixOptionsTest {
         val beat = 60 / bpm
         val beats = generateSequence(start) { it + beat }.takeWhile { it < end }.toList()
         val downbeats = beats.filterIndexed { i, _ -> i % 4 == 0 }
-        return WindowAnalysis(start, end, bpm, beats, downbeats, 0.9, start, end, List(320) { level })
+        return WindowAnalysis(start, end, bpm, beats, downbeats, 0.9, start, end, List(320) { level }, gridFit = 0.9)
     }
 
     private fun tail(bpm: Double, level: Float = -14f) = window(160.0, bpm, level)

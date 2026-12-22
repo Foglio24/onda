@@ -4,13 +4,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.log10
 import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -34,8 +39,45 @@ data class WindowAnalysis(
     val soundEnd: Double,
     /** Level in dB, one value every [ENERGY_STEP] seconds from [start]. */
     val energy: List<Float>,
+    /**
+     * Share of the strong onsets within 15 ms of a straight grid (the iPhone's `gridFit`): near 1
+     * for music made to a click, low for music played freely. From [USABLE_FIT] on, [beats] are that grid.
+     */
+    val gridFit: Double = 0.0,
+    /** For each beat, how strongly it is marked: 1 is a typical strong beat, near 0 no beat at all. */
+    val beatPulse: List<Float> = emptyList(),
+    /** For each beat, how far (ms, up to 100 either way) the strongest onset near it falls from it. */
+    val beatOffset: List<Int> = emptyList(),
+    /** For each beat, its level below 150 Hz (dB) against the part the grid was measured on. */
+    val beatBass: List<Float> = emptyList(),
+    /** The part of the window the grid was measured on: the rest of [beats] carries it on. */
+    val gridFrom: Double = start,
+    val gridTo: Double = end,
 ) {
     val hasBeat: Boolean get() = tempo > 0 && confidence >= MIN_CONFIDENCE && beats.size >= 16
+
+    /**
+     * Whether another song's beats can be matched to these between two times, as the iPhone decides
+     * it (`isGridLocked`, `stableLocalGrid`): the sound follows the grid all through, or on a weaker
+     * grid the beats of this very stretch are marked and in time. Beats merely tracked through a
+     * song that doesn't follow a grid can be anywhere, and matching them puts the songs out of step.
+     *
+     * A grid measured on half of the window (an intro without drums before it) is carried on into the
+     * other half where that has no drums or bass either, so nothing there can clash with it.
+     */
+    fun isSteady(from: Double, to: Double): Boolean {
+        if (!hasBeat || gridFit < USABLE_FIT) return false
+        val inside = beats.indices.filter { beats[it] >= from - 0.01 && beats[it] <= to + 0.01 }
+        val doubtful = if (gridFit >= LOCKED_FIT) inside.filter { beats[it] < gridFrom - 0.5 || beats[it] > gridTo + 0.5 } else inside
+        if (gridFit >= LOCKED_FIT) {
+            if (doubtful.isEmpty()) return true
+            val bass = doubtful.map { 10.0.pow((beatBass.getOrNull(it) ?: 0f) / 10.0) }.average()
+            if (10 * log10(bass + 1e-10) <= NO_DRUMS) return true
+        }
+        val marked = doubtful.filter { (beatPulse.getOrNull(it) ?: 0f) >= 0.5f }
+        if (marked.size < 4 || marked.size < 0.45 * doubtful.size) return false
+        return marked.count { abs(beatOffset.getOrElse(it) { 100 }) <= 20 } >= 0.8 * marked.size
+    }
 
     /** The level at a time, in dB. */
     fun level(at: Double): Float {
@@ -50,34 +92,50 @@ data class WindowAnalysis(
         .put("beats", JSONArray(beats.map { (it * 1000).roundToInt() }))
         .put("downbeats", JSONArray(downbeats.map { (it * 1000).roundToInt() }))
         .put("energy", JSONArray(energy.map { it.roundToInt() }))
+        .put("gridFit", gridFit)
+        .put("beatPulse", JSONArray(beatPulse.map { (it * 100).roundToInt() }))
+        .put("beatOffset", JSONArray(beatOffset))
+        .put("beatBass", JSONArray(beatBass.map { it.roundToInt() }))
+        .put("gridFrom", gridFrom).put("gridTo", gridTo)
 
     companion object {
         const val ENERGY_STEP = 0.25
         const val MIN_CONFIDENCE = 0.35
+        /** The grid fits the song all through (the iPhone's `isGridLocked`). */
+        const val LOCKED_FIT = 0.65
+        /** The grid fits enough for some stretches of the song to be steady on it. */
+        const val USABLE_FIT = 0.25
+        /** Bass this far (dB) under the song's groove: no drums and no bass line. */
+        const val NO_DRUMS = -10.0
 
         fun fromJson(json: JSONObject): WindowAnalysis {
             fun times(key: String) = json.getJSONArray(key).let { a -> (0 until a.length()).map { a.getInt(it) / 1000.0 } }
-            val energy = json.getJSONArray("energy").let { a -> (0 until a.length()).map { a.getInt(it).toFloat() } }
+            fun whole(key: String) = json.getJSONArray(key).let { a -> (0 until a.length()).map { a.getInt(it) } }
             return WindowAnalysis(
                 json.getDouble("start"), json.getDouble("end"), json.getDouble("tempo"),
                 times("beats"), times("downbeats"), json.getDouble("confidence"),
-                json.getDouble("soundStart"), json.getDouble("soundEnd"), energy,
+                json.getDouble("soundStart"), json.getDouble("soundEnd"), whole("energy").map { it.toFloat() },
+                json.getDouble("gridFit"), whole("beatPulse").map { it / 100f }, whole("beatOffset"),
+                whole("beatBass").map { it.toFloat() }, json.getDouble("gridFrom"), json.getDouble("gridTo"),
             )
         }
     }
 }
 
 /**
- * Beat tracking in the way of Ellis (2007): an onset envelope from the spectral flux, the tempo
- * from its autocorrelation (weighted towards 120 BPM), the beats by dynamic programming (a beat
- * where the onsets are strong, about one period after the previous one), the bars' first beats
- * where the bass hits hardest. Runs on mono samples at [SAMPLE_RATE].
+ * Beat tracking in the way of Ellis (2007), as the iPhone's `TrackAnalyzer`: an onset envelope from
+ * the spectral flux (the kick counting extra), the tempo from its autocorrelation (weighted towards
+ * 120 BPM), the beats by dynamic programming (a beat where the onsets are strong, about one period
+ * after the previous one), a straight grid through them checked against the onsets, the bars' first
+ * beats where the bass hits hardest. Runs on mono samples at [SAMPLE_RATE].
  */
 object Analyzer {
     const val SAMPLE_RATE = 12_000
     private const val HOP = 120 // 100 frames a second
     private const val FFT = 1024
     private const val FRAME_RATE = SAMPLE_RATE.toDouble() / HOP
+    /** How much the kick and the bass count in the onsets, beside the whole sound (as on the iPhone). */
+    private const val LOW_WEIGHT = 0.5
 
     fun analyze(samples: FloatArray, offset: Double): WindowAnalysis {
         val frames = max(0, (samples.size - FFT) / HOP)
@@ -94,6 +152,7 @@ object Analyzer {
         var previous = DoubleArray(bins)
         val flux = DoubleArray(frames)
         val bass = DoubleArray(frames)
+        val bassPower = DoubleArray(frames)
         val levels = DoubleArray(frames)
         for (f in 0 until frames) {
             val base = f * HOP
@@ -112,6 +171,7 @@ object Analyzer {
             for (k in 1 until maxBin) {
                 val magnitude = ln(1 + 100 * sqrt(re[k] * re[k] + im[k] * im[k]))
                 current[k] = magnitude
+                if (k <= bassBin) bassPower[f] += re[k] * re[k] + im[k] * im[k]
                 val rise = magnitude - previous[k]
                 if (rise > 0) {
                     total += rise
@@ -122,30 +182,74 @@ object Analyzer {
             bass[f] = low
             previous = current
         }
-        val onset = normalize(flux)
+        val full = normalize(flux)
         val kick = normalize(bass)
+        val onset = DoubleArray(frames) { full[it] + LOW_WEIGHT * kick[it] }
 
-        val (period, confidence) = tempo(onset)
-        val beats = if (period > 0) clean(track(onset, period)) else IntArray(0)
+        // Where the sound is: within 35 dB of the window's loud parts.
+        val sorted = levels.sorted()
+        val loud = sorted[(sorted.size * 0.9).toInt().coerceAtMost(sorted.size - 1)]
+        val threshold = loud - 35
+        val first = levels.indexOfFirst { it > threshold }.coerceAtLeast(0)
+        val last = levels.indexOfLast { it > threshold }.coerceAtLeast(first)
+
         // The flux of a frame rises most when an attack is three quarters into its window (where
-        // the Hann window grows fastest from one frame to the next); a parabola through the
-        // neighbouring onsets places the beat between frames.
-        val beatTimes = beats.map { f ->
-            val a = if (f > 0) onset[f - 1] else 0.0
-            val b = onset[f]
-            val c = if (f + 1 < onset.size) onset[f + 1] else 0.0
-            val shift = if (a - 2 * b + c < 0) (0.5 * (a - c) / (a - 2 * b + c)).coerceIn(-0.5, 0.5) else 0.0
-            offset + ((f + shift) * HOP + 0.75 * FFT) / SAMPLE_RATE
+        // the Hann window grows fastest from one frame to the next).
+        fun seconds(frame: Double) = offset + (frame * HOP + 0.75 * FFT) / SAMPLE_RATE
+        // The beats on one straight grid when the sound follows it: the tracker follows each onset, a
+        // few tens of milliseconds early or late and, in a syncopated groove or an intro with no
+        // drums, onto the off-beat, while a song made to a click keeps one tempo and one phase. The
+        // grid is judged on the onsets, not on the tracked beats: a line drawn through beats that
+        // strayed is just as straight, and wrong. Songs that follow no grid keep the tracked beats,
+        // which `isSteady` never lets be matched.
+        val (windowPeriod, windowConfidence) = tempo(onset)
+        val tracked = if (windowPeriod > 0) track(onset, windowPeriod, first, last) else DoubleArray(0)
+        val grid = grid(onset, bassPower, tracked, windowPeriod, windowConfidence, first, last)
+        val period = grid?.period ?: windowPeriod
+        val confidence = grid?.confidence ?: windowConfidence
+        val beats = if (grid != null && grid.fit >= WindowAnalysis.USABLE_FIT) {
+            val from = ceil((first - 0.25 * grid.period - grid.start) / grid.period).toInt()
+            val to = floor((last - grid.start) / grid.period).toInt()
+            // Never before the window: the next song can't start before its own beginning.
+            (from..to).map { grid.start + it * grid.period }.filter { seconds(it) >= offset }
+        } else {
+            tracked.toList()
+        }
+        val finalTimes = beats.map { seconds(it) }
+        val finalFrames = beats.map { it.roundToInt().coerceIn(0, frames - 1) }
+        val hits = finalFrames.map { f -> (max(0, f - 2)..min(frames - 1, f + 2)).maxOf { onset[it] } }
+        val gridFirst = grid?.first ?: first
+        val gridLast = grid?.last ?: last
+        val groove = (gridFirst..gridLast).sumOf { bassPower[it] } / (gridLast - gridFirst + 1) + 1e-9
+        val beatBass = beats.map { beat ->
+            val from = beat.roundToInt().coerceIn(0, frames - 1)
+            val to = min(frames - 1, from + period.toInt())
+            (10 * log10((from..to).sumOf { bassPower[it] } / (to - from + 1) / groove + 1e-9)).toFloat()
+        }
+        val typical = if (hits.isEmpty()) 1.0 else max(1e-6, hits.sorted()[((hits.size - 1) * 0.75).roundToInt()])
+        // Where the strongest onset near each beat falls: within a tenth of a second, or a quarter of a beat.
+        val reach = max(1, min((0.1 * FRAME_RATE).toInt(), (0.25 * period).toInt()))
+        val beatOffset = beats.map { beat ->
+            val centre = beat.roundToInt()
+            val peak = (max(1, centre - reach)..min(frames - 2, centre + reach)).maxByOrNull { onset[it] }
+            if (peak == null) 100 else ((peak + peakShift(onset, peak) - beat) / FRAME_RATE * 1000).roundToInt().coerceIn(-100, 100)
         }
         // Downbeats: of the four places in a bar, the one whose beats have the strongest kick.
         var phase = 0
-        if (beats.size >= 8) {
+        if (finalFrames.size >= 8) {
             var best = -1.0
             for (p in 0 until 4) {
                 var sum = 0.0
                 var count = 0
-                for (i in p until beats.size step 4) {
-                    sum += kick[beats[i]] + 0.5 * onset[beats[i]]
+                for (i in p until finalFrames.size step 4) {
+                    // The strongest onset within 30 ms of the beat: a grid point can fall a frame or two off the hit.
+                    var k = 0.0
+                    var o = 0.0
+                    for (f in max(0, finalFrames[i] - 3)..min(frames - 1, finalFrames[i] + 3)) {
+                        k = max(k, kick[f])
+                        o = max(o, onset[f])
+                    }
+                    sum += k + 0.5 * o
                     count++
                 }
                 val score = if (count > 0) sum / count else 0.0
@@ -155,14 +259,8 @@ object Analyzer {
                 }
             }
         }
-        val downbeats = beatTimes.filterIndexed { index, _ -> index % 4 == phase }
+        val downbeats = finalTimes.filterIndexed { index, _ -> index % 4 == phase }
 
-        // Where the sound is: within 35 dB of the window's loud parts.
-        val sorted = levels.sorted()
-        val loud = sorted[(sorted.size * 0.9).toInt().coerceAtMost(sorted.size - 1)]
-        val threshold = loud - 35
-        val first = levels.indexOfFirst { it > threshold }.coerceAtLeast(0)
-        val last = levels.indexOfLast { it > threshold }.coerceAtLeast(first)
         val step = (WindowAnalysis.ENERGY_STEP * FRAME_RATE).toInt()
         val energy = (0 until frames step step).map { start ->
             val end = min(frames, start + step)
@@ -173,14 +271,14 @@ object Analyzer {
         // The tempo from the beats themselves (a straight line through them, least squares): far
         // more exact than the autocorrelation's peak, which matters over eight bars.
         var tempo = if (period > 0) 60 * FRAME_RATE / period else 0.0
-        if (beatTimes.size >= 8) {
-            val n = beatTimes.size
+        if (finalTimes.size >= 8) {
+            val n = finalTimes.size
             val meanIndex = (n - 1) / 2.0
-            val meanTime = beatTimes.average()
+            val meanTime = finalTimes.average()
             var num = 0.0
             var den = 0.0
             for (i in 0 until n) {
-                num += (i - meanIndex) * (beatTimes[i] - meanTime)
+                num += (i - meanIndex) * (finalTimes[i] - meanTime)
                 den += (i - meanIndex) * (i - meanIndex)
             }
             val fitted = num / den
@@ -190,13 +288,216 @@ object Analyzer {
             start = offset,
             end = offset + duration,
             tempo = tempo,
-            beats = beatTimes,
+            beats = finalTimes,
             downbeats = downbeats,
             confidence = confidence,
             soundStart = offset + first / FRAME_RATE,
             soundEnd = offset + (last + 1) / FRAME_RATE,
             energy = energy,
+            gridFit = grid?.fit ?: 0.0,
+            beatPulse = hits.map { (it / typical).toFloat() },
+            beatOffset = beatOffset,
+            beatBass = beatBass,
+            gridFrom = seconds(gridFirst.toDouble()),
+            gridTo = seconds(gridLast.toDouble()),
         )
+    }
+
+    /**
+     * Beat n at frame [start] + n × [period], the share of the strong onsets that follow it, how clear
+     * the pulse is, and the frames it was measured on.
+     */
+    private class Grid(val start: Double, val period: Double, val fit: Double, val confidence: Double, val first: Int, val last: Int)
+
+    /**
+     * The window's grid. The iPhone fits one to the whole song; a minute of it can be half intro, so
+     * when the whole window doesn't lock, each half is tried alone.
+     */
+    private fun grid(
+        onset: DoubleArray, bassPower: DoubleArray, tracked: DoubleArray, period: Double, confidence: Double, first: Int, last: Int,
+    ): Grid? {
+        val middle = (first + last) / 2
+        val halves = listOf(first to middle, middle to last)
+        var best = fitGrid(tracked, onset, period, confidence, first, last)
+        fun locked() = (best?.fit ?: 0.0) >= WindowAnalysis.LOCKED_FIT
+        fun offer(grid: Grid?) {
+            if (grid != null && grid.fit >= WindowAnalysis.LOCKED_FIT && grid.fit > (best?.fit ?: 0.0)) best = grid
+        }
+        fun pulse(from: Int, to: Int) = tempo(onset.copyOfRange(from, to + 1)).takeIf { it.first > 0 && it.second >= WindowAnalysis.MIN_CONFIDENCE }
+        if (!locked()) for ((from, to) in halves) {
+            val (length, clear) = pulse(from, to) ?: continue
+            val beats = track(onset.copyOfRange(from, to + 1), length, 0, to - from)
+            offer(fitGrid(DoubleArray(beats.size) { beats[it] + from }, onset, length, clear, from, to))
+        }
+        best = best?.let { onTheBeat(it, bassPower) }
+        // A groove whose snare and hi-hat are louder off the beat than the kick on it (a dembow) leaves
+        // no clear place for a beat, but its eighth notes line up: they give the tempo and two places
+        // half a beat apart, of which the beat is where the bass starts, when that is clear.
+        if (!locked()) for ((from, to) in listOf(first to last) + halves) {
+            val (length, clear) = pulse(from, to) ?: continue
+            val (eighth, start) = comb(onset, length / 2, from, to)
+            val places = listOf(start, start + eighth)
+            val (one, other) = places.map { bassRise(bassPower, it, 2 * eighth, from, to) }
+            if (max(one, other) < 1.5 * min(one, other)) continue
+            val fit = places.maxOf { onsetFit(onset, 2 * eighth, it, from, to) }
+            offer(Grid(if (one >= other) start else start + eighth, 2 * eighth, fit, clear, from, to))
+        }
+        return best
+    }
+
+    /**
+     * The same grid, moved by half a beat when it is clearly on the off-beat: the onsets of the whole
+     * sound can be strongest there, while the kick and the bass start on the beat.
+     */
+    private fun onTheBeat(grid: Grid, bassPower: DoubleArray): Grid {
+        val half = grid.start + grid.period / 2
+        val here = bassRise(bassPower, grid.start, grid.period, grid.first, grid.last)
+        val there = bassRise(bassPower, half, grid.period, grid.first, grid.last)
+        return if (here < 0.4 * there) Grid(half, grid.period, grid.fit, grid.confidence, grid.first, grid.last) else grid
+    }
+
+    /** How much the bass grows at the beats of a grid: the 80 ms from each against the 80 ms before. */
+    private fun bassRise(bassPower: DoubleArray, start: Double, period: Double, first: Int, last: Int): Double {
+        var total = 0.0
+        var beat = start + ceil((first - start) / period) * period
+        while (beat < last) {
+            val f = beat.roundToInt()
+            if (f >= 8 && f + 8 < bassPower.size) {
+                var rise = 0.0
+                for (k in 0 until 8) rise += bassPower[f + k] - bassPower[f - 1 - k]
+                total += max(0.0, rise)
+            }
+            beat += period
+        }
+        return total
+    }
+
+    /**
+     * A constant-tempo grid through the strong beats, as the iPhone's `fitGrid`: three starting points
+     * (the beats' own spacing, and the onsets' repetition with two ways of placing it) are each refined
+     * by least squares, and the one the strong onsets follow most closely wins. Null for too few beats.
+     */
+    private fun fitGrid(beats: DoubleArray, onset: DoubleArray, period: Double, confidence: Double, first: Int, last: Int): Grid? {
+        if (beats.size < 16) return null
+        val strength = beats.map { beat ->
+            val f = beat.toInt()
+            (max(0, f - 1)..min(onset.size - 1, f + 1)).maxOf { onset[it] }
+        }
+        val middle = median(strength)
+        val strong = beats.indices.filter { strength[it] >= middle }
+        val spacing = median(beats.toList().zipWithNext { a, b -> b - a })
+        if (spacing <= 0) return null
+
+        /** Where the strong beats fall on average in a period. */
+        fun phase(of: Double): Double {
+            var re = 0.0
+            var im = 0.0
+            for (i in strong) {
+                val angle = 2 * PI * beats[i] / of
+                re += strength[i] * cos(angle)
+                im += strength[i] * sin(angle)
+            }
+            return (atan2(im, re) / (2 * PI) * of).mod(of)
+        }
+
+        val (combPeriod, combStart) = comb(onset, period, first, last)
+        val starts = listOf(spacing to phase(spacing), combPeriod to phase(combPeriod), combPeriod to combStart)
+        return starts.map { (from, at) ->
+            val (length, start) = refine(strong.map { beats[it] }, from, at)
+            Grid(start, length, onsetFit(onset, length, start, first, last), confidence, first, last)
+        }.maxByOrNull { it.fit }
+    }
+
+    /** The period (within 3 % of [around]) at which the onsets repeat most strongly, and where that lands. */
+    private fun comb(onset: DoubleArray, around: Double, first: Int, last: Int): Pair<Double, Double> {
+        fun sum(period: Double): Pair<Double, Double> {
+            // One turn a frame, by rotation: a sine and a cosine per frame and candidate would be slow on a phone.
+            val turn = -2 * PI / period
+            val cosine = cos(turn)
+            val sine = sin(turn)
+            var x = cos(turn * first)
+            var y = sin(turn * first)
+            var re = 0.0
+            var im = 0.0
+            for (f in first..last) {
+                re += onset[f] * x
+                im += onset[f] * y
+                val next = x * cosine - y * sine
+                y = x * sine + y * cosine
+                x = next
+            }
+            return re to im
+        }
+        val candidates = 601
+        fun candidate(position: Double) = around * (0.97 + 0.06 * position / (candidates - 1))
+        val strengths = DoubleArray(candidates) { i -> sum(candidate(i.toDouble())).let { (re, im) -> sqrt(re * re + im * im) } }
+        var best = 0
+        for (i in 1 until candidates) if (strengths[i] > strengths[best]) best = i
+        val period = candidate(best + peakShift(strengths, best))
+        val (re, im) = sum(period)
+        return period to (-atan2(im, re) / (2 * PI) * period).mod(period)
+    }
+
+    /** Least squares through the strong beats within a tenth of a beat of the grid, four times over: period and start. */
+    private fun refine(beats: List<Double>, period: Double, start: Double): Pair<Double, Double> {
+        var b = period
+        var a = start
+        repeat(4) {
+            var count = 0
+            var sumN = 0.0
+            var sumT = 0.0
+            var sumNN = 0.0
+            var sumNT = 0.0
+            for (beat in beats) {
+                val n = round((beat - a) / b)
+                if (abs(beat - (a + n * b)) >= 0.1 * b) continue
+                count++
+                sumN += n
+                sumT += beat
+                sumNN += n * n
+                sumNT += n * beat
+            }
+            val denominator = count * sumNN - sumN * sumN
+            if (count < 16 || denominator == 0.0) return b to a
+            b = (count * sumNT - sumN * sumT) / denominator
+            a = (sumT - b * sumN) / count
+        }
+        return b to a
+    }
+
+    /** Share of the strong onsets near each beat of a grid that fall within 15 ms of it. */
+    private fun onsetFit(onset: DoubleArray, period: Double, start: Double, first: Int, last: Int): Double {
+        if (!(period > 1)) return 0.0
+        val deviations = ArrayList<Double>()
+        val strengths = ArrayList<Double>()
+        for (beat in ceil((first - start) / period).toInt() until floor((last - start) / period).toInt()) {
+            val centre = start + beat * period
+            val lower = floor(centre - 0.25 * period).toInt()
+            val upper = floor(centre + 0.25 * period).toInt()
+            if (lower < 1 || upper >= onset.size - 1) continue
+            var peak = lower
+            for (f in lower..upper) if (onset[f] > onset[peak]) peak = f
+            deviations += (peak + peakShift(onset, peak) - centre) / FRAME_RATE
+            strengths += onset[peak]
+        }
+        if (strengths.isEmpty()) return 0.0
+        val middle = median(strengths)
+        val strong = strengths.indices.filter { strengths[it] >= middle }
+        return strong.count { abs(deviations[it]) < 0.015 }.toDouble() / strong.size
+    }
+
+    private fun median(values: List<Double>): Double {
+        if (values.isEmpty()) return 0.0
+        val sorted = values.sorted()
+        val middle = sorted.size / 2
+        return if (sorted.size % 2 == 0) (sorted[middle - 1] + sorted[middle]) / 2 else sorted[middle]
+    }
+
+    /** Where the true peak lies between frames, from a parabola through the peak and its neighbours. */
+    private fun peakShift(values: DoubleArray, at: Int): Double {
+        if (at <= 0 || at >= values.size - 1) return 0.0
+        val curve = values[at - 1] - 2 * values[at] + values[at + 1]
+        return if (curve < 0) (0.5 * (values[at - 1] - values[at + 1]) / curve).coerceIn(-0.5, 0.5) else 0.0
     }
 
     private fun silent(offset: Double, duration: Double) =
@@ -260,57 +561,59 @@ object Analyzer {
         return period to confidence
     }
 
-    /** Beats by dynamic programming: strong onsets about one period apart. */
-    private fun track(onset: DoubleArray, period: Double): IntArray {
+    /**
+     * Beats (frames, with a fraction) by dynamic programming, as the iPhone's `trackBeats`: strong onsets
+     * about one period apart, from the first beat to the last that are clearly marked. The weak ones
+     * outside those are guesses through silence or an intro without rhythm, down to the window's very
+     * first frame, and a bar counted from one of them is out by a fraction of a beat.
+     */
+    private fun track(onset: DoubleArray, period: Double, first: Int, last: Int): DoubleArray {
         val n = onset.size
+        val mean = onset.average()
+        val scale = sqrt(onset.sumOf { (it - mean) * (it - mean) } / n) + 1e-9
+        // The onsets around each frame, the nearest counting most.
+        val radius = period.toInt()
+        val kernel = DoubleArray(2 * radius + 1) { exp(-0.5 * ((it - radius) * 32 / period).let { x -> x * x }) }
+        val local = DoubleArray(n) { t ->
+            var sum = 0.0
+            for (f in max(0, t - radius)..min(n - 1, t + radius)) sum += onset[f] * kernel[f - t + radius]
+            sum / scale
+        }
+        val shortest = (period / 2).roundToInt() + 1
+        val longest = (period * 2).roundToInt()
+        val penalty = DoubleArray(longest + 1) { gap -> if (gap == 0) 0.0 else 100 * ln(gap / period).let { it * it } }
         val score = DoubleArray(n)
         val back = IntArray(n) { -1 }
-        val tightness = 100.0
-        val lo = (period / 2).roundToInt()
-        val hi = (period * 2).roundToInt()
         for (t in 0 until n) {
             var best = 0.0
             var from = -1
-            for (prev in max(0, t - hi)..t - lo) {
-                if (prev < 0) continue
-                val gap = (t - prev) / period
-                val value = score[prev] - tightness * ln(gap).let { it * it }
+            for (gap in shortest..min(longest, t)) {
+                val value = score[t - gap] - penalty[gap]
                 if (from < 0 || value > best) {
                     best = value
-                    from = prev
+                    from = t - gap
                 }
             }
-            score[t] = onset[t] + if (from >= 0 && best > 0) best else 0.0
-            back[t] = if (from >= 0 && best > 0) from else -1
+            score[t] = local[t] + if (from >= 0) best else 0.0
+            back[t] = from
         }
-        // The last beat: the best score in the last period.
-        var end = n - 1
-        for (t in max(0, n - period.roundToInt()) until n) if (score[t] > score[end]) end = t
+        // The last beat: the last peak of the score that is at least half a typical one.
+        val peaks = (1 until n - 1).filter { score[it] > score[it - 1] && score[it] >= score[it + 1] }
+        val typical = median(peaks.map { score[it] })
+        var t = peaks.lastOrNull { score[it] >= 0.5 * typical } ?: return DoubleArray(0)
         val beats = ArrayList<Int>()
-        var t = end
         while (t >= 0) {
             beats += t
             t = back[t]
         }
         beats.reverse()
-        return beats.toIntArray()
-    }
-
-    /**
-     * Drops the beats off the grid at the window's edges (a pickup, a fill, the first hit of a song
-     * before its beat starts): there the tracker follows onsets that aren't the pulse, and a bar
-     * counted from one of them would be out by a fraction of a beat.
-     */
-    private fun clean(beats: IntArray): IntArray {
-        if (beats.size < 8) return beats
-        val gaps = beats.toList().zipWithNext { a, b -> b - a }
-        val median = gaps.sorted()[gaps.size / 2].toDouble()
-        fun regular(a: Int, b: Int) = abs((b - a) - median) <= median * 0.1
-        var first = 0
-        while (first < beats.size - 4 && !(regular(beats[first], beats[first + 1]) && regular(beats[first + 1], beats[first + 2]))) first++
-        var last = beats.size - 1
-        while (last > first + 4 && !(regular(beats[last - 1], beats[last]) && regular(beats[last - 2], beats[last - 1]))) last--
-        return beats.copyOfRange(first, last + 1)
+        val marked = 0.5 * sqrt(local.sumOf { it * it } / n)
+        val from = beats.indexOfFirst { local[it] >= marked }
+        val to = beats.indexOfLast { local[it] >= marked }
+        if (from < 0) return DoubleArray(0)
+        val margin = 0.05 * FRAME_RATE
+        return beats.subList(from, to + 1).map { it + peakShift(local, it) }
+            .filter { it >= first - margin && it <= last + margin }.toDoubleArray()
     }
 
     /** In-place radix-2 FFT. */
