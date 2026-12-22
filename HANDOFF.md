@@ -36,7 +36,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.49.1 (build 123) | `v1.49.1`, the repository's "Latest"; AltStore source at 1.49.1 / 123 | `main` |
-| Android | 0.10.1 (versionCode 16), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.10.1` (not Latest) | `main`, `android/` |
+| Android | 0.10.2 (versionCode 17), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.10.2` (not Latest) | `main`, `android/` |
 | Windows | 1.11.0 | `windows-v1.11.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
@@ -272,7 +272,7 @@ See `git log` on `main` and `windows` for the heads; this file is updated with e
 "events near you" card under the classic-style player stays empty. Don't put a key in the
 repository; remind the owner if events come up.
 
-**AutoMix's beats on Android (2026-12-22, 0.10.2, on `claude/nice-dirac-iglebe`; see the changelog).** `RealMusicCheck`
+**AutoMix's beats on Android (2026-12-22, 0.10.2; see the changelog).** `RealMusicCheck`
 failed on "Despacito" before 0.9.0, and passed after it for the wrong reason: `steadyGrid` drew a straight line
 through strayed beats, both ends half a beat off, and a song mixed into itself agrees with itself. `Analyzer` now has
 the iPhone's tracker and grid fit (`fitGrid`, judged on the onsets), tries each half of the minute, and settles the
