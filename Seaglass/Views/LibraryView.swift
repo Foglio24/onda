@@ -69,37 +69,51 @@ struct LibraryView: View {
         style == .onda ? OndaColors.violet : Color(red: 0.45, green: 0.20, blue: 0.85)
     }
 
+    private var titleMode: ToolbarTitleDisplayMode {
+        if classicPhone { return .inline }
+        return ProcessInfo.processInfo.isMacCatalystApp ? .large : .inlineLarge
+    }
+
+    private var asksToDelete: Binding<Bool> {
+        Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
+    }
+
+    /// The page itself, with its title and buttons (`body` adds the sheets and the alerts: all in one,
+    /// it was too much for the compiler).
+    private var page: some View {
+        Group {
+            if classicPhone {
+                classicBody
+                    .classicHeader { classicHeaderView }
+            } else {
+                seaglassBody
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background { BrowseBackground() }
+        .navigationTitle(classicPhone ? "" : String(localized: "Libreria"))
+        .toolbarTitleDisplayMode(titleMode)
+        .toolbar {
+            if !classicPhone {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button(action: toggleGrid) {
+                        Label(showsGrid ? "Elenco" : "Griglia", systemImage: showsGrid ? "list.bullet" : "square.grid.2x2")
+                    }
+                    addMenu
+                }
+            }
+        }
+        .confirmationDialog("Eliminare questa playlist?", isPresented: asksToDelete, titleVisibility: .visible,
+                            presenting: deleting) { playlist in
+            Button("Elimina", role: .destructive) { withAnimation { library.deletePlaylist(playlist.id) } }
+        } message: { playlist in
+            Text(verbatim: playlist.name)
+        }
+    }
+
     var body: some View {
         NavigationStack {
-            Group {
-                if classicPhone {
-                    classicBody
-                        .classicHeader { classicHeaderView }
-                } else {
-                    seaglassBody
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background { BrowseBackground() }
-            .navigationTitle(classicPhone ? "" : String(localized: "Libreria"))
-            .toolbarTitleDisplayMode(classicPhone ? .inline : ProcessInfo.processInfo.isMacCatalystApp ? .large : .inlineLarge)
-            .toolbar {
-                if !classicPhone {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button(action: toggleGrid) {
-                            Label(showsGrid ? "Elenco" : "Griglia", systemImage: showsGrid ? "list.bullet" : "square.grid.2x2")
-                        }
-                        addMenu
-                    }
-                }
-            }
-            .confirmationDialog("Eliminare questa playlist?", isPresented: Binding(get: { deleting != nil },
-                                                                                   set: { if !$0 { deleting = nil } }),
-                                titleVisibility: .visible, presenting: deleting) { playlist in
-                Button("Elimina", role: .destructive) { withAnimation { library.deletePlaylist(playlist.id) } }
-            } message: { playlist in
-                Text(verbatim: playlist.name)
-            }
+            page
             // Opened directly only by the CI screenshots (see `LaunchScene`).
             .navigationDestination(isPresented: $showDownloads) { DownloadsView() }
             .navigationDestination(isPresented: $showHistory) { TrackCollectionView(collection: .history) }
