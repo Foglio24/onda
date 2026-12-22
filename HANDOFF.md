@@ -37,7 +37,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.49.1 (build 123) | `v1.49.1`, the repository's "Latest"; AltStore source at 1.49.1 / 123 | `main` |
 | Android | 0.11.0 (versionCode 18), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.11.0` (not Latest) | `main`, `android/` |
-| Windows | 1.12.0 | `windows-v1.12.0` (not Latest) | branch **`windows`**, `windows/` |
+| Windows | 1.12.1 | `windows-v1.12.1` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
@@ -233,7 +233,9 @@ Windows and Android buttons at the newest release's file, so `windows.yml` and `
 after a release. The film (`site/assets/film/seaglass.mp4`) goes through a small Worker (`site/worker.js`, for that
 folder only) because Safari plays a video only from a server that answers `Range`, which static assets don't.
 The pictures come from `Tools/Screenshots/run.sh` with the kind `site` (the `ui-preview.yml` workflow), as 600 px
-WebP; the ones that show lyrics use the demo's invented lines.
+WebP; the ones that show lyrics use the demo's invented lines. Android's come from the emulator shots of an
+`android.yml` run (never those with real lyrics; on a slow runner some are taken before the page is drawn, and are
+blank: take another run's), Windows' from `ReadmeScreenshotTest` on its branch (`-Preadme=<folder>`).
 Also in 1.45.0: the lyrics' preview under the player's cover (`NowPlayingView.playerLyricLines`) has one fixed
 height (`lyricLinesHeight`, scaled with the text size), kept empty when there is nothing to show, and
 `PlayerLyricLines` picks the largest font that fits (`ViewThatFits`). The owner saw the cover resize, and
@@ -287,8 +289,11 @@ half beat with the bass (`onTheBeat`); `WindowAnalysis.isSteady` decides whether
 (`SongAnalysis.VERSION` 3). Measured against Beat This! on the 79 JamendoLyrics songs, each mixed into itself: 28 of
 72 matched mixes in step before, 33 of 46 now (11 out of step, against 40; the others have no beat there to judge).
 **Never judge the beats only by the analysis's own**: `AnalyzerCheck` uses songs whose beats are known. Still open:
-tempos read at 4/3, and off-beats the bass doesn't settle; the iPhone has Beat This! for those. Windows' copy of
-`Analyzer` and `Planner` (branch `windows`) still has the old code.
+tempos read at 4/3, and off-beats the bass doesn't settle; the iPhone has Beat This! for those. Windows has
+had the same since 1.12.1: `Analyzer.kt` is Android's file with another package (copy it over when it changes), over
+80 s instead of 60; its `Planner` is its own (longer mixes, both songs bending) with the same `isSteady` rule, and never
+plans a mix from a point already played (`notBefore`). Its checks: `AnalyzerTest`, `PlannerBeatTest`,
+`AutoMixEngineTest`.
 
 ## 3. Branches: get this right
 
