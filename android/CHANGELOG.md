@@ -23,6 +23,17 @@
 ### Notes
 - On the iPhone the keyboard now follows the app's light or dark mode. On Android the keyboard's colours are its own app's (Gboard's theme), so Seaglass can't choose them.
 
+## 0.10.2 (2026-12-22)
+
+### Fixed
+- **AutoMix often mixed two songs out of step**, sometimes by half a beat (reggaeton above all, and songs that start without drums). The beats are now checked against the sound, as on the iPhone, and placed where the kick and the bass fall. Songs already analysed are analysed again.
+- When the beat isn't sure where the two songs would play together, AutoMix no longer matches it: it switches on a downbeat, or fades, instead of playing two beats against each other. So there are fewer "a tempo" mixes, and more of them are in time.
+- When a song slows down or loses its beat at the end, the mix may come up to 30 seconds earlier, where the beat is still steady (the iPhone goes up to 40).
+- In some cuts, the song playing lost its bass a few seconds before the next one came in.
+
+### Notes
+- Deliberate difference: the iPhone fits the beats on the whole song, Android on its first and last minute, so Android also looks at each half of that minute on its own, and at the bass.
+
 ## 0.10.1 (2026-12-21)
 
 ### Fixed

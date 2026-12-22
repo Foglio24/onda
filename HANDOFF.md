@@ -36,8 +36,8 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.49.1 (build 123) | `v1.49.1`, the repository's "Latest"; AltStore source at 1.49.1 / 123 | `main` |
-| Android | 0.11.0 (versionCode 17), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.11.0` (not Latest) | `main`, `android/` |
-| Windows | 1.11.0 | `windows-v1.11.0` (not Latest) | branch **`windows`**, `windows/` |
+| Android | 0.11.0 (versionCode 18), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.11.0` (not Latest) | `main`, `android/` |
+| Windows | 1.12.0 | `windows-v1.12.0` (not Latest) | branch **`windows`**, `windows/` |
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
@@ -212,7 +212,12 @@ follows the scrolling reads `PageScroll` in a view of its own, so the page isn't
 The library's grid is `library.grid` (on), the volume bar `player.volumeBar` now defaults to off. Android 0.11.0
 has the same: `ui/CoverPages.kt` and `ui/HomeCards.kt` are those two files, `playback/CoverTones.kt` the covers' colours
 and small blurred copies (drawn stretched, so no live blur), and `PlayerController.State.source`/`playlistId` say what
-plays (`plays()` lights a page's shuffle; every `play()` from a page passes its `source`). Windows is next.
+plays (`plays()` lights a page's shuffle; every `play()` from a page passes its `source`). Windows 1.12.0
+has it too, laid out as the Mac's: `ui/CoverPages.kt`, `ui/CoverTones.kt`, `ui/HomeCards.kt`, `ui/pages/HomePage.kt`,
+`ui/pages/LibraryPage.kt`, and `data/Taste.kt` for the day's mixes. A page gives its cover to `Page(cover)`: in
+Seaglass's style it colours the whole window (`PageCover`), in Classico the page. Look at it without a Windows
+computer with `./gradlew :app:test --tests '*StyleScreenshotTest*' -Pshots=<folder>` (`-PshotsOnly=seaglass-dark`,
+`-PshotsSize=980x640` for the smallest window); it draws invented songs, without the network.
 1.49.1: a `.plain` button with glass takes taps only on its symbol unless it has a `contentShape`, while interactive
 glass lights up everywhere (that was "pause doesn't always work"): give every new button one. The player's glass goes
 through `PlayerGlass`, still while a sheet is open over it (`playerCovered`), as interactive glass follows touches on
@@ -273,6 +278,17 @@ See `git log` on `main` and `windows` for the heads; this file is updated with e
 `.github/workflows/account.yml`). Without it the account service can't fetch concerts, so the
 "events near you" card under the classic-style player stays empty. Don't put a key in the
 repository; remind the owner if events come up.
+
+**AutoMix's beats on Android (2026-12-22, 0.10.2; see the changelog).** `RealMusicCheck`
+failed on "Despacito" before 0.9.0, and passed after it for the wrong reason: `steadyGrid` drew a straight line
+through strayed beats, both ends half a beat off, and a song mixed into itself agrees with itself. `Analyzer` now has
+the iPhone's tracker and grid fit (`fitGrid`, judged on the onsets), tries each half of the minute, and settles the
+half beat with the bass (`onTheBeat`); `WindowAnalysis.isSteady` decides whether `Planner` may match
+(`SongAnalysis.VERSION` 3). Measured against Beat This! on the 79 JamendoLyrics songs, each mixed into itself: 28 of
+72 matched mixes in step before, 33 of 46 now (11 out of step, against 40; the others have no beat there to judge).
+**Never judge the beats only by the analysis's own**: `AnalyzerCheck` uses songs whose beats are known. Still open:
+tempos read at 4/3, and off-beats the bass doesn't settle; the iPhone has Beat This! for those. Windows' copy of
+`Analyzer` and `Planner` (branch `windows`) still has the old code.
 
 ## 3. Branches: get this right
 

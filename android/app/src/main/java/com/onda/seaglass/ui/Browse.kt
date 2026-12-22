@@ -9,7 +9,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,13 +18,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -107,19 +104,6 @@ private fun ThemeWash() {
                 ),
             ),
     )
-}
-
-/** A tinted card for browsing content (the Home's greeting, its panels), as the iPhone's BrowsePanel. */
-@Composable
-fun Modifier.browsePanel(featured: Boolean = false): Modifier {
-    val accent = LocalAccent.current
-    val shape = RoundedCornerShape(if (featured) 28.dp else 22.dp)
-    return this
-        .clip(shape)
-        .background(LocalPalette.current.surface)
-        .background(Brush.linearGradient(listOf(accent.copy(alpha = if (featured) 0.2f else 0.09f), Color.Transparent)))
-        .border(1.dp, Ink.copy(alpha = if (LocalPalette.current.dark) 0.12f else 0.06f), shape)
-        .padding(if (featured) 22.dp else 16.dp)
 }
 
 /**
@@ -214,31 +198,6 @@ fun ListSection(header: String? = null, footer: String? = null, content: @Compos
 
 @Composable
 fun ListDivider(inset: Dp = 70.dp) = HorizontalDivider(Modifier.padding(start = inset), color = LocalPalette.current.separator)
-
-/**
- * A row of the library's sections: a coloured square with a white symbol, the title and, on the
- * right, a count (or anything else) and a chevron.
- */
-@Composable
-fun ShortcutRow(
-    title: String,
-    icon: ImageVector,
-    tint: Color,
-    detail: String? = null,
-    chevron: Boolean = true,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SymbolArtwork(icon, tint, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
-        Spacer(Modifier.width(14.dp))
-        Text(title, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (detail != null) Text(detail, color = Secondary, fontSize = 17.sp, maxLines = 1)
-        if (chevron) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Secondary.copy(alpha = 0.6f))
-    }
-}
 
 /**
  * A row of the settings' list, as the iPhone's SettingsRow: a symbol on a pale square of its colour,

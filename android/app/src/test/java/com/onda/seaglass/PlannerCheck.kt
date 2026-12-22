@@ -168,4 +168,62 @@ class PlannerCheck {
         assertEquals(TransitionPlan.Style.BEAT_MATCHED, plan.style)
         assertInStep(plan, outgoing, incoming)
     }
+
+    @Test
+    fun matchesOnlyWhereTheBeatIsSure() {
+        val outgoing = window(124.0, 180.0, soundUntil = 56.0)
+        val incoming = window(126.0, 0.0, soundFrom = 1.5)
+        fun style(next: WindowAnalysis) = Planner.plan(outgoing, 240.0, next).style
+        assertEquals(TransitionPlan.Style.BEAT_MATCHED, style(incoming))
+        // A weaker grid is enough where the mix's own beats are marked and in time, as on the iPhone…
+        val local = incoming.copy(gridFit = 0.45)
+        assertEquals(TransitionPlan.Style.BEAT_MATCHED, style(local))
+        // …not where they wander off it, nor where nothing marks them, nor without a grid at all.
+        val wandering = local.copy(beatOffset = List(local.beats.size) { if (it % 2 == 0) 60 else -5 })
+        assertTrue(style(wandering) != TransitionPlan.Style.BEAT_MATCHED)
+        assertTrue(style(local.copy(beatPulse = List(local.beats.size) { 0.1f })) != TransitionPlan.Style.BEAT_MATCHED)
+        assertTrue(style(incoming.copy(gridFit = 0.1)) != TransitionPlan.Style.BEAT_MATCHED)
+    }
+
+    @Test
+    fun carriesTheGridOnlyWhereNothingClashes() {
+        val outgoing = window(124.0, 180.0, soundUntil = 56.0)
+        val incoming = window(126.0, 0.0, soundFrom = 1.5)
+        fun style(next: WindowAnalysis) = Planner.plan(outgoing, 240.0, next).style
+        // The grid was measured on the second half: the first plays off it (nothing marked is in time).
+        val half = incoming.copy(gridFrom = 30.0, beatOffset = List(incoming.beats.size) { 60 })
+        // With drums there, no match; with no bass there (an intro without drums), nothing can clash.
+        assertTrue(style(half.copy(beatBass = List(half.beats.size) { -3f })) != TransitionPlan.Style.BEAT_MATCHED)
+        assertEquals(TransitionPlan.Style.BEAT_MATCHED, style(half.copy(beatBass = List(half.beats.size) { -24f })))
+    }
+
+    @Test
+    fun leavesAnEndingThatLosesItsBeat() {
+        val steady = window(124.0, 180.0, soundUntil = 58.0).copy(gridFit = 0.5)
+        val incoming = window(126.0, 0.0, soundFrom = 1.5)
+        // The last [seconds] slow down: the beats there drift off the grid.
+        fun slowing(seconds: Double) = steady.copy(beatOffset = steady.beats.mapIndexed { i, t -> if (t > 238 - seconds) 70 else steady.beatOffset[i] })
+        val plan = Planner.plan(slowing(18.0), 240.0, incoming)
+        println("Ending slows down from 220 s: ${plan.style}, out ${"%.2f".format(plan.outStart)}–${"%.2f".format(plan.outEnd)}")
+        assertEquals(TransitionPlan.Style.BEAT_MATCHED, plan.style)
+        assertTrue(plan.outEnd in 215.0..226.0)
+        assertInStep(plan, steady, incoming)
+        // Never more than half a minute of the song left out.
+        assertTrue(Planner.plan(slowing(45.0), 240.0, incoming).style != TransitionPlan.Style.BEAT_MATCHED)
+    }
+
+    @Test
+    fun cutWithTheDownbeatJustBeforeTheSound() {
+        val outgoing = window(124.0, 180.0, soundUntil = 58.0)
+        val incoming = window(90.0, 0.0, soundFrom = 2.0)
+        val downbeat = incoming.downbeats.first { it >= incoming.soundStart - 0.05 }
+        val plan = Planner.plan(outgoing, 240.0, incoming.copy(soundStart = downbeat + 0.06))
+        assertEquals(TransitionPlan.Style.CUT, plan.style)
+        assertEquals(downbeat, plan.inStart, 0.005)
+        // Until the cut the outgoing song plays whole, with its bass.
+        val before = plan.levels(plan.progress(plan.outStart - 1))
+        assertEquals(1f, before.outgoing, 0f)
+        assertEquals(0f, before.outgoingBassCut, 0f)
+        assertEquals(0f, before.outgoingHighPass, 0f)
+    }
 }

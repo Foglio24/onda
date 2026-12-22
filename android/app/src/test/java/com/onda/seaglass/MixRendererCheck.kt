@@ -178,6 +178,26 @@ class MixRendererCheck {
     }
 
     @Test
+    fun cutOnTheNextSongsFirstMomentLeavesTheSongAlone() {
+        // Nothing of the next song before its downbeat: the cut is at progress 0, and before it only this song plays.
+        val plan = TransitionPlan(
+            style = TransitionPlan.Style.CUT, outStart = 60.0, outEnd = 60.125, inStart = 0.0, incomingRate = 1.0,
+            swapStart = 0.0, swapEnd = 0.0, fadeInFrom = 0.0, fadeIn = 0.0, fadeOutFrom = 0.0, beatLength = 0.5,
+        )
+        val start = plan.outStart - MixRenderer.BEFORE
+        val outgoing = noise(outRate, start, plan.outEnd - start + 0.2, 0.3f, seed = 5)
+        val mix = MixRenderer.render(plan, outgoing, noise(outRate, 0.0, 20.0, 0.3f, seed = 6), 0.8f, 0.8f)
+        // Up to the block the cut falls in, sample for sample.
+        val before = (mix.incomingAt * outRate).toInt() - 128
+        var worst = 0
+        for (i in 0 until before * 2) worst = maxOf(worst, abs(mix.samples[i] - Math.round(outgoing.samples[i] * 0.8f * 32767)))
+        assertTrue("the song changes by $worst before the cut", worst <= 1)
+        // The next song is all there right after.
+        assertEquals(1f, plan.levels(1.0).incoming, 0.001f)
+        assertEquals(0f, plan.levels(1.0).incomingBassCut, 0.001f)
+    }
+
+    @Test
     fun loudnessStaysSteady() {
         // Two songs of noise at the same level: together, all along the mix, they're as loud as one.
         val plan = beatMatched(outStart = 60.0, bars = 8, beat = 0.5, inStart = 0.0, rate = 1.0).copy(swapStart = null, swapEnd = null, filterOut = null)
