@@ -235,14 +235,16 @@ struct OndaMiniPlayer: View {
                             .contentTransition(.symbolEffect(.replace))
                     }
                 }
-                .frame(width: 40, height: 40)
+                .frame(width: 42, height: 44)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(player.isPlaying ? "Pausa" : "Riproduci"))
             Button { player.next() } label: {
                 Image(systemName: "forward.end.fill")
                     .font(.title3)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 40, height: 44)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Brano successivo"))

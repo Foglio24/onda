@@ -22,9 +22,11 @@ final class LyricsTranslator: ObservableObject {
 
     /// The lyrics that `translations` and `phase` are about.
     @Published private(set) var lines: [LyricLine] = []
-    /// Translated text by line id, filled in as the lines arrive.
+    /// Translated text by line id: all the lines together once they are done.
     @Published private(set) var translations: [Int: String] = [:]
     @Published private(set) var phase: Phase = .off
+    /// The user just turned the translation on: the lyrics panel downloads a missing language right away.
+    var userAsked = false
 
     /// Identifies `lines` and the target language; nil while translation is off.
     private var shownKey: String?
@@ -92,6 +94,10 @@ final class LyricsTranslator: ObservableObject {
     /// Translates the next song's lyrics in the background, so they show at once when it starts.
     func prefetch(_ newLines: [LyricLine]) {
         guard Self.isEnabled, !newLines.isEmpty, EnergyPolicy.current.allowsSpeculativeWork else { return }
+        makeAhead(newLines)
+    }
+
+    private func makeAhead(_ newLines: [LyricLine]) {
         let target = Self.target
         let key = Self.key(for: newLines, target: target)
         guard key != shownKey, key != prefetchKey, cached(key) == nil else { return }
@@ -101,6 +107,15 @@ final class LyricsTranslator: ObservableObject {
             await self.run(newLines, key: key, target: target, shown: false)
             if self.prefetchKey == key { self.prefetchKey = nil }
         }
+    }
+
+    /// The lyrics on screen with the translation off, for who has used it: made in the background, so that
+    /// turning it on shows every line at once.
+    func prepare(_ newLines: [LyricLine]) {
+        guard !Self.isEnabled, !newLines.isEmpty, EnergyPolicy.current.allowsSpeculativeWork,
+              UserDefaults.standard.bool(forKey: Preferences.lyricsTranslateUsed),
+              AccountService.shared.unlocks(.lyricsTranslation) else { return }
+        makeAhead(newLines)
     }
 
     /// After the user downloaded the language from the lyrics panel: translates with that session.
@@ -173,18 +188,30 @@ final class LyricsTranslator: ObservableObject {
         }
     }
 
-    /// Translates each distinct line once (choruses repeat), publishing them as they arrive.
+    /// How long the lines are waited for before showing the ones that are ready: a long song on an older
+    /// iPhone then shows the line being sung and the next ones, rather than nothing until its end.
+    private static let patience: Duration = .seconds(5)
+
+    /// Translates each distinct line once (choruses repeat), from the one being sung on, and shows them
+    /// all together. They used to appear one by one from the top of the song, so the translation turned
+    /// on halfway through took its time to reach the line being sung.
     private func translate(_ lines: [LyricLine], key: String, session: TranslationSession, shown: Bool) async throws {
         var translated: [String: String] = [:]
         var seen = Set<String>()
-        let texts = lines.map(\.text).filter { !$0.isEmpty && seen.insert($0).inserted }
+        let time = PlayerController.shared.progress.currentTime
+        let order = LyricsOrder.fromSung(count: lines.count, sung: lines.lastIndex { $0.time <= time + 0.25 })
+        let texts = order.map { lines[$0].text }.filter { !$0.isEmpty && seen.insert($0).inserted }
         let requests = texts.enumerated().map {
             TranslationSession.Request(sourceText: $0.element, clientIdentifier: String($0.offset))
         }
         if !requests.isEmpty {
+            var showsNext = ContinuousClock.now + Self.patience
             for try await response in session.translate(batch: requests) {
                 translated[response.sourceText] = response.targetText
-                if shown, shownKey == key { translations = Self.byLine(translated, lines: lines) }
+                if shown, shownKey == key, ContinuousClock.now >= showsNext {
+                    translations = Self.byLine(translated, lines: lines)
+                    showsNext = ContinuousClock.now + .seconds(1)
+                }
             }
         }
         guard !Task.isCancelled else { return }

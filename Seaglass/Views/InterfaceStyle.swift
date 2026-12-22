@@ -283,7 +283,8 @@ struct ClassicBottomBar: View {
                 .init(color: ClassicPalette.background.opacity(0.98), location: 1),
             ], startPoint: .top, endPoint: .bottom)
             .padding(.top, player.current != nil ? 0 : -28)
-            .ignoresSafeArea(edges: .bottom)
+            // Not under the keyboard: stretched down there, the fade was still clear behind the tabs.
+            .ignoresSafeArea(.container, edges: .bottom)
             .allowsHitTesting(false)
         }
     }
@@ -342,7 +343,8 @@ struct ClassicMiniPlayer: View {
                             .contentTransition(.symbolEffect(.replace))
                     }
                 }
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
         }

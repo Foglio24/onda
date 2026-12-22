@@ -156,6 +156,9 @@ enum LaunchScene {
         }
     }
 
+    /// `search` with `-SeaglassTyping YES`: the field of the flat styles has the keyboard up.
+    static var typesInSearch: Bool { (scene ?? "").hasPrefix("search") && UserDefaults.standard.bool(forKey: "SeaglassTyping") }
+
     /// CI captures the Mac layout at two real window sizes, without Accessibility permissions.
     static var macWindowSize: CGSize? {
         guard scene != nil, let value = UserDefaults.standard.string(forKey: "SeaglassWindowSize") else { return nil }
@@ -201,6 +204,7 @@ enum LaunchScene {
         case "search":
             select(.search)
             router.pendingSearch = value
+            if typesInSearch { PlayerController.shared.cue(previewTracks, source: "Seaglass Demo") }
         case "artist":
             router.page = .artist(id: value, name: "")
         case "album":
@@ -275,8 +279,10 @@ enum LaunchScene {
             longPlaylistID = Library.shared.createPlaylist(named: "Long playlist · Demo", tracks: songs).id
             select(.library)
         case "library-playlist":
-            PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
             let playlist = Library.shared.createPlaylist(named: "Coastal Nights · Demo", tracks: previewTracks)
+            // `-SeaglassShuffled YES`: the playlist is the one playing, in shuffle.
+            PlayerController.shared.cue(previewTracks, source: "Seaglass Demo",
+                                        shuffledPlaylist: UserDefaults.standard.bool(forKey: "SeaglassShuffled") ? playlist.id : nil)
             if let cover = previewCover(index: 4) { Library.shared.setCover(cover, for: playlist.id) }
             select(.library)
         case "tempo-demo":

@@ -3,11 +3,18 @@ import SwiftUI
 // The pieces of the Home in Seaglass's style and in Classico: the day's mix as a big card, covers with
 // their name under them, the moods as capsules. Onda's are in `OndaHome.swift`.
 
+extension DailyMix {
+    /// The first of its songs that has a cover (an imported one can be without).
+    var coverURL: URL? { covers.lazy.compactMap(\.coverURL).first }
+}
+
 /// The day's mix in Seaglass's style: its cover across the page, with the name and play on a bar of glass.
 struct MixHeroCard: View {
     let mix: DailyMix
     let busy: Bool
     let action: () -> Void
+
+    @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
     private static let radius: CGFloat = 34
 
@@ -17,7 +24,11 @@ struct MixHeroCard: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 252)
                 .overlay {
-                    CachedImage(url: mix.covers.first?.coverURL, pixels: 1080) { Rectangle().fill(.quaternary) }
+                    CachedImage(url: mix.coverURL, pixels: 1080) {
+                        // No cover (or still loading): the theme's colour, not a grey card.
+                        Rectangle().fill(LinearGradient(colors: [accent.color.mix(with: .white, by: 0.15), accent.color.mix(with: .black, by: 0.55)],
+                                                        startPoint: .topLeading, endPoint: .bottomTrailing))
+                    }
                 }
                 .clipped()
                 .overlay(alignment: .bottom) { bar }
@@ -93,7 +104,7 @@ struct ClassicMixCard: View {
     @ScaledMetric(relativeTo: .body) private var side: CGFloat = 158
 
     var body: some View {
-        let cover = mix.covers.first?.coverURL
+        let cover = mix.coverURL
         HStack(spacing: 0) {
             Color.clear
                 .frame(width: 158)

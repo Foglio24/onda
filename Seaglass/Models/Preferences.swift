@@ -236,6 +236,9 @@ enum Preferences {
     static let tempoRange = "playback.tempoRange"
     static let keyLock = "playback.keyLock"
     static let lyricsTranslate = "lyrics.translate"
+    /// The translation has been turned on at least once: with it off, open lyrics are translated anyway in
+    /// the background, so turning it on shows them at once (see `LyricsTranslator.prepare`).
+    static let lyricsTranslateUsed = "lyrics.translateUsed"
     /// The line being sung (and the next) under the player's cover, besides the preview under the page.
     static let lyricsInPlayer = "lyrics.inPlayer"
     static let updateMode = "updates.mode"

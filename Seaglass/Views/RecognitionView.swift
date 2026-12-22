@@ -21,6 +21,7 @@ struct RecognitionButton: View {
                     .font(.largeTitle.weight(.light))
                     .foregroundStyle(tint)
                     .padding(14)
+                    .contentShape(.circle)
                     .glassEffect(.regular.interactive(), in: .circle)
                     .accessibilityLabel(Text("Riconosci un brano"))
             } else {

@@ -76,8 +76,8 @@ private struct SyncedLyrics: View, Equatable {
     @AppStorage(Preferences.lyricsTranslate) private var translateSetting = false
     @AppStorage(Preferences.lyricsTranslationTarget) private var targetIdentifier = Preferences.defaultTranslationTarget
     @ObservedObject private var account = AccountService.shared
-    @State private var paywall: PremiumFeature?
     @Environment(\.interfaceStyle) private var interfaceStyle
+    @Environment(\.translatesFromHeader) private var translatesFromHeader
 
     /// Translation is a Premium feature where Premium can be bought.
     private var translateEnabled: Bool { translateSetting && account.unlocks(.lyricsTranslation) }
@@ -85,8 +85,6 @@ private struct SyncedLyrics: View, Equatable {
     /// Used only to download a missing language, which shows the system sheet.
     @State private var configuration: TranslationSession.Configuration?
     @State private var downloading = false
-    /// Set when the user turns translation on, so a missing language is downloaded right away.
-    @State private var userAskedToTranslate = false
 
     /// Translated text by line id, once these lyrics have it.
     private var translations: [Int: String] {
@@ -174,6 +172,11 @@ private struct SyncedLyrics: View, Equatable {
             .onChange(of: textScale) { _, _ in
                 if let currentID { proxy.scrollTo(currentID, anchor: .center) }
             }
+            // The translation coming in (or going away) makes every line above taller (or shorter): the
+            // one being sung stays where it was.
+            .onChange(of: translations.count) { _, _ in
+                if let currentID { proxy.scrollTo(currentID, anchor: interfaceStyle.isFlat ? UnitPoint(x: 0.5, y: 0.3) : .center) }
+            }
             .onAppear {
                 if let currentID { proxy.scrollTo(currentID, anchor: .center) }
             }
@@ -182,10 +185,13 @@ private struct SyncedLyrics: View, Equatable {
         // Outside the fade, so the controls are always fully visible.
         .overlay(alignment: .topTrailing) { translationControls }
         // Usually already done by the player when the song started; this catches setting changes.
-        .task(id: translationKey) { translator.show(lines) }
+        .task(id: translationKey) {
+            translator.show(lines)
+            translator.prepare(lines)
+        }
         .onChange(of: translator.phase) { _, phase in
-            guard userAskedToTranslate, phase != .translating else { return }
-            userAskedToTranslate = false
+            guard translator.userAsked, phase != .translating, phase != .off else { return }
+            translator.userAsked = false
             // The user just turned translation on: ask for the missing language straight away.
             if case .needsDownload(let source) = phase { downloadAndTranslate(from: source) }
         }
@@ -199,21 +205,7 @@ private struct SyncedLyrics: View, Equatable {
 
     private var translationControls: some View {
         VStack(alignment: .trailing, spacing: 6) {
-            Button {
-                guard account.unlocks(.lyricsTranslation) else {
-                    paywall = .lyricsTranslation
-                    return
-                }
-                translateSetting.toggle()
-                userAskedToTranslate = translateSetting
-            } label: {
-                Image(systemName: "translate")
-                    .font(.footnote.weight(.semibold))
-                    .frame(width: 36, height: 36)
-                    .background(Color.white.opacity(translateEnabled ? 0.3 : 0.12), in: .circle)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(translateEnabled ? "Nascondi traduzione" : "Mostra traduzione")
+            if !translatesFromHeader { LyricsTranslateButton() }
 
             if translateEnabled, let source = downloadableSource {
                 Button {
@@ -237,7 +229,6 @@ private struct SyncedLyrics: View, Equatable {
         }
         .foregroundStyle(.white)
         .padding(.top, 4)
-        .premiumPaywall($paywall)
     }
 
     /// The system shows its download sheet for the language, then the lines are translated.
@@ -250,6 +241,44 @@ private struct SyncedLyrics: View, Equatable {
         } else {
             configuration = TranslationSession.Configuration(source: source, target: target)
         }
+    }
+}
+
+/// The 文A button, on the lyrics or (Seaglass on iPhone and iPad) in the player's header, where the heart
+/// is on the other pages.
+struct LyricsTranslateButton: View {
+    var inHeader = false
+    @AppStorage(Preferences.lyricsTranslate) private var translateSetting = false
+    @ObservedObject private var account = AccountService.shared
+    @State private var paywall: PremiumFeature?
+
+    private var isOn: Bool { translateSetting && account.unlocks(.lyricsTranslation) }
+
+    var body: some View {
+        Button {
+            guard account.unlocks(.lyricsTranslation) else {
+                paywall = .lyricsTranslation
+                return
+            }
+            UserDefaults.standard.set(true, forKey: Preferences.lyricsTranslateUsed)
+            translateSetting.toggle()
+            LyricsTranslator.shared.userAsked = translateSetting
+        } label: {
+            if inHeader {
+                Image(systemName: "translate")
+                    .font(.title3.weight(.semibold))
+                    .modifier(LikeButtonLook(glass: true, tint: isOn ? Color.white.opacity(0.35) : nil))
+            } else {
+                Image(systemName: "translate")
+                    .font(.footnote.weight(.semibold))
+                    .frame(width: 36, height: 36)
+                    .background(Color.white.opacity(isOn ? 0.3 : 0.12), in: .circle)
+                    .contentShape(.circle)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isOn ? "Nascondi traduzione" : "Mostra traduzione")
+        .premiumPaywall($paywall)
     }
 }
 
