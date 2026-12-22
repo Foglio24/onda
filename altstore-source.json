@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.49.1",
+          "buildVersion": "123",
+          "date": "2026-12-22T10:33:15Z",
+          "localizedDescription": "Fixed\n- Pause and play answer wherever you touch them. In Seaglass's player only the symbol in the middle of the glass disc took the tap: touched nearer its edge, the glass lit up as if pressed and the music went on. Now the whole disc is the button, and so is the whole space of every other button in the player and in the mini players, where a near miss could open the player instead.\n- Nothing lights up behind the player's sheets. Dragging the tempo's fader made the play button behind it light up, as if it was being touched too.\n- The keyboard follows the app's light or dark mode in Classico's search too, where it was always light. With it open, the songs no longer show through behind the names of the tabs.\n- The day's mix has no grey card any more when its first song has no cover: it takes the next song's, or the theme's colour.\n\nChanged\n- The shuffle button shows when it's on in playlists, albums and the other lists of songs, in the three looks: the theme's colour in Seaglass, green with a dot in Classico, the wave's colours in Onda. It's lit on the page whose songs are playing, and there it now turns shuffle on and off without stopping the song (it used to start over from another one). On any other page it starts the songs in shuffle, as before.\n- Lyrics' translation appears all at once, on the whole song, instead of line by line from the top. If you use it, it's also made ready while the lyrics are open, so turning it on halfway through a song usually shows it straight away. On a long song that takes more than a few seconds, it starts from the line being sung.\n- Seaglass, with the lyrics open: the translation's button takes the heart's place at the top right. The heart is in the ··· menu there, and where it was everywhere else.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.49.1/Seaglass.ipa",
+          "size": 48423977,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.49.0",
           "buildVersion": "122",
           "date": "2026-12-22T08:38:54Z",
@@ -541,6 +550,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.49.1",
+      "identifier": "release-1.49.1",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-22T10:33:15Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.49.1",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.49.0",
       "identifier": "release-1.49.0",
