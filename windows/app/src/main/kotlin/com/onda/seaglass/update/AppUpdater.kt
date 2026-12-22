@@ -78,9 +78,14 @@ object AppUpdater {
         // The music stopping, with the window closed, lets a waiting update in: two minutes later, so a
         // pause or the gap between songs doesn't count.
         scope.launch {
+            var played = false
             Player.state.map { it.isPlaying }.distinctUntilChanged().collectLatest { playing ->
-                if (!playing) {
-                    delay(120_000)
+                if (playing) {
+                    played = true
+                    justStopped = true
+                } else {
+                    if (played) delay(120_000)
+                    justStopped = false
                     installIfIdle()
                 }
             }
@@ -90,9 +95,12 @@ object AppUpdater {
     /** Whether the window is on screen (Main.kt): an update never closes it under the user's eyes. */
     @Volatile var windowVisible = true
 
+    /** The music is playing, or stopped less than two minutes ago: closing the window then isn't being done with it. */
+    @Volatile private var justStopped = false
+
     /** An automatic update goes in straight away only when Seaglass is out of the way. */
-    fun isIdle(autoUpdate: Boolean, windowVisible: Boolean, playing: Boolean, downloading: Boolean): Boolean =
-        autoUpdate && !windowVisible && !playing && !downloading
+    fun isIdle(autoUpdate: Boolean, windowVisible: Boolean, playing: Boolean, justStopped: Boolean, downloading: Boolean): Boolean =
+        autoUpdate && !windowVisible && !playing && !justStopped && !downloading
 
     /**
      * Installs the update that's ready, now, if Seaglass is out of the way ([isIdle]): the installer
@@ -104,7 +112,7 @@ object AppUpdater {
         // Off the window's thread: the installer is checked again (its SHA-256) before it runs.
         scope.launch {
             val idle = isIdle(
-                Prefs.autoUpdate.value, windowVisible, Player.state.value.isPlaying,
+                Prefs.autoUpdate.value, windowVisible, Player.state.value.isPlaying, justStopped,
                 Downloads.items.value.values.any { it.isActive },
             )
             if (!idle || !installNow(background = true)) return@launch

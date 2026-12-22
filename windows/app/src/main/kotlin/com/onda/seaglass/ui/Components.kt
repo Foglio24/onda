@@ -2,6 +2,13 @@
 
 package com.onda.seaglass.ui
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -131,16 +138,10 @@ fun PillButton(label: String, icon: ImageVector? = null, prominent: Boolean = fa
     }
 }
 
-/** Play and Shuffle under a page's title. */
-@Composable
-fun PlayShuffleButtons(tracks: List<Track>, source: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PillButton(tr("Riproduci"), Icons.Rounded.PlayArrow, prominent = true) { Player.play(tracks, 0, source, shuffled = false) }
-        PillButton(tr("Casuale"), Icons.Rounded.Shuffle) { Player.play(tracks, (tracks.indices).random(), source, shuffled = true) }
-    }
-}
-
-/** A page's top: the cover, the title, a line or two under it, and its buttons. */
+/**
+ * A page's top: the cover, the title, a line or two under it, and its buttons. Seaglass and Classico have
+ * the iPhone's and the Mac's ([CoverHead]); Onda its own.
+ */
 @Composable
 fun PageHeader(
     title: String,
@@ -148,20 +149,35 @@ fun PageHeader(
     detail: String?,
     artwork: String?,
     round: Boolean = false,
-    actions: @Composable RowScope.() -> Unit = {},
+    onSubtitle: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
 ) {
     val palette = LocalPalette.current
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp), verticalAlignment = Alignment.Bottom) {
-        RemoteImage(artwork, Modifier.size(200.dp), if (round) CircleShape else coverShape(22.dp))
-        Spacer(Modifier.width(24.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 34.sp, fontWeight = palette.titleWeight, color = palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!subtitle.isNullOrBlank()) Text(subtitle, fontSize = 17.sp, color = palette.accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
-            if (!detail.isNullOrBlank()) Text(detail, fontSize = 13.sp, color = palette.secondary, modifier = Modifier.padding(top = 4.dp))
-            // In a narrow page the buttons go on to a second line rather than squeezing their labels.
-            androidx.compose.foundation.layout.FlowRow(
-                Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) { actions() }
+    if (palette.style != Style.ONDA) {
+        CoverHead(title, subtitle, detail, artwork, round, onSubtitle, actions)
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp)) {
+        val narrow = maxWidth < 560.dp
+        Column {
+            Row(verticalAlignment = Alignment.Bottom) {
+                RemoteImage(artwork, Modifier.size(if (narrow) 140.dp else 200.dp), if (round) CircleShape else coverShape(22.dp))
+                Spacer(Modifier.width(if (narrow) 18.dp else 24.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title, fontSize = if (narrow) 26.sp else 34.sp, lineHeight = if (narrow) 31.sp else 40.sp, fontWeight = palette.titleWeight,
+                        color = palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(subtitle, fontSize = 17.sp, color = palette.accent, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 4.dp).clickable(enabled = onSubtitle != null) { onSubtitle?.invoke() })
+                    }
+                    if (!detail.isNullOrBlank()) Text(detail, fontSize = 13.sp, color = palette.secondary, modifier = Modifier.padding(top = 4.dp))
+                    if (!narrow) Box(Modifier.padding(top = 16.dp)) { actions() }
+                }
+            }
+            // In a narrow page the buttons go under the cover rather than squeezing their labels.
+            if (narrow) Box(Modifier.padding(top = 16.dp)) { actions() }
         }
     }
 }
@@ -180,12 +196,15 @@ fun TrackRow(
     showArtwork: Boolean = true,
     extraMenu: (@Composable (close: () -> Unit) -> Unit)? = null,
     onPlay: ((Track) -> Unit)? = null,
+    playlistId: String? = null,
+    /** The album's column; left out where there is only room for the title. */
+    showAlbum: Boolean = true,
 ) {
     val palette = LocalPalette.current
     val state by Player.state.collectAsState()
     fun play() {
         onPlay?.invoke(track)
-        Player.play(tracks, index, source)
+        Player.play(tracks, index, source, playlistId = playlistId)
     }
     val liked by Library.liked.collectAsState()
     val isCurrent = state.current?.videoId == track.videoId
@@ -225,7 +244,7 @@ fun TrackRow(
                 Text(track.artist, color = palette.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable(enabled = !track.isLocal && track.primaryArtist.isNotEmpty()) { Nav.open(Route.Artist(track.artistId, track.primaryArtist)) })
             }
-            Text(track.album.orEmpty(), color = palette.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            if (showAlbum) Text(track.album.orEmpty(), color = palette.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp).clickable(enabled = track.albumId != null) { track.albumId?.let { Nav.open(Route.Album(it)) } })
             val isLiked = liked.any { it.videoId == track.videoId }
             if (!track.isLocal && (hovered || isLiked)) {
@@ -292,10 +311,14 @@ fun TrackMenu(track: Track, expanded: Boolean, onDismiss: () -> Unit, extra: (@C
 fun TrackList(
     tracks: List<Track>, source: String, numbered: Boolean = false, showArtwork: Boolean = true,
     extraMenu: ((Track, Int) -> (@Composable (close: () -> Unit) -> Unit)?)? = null, onPlay: ((Track) -> Unit)? = null,
+    playlistId: String? = null,
 ) {
-    Column {
-        tracks.forEachIndexed { index, track ->
-            TrackRow(track, index, tracks, source, if (numbered) index + 1 else null, showArtwork, extraMenu?.invoke(track, index), onPlay)
+    BoxWithConstraints {
+        val showAlbum = maxWidth >= 480.dp
+        Column {
+            tracks.forEachIndexed { index, track ->
+                TrackRow(track, index, tracks, source, if (numbered) index + 1 else null, showArtwork, extraMenu?.invoke(track, index), onPlay, playlistId, showAlbum)
+            }
         }
     }
 }
@@ -354,10 +377,36 @@ fun TrackCard(track: Track, size: Dp = 168.dp, onClick: () -> Unit) {
     }
 }
 
-/** A row that scrolls sideways (with the mouse wheel's shift, or a touchpad). */
+/**
+ * A row that scrolls sideways: with a touchpad, the wheel and shift, or the arrows that show at its ends while
+ * the pointer is over it, a page at a time, as the Mac's.
+ */
 @Composable
-fun Shelf(content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), content = content)
+fun Shelf(spacing: Dp = 4.dp, content: @Composable RowScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    Hoverable(Modifier.fillMaxWidth()) { hovered ->
+        BoxWithConstraints {
+            val page = with(LocalDensity.current) { (maxWidth - 80.dp).coerceAtLeast(160.dp).toPx() }
+            Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(spacing), content = content)
+            if (hovered && scroll.canScrollBackward) {
+                ShelfArrow(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, tr("Pagina precedente"), Modifier.align(Alignment.CenterStart)) { scope.launch { scroll.animateScrollBy(-page) } }
+            }
+            if (hovered && scroll.canScrollForward) {
+                ShelfArrow(Icons.AutoMirrored.Rounded.KeyboardArrowRight, tr("Pagina successiva"), Modifier.align(Alignment.CenterEnd)) { scope.launch { scroll.animateScrollBy(page) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShelfArrow(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    val fill = if (palette.dark) Color(0xE62A2A32) else Color(0xF2FFFFFF)
+    Box(
+        modifier.padding(horizontal = 4.dp).size(38.dp).shadow(8.dp, CircleShape).clip(CircleShape).background(fill).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, label, tint = palette.text) }
 }
 
 /**

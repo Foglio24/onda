@@ -39,13 +39,13 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,7 +98,7 @@ import com.onda.seaglass.ui.pages.LocalSongsPage
 import com.onda.seaglass.ui.pages.MonthlyRecapPage
 import com.onda.seaglass.ui.pages.SmartCollection
 import com.onda.seaglass.ui.pages.SmartCollectionPage
-import com.onda.seaglass.ui.pages.NameDialog
+import com.onda.seaglass.ui.pages.LibraryAddButton
 import com.onda.seaglass.ui.pages.PlaylistPageView
 import com.onda.seaglass.ui.pages.PlaylistsPage
 import com.onda.seaglass.ui.pages.RemotePlaylistPageView
@@ -391,6 +391,8 @@ private data class LibraryEntry(
     val title: String,
     val subtitle: String,
     val route: Route,
+    /** What the player calls it while it plays (see Player.State.plays). */
+    val source: String = title,
     val artwork: String? = null,
     val icon: ImageVector? = null,
     val tile: Brush? = null,
@@ -406,15 +408,10 @@ private fun LibraryPanel(collapsed: Boolean) {
     val local by LocalMusic.songs.collectAsState()
     val events by com.onda.seaglass.data.ListeningLog.events.collectAsState()
     val state by Player.state.collectAsState()
-    var creating by remember { mutableStateOf(false) }
-    var importing by remember { mutableStateOf(false) }
-    var importingSpotify by remember { mutableStateOf(false) }
-    var importingYouTube by remember { mutableStateOf(false) }
-    val youtube by Account.youtubeEnabled.collectAsState()
     // Seaglass names the library's parts as the iPhone's Seaglass style does ("Libreria", "Preferiti").
     val seaglass = palette.style == Style.SEAGLASS
     val entries = buildList {
-        add(LibraryEntry("liked", tr(if (seaglass) "Preferiti" else "Brani preferiti"), tr("Playlist · %lld brani", liked.size), Route.Liked, icon = Icons.Rounded.Favorite,
+        add(LibraryEntry("liked", tr(if (seaglass) "Preferiti" else "Brani preferiti"), tr("Playlist · %lld brani", liked.size), Route.Liked, source = tr("Brani preferiti"), icon = Icons.Rounded.Favorite,
             tile = Brush.linearGradient(listOf(Color(0xFF450AF5), Color(0xFFC4EFD9)))))
         add(LibraryEntry("downloads", tr("Scaricati"), tr("%lld brani", downloads.size), Route.Downloads, icon = Icons.Rounded.Download,
             tile = Brush.linearGradient(listOf(Color(0xFF0D7A4E), Color(0xFF2BD47F)))))
@@ -456,59 +453,22 @@ private fun LibraryPanel(collapsed: Boolean) {
                 }
             }
             if (!collapsed) {
-                // "+": a new playlist, or one brought in from Spotify, Apple Music or YouTube.
-                var menu by remember { mutableStateOf(false) }
-                Box {
-                    RoundButton(Icons.Rounded.Add, tr("Nuova playlist"), size = 32.dp) { menu = true }
-                    androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text(tr("Nuova playlist")) }, leadingIcon = { Icon(Icons.Rounded.Add, null) },
-                            onClick = {
-                                menu = false
-                                creating = true
-                            },
-                        )
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text(tr("Importa da Spotify, Apple Music o YouTube")) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
-                            onClick = {
-                                menu = false
-                                // A Premium feature, as on the iPhone.
-                                if (Account.unlocks()) importing = true else Nav.premium = tr("Importa playlist da link")
-                            },
-                        )
-                        // Free, as YouTube links are; offered once the account service can link YouTube.
-                        if (youtube) {
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(tr("Importa dal tuo account YouTube")) },
-                                leadingIcon = { Icon(Icons.Rounded.VideoLibrary, null) },
-                                onClick = {
-                                    menu = false
-                                    importingYouTube = true
-                                },
-                            )
-                        }
-                    }
-                }
+                // The whole library on a page, as covers.
+                RoundButton(Icons.Rounded.GridView, tr("Mostra tutto"), selected = Nav.current == Route.Playlists, size = 32.dp) { Nav.section(Route.Playlists) }
+                Spacer(Modifier.width(6.dp))
+                LibraryAddButton(32.dp) { Nav.section(Route.Playlist(it.id)) }
             }
         }
         Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)) {
             items(entries, key = { it.key }) { entry ->
                 val selected = Nav.current == entry.route
-                val playing = state.isPlaying && state.source != null && state.source == entry.title
+                val playlist = (entry.route as? Route.Playlist)?.id
+                val playing = state.isPlaying && state.plays(playlist, entry.source)
                 LibraryRow(entry, collapsed, selected, playing)
             }
         }
     }
-    if (creating) NameDialog(tr("Nuova playlist"), "", tr("Crea"), onDismiss = { creating = false }) { name ->
-        val created = Library.createPlaylist(name)
-        creating = false
-        Nav.section(Route.Playlist(created.id))
-    }
-    if (importing) com.onda.seaglass.ui.pages.ImportPlaylistDialog(onSpotifyAccount = { importing = false; importingSpotify = true }) { importing = false }
-    if (importingSpotify) com.onda.seaglass.ui.pages.SpotifyImportDialog { importingSpotify = false }
-    if (importingYouTube) com.onda.seaglass.ui.pages.YouTubeImportDialog { importingYouTube = false }
 }
 
 /**

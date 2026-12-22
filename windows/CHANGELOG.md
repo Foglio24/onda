@@ -1,5 +1,24 @@
 # Seaglass for Windows changelog
 
+## 1.12.0 (2026-12-22)
+
+### Changed
+- **Seaglass and Classico have the iPhone's and the Mac's new looks** (their 1.49), in the dark and the light. Onda stays as it was.
+- **Playlists, albums and artists take their colours from the cover.** In Seaglass's style the cover, blurred, colours the whole window behind its glass, and the links and the song playing take its colour. In Classico its colour washes down from the page's top. The cover is larger, with the name big beside it, and the page's other buttons are symbols that say their name under the pointer. **Colori dalla copertina** (Impostazioni › Aspetto) turns it off.
+- **Home in Seaglass's style** opens with the day's mixes on large covers, then the moods in a row, your playlists, the other mixes, "Scelti per te" and the songs played last, as covers. **In Classico** your playlists are one click away on its green, the day's mix has a card of its cover's colour with a button that saves it as a playlist, and the moods come last.
+- **The full player in Seaglass's style** has only back, play and forward in the middle; the lyrics, the translation, the queue, shuffle, karaoke, tempo, the timer and repeat share one capsule, where what is on sits on a lighter disc. **In Classico** it keeps the cover's colour down to the bottom, and a plus saves the song (a tick once saved). Its top names the playlist, the album or the mix playing.
+- With no page of its own cover open, Seaglass's window takes the colours of the song playing.
+
+### Added
+- **The day's mixes**, as on the other devices: up to six mixes a day, each starting from an artist you like, in all three looks. They are worked out on this computer from what you play, like and keep in playlists. "Scelti per te" now follows the same taste, and leaves out songs you skipped twice in the last month.
+- **The library on a page** ("Mostra tutto" beside "+", in the library on the left): your playlists as covers, in a grid or a list. In Seaglass's style it has four tiles for your own songs (Scaricati shows its progress) and the smart collections too. A right click on a playlist plays or deletes it.
+- **Shuffle lights up on the page that is playing**, in all three looks, and turns on and off there without stopping the song; "Riproduci" becomes "Pausa" on that page.
+- Albums can be saved as a playlist from their page, and a page's download shows how far it is.
+- Rows that scroll sideways have arrows at their ends while the pointer is over them.
+
+### Fixed
+- With "Installa in automatico" on, closing the window right after pausing no longer installs a waiting update straight away: it waits two minutes from the pause, as it does when the window is already closed.
+
 ## 1.11.0 (2026-12-21)
 
 ### Added

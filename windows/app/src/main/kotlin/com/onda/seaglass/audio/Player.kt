@@ -54,6 +54,8 @@ object Player {
         val repeat: Repeat = Repeat.OFF,
         /** Where the queue came from ("Brani preferiti", an album…). */
         val source: String? = null,
+        /** The playlist of the user's they were started from, when it was one. */
+        val playlistId: String? = null,
         /** When the sleep timer stops the music (epoch milliseconds), or 0. */
         val sleepAt: Long = 0,
         /** The sleep timer waits for the song to end. */
@@ -64,6 +66,13 @@ object Player {
         val current: Track? get() = queue.getOrNull(index)?.track
         val upcoming: List<QueueEntry> get() = if (index < 0) queue else queue.drop(index + 1)
         val history: List<QueueEntry> get() = if (index <= 0) emptyList() else queue.take(index)
+
+        /** The songs playing were started from this playlist or, for what isn't one, this page. */
+        fun plays(playlistId: String?, source: String): Boolean {
+            if (current == null) return false
+            if (playlistId != null || this.playlistId != null) return playlistId == this.playlistId
+            return source.isNotEmpty() && source == this.source
+        }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -170,7 +179,7 @@ object Player {
     // MARK: Playing
 
     /** Plays [tracks] from [startAt]; with shuffle on, that song first and the rest shuffled. */
-    fun play(tracks: List<Track>, startAt: Int = 0, source: String? = null, shuffled: Boolean? = null) {
+    fun play(tracks: List<Track>, startAt: Int = 0, source: String? = null, shuffled: Boolean? = null, playlistId: String? = null) {
         if (tracks.isEmpty()) return
         val shuffle = shuffled ?: _state.value.shuffle
         var entries = tracks.map { QueueEntry(it) }
@@ -183,7 +192,7 @@ object Player {
             index = 0
         }
         if (shuffled != null) setShuffleFlag(shuffled)
-        _state.value = _state.value.copy(queue = entries, index = index, source = source, error = null)
+        _state.value = _state.value.copy(queue = entries, index = index, source = source, playlistId = playlistId, error = null)
         load(entries[index])
     }
 

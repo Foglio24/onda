@@ -168,3 +168,5 @@
 "Immagine copiata." = "تم نسخ الصورة.";
 "Immagine salvata." = "تم حفظ الصورة.";
 "Impossibile salvare l'immagine." = "تعذّر حفظ الصورة.";
+"Le pagine prendono i colori della copertina di playlist, album e artisti." = "تأخذ الصفحات ألوان أغلفة قوائم التشغيل والألبومات والفنانين.";
+"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "لقوائم Spotify التي تتجاوز 100 أغنية، يمكنك استيراد ملف CSV أو ملف Playlist1.json من بياناتك على Spotify.";

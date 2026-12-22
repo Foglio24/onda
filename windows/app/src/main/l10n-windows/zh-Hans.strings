@@ -168,3 +168,5 @@
 "Immagine copiata." = "图片已复制。";
 "Immagine salvata." = "图片已保存。";
 "Impossibile salvare l'immagine." = "无法保存图片。";
+"Le pagine prendono i colori della copertina di playlist, album e artisti." = "页面会采用播放列表、专辑和艺人封面的颜色。";
+"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "对于超过 100 首歌曲的 Spotify 播放列表，你可以导入 Spotify 数据中的 CSV 或 Playlist1.json 文件。";

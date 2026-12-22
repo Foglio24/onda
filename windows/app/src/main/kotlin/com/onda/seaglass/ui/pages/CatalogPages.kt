@@ -2,6 +2,7 @@ package com.onda.seaglass.ui.pages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -32,20 +33,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +60,6 @@ import androidx.compose.ui.unit.sp
 import com.onda.seaglass.audio.Player
 import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
-import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.Recommendations
@@ -75,8 +76,9 @@ import com.onda.seaglass.ui.ItemCard
 import com.onda.seaglass.ui.LocalPalette
 import com.onda.seaglass.ui.styleShape
 import com.onda.seaglass.ui.coverShape
-import com.onda.seaglass.ui.forWhiteText
 import com.onda.seaglass.ui.Nav
+import com.onda.seaglass.ui.PageAction
+import com.onda.seaglass.ui.PageCover
 import com.onda.seaglass.ui.PageHeader
 import com.onda.seaglass.ui.PillButton
 import com.onda.seaglass.ui.PlayShuffleButtons
@@ -84,16 +86,44 @@ import com.onda.seaglass.ui.RemoteImage
 import com.onda.seaglass.ui.Route
 import com.onda.seaglass.ui.SectionHeader
 import com.onda.seaglass.ui.Shelf
+import com.onda.seaglass.ui.Style
 import com.onda.seaglass.ui.TrackCard
 import com.onda.seaglass.ui.TrackList
+import com.onda.seaglass.ui.accent
+import com.onda.seaglass.ui.classicHomeTint
+import com.onda.seaglass.ui.classicTint
+import com.onda.seaglass.ui.classicWash
+import com.onda.seaglass.ui.downloadAction
+import com.onda.seaglass.ui.rememberCoverTone
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import java.time.LocalTime
 
-/** A page's scrolling column, with the window's margins. */
+/**
+ * A page's scrolling column, with the window's margins. [cover] is the page's (a playlist's, an album's, an
+ * artist's): in Seaglass's style it colours the window, in Classico it washes down from the page's top, as
+ * the green does on the [home]. Onda's pages keep their waves.
+ */
 @Composable
-fun Page(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp).padding(top = 16.dp, bottom = 32.dp), content = content)
+fun Page(cover: String? = null, home: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val palette = LocalPalette.current
+    val scroll = rememberScrollState()
+    val tone = rememberCoverTone(cover)
+    val classic = palette.style == Style.CLASSIC
+    if (palette.style == Style.SEAGLASS) {
+        DisposableEffect(cover) {
+            PageCover.url = cover
+            onDispose { if (PageCover.url == cover) PageCover.url = null }
+        }
+    }
+    val wash = when {
+        !classic -> Modifier
+        home -> Modifier.classicWash(classicHomeTint(), 300.dp)
+        else -> Modifier.classicWash(tone?.let { classicTint(it) }) { scroll.value }
+    }
+    // Seaglass's links and the song playing take the cover's colour too.
+    val colours = if (palette.style == Style.SEAGLASS && tone != null) palette.copy(accent = tone.accent(palette.dark)) else palette
+    CompositionLocalProvider(LocalPalette provides colours) {
+        Column(Modifier.fillMaxSize().then(wash).verticalScroll(scroll).padding(horizontal = 28.dp).padding(top = 16.dp, bottom = 32.dp), content = content)
+    }
 }
 
 /** What a page shows while it loads, or when it couldn't. */
@@ -102,6 +132,9 @@ sealed interface Load<out T> {
     data class Done<T>(val value: T) : Load<T>
     data class Failed(val message: String) : Load<Nothing>
 }
+
+/** What came, or null while it loads or when it couldn't. */
+val <T> Load<T>.value: T? get() = (this as? Load.Done)?.value
 
 @Composable
 fun <T> load(key: Any?, block: suspend () -> T): Load<T> = produceState<Load<T>>(Load.Loading, key) {
@@ -117,67 +150,6 @@ fun <T> Loaded(state: Load<T>, content: @Composable (T) -> Unit) {
         }
         is Load.Failed -> EmptyState(Icons.Rounded.CloudOff, tr("Impossibile caricare"), state.message)
         is Load.Done -> content(state.value)
-    }
-}
-
-// MARK: Home
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun HomePage() {
-    val palette = LocalPalette.current
-    val history by Library.history.collectAsState()
-    var refresh by remember { mutableStateOf(0) }
-    val picks = load(refresh) { Recommendations.quickPicks(refresh > 0) }
-    val scope = rememberCoroutineScope()
-    Page {
-        val greeting = when (LocalTime.now().hour) {
-            in 5..12 -> tr("Buongiorno")
-            in 13..17 -> tr("Buon pomeriggio")
-            else -> tr("Buonasera")
-        }
-        Text(greeting, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = palette.text, modifier = Modifier.padding(bottom = 6.dp))
-        if (history.isNotEmpty()) {
-            SectionHeader(tr("Riprendi da dove eri"))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                history.take(6).forEachIndexed { index, track ->
-                    Row(
-                        Modifier.width(300.dp).height(60.dp).clip(styleShape(8.dp, 16.dp)).background(palette.card)
-                            .clickable { Player.play(history, index, tr("Cronologia")) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RemoteImage(track.resized(120), Modifier.size(60.dp))
-                        Text(track.title, color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp))
-                    }
-                }
-            }
-        }
-        SectionHeader(tr("Scelti per te"), tr("Aggiorna")) { refresh++ }
-        when (picks) {
-            is Load.Done -> Shelf { picks.value.forEachIndexed { index, track -> TrackCard(track) { Player.play(picks.value, index, tr("Scelti per te")) } } }
-            Load.Loading -> Box(Modifier.height(220.dp).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = palette.accent) }
-            is Load.Failed -> Text(picks.message, color = palette.secondary)
-        }
-        SectionHeader(tr("Mood"))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Recommendations.moods.forEach { mood ->
-                Box(
-                    Modifier.width(180.dp).height(84.dp).clip(styleShape(6.dp, 16.dp)).background(Color(mood.tint).forWhiteText())
-                        .clickable {
-                            scope.launch {
-                                runCatching { Recommendations.moodTracks(mood) }
-                                    .onSuccess { Player.play(it, 0, mood.title) }
-                                    .onFailure { Nav.toast(it.message ?: tr("Ricerca non riuscita")) }
-                            }
-                        }.padding(14.dp),
-                    contentAlignment = Alignment.BottomStart,
-                ) { Text(mood.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-            }
-        }
-        if (history.size > 6) {
-            SectionHeader(tr("Ascoltati di recente"), tr("Mostra tutto")) { Nav.section(Route.History) }
-            Shelf { history.take(20).forEachIndexed { index, track -> TrackCard(track) { Player.play(history, index, tr("Cronologia")) } } }
-        }
     }
 }
 
@@ -332,11 +304,13 @@ fun ArtistPageView(route: Route.Artist) {
         val found = InnerTube.artistId(route.name) ?: throw java.io.IOException(tr("Artista non disponibile"))
         InnerTube.artist(found)
     }
-    Page {
+    Page(page.value?.artworkUrl) {
         Loaded(page) { artist: ArtistPage ->
-            PageHeader(artist.name, null, null, artist.artworkUrl, round = true) {
-                if (artist.topSongs.isNotEmpty()) PlayShuffleButtons(artist.topSongs, artist.name)
-                artist.topSongs.firstOrNull()?.let { first -> PillButton(tr("Radio dell'artista"), Icons.Rounded.Radio) { Player.play(listOf(first), 0, artist.name) } }
+            PageHeader(artist.name, artist.monthlyListeners, null, artist.artworkUrl, round = true) {
+                val radio = artist.topSongs.firstOrNull()?.let { first ->
+                    PageAction(tr("Radio dell'artista"), Icons.Rounded.Radio) { Player.play(listOf(first), 0, tr("Radio dell'artista")) }
+                }
+                PlayShuffleButtons(artist.topSongs, artist.name, more = listOfNotNull(radio))
             }
             if (artist.topSongs.isNotEmpty()) {
                 SectionHeader(tr("Brani più ascoltati"), artist.songsPlaylistId?.let { tr("Tutti i brani") }) {
@@ -364,11 +338,14 @@ fun ArtistPageView(route: Route.Artist) {
 @Composable
 fun AlbumPageView(id: String) {
     val page = load(id) { InnerTube.album(id) }
-    Page {
+    Page(page.value?.artworkUrl) {
         Loaded(page) { album: AlbumPage ->
-            PageHeader(album.title, album.artist, listOf(album.kindAndYear, album.details).filter { it.isNotBlank() }.joinToString(" · "), album.artworkUrl) {
-                PlayShuffleButtons(album.tracks, album.title)
-                PillButton(tr("Scarica"), Icons.Rounded.Download) { Downloads.download(album.tracks) }
+            val artistId = album.tracks.firstNotNullOfOrNull { it.artistId }
+            PageHeader(
+                album.title, album.artist, listOf(album.kindAndYear, album.details).filter { it.isNotBlank() }.joinToString(" · "), album.artworkUrl,
+                onSubtitle = artistId?.let { artist -> { Nav.open(Route.Artist(artist, album.artist)) } },
+            ) {
+                PlayShuffleButtons(album.tracks, album.title, more = listOfNotNull(saveAction(tr("Salva come playlist"), album.title, album.tracks), downloadAction(album.tracks)))
             }
             TrackList(album.tracks, album.title, numbered = true, showArtwork = false)
         }
@@ -378,18 +355,27 @@ fun AlbumPageView(id: String) {
 @Composable
 fun RemotePlaylistPageView(route: Route.RemotePlaylist) {
     val page = load(route.id) { InnerTube.playlist(route.id) }
-    Page {
+    Page(page.value?.let { it.artworkUrl ?: it.tracks.firstOrNull()?.artworkUrl }) {
         Loaded(page) { playlist: PlaylistPage ->
-            PageHeader(playlist.title.ifBlank { route.title }, null, playlist.subtitle, playlist.artworkUrl ?: playlist.tracks.firstOrNull()?.largeArtwork) {
-                PlayShuffleButtons(playlist.tracks, playlist.title)
-                PillButton(tr("Salva nella libreria")) {
-                    Library.createPlaylist(playlist.title.ifBlank { route.title }, playlist.tracks)
-                    Nav.toast(tr("Playlist salvata"))
-                }
-                PillButton(tr("Scarica"), Icons.Rounded.Download) { Downloads.download(playlist.tracks) }
+            val name = playlist.title.ifBlank { route.title }
+            PageHeader(name, null, playlist.subtitle, playlist.artworkUrl ?: playlist.tracks.firstOrNull()?.largeArtwork) {
+                PlayShuffleButtons(playlist.tracks, name, more = listOfNotNull(saveAction(tr("Salva nella libreria"), name, playlist.tracks), downloadAction(playlist.tracks)))
             }
-            TrackList(playlist.tracks, playlist.title)
+            TrackList(playlist.tracks, name)
         }
+    }
+}
+
+/** Copies an album's or a playlist's songs into a playlist of the library; a tick once done. */
+@Composable
+private fun saveAction(label: String, name: String, tracks: List<Track>): PageAction? {
+    var saved by remember(name) { mutableStateOf(false) }
+    if (tracks.isEmpty()) return null
+    if (saved) return PageAction(tr("Salvato"), Icons.Rounded.CheckCircle, enabled = false, on = true) {}
+    return PageAction(label, Icons.Rounded.AddCircleOutline) {
+        Library.createPlaylist(name, tracks)
+        saved = true
+        Nav.toast(tr("Playlist salvata"))
     }
 }
 
@@ -398,9 +384,9 @@ fun RemotePlaylistPageView(route: Route.RemotePlaylist) {
 fun SongInfoPage(track: Track) {
     val palette = LocalPalette.current
     val details = load(track.videoId) { SongDetails.load(track.videoId) }
-    Page {
+    Page(track.artworkUrl) {
         PageHeader(track.title, track.artist, track.album, track.largeArtwork) {
-            PillButton(tr("Riproduci")) { Player.play(listOf(track)) }
+            PillButton(tr("Riproduci"), Icons.Rounded.PlayArrow, prominent = true) { Player.play(listOf(track)) }
         }
         Loaded(details) { info ->
             @Composable

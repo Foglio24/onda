@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
@@ -61,12 +62,15 @@ import com.onda.seaglass.ui.styleShape
 import com.onda.seaglass.ui.coverShape
 import com.onda.seaglass.ui.typing
 import com.onda.seaglass.ui.Nav
+import com.onda.seaglass.ui.PageAction
 import com.onda.seaglass.ui.PageHeader
 import com.onda.seaglass.ui.PillButton
 import com.onda.seaglass.ui.PlayShuffleButtons
 import com.onda.seaglass.ui.RemoteImage
 import com.onda.seaglass.ui.Route
+import com.onda.seaglass.model.Playlist
 import com.onda.seaglass.ui.TrackList
+import com.onda.seaglass.ui.downloadAction
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.swing.JFileChooser
@@ -79,61 +83,13 @@ private fun Title(text: String) {
 @Composable
 fun LikedPage() {
     val liked by Library.liked.collectAsState()
-    Page {
+    Page(liked.firstOrNull()?.artworkUrl) {
         PageHeader(tr("Brani preferiti"), null, tr("%lld brani", liked.size), liked.firstOrNull()?.largeArtwork) {
-            if (liked.isNotEmpty()) {
-                PlayShuffleButtons(liked, tr("Brani preferiti"))
-                PillButton(tr("Scarica"), Icons.Rounded.Download) { Downloads.download(liked) }
-            }
+            if (liked.isNotEmpty()) PlayShuffleButtons(liked, tr("Brani preferiti"), more = listOfNotNull(downloadAction(liked)))
         }
         if (liked.isEmpty()) EmptyState(Icons.Rounded.Favorite, tr("Nessun brano preferito"), tr("Fai clic sul cuore di un brano per salvarlo qui."))
         else TrackList(liked, tr("Brani preferiti"))
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun PlaylistsPage() {
-    val palette = LocalPalette.current
-    val playlists by Library.playlists.collectAsState()
-    var creating by remember { mutableStateOf(false) }
-    var importing by remember { mutableStateOf(false) }
-    var importingSpotify by remember { mutableStateOf(false) }
-    var importingYouTube by remember { mutableStateOf(false) }
-    val youtube by com.onda.seaglass.account.Account.youtubeEnabled.collectAsState()
-    Page {
-        Title(tr("Playlist"))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton(tr("Nuova playlist"), Icons.Rounded.Add, prominent = true) { creating = true }
-            PillButton(tr("Importa da Spotify, Apple Music o YouTube"), Icons.Rounded.Link) {
-                // A Premium feature, as on the iPhone.
-                if (com.onda.seaglass.account.Account.unlocks()) importing = true else Nav.premium = tr("Importa playlist da link")
-            }
-            // Free, as YouTube links are; offered once the account service can link YouTube.
-            if (youtube) PillButton(tr("Importa dal tuo account YouTube"), Icons.Rounded.VideoLibrary) { importingYouTube = true }
-        }
-        if (playlists.isEmpty()) {
-            EmptyState(Icons.AutoMirrored.Rounded.QueueMusic, tr("Nessuna playlist"))
-        } else {
-            FlowRow(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                playlists.forEach { playlist ->
-                    Column(Modifier.width(184.dp).clip(styleShape(10.dp, 16.dp)).clickable { Nav.open(Route.Playlist(playlist.id)) }.padding(8.dp)) {
-                        RemoteImage(playlist.tracks.firstOrNull()?.resized(400), Modifier.size(168.dp), coverShape(14.dp))
-                        Text(playlist.name, color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-                        Text(tr("%lld brani", playlist.tracks.size), color = palette.secondary, fontSize = 12.sp)
-                    }
-                }
-            }
-        }
-    }
-    if (creating) NameDialog(tr("Nuova playlist"), "", tr("Crea"), onDismiss = { creating = false }) { name ->
-        val created = Library.createPlaylist(name)
-        creating = false
-        Nav.open(Route.Playlist(created.id))
-    }
-    if (importing) ImportPlaylistDialog(onSpotifyAccount = { importing = false; importingSpotify = true }) { importing = false }
-    if (importingSpotify) SpotifyImportDialog { importingSpotify = false }
-    if (importingYouTube) YouTubeImportDialog { importingYouTube = false }
 }
 
 @Composable
@@ -158,17 +114,21 @@ fun PlaylistPageView(id: String) {
         Page { EmptyState(Icons.AutoMirrored.Rounded.QueueMusic, tr("Playlist non trovata")) }
         return
     }
-    Page {
+    Page(playlist.tracks.firstOrNull()?.artworkUrl) {
         PageHeader(playlist.name, null, tr("%lld brani", playlist.tracks.size), playlist.tracks.firstOrNull()?.largeArtwork) {
-            if (playlist.tracks.isNotEmpty()) PlayShuffleButtons(playlist.tracks, playlist.name)
-            PillButton(tr("Rinomina"), Icons.Rounded.Edit) { renaming = true }
-            if (playlist.tracks.isNotEmpty()) PillButton(tr("Scarica"), Icons.Rounded.Download) { Downloads.download(playlist.tracks) }
-            PillButton(tr("Elimina"), Icons.Rounded.Delete) { deleting = true }
+            PlayShuffleButtons(
+                playlist.tracks, playlist.name, playlist.id,
+                more = listOfNotNull(
+                    downloadAction(playlist.tracks),
+                    PageAction(tr("Rinomina"), Icons.Rounded.Edit) { renaming = true },
+                    PageAction(tr("Elimina"), Icons.Rounded.Delete) { deleting = true },
+                ),
+            )
         }
         if (playlist.tracks.isEmpty()) {
             EmptyState(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Playlist vuota"), tr("Aggiungi brani dal menu ··· di un brano."))
         } else {
-            TrackList(playlist.tracks, playlist.name, extraMenu = { _, index ->
+            TrackList(playlist.tracks, playlist.name, playlistId = playlist.id, extraMenu = { _, index ->
                 { close ->
                     if (index > 0) DropdownMenuItem(text = { Text(tr("Sposta su")) }, leadingIcon = { Icon(Icons.Rounded.KeyboardArrowUp, null) }, onClick = { close(); Library.moveTrack(index, index - 1, playlist.id) })
                     if (index < playlist.tracks.lastIndex) DropdownMenuItem(text = { Text(tr("Sposta giù")) }, leadingIcon = { Icon(Icons.Rounded.KeyboardArrowDown, null) }, onClick = { close(); Library.moveTrack(index, index + 1, playlist.id) })
@@ -181,12 +141,23 @@ fun PlaylistPageView(id: String) {
         Library.renamePlaylist(playlist.id, it)
         renaming = false
     }
-    if (deleting) AlertDialog(
-        onDismissRequest = { deleting = false },
+    if (deleting) DeletePlaylistDialog(playlist, onDismiss = { deleting = false }) { Nav.section(Route.Playlists) }
+}
+
+@Composable
+fun DeletePlaylistDialog(playlist: Playlist, onDismiss: () -> Unit, onDeleted: () -> Unit = {}) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
         title = { Text(tr("Eliminare la playlist?")) },
         text = { Text(tr("La playlist “%@” verrà eliminata. I brani restano disponibili.", playlist.name)) },
-        confirmButton = { TextButton(onClick = { deleting = false; Library.deletePlaylist(playlist.id); Nav.section(Route.Playlists) }) { Text(tr("Elimina")) } },
-        dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Annulla")) } },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                Library.deletePlaylist(playlist.id)
+                onDeleted()
+            }) { Text(tr("Elimina")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Annulla")) } },
     )
 }
 
@@ -238,9 +209,8 @@ fun HistoryPage() {
         if (history.isEmpty()) {
             EmptyState(Icons.Rounded.History, tr("Nessun brano ascoltato"))
         } else {
-            Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PlayShuffleButtons(history, tr("Cronologia"))
-                PillButton(tr("Cancella cronologia"), Icons.Rounded.Delete) { clearing = true }
+            Box(Modifier.padding(bottom = 12.dp)) {
+                PlayShuffleButtons(history, tr("Cronologia"), more = listOf(PageAction(tr("Cancella cronologia"), Icons.Rounded.Delete) { clearing = true }))
             }
             TrackList(history, tr("Cronologia"), extraMenu = { track, _ ->
                 { close -> DropdownMenuItem(text = { Text(tr("Rimuovi dalla cronologia")) }, leadingIcon = { Icon(Icons.Rounded.RemoveCircleOutline, null) }, onClick = { close(); Library.removeFromHistory(track) }) }
@@ -264,12 +234,18 @@ fun LocalSongsPage() {
     val tracks = songs.map { it.track }
     Page {
         Title(tr("I tuoi brani"))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (tracks.isNotEmpty()) PlayShuffleButtons(tracks, tr("I tuoi brani"))
-            PillButton(tr("Aggiungi una cartella"), Icons.Rounded.Folder) {
-                chooseFolder()?.let { folder -> scope.launch { LocalMusic.addFolder(folder) } }
-            }
-            if (LocalMusic.folders.isNotEmpty()) PillButton(tr("Aggiorna"), Icons.Rounded.Refresh) { scope.launch { LocalMusic.rescan() } }
+        val add = { chooseFolder()?.let { folder -> scope.launch { LocalMusic.addFolder(folder) } } }
+        if (tracks.isEmpty()) {
+            // Nothing here yet: what to do says so in words, not with a symbol.
+            PillButton(tr("Aggiungi una cartella"), Icons.Rounded.Folder, prominent = true) { add() }
+        } else {
+            PlayShuffleButtons(
+                tracks, tr("I tuoi brani"),
+                more = listOf(
+                    PageAction(tr("Aggiungi una cartella"), Icons.Rounded.CreateNewFolder) { add() },
+                    PageAction(tr("Aggiorna"), Icons.Rounded.Refresh) { scope.launch { LocalMusic.rescan() } },
+                ),
+            )
         }
         if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
         LocalMusic.folders.forEach { folder ->

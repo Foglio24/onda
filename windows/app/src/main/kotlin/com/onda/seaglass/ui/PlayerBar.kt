@@ -257,17 +257,18 @@ private fun FlatPlayerBar() {
 
 /**
  * Shuffle, previous, play or pause, next and repeat. [small] is the bar's; otherwise the full
- * player's, larger and white on the cover's colour.
+ * player's, larger and white on the cover's colour. [only] leaves shuffle and repeat out (Seaglass's
+ * full player has them in its capsule).
  */
 @Composable
-fun Controls(small: Boolean, light: Boolean = false) {
+fun Controls(small: Boolean, light: Boolean = false, only: Boolean = false) {
     val palette = LocalPalette.current
     val state by Player.state.collectAsState()
     val hasSong = state.current != null
-    val play = if (small) 34.dp else 64.dp
-    val skip = if (small) 26 else 38
+    val play = if (small) 34.dp else if (only) 76.dp else 64.dp
+    val skip = if (small) 26 else if (only) 44 else 38
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (small) 10.dp else 22.dp)) {
-        BarButton(Icons.Rounded.Shuffle, tr("Casuale"), active = state.shuffle, light = light, size = if (small) 20 else 26) { Player.setShuffle(!state.shuffle) }
+        if (!only) BarButton(Icons.Rounded.Shuffle, tr("Casuale"), active = state.shuffle, light = light, size = if (small) 20 else 26) { Player.setShuffle(!state.shuffle) }
         BarButton(Icons.Rounded.SkipPrevious, tr("Precedente"), light = light, size = skip, enabled = hasSong, emphasised = true) { Player.previous() }
         Hoverable { hovered ->
             val scale = if (hovered && hasSong) 1.05f else 1f
@@ -302,26 +303,34 @@ fun Controls(small: Boolean, light: Boolean = false) {
             }
         }
         BarButton(Icons.Rounded.SkipNext, tr("Successivo"), light = light, size = skip, enabled = hasSong, emphasised = true) { Player.next() }
-        BarButton(
-            if (state.repeat == Player.Repeat.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-            tr("Ripeti"), active = state.repeat != Player.Repeat.OFF, light = light, size = if (small) 20 else 26,
-        ) { Player.cycleRepeat() }
+        if (!only) RepeatButton(if (small) 20 else 26, light)
     }
+}
+
+@Composable
+fun RepeatButton(size: Int, light: Boolean = false, disc: Boolean = false) {
+    val state by Player.state.collectAsState()
+    BarButton(
+        if (state.repeat == Player.Repeat.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+        tr("Ripeti"), active = state.repeat != Player.Repeat.OFF, light = light, size = size, disc = disc,
+    ) { Player.cycleRepeat() }
 }
 
 /**
  * A button of the bar: grey, white when hovered, in the accent when it's on (with a dot under it,
- * as Spotify marks what's on). [light] is for the full player, over the cover's colour.
+ * as Spotify marks what's on), or on a lighter [disc] in the capsule of Seaglass's full player.
+ * [light] is for the full player, over the cover's colour.
  */
 @Composable
 fun BarButton(
     icon: ImageVector, label: String, active: Boolean = false, size: Int = 22, light: Boolean = false, enabled: Boolean = true,
-    emphasised: Boolean = false, onClick: () -> Unit,
+    emphasised: Boolean = false, disc: Boolean = false, onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
     Hoverable { hovered ->
         Box(contentAlignment = Alignment.BottomCenter) {
-            IconButton(onClick = onClick, Modifier.size((size + 16).dp), enabled = enabled) {
+            val lit = if (disc && active) Modifier.background(Color.White.copy(alpha = 0.24f), CircleShape) else Modifier
+            IconButton(onClick = onClick, Modifier.size((size + 16).dp).then(lit), enabled = enabled) {
                 val idle = when {
                     light -> Color.White.copy(alpha = if (emphasised) 0.95f else 0.75f)
                     emphasised -> palette.text
@@ -329,13 +338,13 @@ fun BarButton(
                 }
                 val tint = when {
                     !enabled -> if (light) Color.White.copy(alpha = 0.35f) else palette.tertiary
-                    active -> palette.accent
+                    active -> if (disc) Color.White else palette.accent
                     hovered -> if (light) Color.White else palette.text
                     else -> idle
                 }
                 Icon(icon, label, Modifier.size(size.dp), tint = tint)
             }
-            if (active) Box(Modifier.size(4.dp).clip(CircleShape).background(palette.accent))
+            if (active && !disc) Box(Modifier.size(4.dp).clip(CircleShape).background(palette.accent))
         }
     }
 }
@@ -351,10 +360,10 @@ fun BarDivider(light: Boolean = false) {
 }
 
 @Composable
-private fun SleepTimerButton(active: Boolean, light: Boolean = false, size: Int = 20) {
+private fun SleepTimerButton(active: Boolean, light: Boolean = false, size: Int = 20, disc: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     Box {
-        BarButton(Icons.Rounded.Bedtime, tr("Timer di spegnimento"), active = active, size = size, light = light) { open = true }
+        BarButton(Icons.Rounded.Bedtime, tr("Timer di spegnimento"), active = active, size = size, light = light, disc = disc) { open = true }
         DropdownMenu(open, { open = false }) {
             listOf(0 to tr("Disattivato"), 15 to tr("15 minuti"), 30 to tr("30 minuti"), 45 to tr("45 minuti"), 60 to tr("1 ora"), -1 to tr("Fine del brano"))
                 .forEach { (minutes, label) ->
@@ -368,9 +377,9 @@ private fun SleepTimerButton(active: Boolean, light: Boolean = false, size: Int 
 }
 
 @Composable
-fun FullPlayerSleepTimer(light: Boolean = true) {
+fun FullPlayerSleepTimer(light: Boolean = true, disc: Boolean = false) {
     val state by Player.state.collectAsState()
-    SleepTimerButton(state.sleepAt > 0 || state.sleepAtEnd, light = light)
+    SleepTimerButton(state.sleepAt > 0 || state.sleepAtEnd, light = light, disc = disc)
 }
 
 /**
@@ -504,11 +513,11 @@ fun CurrentTrackMenuButton(tint: Color) {
  * range, and the key lock: on, voices keep their pitch; off, faster is higher, as on a turntable.
  */
 @Composable
-fun TempoButton(light: Boolean = false, size: Int = 20) {
+fun TempoButton(light: Boolean = false, size: Int = 20, disc: Boolean = false) {
     val tempo by Player.tempo.collectAsState()
     var open by remember { mutableStateOf(false) }
     Box {
-        BarButton(Icons.Rounded.Speed, tr("Tempo"), active = tempo != 1.0, size = size, light = light) {
+        BarButton(Icons.Rounded.Speed, tr("Tempo"), active = tempo != 1.0, size = size, light = light, disc = disc) {
             if (Account.unlocks()) open = true else Nav.premium = tr("Tempo")
         }
         DropdownMenu(open, { open = false }) { TempoPanel() }

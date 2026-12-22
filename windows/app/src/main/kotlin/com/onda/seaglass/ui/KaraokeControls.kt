@@ -49,7 +49,7 @@ private val KaraokeMode.icon: ImageVector
 
 /** The player's karaoke button: the voice taken away or kept alone, at three strengths (as on the iPhone). */
 @Composable
-fun KaraokeButton(light: Boolean = false, size: Int = 20) {
+fun KaraokeButton(light: Boolean = false, size: Int = 20, disc: Boolean = false) {
     val palette = LocalPalette.current
     val mode by Karaoke.mode.collectAsState()
     val amount by Karaoke.amount.collectAsState()
@@ -57,7 +57,7 @@ fun KaraokeButton(light: Boolean = false, size: Int = 20) {
     var open by remember { mutableStateOf(false) }
     Box {
         // Karaoke is a Premium feature, as on the iPhone.
-        BarButton(if (mode == KaraokeMode.OFF) Icons.Rounded.Mic else mode.icon, tr("Karaoke AI"), active = mode != KaraokeMode.OFF, size = size, light = light) {
+        BarButton(if (mode == KaraokeMode.OFF) Icons.Rounded.Mic else mode.icon, tr("Karaoke AI"), active = mode != KaraokeMode.OFF, size = size, light = light, disc = disc) {
             if (Account.unlocks()) open = true else Nav.premium = tr("Karaoke AI")
         }
         DropdownMenu(open, { open = false }, modifier = Modifier.widthIn(min = 240.dp)) {

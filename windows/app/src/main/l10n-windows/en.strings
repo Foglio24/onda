@@ -168,3 +168,5 @@
 "Immagine copiata." = "Image copied.";
 "Immagine salvata." = "Image saved.";
 "Impossibile salvare l'immagine." = "Couldn't save the image.";
+"Le pagine prendono i colori della copertina di playlist, album e artisti." = "Pages take the colours of the playlist’s, album’s or artist’s cover.";
+"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "For Spotify playlists over 100 songs, you can import a CSV or the Playlist1.json file from your Spotify data.";

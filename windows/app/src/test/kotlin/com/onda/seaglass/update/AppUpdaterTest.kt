@@ -61,11 +61,12 @@ class AppUpdaterTest {
 
     @Test
     fun installsStraightAwayOnlyWhenSeaglassIsOutOfTheWay() {
-        assertTrue(AppUpdater.isIdle(autoUpdate = true, windowVisible = false, playing = false, downloading = false))
-        // The window on screen, music, a song downloading, or automatic updates off: it waits for a restart or quit.
-        assertFalse(AppUpdater.isIdle(autoUpdate = true, windowVisible = true, playing = false, downloading = false))
-        assertFalse(AppUpdater.isIdle(autoUpdate = true, windowVisible = false, playing = true, downloading = false))
-        assertFalse(AppUpdater.isIdle(autoUpdate = true, windowVisible = false, playing = false, downloading = true))
-        assertFalse(AppUpdater.isIdle(autoUpdate = false, windowVisible = false, playing = false, downloading = false))
+        assertTrue(AppUpdater.isIdle(autoUpdate = true, windowVisible = false, playing = false, justStopped = false, downloading = false))
+        // The window on screen, music, music paused a moment ago, a song downloading, or automatic updates off: it waits for a restart or quit.
+        assertFalse(AppUpdater.isIdle(autoUpdate = true, windowVisible = true, playing = false, justStopped = false, downloading = false))
+        assertFalse(AppUpdater.isIdle(autoUpdate = true, windowVisible = false, playing = true, justStopped = true, downloading = false))
+        assertFalse(AppUpdater.isIdle(autoUpdate = true, windowVisible = false, playing = false, justStopped = true, downloading = false))
+        assertFalse(AppUpdater.isIdle(autoUpdate = true, windowVisible = false, playing = false, justStopped = false, downloading = true))
+        assertFalse(AppUpdater.isIdle(autoUpdate = false, windowVisible = false, playing = false, justStopped = false, downloading = false))
     }
 }

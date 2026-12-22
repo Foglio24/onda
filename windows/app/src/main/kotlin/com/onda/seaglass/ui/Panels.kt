@@ -1,5 +1,11 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -54,7 +60,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -410,13 +415,13 @@ private fun rememberTranslation(id: String?, lines: List<String>?): Translation 
  * [light] is the full player's.
  */
 @Composable
-fun TranslateButton(light: Boolean = false) {
+fun TranslateButton(light: Boolean = false, disc: Boolean = false) {
     val palette = LocalPalette.current
     val on by Prefs.lyricsTranslate.state.collectAsState()
     val target by Prefs.translationTarget.state.collectAsState()
     var menu by remember { mutableStateOf(false) }
     Box {
-        BarButton(Icons.Rounded.Translate, tr("Traduci"), active = on, size = 20, light = light) {
+        BarButton(Icons.Rounded.Translate, tr("Traduci"), active = on, size = 20, light = light, disc = disc) {
             if (!com.onda.seaglass.account.Account.unlocks()) {
                 Nav.premium = tr("Traduzione dei testi")
             } else {
@@ -584,8 +589,16 @@ fun FullPlayer() {
         when {
             !palette.style.isFlat -> {
                 // The cover, blurred, under its colour.
-                RemoteImage(track?.resized(600), Modifier.fillMaxSize().blur(80.dp), null)
+                rememberCoverTone(track?.artworkUrl, always = true)?.let { tone ->
+                    Canvas(Modifier.fillMaxSize()) { drawImage(tone.backdrop, dstSize = IntSize(size.width.toInt(), size.height.toInt())) }
+                }
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(background.copy(alpha = 0.85f), Color.Black.copy(alpha = 0.92f)))))
+            }
+            // Classico keeps the cover's colour down to the bottom, as on the iPhone.
+            palette.style == Style.CLASSIC -> {
+                val shades = if (palette.dark) listOf(mixBlack(background, 0.12f), mixBlack(background, 0.5f), mixBlack(background, 0.78f))
+                else listOf(mix(background, Color.White, 0.5f), mix(background, Color.White, 0.72f), mix(background, Color.White, 0.88f))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(shades)))
             }
             palette.dark -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(mixBlack(background, 0.15f), mixBlack(background, 0.6f), palette.page))))
             else -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(mix(background, Color.White, 0.5f), mix(background, Color.White, 0.85f), Color.White))))
@@ -598,8 +611,10 @@ fun FullPlayer() {
                     Icon(Icons.Rounded.KeyboardArrowDown, tr("Chiudi"), Modifier.size(32.dp), tint = ink)
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(tr("In riproduzione"), color = ink.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    state.source?.takeIf { it.isNotBlank() }?.let { Text(it, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    val source = state.source?.takeIf { it.isNotBlank() }
+                    // Seaglass and Classico name what is playing, and that is all; Onda says it's playing over it.
+                    if (palette.style == Style.ONDA || source == null) Text(tr("In riproduzione"), color = ink.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    if (source != null) Text(source, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 CurrentTrackMenuButton(ink)
             }
@@ -610,7 +625,8 @@ fun FullPlayer() {
                 val coverSize = minOf(maxHeight - 96.dp, if (showSide) maxWidth * 0.42f else maxWidth * 0.6f, 560.dp).coerceAtLeast(160.dp)
                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (showSide) Arrangement.Start else Arrangement.Center) {
                     Column(Modifier.width(coverSize), horizontalAlignment = Alignment.Start) {
-                        RemoteImage(track?.largeArtwork, Modifier.size(coverSize), coverShape(18.dp))
+                        val shape = coverShape(28.dp)
+                        RemoteImage(track?.largeArtwork, Modifier.size(coverSize).then(if (palette.style == Style.ONDA) Modifier else Modifier.shadow(28.dp, shape)), shape)
                         Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(track?.title.orEmpty(), color = ink, fontSize = 26.sp, fontWeight = palette.titleWeight, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -622,7 +638,13 @@ fun FullPlayer() {
                             track?.takeIf { !it.isLocal }?.let { song ->
                                 val liked by Library.liked.collectAsState()
                                 val isLiked = liked.any { it.videoId == song.videoId }
-                                IconButton(onClick = { Library.toggleLike(song) }) {
+                                if (palette.style == Style.CLASSIC) {
+                                    // As in the bar: a plus saves it, a tick once saved opens "Salva in".
+                                    IconButton(onClick = { if (isLiked) Nav.saveTo = song else toggleLikeWithMessage(song) }) {
+                                        Icon(if (isLiked) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, tr(if (isLiked) "Salva in" else "Aggiungi ai preferiti"),
+                                            Modifier.size(30.dp), tint = if (isLiked) palette.accent else ink)
+                                    }
+                                } else IconButton(onClick = { Library.toggleLike(song) }) {
                                     Icon(if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, tr(if (isLiked) "Rimuovi dai preferiti" else "Aggiungi ai preferiti"),
                                         Modifier.size(28.dp), tint = if (isLiked) palette.accent else ink)
                                 }
@@ -639,30 +661,99 @@ fun FullPlayer() {
             }
             // Bottom: the progress and every control.
             Scrubber(Modifier.fillMaxWidth(), light = light, wavy = palette.style == Style.ONDA)
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
-                    state.nextMix?.let { mix ->
-                        Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(16.dp), tint = ink.copy(alpha = 0.8f))
-                        Spacer(Modifier.width(6.dp))
-                        Text(tr("AutoMix") + " · " + mix, color = ink.copy(alpha = 0.8f), fontSize = 13.sp, maxLines = 1,
-                            modifier = Modifier.widthIn(max = 260.dp), overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                Box(Modifier.align(Alignment.Center)) { Controls(small = false, light = light) }
-                Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
-                    BarButton(Icons.Rounded.SpeakerNotes, tr("Testo"), active = Nav.fullPlayerSide == Nav.FullSide.LYRICS, size = 22, light = light) {
-                        Nav.fullPlayerSide = if (Nav.fullPlayerSide == Nav.FullSide.LYRICS) Nav.FullSide.NONE else Nav.FullSide.LYRICS
-                    }
-                    TranslateButton(light = light)
-                    BarButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), active = Nav.fullPlayerSide == Nav.FullSide.QUEUE, size = 22, light = light) {
-                        Nav.fullPlayerSide = if (Nav.fullPlayerSide == Nav.FullSide.QUEUE) Nav.FullSide.NONE else Nav.FullSide.QUEUE
-                    }
-                    BarDivider(light = light)
-                    KaraokeButton(light = light)
-                    TempoButton(light = light)
-                    FullPlayerSleepTimer(light = light)
-                    BarDivider(light = light)
-                    VolumeControl(width = 110.dp, light = light)
+            if (palette.style == Style.SEAGLASS) SeaglassControls(state.nextMix) else RowControls(state.nextMix, ink, light)
+        }
+    }
+}
+
+/** Classico's and Onda's: all the controls on one row, or on two in a narrow window, where they would overlap. */
+@Composable
+private fun RowControls(mix: String?, ink: Color, light: Boolean) {
+    val others = @Composable { modifier: Modifier ->
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            SideButtons(light, disc = false)
+            BarDivider(light = light)
+            KaraokeButton(light = light)
+            TempoButton(light = light)
+            FullPlayerSleepTimer(light = light)
+            BarDivider(light = light)
+            VolumeControl(width = 110.dp, light = light)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        if (maxWidth >= 1120.dp) {
+            NextMix(mix, ink, Modifier.align(Alignment.CenterStart))
+            Box(Modifier.align(Alignment.Center)) { Controls(small = false, light = light) }
+            others(Modifier.align(Alignment.CenterEnd))
+        } else {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Controls(small = false, light = light)
+                others(Modifier)
+            }
+        }
+    }
+}
+
+/** What AutoMix has planned for the next song, at the foot of the full player. */
+@Composable
+private fun NextMix(mix: String?, ink: Color, modifier: Modifier) {
+    if (mix == null) return
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(16.dp), tint = ink.copy(alpha = 0.8f))
+        Spacer(Modifier.width(6.dp))
+        Text(tr("AutoMix") + " · " + mix, color = ink.copy(alpha = 0.8f), fontSize = 13.sp, maxLines = 1, modifier = Modifier.widthIn(max = 260.dp), overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** What the full player shows beside the cover: the lyrics (and their translation) or the queue. */
+@Composable
+private fun SideButtons(light: Boolean, disc: Boolean) {
+    val side = Nav.fullPlayerSide
+    BarButton(Icons.Rounded.SpeakerNotes, tr("Testo"), active = side == Nav.FullSide.LYRICS, size = if (disc) 20 else 22, light = light, disc = disc) {
+        Nav.fullPlayerSide = if (side == Nav.FullSide.LYRICS) Nav.FullSide.NONE else Nav.FullSide.LYRICS
+    }
+    TranslateButton(light = light, disc = disc)
+    BarButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), active = side == Nav.FullSide.QUEUE, size = if (disc) 20 else 22, light = light, disc = disc) {
+        Nav.fullPlayerSide = if (side == Nav.FullSide.QUEUE) Nav.FullSide.NONE else Nav.FullSide.QUEUE
+    }
+}
+
+/**
+ * Seaglass's, as on the iPhone: only back, play and forward in the middle, and everything else in one capsule of
+ * glass, where what is on sits on a lighter disc. In a narrow window the capsule goes under the controls.
+ */
+@Composable
+private fun SeaglassControls(mix: String?) {
+    val state by Player.state.collectAsState()
+    val capsule = @Composable { modifier: Modifier ->
+        Row(
+            modifier.pageGlass(tint = Color.White.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            SideButtons(light = true, disc = true)
+            BarButton(Icons.Rounded.Shuffle, tr("Casuale"), active = state.shuffle, size = 20, light = true, disc = true) { Player.setShuffle(!state.shuffle) }
+            KaraokeButton(light = true, disc = true)
+            TempoButton(light = true, disc = true)
+            FullPlayerSleepTimer(light = true, disc = true)
+            RepeatButton(20, light = true, disc = true)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        if (maxWidth >= 1180.dp) {
+            Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+                VolumeControl(width = 110.dp, light = true)
+                Spacer(Modifier.width(16.dp))
+                NextMix(mix, Color.White, Modifier.widthIn(max = 220.dp))
+            }
+            Box(Modifier.align(Alignment.Center)) { Controls(small = false, light = true, only = true) }
+            capsule(Modifier.align(Alignment.CenterEnd))
+        } else {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Controls(small = false, light = true, only = true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    capsule(Modifier)
+                    Spacer(Modifier.width(16.dp))
+                    VolumeControl(width = 110.dp, light = true)
                 }
             }
         }

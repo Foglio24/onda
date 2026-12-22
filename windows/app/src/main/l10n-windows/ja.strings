@@ -168,3 +168,5 @@
 "Immagine copiata." = "画像をコピーしました。";
 "Immagine salvata." = "画像を保存しました。";
 "Impossibile salvare l'immagine." = "画像を保存できませんでした。";
+"Le pagine prendono i colori della copertina di playlist, album e artisti." = "ページがプレイリスト、アルバム、アーティストのカバーの色になります。";
+"Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "100曲を超える Spotify のプレイリストは、Spotify データの CSV または Playlist1.json ファイルから読み込めます。";

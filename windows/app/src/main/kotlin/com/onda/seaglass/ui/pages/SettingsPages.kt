@@ -187,6 +187,7 @@ fun SettingsPage() {
     val language by Prefs.language.state.collectAsState()
     val theme by Prefs.theme.state.collectAsState()
     val accent by Prefs.accent.state.collectAsState()
+    val coverColors by Prefs.coverColors.state.collectAsState()
     val styleKey by Prefs.style.state.collectAsState()
     val style = Style.of(styleKey)
     val quality by Prefs.quality.state.collectAsState()
@@ -249,6 +250,10 @@ fun SettingsPage() {
                 tr("Modalità"), theme, listOf("system" to tr("Automatica"), "light" to tr("Chiara"), "dark" to tr("Scura")),
                 detail = tr("Automatica segue Windows, chiara o scura."),
             ) { Prefs.theme.value = it }
+            // Onda's pages keep the sea's colours.
+            if (style != Style.ONDA) {
+                Toggle(tr("Colori dalla copertina"), tr("Le pagine prendono i colori della copertina di playlist, album e artisti."), coverColors) { Prefs.coverColors.value = it }
+            }
             SettingRow(
                 tr("Colore del tema"),
                 when (style) {

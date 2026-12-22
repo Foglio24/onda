@@ -38,8 +38,9 @@ import kotlin.math.sin
 // while it shows.
 
 /**
- * Behind the whole window. Seaglass: the page's wash, its colour with the theme's colour falling from
- * the top and fading, as the iPhone's and the Mac's `BrowseBackground`. The flat styles: the black (or
+ * Behind the whole window. Seaglass: the colours of the page's cover, or of the song playing, blurred across
+ * the top (see [MusicBackdrop]); with neither, the theme's colour falling from the top and fading, as the
+ * iPhone's and the Mac's `BrowseBackground`. The flat styles: the black (or
  * light grey) around their panels.
  */
 @Composable
@@ -49,10 +50,16 @@ fun WindowBackground(modifier: Modifier = Modifier) {
         Box(modifier.fillMaxSize().background(palette.window))
         return
     }
+    Box(modifier.fillMaxSize().background(palette.window)) { MusicBackdrop { ThemeWash() } }
+}
+
+@Composable
+private fun ThemeWash() {
+    val palette = LocalPalette.current
     val accent by animateColorAsState(palette.accent, tween(450))
     val strength = if (palette.dark) 0.30f else 0.16f
     Box(
-        modifier.fillMaxSize().background(palette.window).background(
+        Modifier.fillMaxSize().background(palette.window).background(
             Brush.verticalGradient(
                 0f to accent.copy(alpha = strength),
                 0.22f to accent.copy(alpha = strength * 0.55f),
@@ -74,8 +81,9 @@ fun Modifier.glass(shape: Shape): Modifier {
     val palette = LocalPalette.current
     return this
         .clip(shape)
-        .background(palette.sidebar)
-        .background(palette.accent.copy(alpha = 0.12f))
+        // Over a cover's colours it is clear and takes theirs; over the theme's wash, a touch of the theme.
+        .background(palette.sidebar.copy(alpha = if (PageCover.glowing) 0.55f else palette.sidebar.alpha))
+        .then(if (PageCover.glowing) Modifier else Modifier.background(palette.accent.copy(alpha = 0.12f)))
         .border(1.dp, (if (palette.dark) Color.White else Color.Black).copy(alpha = if (palette.dark) 0.10f else 0.06f), shape)
 }
 

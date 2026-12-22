@@ -69,6 +69,10 @@ object Prefs {
      * versions never wrote it (their window was the classic one), so the default keeps that look.
      */
     val style = Setting("app.style", "classic") { s, k, d -> s.string(k) ?: d }
+    /** "Colori dalla copertina": the pages and the window take the colours of a cover. */
+    val coverColors = bool("app.coverColors", true)
+    /** The library's playlists as covers in a grid, or in a list. */
+    val libraryGrid = bool("library.grid", true)
     val accent = Setting("app.accent", "pink") { s, k, d -> s.string(k) ?: d }
 
     val volume = double("player.volume", 0.8)
