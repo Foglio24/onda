@@ -42,6 +42,7 @@ final class PlaybackVolume: ObservableObject {
         for output in outputs.values {
             output.apply(gain: gain)
         }
+        for follower in followers { follower(gain) }
         pendingSave?.cancel()
         guard dragging else {
             defaults.set(value, forKey: Self.key)
@@ -71,6 +72,14 @@ final class PlaybackVolume: ObservableObject {
         outputs[id] = Output(preview: preview, level: 1)
         preview.volume = gain
     }
+
+    /// Seaglass's own engine has its own fades: it is only told the volume, now and at every change.
+    func follow(_ apply: @escaping (Float) -> Void) {
+        followers.append(apply)
+        apply(gain)
+    }
+
+    private var followers: [(Float) -> Void] = []
 
     func level(of player: AVPlayer) -> Float { outputs[ObjectIdentifier(player)]?.level ?? 1 }
 

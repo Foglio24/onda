@@ -505,6 +505,7 @@
 "primo audio %@" = "first audio %@";
 "Opus non riuscito: AAC" = "Opus failed: AAC";
 "Ultimo ripiego su AAC" = "Last fallback to AAC";
+"Ultimo ripiego sul Motore Apple" = "Last fallback to the Apple engine";
 
 /* Playlist Mix */
 "Mix" = "Mix";
@@ -690,6 +691,12 @@
 "AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette." = "AutoMix chooses how to move from one song to the next, in time like a DJ when the rhythm allows.";
 "Avvio dei brani" = "Song start";
 "Con Opus dal primo suono i brani partono subito in Opus invece che in AAC." = "With Opus from the first note, songs start in Opus right away instead of AAC.";
+"Motore audio" = "Audio engine";
+"Motore Apple" = "Apple engine";
+"Motore Seaglass" = "Seaglass engine";
+"Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "The Seaglass engine joins songs and AutoMix mixes on the exact sample and reads FLAC files as they are. Streaming, it plays Opus, even at High quality.";
+"Con il Motore Seaglass anche i podcast e i brani lunghi partono subito e saltano subito in ogni punto. L'Audio spaziale Seaglass nasce mentre ascolti e funziona insieme ad AutoMix, Tempo e Karaoke; se cambi la tonalità, i brani suonano in stereo." = "With the Seaglass engine, podcasts and long songs also start right away and jump at once to any point. Seaglass Spatial Audio is made while you listen and works together with AutoMix, Tempo and Karaoke; if you change the key, songs play in stereo.";
+"Il Dolby resta al Motore Apple, e così l'audio spaziale del sistema." = "Dolby stays on the Apple engine, and so does the system's Spatial Audio.";
 "Formato" = "Format";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "Updates are installed with Sideloadly, AltStore or SideStore. Downloaded ones are in the Files app, in Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "The interactive cover tilts with your device; double-tap it to like a song.";
@@ -1214,6 +1221,22 @@
 "Ascoltata con Seaglass: %@" = "Played with Seaglass: %@";
 "e altri %lld" = "and %lld more";
 "AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app." = "AutoMix on your own songs is part of Premium: this demo uses only the songs the app makes.";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "With the Seaglass engine, AutoMix and the crossfade carry on at any tempo.";
+"Loop" = "Loop";
+"Loop di battute: %lld" = "Loop of bars: %lld";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "Repeats 1, 2, 4 or 8 bars on the beat, from the one you hear. Tap again to let the song go on.";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "There can't be a loop here: the beat isn't clear enough, or the song is about to end.";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "What's playing now uses the Apple engine: loops, key and effects come back with the songs on the Seaglass engine.";
+"Tonalità" = "Key";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "Raises or lowers songs by up to 6 semitones without changing their speed.";
+"Riverbero" = "Reverb";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "The echo repeats in time with the song. Slowed + reverb and Nightcore change the tempo, the pitch and the effects together; tap again to go back to the sound you had.";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "With the Seaglass engine, AutoMix also works with a changed Tempo and with Karaoke, and the Tempo panel adds loops, key, reverb and echo.";
+"Karaoke: preparo il prossimo brano…" = "Karaoke: preparing the next song…";
+"Audio spaziale: preparo il prossimo brano…" = "Spatial audio: preparing the next song…";
+
 "Parola per parola" = "Word by word";
 "Riga per riga" = "Line by line";
 "Solo testo" = "Text only";

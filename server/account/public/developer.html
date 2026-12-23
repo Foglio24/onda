@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="robots" content="noindex">
+  <title>Sviluppatore · Seaglass</title>
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/developer.css">
+  <script src="/developer.js" type="module"></script>
+</head>
+<body class="developer">
+  <header class="bar">
+    <a class="brand" href="/account"><img src="/logo.png" alt="" width="32" height="32"><span>Seaglass</span></a>
+    <a class="link" href="/account">Torna all'account</a>
+  </header>
+
+  <main>
+    <section class="auth" id="locked" hidden>
+      <h1>Area sviluppatore</h1>
+      <p class="lead">Qui ci sono i dati di tutti gli utenti: conferma la tua password per aprirla. Resta aperta per un'ora.</p>
+      <form id="unlock" novalidate>
+        <input name="username" type="email" autocomplete="username" hidden>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <p class="error" role="alert" hidden></p>
+        <button class="primary" type="submit">Apri</button>
+      </form>
+    </section>
+
+    <p class="loading" id="loading">Caricamento…</p>
+
+    <div id="board" hidden>
+      <div class="title">
+        <div>
+          <h1>Sviluppatore</h1>
+          <p class="muted" id="updated"></p>
+        </div>
+        <button class="secondary" id="refresh" type="button">Aggiorna</button>
+      </div>
+      <p class="notice bad" id="notice" role="status" hidden></p>
+
+      <div class="tiles" id="tiles"></div>
+
+      <div class="heading">
+        <h2>Andamento</h2>
+        <div class="choices" id="range" role="group" aria-label="Periodo">
+          <button type="button" data-days="7">7 giorni</button>
+          <button type="button" data-days="30">30 giorni</button>
+          <button type="button" data-days="90">90 giorni</button>
+          <button type="button" data-days="0">Tutto</button>
+        </div>
+      </div>
+      <div class="charts">
+        <figure class="chart" id="signups"></figure>
+        <figure class="chart" id="active"></figure>
+        <figure class="chart wide" id="downloads"></figure>
+      </div>
+
+      <h2>Le persone, oggi</h2>
+      <div class="charts">
+        <figure class="chart" id="recency"></figure>
+        <figure class="chart" id="plans"></figure>
+        <figure class="chart wide" id="cohorts"></figure>
+        <figure class="chart" id="apps"></figure>
+        <figure class="chart" id="versions"></figure>
+        <figure class="chart" id="looks"></figure>
+        <figure class="chart" id="uses"></figure>
+      </div>
+
+      <h2>Cosa ascoltano, tutti insieme</h2>
+      <p class="muted">Solo artisti e brani ascoltati di recente da almeno due persone, senza dire da chi.</p>
+      <div class="charts">
+        <figure class="chart" id="artists"></figure>
+        <figure class="chart" id="songs"></figure>
+      </div>
+
+      <h2>Download e impostazioni</h2>
+      <div class="charts">
+        <figure class="chart" id="platforms"></figure>
+        <figure class="chart" id="releases"></figure>
+        <figure class="chart wide" id="settings"></figure>
+      </div>
+
+      <h2 id="people-title">Utenti</h2>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Cerca nome o email" aria-label="Cerca nome o email" autocomplete="off">
+        <div class="choices" id="filter" role="group" aria-label="Mostra">
+          <button type="button" data-filter="all">Tutti</button>
+          <button type="button" data-filter="premium">Premium</button>
+          <button type="button" data-filter="trial">In prova</button>
+          <button type="button" data-filter="inactive">Inattivi da 14 giorni</button>
+          <button type="button" data-filter="never">Mai usato l'app</button>
+        </div>
+      </div>
+      <div class="card people">
+        <table id="people" aria-labelledby="people-title">
+          <thead><tr></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="muted empty" id="nobody" hidden>Nessun utente qui.</p>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="person" aria-labelledby="person-name"></dialog>
+  <div class="tip" id="tip" hidden></div>
+</body>
+</html>

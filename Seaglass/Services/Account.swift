@@ -330,12 +330,12 @@ final class AccountService: ObservableObject {
         lastRefresh = nil
     }
 
-    /// Without Premium, its features that keep running (karaoke, a changed tempo) stop, and the
+    /// Without Premium, its features that keep running (karaoke, a changed tempo, key or effect) stop, and the
     /// transitions follow whether AutoMix is there.
     private func enforcePremium() {
         let player = PlayerController.shared
         if !unlocks(.karaoke), player.karaokeMode != .off { player.setKaraoke(.off) }
-        if !unlocks(.tempo), player.songTempo != 0 { player.setSongTempo(0) }
+        if !unlocks(.tempo) { player.resetTempo() }
         let autoMix = unlocks(.autoMix)
         if autoMix != autoMixUnlocked {
             autoMixUnlocked = autoMix

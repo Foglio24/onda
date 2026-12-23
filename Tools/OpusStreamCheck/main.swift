@@ -22,116 +22,8 @@ final class Flag: @unchecked Sendable {
 func format(_ value: Double, _ digits: Int = 1) -> String { String(format: "%.\(digits)f", value) }
 func milliseconds(_ seconds: TimeInterval) -> String { "\(Int((seconds * 1000).rounded())) ms" }
 
-// MARK: A test signal, encoded with Apple's Opus encoder
-
-let rate = 48_000.0
 let seconds = 12.0
 let frames = Int(seconds * rate)
-
-func signal() -> AVAudioPCMBuffer {
-    let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
-    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames))!
-    buffer.frameLength = AVAudioFrameCount(frames)
-    var noise: UInt32 = 12_345
-    for frame in 0..<frames {
-        let t = Double(frame) / rate
-        // A chord, a kick every half second and a little noise.
-        var value = 0.2 * sin(2 * .pi * 220 * t) + 0.15 * sin(2 * .pi * 277.2 * t) + 0.1 * sin(2 * .pi * 329.6 * t)
-        let beat = t.truncatingRemainder(dividingBy: 0.5)
-        value += 0.5 * sin(2 * .pi * (50 + 80 * exp(-beat * 30)) * beat) * exp(-beat * 12)
-        noise = noise &* 1_664_525 &+ 1_013_904_223
-        value += 0.02 * (Double(noise >> 8) / Double(1 << 24) * 2 - 1)
-        buffer.floatChannelData![0][frame] = Float(value)
-        buffer.floatChannelData![1][frame] = Float(value * 0.9)
-    }
-    return buffer
-}
-
-func encode(_ pcm: AVAudioPCMBuffer) -> (packets: [Data], preSkip: Int)? {
-    var description = AudioStreamBasicDescription(
-        mSampleRate: rate, mFormatID: kAudioFormatOpus, mFormatFlags: 0, mBytesPerPacket: 0,
-        mFramesPerPacket: 960, mBytesPerFrame: 0, mChannelsPerFrame: 2, mBitsPerChannel: 0, mReserved: 0)
-    guard let opus = AVAudioFormat(streamDescription: &description),
-          let converter = AVAudioConverter(from: pcm.format, to: opus) else { return nil }
-    converter.bitRate = 128_000
-    var given = false
-    var packets: [Data] = []
-    while true {
-        let output = AVAudioCompressedBuffer(format: opus, packetCapacity: 64,
-                                             maximumPacketSize: max(1, converter.maximumOutputPacketSize))
-        var error: NSError?
-        let status = converter.convert(to: output, error: &error) { _, inputStatus in
-            if given {
-                inputStatus.pointee = .endOfStream
-                return nil
-            }
-            given = true
-            inputStatus.pointee = .haveData
-            return pcm
-        }
-        if status == .error { return nil }
-        for index in 0..<Int(output.packetCount) {
-            guard let description = output.packetDescriptions?[index] else { continue }
-            packets.append(Data(bytes: output.data.advanced(by: Int(description.mStartOffset)),
-                                count: Int(description.mDataByteSize)))
-        }
-        if status == .endOfStream || (status == .inputRanDry && output.packetCount == 0) { break }
-    }
-    return (packets, Int(converter.primeInfo.leadingFrames))
-}
-
-// MARK: A WebM like YouTube's
-
-func vint(_ value: Int) -> [UInt8] {
-    // Eight-byte sizes: valid EBML, and simple.
-    [0x01] + (0..<7).map { UInt8((value >> (8 * (6 - $0))) & 0xFF) }
-}
-
-func element(_ id: UInt32, _ body: [UInt8]) -> [UInt8] {
-    var bytes: [UInt8] = []
-    var started = false
-    for shift in stride(from: 24, through: 0, by: -8) {
-        let byte = UInt8((id >> UInt32(shift)) & 0xFF)
-        if byte != 0 || started || shift == 0 {
-            bytes.append(byte)
-            started = true
-        }
-    }
-    return bytes + vint(body.count) + body
-}
-
-func uint(_ id: UInt32, _ value: Int, bytes count: Int = 4) -> [UInt8] {
-    element(id, (0..<count).map { UInt8((value >> (8 * (count - 1 - $0))) & 0xFF) })
-}
-
-func webm(_ packets: [Data], preSkip: Int, duration: Double) -> Data {
-    let ebml = element(0x1A45_DFA3, uint(0x4286, 1, bytes: 1) + uint(0x42F7, 1, bytes: 1) + uint(0x42F2, 4, bytes: 1)
-                       + uint(0x42F3, 8, bytes: 1) + element(0x4282, Array("webm".utf8))
-                       + uint(0x4287, 4, bytes: 1) + uint(0x4285, 2, bytes: 1))
-    let info = element(0x1549_A966, uint(0x2A_D7B1, 1_000_000)
-                       + element(0x4489, withUnsafeBytes(of: (duration * 1000).bitPattern.bigEndian) { Array($0) }))
-    var opusHead = Array("OpusHead".utf8) + [1, 2, UInt8(preSkip & 0xFF), UInt8(preSkip >> 8)]
-    opusHead += [0x80, 0xBB, 0, 0, 0, 0, 0]
-    let track = element(0xAE, uint(0xD7, 1, bytes: 1) + uint(0x83, 2, bytes: 1) + element(0x86, Array("A_OPUS".utf8))
-                        + element(0x63A2, opusHead))
-    let tracks = element(0x1654_AE6B, track)
-    // An index the parser has to skip.
-    let cues = element(0x1C53_BB6B, Array(repeating: 0xEC, count: 300))
-    var clusters: [UInt8] = []
-    let perCluster = 250 // five seconds
-    for first in stride(from: 0, to: packets.count, by: perCluster) {
-        let time = first * 20
-        var body = uint(0xE7, time)
-        for index in first..<min(packets.count, first + perCluster) {
-            let relative = UInt16(index * 20 - time)
-            body += element(0xA3, [0x81, UInt8(relative >> 8), UInt8(relative & 0xFF), 0x80] + [UInt8](packets[index]))
-        }
-        clusters += element(0x1F43_B675, body)
-    }
-    // The segment's size unknown, as in a stream.
-    let segment: [UInt8] = [0x18, 0x53, 0x80, 0x67, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]
-    return Data(ebml + segment + info + tracks + cues + clusters)
-}
 
 func samples(of url: URL) -> [Int16]? {
     guard let file = try? AVAudioFile(forReading: url),
@@ -147,6 +39,13 @@ func samples(of url: URL) -> [Int16]? {
     return out
 }
 
+final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+    var count: Int { lock.withLock { value } }
+    func add() { lock.withLock { value += 1 } }
+}
+
 @main
 struct OpusStreamCheck {
     static func main() async {
@@ -154,7 +53,7 @@ struct OpusStreamCheck {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
 
-        guard let encoded = encode(signal()), encoded.packets.count > 500 else {
+        guard let encoded = encode(signal(seconds)), encoded.packets.count > 500 else {
             expect(false, "Apple's Opus encoder made the test signal")
             exit(1)
         }
@@ -232,6 +131,182 @@ struct OpusStreamCheck {
                "prepared: \(format(early)) s decoded from the first range (\(format(share)) s in it), "
                + "all \(format(prepared.decodedSeconds)) s once resumed")
         if let finished { try? FileManager.default.removeItem(at: finished) }
+
+        // Seaglass's own engine reads the song while it arrives, from its start and from a place not in yet:
+        // the samples of the finished file, waited for where they aren't there.
+        for start in [0, Int(8 * rate)] {
+            let arriving = OpusStream(source: .local(file, chunk: 2_048, pace: 0.005), destination: nil, duration: nil,
+                                      firstRange: 64 << 10)
+            arriving.start()
+            let read = await withCheckedContinuation { (continuation: CheckedContinuation<(frames: [Int16], early: Bool)?, Never>) in
+                DispatchQueue.global().async {
+                    let source = EngineStreamFile(arriving)
+                    var got: [Int16] = [], early = false
+                    var left = [Float](repeating: 0, count: 4_096), right = left
+                    do {
+                        try source.seek(to: start)
+                        while true {
+                            let count = try source.read(&left, &right, count: 4_096)
+                            if count == 0 { break }
+                            if got.isEmpty { early = arriving.completedURL == nil }
+                            for i in 0..<count { got += [Int16(left[i] * 32_768), Int16(right[i] * 32_768)] }
+                        }
+                        continuation.resume(returning: (got, early))
+                    } catch {
+                        continuation.resume(returning: nil)
+                    }
+                }
+            }
+            let url = try? await arriving.completedFile()
+            let all = url.flatMap(samples(of:)) ?? []
+            expect(read != nil && read?.early == true && all.count > 2 * start && read?.frames == Array(all.dropFirst(2 * start)),
+                   "the engine reads the arriving song from \(format(Double(start) / rate)) s: \((read?.frames.count ?? 0) / 2) frames, "
+                   + "the finished file's own")
+            if let url { try? FileManager.default.removeItem(at: url) }
+        }
+        // Cancelled while the engine waits for more: it is told, and doesn't wait for ever.
+        let left = OpusStream(source: .local(file, chunk: 512), destination: nil, duration: nil, firstRange: 64 << 10)
+        left.start(prepareOnly: true)
+        try? await left.waitForAudio(seconds: 0.2)
+        let told = Flag()
+        DispatchQueue.global().async { if (try? left.decoded(through: Int((seconds - 1) * rate))) == nil { told.value = true } }
+        try? await Task.sleep(for: .milliseconds(100))
+        left.cancel()
+        for _ in 0..<100 where !told.value { try? await Task.sleep(for: .milliseconds(10)) }
+        expect(told.value, "a stream cancelled while the engine waits for it lets the engine go")
+
+        // An episode or a long song, decoded as it is heard: from its start the finished file's own samples, and
+        // from any other place the same music on the same sample, with what the decoder makes of its run-up.
+        let finishedURL = folder.appending(path: "stream-997.caf"), all = samples(of: finishedURL) ?? []
+        let long = LongOpusStream { range in
+            (file.subdata(in: min(range.lowerBound, file.count)..<min(range.upperBound, file.count)), file.count)
+        }
+        do {
+            let index = try await long.open()
+            expect(index.cues.count == 3 && abs((long.seconds ?? 0) - (seconds - Double(encoded.preSkip) / rate)) < 0.001,
+                   "a long stream's index: \(index.cues.count) places, \(format(long.seconds ?? 0, 3)) s")
+        } catch {
+            expect(false, "a long stream opens (\(error))")
+        }
+        for start in [0, 1, 47_999, 240_100, Int(7.3 * rate), Int(11.5 * rate)] {
+            let read = await withCheckedContinuation { (continuation: CheckedContinuation<[Int16], Never>) in
+                DispatchQueue.global().async {
+                    let source = EngineLongFile(long) { try OpusPacketDecoder(channels: $0, preSkip: $1, framesPerPacket: $2) }
+                    var got: [Int16] = []
+                    var left = [Float](repeating: 0, count: 4_096), right = left
+                    try? source.seek(to: start)
+                    while let count = try? source.read(&left, &right, count: 4_096), count > 0 {
+                        for i in 0..<count { got += [Int16(left[i] * 32_768), Int16(right[i] * 32_768)] }
+                    }
+                    continuation.resume(returning: got)
+                }
+            }
+            let expected = all.dropFirst(2 * start)
+            let worst = zip(read, expected).reduce(0) { max($0, abs(Int($1.0) - Int($1.1))) }
+            expect(read.count == expected.count && worst <= (start == 0 ? 0 : 60),
+                   "from \(format(Double(start) / rate, 3)) s: \(read.count / 2) of \(expected.count / 2) frames, at most \(worst) of 32768 off")
+        }
+        long.cancel()
+
+        // The same from the network, in ranges, by an address that has expired and is asked for again once.
+        let server = Process(), port = Pipe()
+        server.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        server.arguments = ["python3", "Tools/OpusStreamCheck/ranges.py", webmURL.path]
+        server.standardOutput = port
+        try? server.run()
+        let address = "http://127.0.0.1:" + (String(data: port.fileHandleForReading.availableData, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let renewals = Counter()
+        if let expired = URL(string: address + "/expired"), let good = URL(string: address + "/file") {
+            let remote = LongOpusStream.remote(expired) {
+                renewals.add()
+                return good
+            }
+            let start = Int(6.2 * rate), length = Int(rate)
+            var got: [Int16] = []
+            do {
+                try await remote.open()
+                got = await withCheckedContinuation { (continuation: CheckedContinuation<[Int16], Never>) in
+                    DispatchQueue.global().async {
+                        let source = EngineLongFile(remote) { try OpusPacketDecoder(channels: $0, preSkip: $1, framesPerPacket: $2) }
+                        var left = [Float](repeating: 0, count: length), right = left
+                        try? source.seek(to: start)
+                        let count = (try? source.read(&left, &right, count: length)) ?? 0
+                        continuation.resume(returning: (0..<count).flatMap { [Int16(left[$0] * 32_768), Int16(right[$0] * 32_768)] })
+                    }
+                }
+            } catch {
+                print("     \(error)")
+            }
+            let worst = zip(got, all.dropFirst(2 * start)).reduce(0) { max($0, abs(Int($1.0) - Int($1.1))) }
+            expect(!got.isEmpty && worst <= 60 && renewals.count == 1,
+                   "from the network, by an address asked for again \(renewals.count) time: \(got.count / 2) frames, at most \(worst) of 32768 off")
+            remote.cancel()
+        }
+
+        // A file whose rest is refused isn't one the network lost on the way: only the first is asked for by another
+        // address, or said to be unavailable.
+        for (path, isRefused) in [("/file", false), ("/short", true), ("/lost", false)] {
+            guard let url = URL(string: address + path) else { continue }
+            let copy = folder.appending(path: "copy.webm")
+            try? FileManager.default.removeItem(at: copy)
+            var failure: Error?
+            do { try await ChunkedDownload.fetch(url, to: copy) } catch { failure = error }
+            let isWhole = (try? Data(contentsOf: copy)) == (try? Data(contentsOf: webmURL))
+            expect(((failure as? URLError)?.code == .badServerResponse) == isRefused && (failure == nil) == (path == "/file") && isWhole == (path == "/file"),
+                   "a download from \(path): \(failure.map { "\(($0 as NSError).code)" } ?? "the whole file")")
+        }
+
+        // YouTube now and then gives an address that serves only the first part of a song. Another one is asked
+        // for, once, and the song goes on from the same byte: the file is the one an uncut address gives.
+        if let cut = URL(string: address + "/cut"), let cutToo = URL(string: address + "/cut2"), let good = URL(string: address + "/file") {
+            let asked = Counter()
+            let resumed = OpusStream(source: .remote(cut), destination: folder.appending(path: "resumed.caf"), duration: nil,
+                                     firstRange: 64 << 10, renewed: {
+                                         asked.add()
+                                         return good
+                                     })
+            resumed.start()
+            let complete = (try? await resumed.completedFile()).flatMap { try? Data(contentsOf: $0) }
+            expect(complete != nil && complete == (try? Data(contentsOf: finishedURL)) && asked.count == 1,
+                   "a song cut off after its first part goes on by an address asked for again \(asked.count) time"
+                   + (resumed.failure.map { ": \($0)" } ?? ""))
+
+            // Cut off again, it gives up at once and says so, asking no more; what it has decoded stays.
+            let again = Counter(), began = Date()
+            let lost = OpusStream(source: .remote(cut), destination: nil, duration: nil, firstRange: 64 << 10, renewed: {
+                again.add()
+                return cutToo
+            })
+            lost.start()
+            let gaveUp = (try? await lost.completedFile()) == nil
+            expect(gaveUp && again.count == 1 && lost.decodedSeconds > 2 && Date().timeIntervalSince(began) < 2,
+                   "cut off again, it gives up after \(milliseconds(Date().timeIntervalSince(began))) with \(format(lost.decodedSeconds)) s decoded, "
+                   + "having asked \(again.count) time (\(lost.failure.map { "\($0)" } ?? "no error"))")
+
+            // AVPlayer plays all there is and ends there, with no error: the app goes on in AAC (see
+            // PlayerController.follow). Left to itself it would wait for the rest for ever.
+            let short = OpusStream(source: .remote(cut), destination: nil, duration: nil, firstRange: 64 << 10)
+            short.start()
+            let item = short.makeItem()
+            let player = AVPlayer(playerItem: item), ended = Flag()
+            let observer = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
+                                                                  object: item, queue: nil) { _ in ended.value = true }
+            player.play()
+            let opened = Date()
+            while !ended.value, item.status != .failed, Date().timeIntervalSince(opened) < 12 { try? await Task.sleep(for: .milliseconds(20)) }
+            NotificationCenter.default.removeObserver(observer)
+            let stoppedAt = player.currentTime().seconds
+            // Without a sound card (some build machines) AVPlayer doesn't move: then only reported.
+            if stoppedAt > 0.1 || item.status == .failed {
+                expect(ended.value && item.status == .readyToPlay && short.failure != nil && abs(stoppedAt - short.decodedSeconds) < 0.05,
+                       "AVPlayer plays all of the \(format(short.decodedSeconds, 3)) s decoded and ends there (\(ended.value ? "ended" : "waiting") at \(format(stoppedAt, 3)) s, "
+                       + "\(item.error.map { "\($0)" } ?? "no error"))")
+            } else {
+                print("     AVPlayer doesn't play here")
+            }
+            player.pause()
+        }
+        server.terminate()
 
         // A cancelled stream gives up, and says so.
         let cancelled = OpusStream(source: .local(file, chunk: 512), destination: nil, duration: nil, firstRange: 64 << 10)

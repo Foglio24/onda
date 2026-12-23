@@ -174,7 +174,10 @@ form .primary, form .secondary, form .destructive { width: 100%; margin-top: 6px
 .row .icon { width: 24px; text-align: center; }
 .row span:nth-child(2) { flex: 1; }
 .row .chevron { color: var(--muted); font-size: 22px; line-height: 1; }
+a.row { text-decoration: none; }
 .row.danger { color: var(--danger); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 380px) { .pair { grid-template-columns: 1fr; } }
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
 .stats div { background: var(--surface); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -199,3 +202,9 @@ input.code { font-size: 24px; letter-spacing: 0.4em; font-variant-numeric: tabul
 .meter[data-level="0"] p { color: var(--danger); }
 .match { margin: -6px 0 0; font-size: 13px; color: var(--ok); }
 .match.bad { color: var(--danger); }
+
+.text { max-width: 720px; }
+.text h2 { font-size: 20px; margin: 32px 0 8px; }
+.text ul { margin: 0 0 12px; padding-left: 20px; }
+.text li { margin-bottom: 8px; }
+.text a { color: inherit; }

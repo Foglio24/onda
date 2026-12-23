@@ -47,10 +47,12 @@ A Cloudflare Worker with a D1 database. It gives Seaglass accounts, as Spotify d
 | `src/events.mjs` | An artist's concerts, from Ticketmaster |
 | `src/translate.mjs` | Lyrics translations for the Windows app (Workers AI) |
 | `src/youtube.mjs` | The YouTube link (Google's OAuth) and the playlists, from YouTube's Data API |
-| `public/` | The account page (Italian and English) |
+| `src/activity.mjs` | Which apps an account uses, and on which days |
+| `src/developer.mjs` | The developer's dashboard: its access and its numbers |
+| `public/` | The account page and the privacy notice (Italian and English), the dashboard (Italian) |
 | `migrations/` | The D1 schema |
 | `scripts/cloudflare.mjs` | Finds the domain and the database for the deploy workflow and the app's build |
-| `test/run.mjs` | The whole service end to end on a local copy (Miniflare) |
+| `test/` | `run.mjs`, the whole service end to end on a local copy (Miniflare), `developer.mjs`, activity and the dashboard on another, and `data.mjs`, the dashboard's sums; `all.mjs` runs them together |
 
 ## Running it locally
 
@@ -122,6 +124,20 @@ sends to any address only on the Workers Paid plan.
 An account can have Premium without Patreon (the creator's): set `premium_lifetime` in the
 database, for example with `npx wrangler d1 execute DB --remote -c wrangler.deploy.jsonc
 --command "UPDATE accounts SET premium_lifetime = 1 WHERE email_normalized = '<email>'"`.
+
+### The developer's dashboard
+
+`/developer` shows sign-ups, activity, plans, apps, downloads and the list of accounts, for one account
+only: set `developer` in the database, as for Premium for life, with
+`--command "UPDATE accounts SET developer = 1 WHERE email_normalized = '<email>'"`. That account finds
+"Sviluppatore" in its account page, and types its password again to open it. The rules it keeps to are
+in [SECURITY.md](../../SECURITY.md).
+
+- Activity (`src/activity.mjs`) comes from the apps' own requests: the `X-Seaglass-App` header
+  (`iphone/1.52.0; look=onda`), or the User-Agent for the versions that don't send it. It starts with
+  migration 0007: what came before isn't known, and the page says so.
+- Downloads are GitHub's counts, kept by day and platform in the `download-stats` branch by
+  `.github/workflows/download-count.yml` (`DOWNLOADS_URL`). They are anonymous and include updates.
 
 ### 4. Support
 

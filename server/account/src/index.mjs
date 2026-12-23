@@ -2,6 +2,8 @@ import {
   authenticate, changePassword, clearSessionCookie, createWebLink, emailReady, exchangeLogin, loginAccount, openWebLink, registerAccount,
   requestPasswordReset, requestVerification, resetPassword, startLogin, verifyEmail,
 } from "./auth.mjs";
+import { noteActivity, oldActivity, ownActivity } from "./activity.mjs";
+import { dashboard, dashboardUser, isDeveloper, unlockDashboard } from "./developer.mjs";
 import { HttpError, json, readJson, respond, unix } from "./http.mjs";
 import { artistEvents } from "./events.mjs";
 import { disconnectPatreon, finishPatreon, patreonConfigured, patreonWebhook, premiumOnSale, startPatreon, startTrial, trialOffer, membership } from "./patreon.mjs";
@@ -16,11 +18,14 @@ import {
 // account is managed on the page (as on Spotify): the app only signs in, shows it and signs out.
 // It also looks up artists' concerts for the classic player (events.mjs), signed in or not, and
 // translates lyrics for the Windows app (translate.mjs), for Premium members. A YouTube account linked
-// on the page lets the apps import its playlists (youtube.mjs).
+// on the page lets the apps import its playlists (youtube.mjs). The developer's own account also has a
+// dashboard of who uses the apps (developer.mjs), from what activity.mjs notes.
 
 const recordPath = /^\/v1\/sync\/(profile|playlist|history|favorites|preferences|library)\/([a-z0-9-]+)$/;
 const youtubePlaylistPath = /^\/v1\/youtube\/playlists\/([A-Za-z0-9_-]{2,64})$/;
+const developerUserPath = /^\/v1\/developer\/users\/([0-9a-f-]{36})$/;
 const authenticated = new Set([
+  "GET /v1/account/activity", "POST /v1/developer/unlock", "GET /v1/developer/dashboard",
   "GET /v1/account", "DELETE /v1/account", "POST /v1/account/password", "DELETE /v1/session", "DELETE /v1/sessions",
   "POST /v1/auth/web-link",
   "GET /v1/sync", "GET /v1/sync/library", "GET /v1/premium", "POST /v1/premium/trial", "POST /v1/patreon/connect", "POST /v1/patreon/disconnect",
@@ -85,6 +90,8 @@ async function accountOverview(env, session) {
     profileRevision: profile?.revision ?? 0,
     membership: plan,
     youtube,
+    // Only the developer's account is told about the dashboard.
+    ...(session.developer ? { developer: true } : {}),
   });
 }
 
@@ -108,6 +115,13 @@ async function route(request, env, context) {
   if (!url.pathname.startsWith("/v1/")) {
     if (!env.ASSETS || !["GET", "HEAD"].includes(request.method)) throw new HttpError(404, "not_found");
     if (url.pathname === "/" || url.pathname === "/account") return asset(env, request, "/account.html");
+    if (url.pathname === "/privacy") return asset(env, request, "/privacy.html");
+    if (url.pathname === "/developer") {
+      const session = await authenticate(request, env.DB).catch(() => null);
+      if (!session) return respond(null, 303, { Location: "/account?view=developer" });
+      if (!isDeveloper(request, session)) throw new HttpError(404, "not_found");
+      return asset(env, request, "/developer.html");
+    }
     if (/^\/[a-z0-9-]+\.(css|js|svg|png)$/.test(url.pathname)) return asset(env, request, url.pathname);
     throw new HttpError(404, "not_found");
   }
@@ -134,8 +148,11 @@ async function route(request, env, context) {
   }
   const syncMatch = request.method === "PUT" ? recordPath.exec(url.pathname) : null;
   const playlistMatch = request.method === "GET" ? youtubePlaylistPath.exec(url.pathname) : null;
-  if (!syncMatch && !playlistMatch && !authenticated.has(path)) throw new HttpError(404, "not_found");
+  const userMatch = request.method === "GET" ? developerUserPath.exec(url.pathname) : null;
+  if (!syncMatch && !playlistMatch && !userMatch && !authenticated.has(path)) throw new HttpError(404, "not_found");
   const session = await authenticate(request, env.DB);
+  if (userMatch) return dashboardUser(request, env, session, userMatch[1]);
+  noteActivity(request, env, context, session.accountId);
   if (syncMatch) return writeSync(request, env.DB, session.accountId, syncMatch[1], syncMatch[2]);
   if (playlistMatch) {
     await youtubeLimited(env, session.accountId);
@@ -145,6 +162,9 @@ async function route(request, env, context) {
     case "GET /v1/sync/library": return pullLibrary(env.DB, session.accountId);
     case "GET /v1/sync": return pullSync(url, env.DB, session.accountId);
     case "GET /v1/account": return accountOverview(env, session);
+    case "GET /v1/account/activity": return ownActivity(env, session.accountId);
+    case "POST /v1/developer/unlock": return unlockDashboard(request, env, session);
+    case "GET /v1/developer/dashboard": return dashboard(request, env, session);
     case "GET /v1/premium": return json(await membership(env, session.accountId));
     case "POST /v1/premium/trial": return startTrial(env, session.accountId);
     case "POST /v1/account/password": return changePassword(request, env, session);
@@ -204,6 +224,7 @@ export default {
       env.DB.prepare("DELETE FROM email_tokens WHERE expires_at <= ?").bind(now),
       env.DB.prepare("DELETE FROM patreon_states WHERE expires_at <= ?").bind(now),
       env.DB.prepare("DELETE FROM youtube_states WHERE expires_at <= ?").bind(now),
+      ...oldActivity(env, now),
     ]);
   },
 };

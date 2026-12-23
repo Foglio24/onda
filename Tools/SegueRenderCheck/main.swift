@@ -379,6 +379,18 @@ do {
                    "the level is the song's on both sides of the mix's end (\(format(20 * log10(before), 3)) and \(format(20 * log10(after), 3)) dB)")
         }
     }
+    // For a player that goes on in the song's own file: the same mix, and no more of the song than asked for.
+    let brief = FileManager.default.temporaryDirectory.appending(path: "segue-render-check-\(UUID().uuidString)-brief.caf")
+    switch blocking({ try await SegueRender.render(plan, outgoing: fileA, incoming: fileB, outgoingGain: gainA, incomingGain: gainB, to: brief, rest: 3) }) {
+    case .failure(let error):
+        expect(false, "the mix renders with three seconds of the song after it (\(error))")
+    case .success(let result):
+        let whole = readLeft(out), short = readLeft(brief)
+        let wanted = Int((result.length * rate).rounded()) + Int(3 * rate)
+        expect(abs(short.count - wanted) <= 1 && short.count < whole.count && Array(whole.prefix(short.count)) == short,
+               "with three seconds of the song after it, the mix is the same to the sample (\(short.count) frames, \(wanted) expected)")
+        expect(result.headDifference == 0 && result.tailDifference == 0 && result.restDifference == 0, "and exact at its start, its end and after it")
+    }
     // The playing song ends with the window (most mixes are at a song's end): it still renders.
     let endsWithWindow = Array(songA.prefix(Int(plan.outgoingEnd * rate)))
     let shortA = writeSong(endsWithWindow, "a-short")
@@ -410,7 +422,7 @@ do {
                "an earlier mix goes on with the song to its end in one file (largest differences \(own.worst) and \(rest.worst), \(rest.compared) frames after it)")
         expect(abs(all.count - (heldB.count - from)) <= 2, "to the song's very end (\(all.count) frames, \(heldB.count - from) expected)")
     }
-    for url in [fileA, fileB, out, shortA, shortOut, earlier, whole] { try? FileManager.default.removeItem(at: url) }
+    for url in [fileA, fileB, out, brief, shortA, shortOut, earlier, whole] { try? FileManager.default.removeItem(at: url) }
 }
 
 if failures > 0 {

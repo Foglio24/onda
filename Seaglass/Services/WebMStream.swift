@@ -77,6 +77,16 @@ struct WebMStreamParser {
     private static let block: UInt32 = 0xA1
     private static let kept: Set<UInt32> = [timecodeScale, duration, codecID, codecPrivate, timecode, simpleBlock, block]
 
+    init() {}
+
+    /// Goes on from the start of a cluster in the middle of the file, whose head was read before.
+    init(from head: Head) {
+        self.head = head
+        headIsComplete = true
+        startedHeader = true
+        isOpus = true
+    }
+
     /// Reads the next bytes of the file; returns the packets they complete.
     mutating func append(_ data: Data) throws -> [Packet] {
         buffer.append(contentsOf: data)
@@ -273,5 +283,123 @@ struct WebMStreamParser {
         }
         position += length
         return (value, length)
+    }
+}
+
+/// Where each moment of a WebM/Opus file is: its head, and the index ("Cues") YouTube puts before the audio.
+/// With it any place of an hour-long file is reached without what comes before it (see `LongOpusStream`).
+struct WebMIndex: Equatable, Sendable {
+    struct Cue: Equatable, Sendable {
+        /// Seconds, as the packets' times are.
+        let time: Double
+        /// The byte of the file where the cluster that holds it starts.
+        let offset: Int
+    }
+
+    enum IndexError: Error, Equatable {
+        /// The audio starts with no index before it.
+        case missing
+    }
+
+    let head: WebMStreamParser.Head
+    /// In order, one at least.
+    let cues: [Cue]
+
+    /// From the file's first bytes; nil when they stop before the index does.
+    init?(_ data: Data) throws {
+        let bytes = [UInt8](data)
+        var position = 0
+        /// Where the segment's contents start: what the index counts from.
+        var base: Int?
+        var found: [(time: Int, offset: Int)]?
+        while true {
+            guard let id = try WebMStreamParser.id(bytes, &position), let size = try WebMStreamParser.size(bytes, &position) else { return nil }
+            if id == 0x1853_8067 {
+                base = position
+                continue
+            }
+            // The audio: the head is over.
+            if id == 0x1F43_B675 { break }
+            guard let length = size else { throw WebMStreamParser.ParseError.notWebM }
+            guard length <= bytes.count - position else { return nil }
+            if id == 0x1C53_BB6B { found = try Self.points(bytes, position..<(position + length)) }
+            position += length
+        }
+        guard let base, let found, !found.isEmpty else { throw IndexError.missing }
+        // Read as the packets will be: up to the audio, and into it.
+        var parser = WebMStreamParser()
+        _ = try parser.append(data)
+        guard parser.headIsComplete else { return nil }
+        head = parser.head
+        let unit = Double(head.timecodeScale) / 1e9
+        cues = found.map { Cue(time: Double($0.time) * unit, offset: base + $0.offset) }.sorted { $0.time < $1.time }
+    }
+
+    /// The last place of the index at `time` or before it.
+    func cue(at time: Double) -> Cue {
+        // By halves: an hour has hundreds.
+        var low = 0, high = cues.count
+        while high - low > 1 {
+            let middle = (low + high) / 2
+            if cues[middle].time <= time { low = middle } else { high = middle }
+        }
+        return cues[low]
+    }
+
+    /// The index's times and places, in the file's own units.
+    private static func points(_ bytes: [UInt8], _ range: Range<Int>) throws -> [(time: Int, offset: Int)] {
+        var points: [(time: Int, offset: Int)] = []
+        var time: Int?, offset: Int?
+        func note() {
+            if let time, let offset { points.append((time, offset)) }
+            time = nil
+            offset = nil
+        }
+        var position = range.lowerBound
+        while position < range.upperBound {
+            guard let id = try WebMStreamParser.id(bytes, &position), let size = try WebMStreamParser.size(bytes, &position),
+                  let length = size, length <= range.upperBound - position else { break }
+            switch id {
+            case 0xBB: // CuePoint: its children follow
+                note()
+                continue
+            case 0xB7: // CueTrackPositions: the same
+                continue
+            case 0xB3:
+                time = number(bytes[position..<(position + length)])
+            case 0xF1:
+                // A file with one track has one place for each time: the first.
+                if offset == nil { offset = number(bytes[position..<(position + length)]) }
+            default:
+                break
+            }
+            position += length
+        }
+        note()
+        return points
+    }
+
+    private static func number(_ body: ArraySlice<UInt8>) -> Int? {
+        guard body.count <= 8 else { return nil }
+        return Int(exactly: body.reduce(UInt64(0)) { $0 << 8 | UInt64($1) })
+    }
+}
+
+fileprivate extension WebMStreamParser {
+    /// An element's ID, and its size (nil inside when it is unknown); nil when the bytes end in the middle of it.
+    static func id(_ bytes: [UInt8], _ position: inout Int) throws -> UInt32? {
+        switch readID(bytes, &position) {
+        case .value(let id): return id
+        case .incomplete: return nil
+        case .invalid: throw ParseError.notWebM
+        }
+    }
+
+    static func size(_ bytes: [UInt8], _ position: inout Int) throws -> Int?? {
+        switch readSize(bytes, &position) {
+        case .value(let size): return .some(size)
+        case .incomplete: return nil
+        case .invalid: throw ParseError.notWebM
+        }
     }
 }

@@ -84,6 +84,23 @@ enum AudioQuality: String, CaseIterable, Identifiable, Sendable {
     var usesOpus: Bool { self == .max || self == .medium }
 }
 
+/// What plays the songs (Impostazioni → Audio → Motore audio).
+enum AudioEngineKind: String, CaseIterable, Identifiable {
+    /// The system's player, as always.
+    case apple
+    /// The app's own (see `SeaglassEngine`), a beta.
+    case seaglass
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .apple: return String(localized: "Motore Apple")
+        case .seaglass: return String(localized: "Motore Seaglass")
+        }
+    }
+}
+
 /// What happens between songs (Impostazioni → Riproduzione → Transizioni tra brani).
 enum SongTransition: String, CaseIterable, Identifiable {
     /// Like Apple Music's AutoMix: matched beats or a crossfade suited to the two songs.
@@ -182,6 +199,13 @@ enum Preferences {
     /// The curves saved under a name (`UserEqualizerPreset`, as JSON), and the id of the one playing.
     static let equalizerUserPresets = "audio.equalizer.userPresets"
     static let equalizerUserPreset = "audio.equalizer.userPreset"
+    /// What plays the songs, on this device (not kept with the account: a beta is tried where it is chosen).
+    static let audioEngine = "audio.engine"
+    static var audioEngineSetting: AudioEngineKind {
+        UserDefaults.standard.string(forKey: audioEngine).flatMap(AudioEngineKind.init(rawValue:)) ?? .apple
+    }
+    /// The last song Motore Seaglass left to Apple's, and why.
+    static let lastEngineFallback = "diagnostics.lastEngineFallback"
     static let preferDolby = "audio.preferDolby"
     static let downloadFormats = "download.formats"
     /// AutoMix's live transitions (two players in step, see `SegueSession`); off, the rendered mixes.
@@ -235,6 +259,14 @@ enum Preferences {
     /// How far the tempo fader goes either way: 0.08, 0.15 (the default), 0.25 or 0.5.
     static let tempoRange = "playback.tempoRange"
     static let keyLock = "playback.keyLock"
+    /// On Seaglass's own engine: semitones up or down (-6…+6), and how much reverb and echo (0…1).
+    static let songKey = "playback.key"
+    static let reverb = "playback.reverb"
+    static let echo = "playback.echo"
+    /// The key lock as it was before "Slowed + reverb" or "Nightcore", which turn it off.
+    static let keyLockBefore = "playback.keyLock.beforePreset"
+    /// The fader's range as it was before "Nightcore", when that needed a wider one.
+    static let tempoRangeBefore = "playback.tempoRange.beforePreset"
     static let lyricsTranslate = "lyrics.translate"
     /// The translation has been turned on at least once: with it off, open lyrics are translated anyway in
     /// the background, so turning it on shows them at once (see `LyricsTranslator.prepare`).
@@ -329,7 +361,10 @@ enum Preferences {
 
     /// The quality to stream at right now, depending on Wi-Fi or cellular.
     static var streamingQuality: AudioQuality {
-        quality(for: NetworkMonitor.shared.isExpensive ? cellularQuality : wifiQuality)
+        let chosen = quality(for: NetworkMonitor.shared.isExpensive ? cellularQuality : wifiQuality)
+        // Motore Seaglass plays a song as it comes in only from Opus, which the app decodes itself: at
+        // "Alta" YouTube's 160 kbps Opus, much the same data as its AAC.
+        return chosen == .high && audioEngineSetting == .seaglass ? .max : chosen
     }
 
     /// What a song starts streaming with: at the Opus qualities, Opus itself from its first
@@ -377,7 +412,7 @@ enum Preferences {
     static var dynamicColorsEnabled: Bool { flag(dynamicColors, default: true) }
     /// "Opus dal primo suono": Opus plays while it downloads, instead of AAC until the decoded
     /// file is ready (for the next seek or listen).
-    static var playsOpusFromStart: Bool { flag(opusFromStart, default: true) }
+    static var playsOpusFromStart: Bool { audioEngineSetting == .seaglass || flag(opusFromStart, default: true) }
 
     private static func flag(_ key: String, default value: Bool) -> Bool {
         UserDefaults.standard.object(forKey: key) as? Bool ?? value

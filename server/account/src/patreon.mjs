@@ -161,6 +161,19 @@ export async function patreonWebhook(request, env) {
   return json({ accepted: true });
 }
 
+/**
+ * Where an account's Premium comes from, from its row (with its Patreon link's columns, null without
+ * one): lifetime, patreon, trial or free. The trial's times stay once it has ended.
+ */
+export function planOf(env, row) {
+  const trialStartedAt = row?.premium_trial_started_at ?? null;
+  const trialEndsAt = trialStartedAt === null ? null : trialStartedAt + trialLifetime;
+  const plan = row?.premium_lifetime === 1 ? "lifetime"
+    : isPremium(env, row) ? "patreon"
+    : trialEndsAt !== null && trialEndsAt > unix() ? "trial" : "free";
+  return { plan, trialStartedAt, trialEndsAt };
+}
+
 /** What the app and the page show: the account's Patreon membership and whether it is Premium. */
 export async function membership(env, accountId) {
   const row = await env.DB.prepare(`SELECT accounts.premium_lifetime, accounts.premium_trial_started_at, patreon_links.account_id AS linked_account,
@@ -168,10 +181,10 @@ export async function membership(env, accountId) {
     FROM accounts LEFT JOIN patreon_links ON patreon_links.account_id = accounts.id WHERE accounts.id = ?`)
     .bind(accountId).first();
   const link = row?.linked_account ? row : null;
-  const lifetime = row?.premium_lifetime === 1;
-  const paid = lifetime || isPremium(env, link);
-  const trialEndsAt = row?.premium_trial_started_at == null ? null : row.premium_trial_started_at + trialLifetime;
-  const trialActive = !paid && trialEndsAt !== null && trialEndsAt > unix();
+  const { plan, trialEndsAt } = planOf(env, row);
+  const lifetime = plan === "lifetime";
+  const paid = lifetime || plan === "patreon";
+  const trialActive = plan === "trial";
   return {
     provider: "patreon",
     available: patreonConfigured(env),

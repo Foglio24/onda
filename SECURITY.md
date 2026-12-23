@@ -27,14 +27,20 @@ Out of scope:
 
 ## How Seaglass handles data
 
-- **An optional account, no tracking.** Seaglass contains no analytics or tracking. Without an
-  account, the library, playlists, downloads, listening history and settings stay on the device.
+- **An optional account, no third-party analytics.** Seaglass contains no analytics or advertising
+  code, and without an account nothing is recorded: the library, playlists, downloads, listening
+  history and settings stay on the device.
   On iPhone, iPad, Mac and Windows the user can sign in to a Seaglass account (the service in
   `server/account`, on Cloudflare): liked songs, playlists (name and songs), the listening
   history and some listening preferences are then kept on it and synced between devices.
   Downloads, playlist covers and Mixes stay on each device. The account is managed on its web
   page (name, password, the Premium subscription on Patreon, deleting it, downloading its data);
   deleting it deletes everything synced at once.
+- **What the account service records about use.** For a signed-in account: which apps it uses
+  (platform, version, chosen look), the first and last time of each, and the days of use, deleted
+  after 400 days. No device identifiers and no location. The developer sees them on a dashboard (rules
+  below), and the privacy notice (`/privacy` on the account page) says so. Change the notice together
+  with anything that changes what is kept or who sees it.
 - **Network.** The apps talk only to:
   - YouTube Music (`music.youtube.com`, and `www.youtube.com` and Google's media hosts for
     streams);
@@ -254,7 +260,12 @@ folder. For example, a YouTube video ID matches `[A-Za-z0-9_-]{11}`.
   has an account or not.
 - Patreon's webhook is accepted only with a valid `X-Patreon-Signature`. Linking Patreon only
   finishes in the browser, signed in to the account, that started it.
-- Deleting the account deletes everything synced with it at once. Sync never deletes anything
+- The developer's dashboard (`/developer`, `/v1/developer/*`) opens only for an account with
+  `developer = 1`, which is set by hand in the database and by no request, with a confirmed email, in a
+  browser session (never an app's token), after its password is typed again (good for an hour). Anyone
+  else gets a 404. It is read-only. It shows how many songs, playlists and plays a person has, never
+  which ones: artists and songs appear only as charts of everyone together, from two listeners up.
+- Deleting the account deletes everything synced with it, and its recorded use, at once. Sync never deletes anything
   on a device except what the user deleted on another device (see `LibraryMerge`).
 - Linking YouTube only finishes in the browser, signed in to the account, that started it. Google's
   tokens are stored only encrypted (AES-GCM, with a key derived from the OAuth client's secret),

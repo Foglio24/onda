@@ -142,7 +142,7 @@ struct NowPlayingView: View {
             // The CI screenshots can open a panel (see `LaunchScene`).
             if let open = LaunchScene.playerPanel {
                 switch open {
-                case "tempo": showTempo = true
+                case "tempo", "tempo-end": showTempo = true
                 case "below": break // the classic player, scrolled to what's under it
                 case "queue": if style.isFlat && !Self.isMac { showClassicQueue = true } else { panel = .queue }
                 default: panel = .lyrics
@@ -1293,7 +1293,7 @@ struct NowPlayingView: View {
                 }
             }
             .frame(width: 44, height: 44).contentShape(.rect)
-            .modifier(PlayerButtonOn(on: player.songTempo != 0, onda: style == .onda))
+            .modifier(PlayerButtonOn(on: player.songTempo != 0 || player.changesSound, onda: style == .onda))
             .overlay(alignment: .topTrailing) {
                 if !account.unlocks(.tempo) { PremiumLock().offset(x: -2, y: 4) }
             }
@@ -1648,7 +1648,9 @@ private struct CoverPulse: ViewModifier {
 
     private func scale(_ mark: TransitionMark?, at date: Date) -> CGFloat {
         guard let mark, let beat = mark.beat, player.isPlaying else { return 1 }
-        let time = tick.time + date.timeIntervalSince(tick.at)
+        // Seaglass's engine mixes at a changed tempo too: the beat goes with it.
+        let speed = player.isOnSeaglassEngine ? 1 + player.songTempo : 1
+        let time = tick.time + date.timeIntervalSince(tick.at) * speed
         guard time >= mark.start, time <= mark.end else { return 1 }
         let phase = ((time - mark.start) / beat).truncatingRemainder(dividingBy: 1)
         return 1 + 0.025 * CGFloat(exp(-phase * 5))

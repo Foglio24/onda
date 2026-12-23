@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.52.0 (2026-12-23)
+
+### Added
+- **Motore Seaglass (beta): Seaglass's own audio engine**, beside Apple's. Choose it in Impostazioni › Audio › Motore audio; Apple's stays on until you do. If it can't go on with a song, Apple's takes it from the same point.
+  - **Songs and AutoMix's mixes meet on the exact sample**, and FLAC files are read as they are. Streaming is in Opus, at "Alta" too.
+  - **AutoMix with the tempo changed and with the karaoke on.** Apple's engine crossfades only at the normal tempo.
+  - **New in the Tempo panel** (Premium, as the tempo is): the key, from -6 to +6 semitones; reverb and echo, with the presets "Slowed + reverb" and "Nightcore"; loops of 1, 2, 4 or 8 bars on the beat.
+  - **Podcasts and songs over 20 minutes** start at once and jump at once to any point.
+  - **Audio spaziale Seaglass as you listen**, with no file to prepare first, together with AutoMix, the tempo and the karaoke. In another key songs play in stereo.
+  - Dolby, the "Risparmio" quality and the system's own spatial audio stay with Apple's engine.
+
+### Fixed
+- **A song no longer goes silent after its first half minute** with the player still going, as happened on the Mac. Now and then YouTube serves only the first part of a song: Seaglass now asks for the rest once more and the music goes on, or carries on in AAC from the same point. If YouTube refuses all of it, Seaglass says so and moves on to the next song.
+- A song that has to be loaded again goes on from where it was, not from its start.
+- Choosing another song no longer shows the last one's time for a moment.
+
 ## 1.51.0 (2026-12-23)
 
 ### Added

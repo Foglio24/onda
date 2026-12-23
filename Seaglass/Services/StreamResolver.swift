@@ -58,6 +58,22 @@ actor StreamResolver {
         avoidDirect.insert(videoId)
     }
 
+    /// What gives a playing Opus stream another address when YouTube stops serving its own (see
+    /// `StreamAddress`): the song's links are looked up again as they were the first time, not in another
+    /// way as after `invalidate`. The song found again later in the queue has the good ones too.
+    nonisolated func renewal(of videoId: String, quality: AudioQuality) -> @Sendable () async throws -> URL {
+        {
+            let fresh = try await self.renewedStream(for: videoId, quality: quality)
+            guard fresh.format == .opus else { throw OpusStream.StreamError.badResponse }
+            return fresh.url
+        }
+    }
+
+    func renewedStream(for videoId: String, quality: AudioQuality) async throws -> ResolvedStream {
+        cache[videoId] = nil
+        return try await stream(for: videoId, quality: quality)
+    }
+
     private func renditions(for videoId: String) async throws -> Entry {
         if let entry = cache[videoId], entry.expires > .now { return entry }
         if let running = inFlight[videoId] { return try await running.value }
@@ -72,6 +88,7 @@ actor StreamResolver {
     }
 
     private static func load(_ videoId: String, direct: Bool) async throws -> Entry {
+        if let made = LaunchScene.renditions(of: videoId) { return Entry(renditions: made, expires: .now.addingTimeInterval(3600)) }
         if direct, let result = try? await DirectStreams.fetch(videoId) {
             // The same answer tells how loud the song is: "Volume uniforme" needs no request of its own.
             if let loudness = result.loudness { await Loudness.shared.remember(loudness, for: videoId) }
