@@ -23,6 +23,17 @@ struct TempoView: View {
     }
 
     var body: some View {
+        ScrollViewReader { reader in
+            list.task {
+                // CI's picture of what is below the fader.
+                guard LaunchScene.playerPanel == "tempo-end" else { return }
+                try? await Task.sleep(for: .seconds(1))
+                reader.scrollTo("end", anchor: .bottom)
+            }
+        }
+    }
+
+    private var list: some View {
         List {
             Section {
                 VStack(spacing: 10) {
@@ -189,6 +200,7 @@ struct TempoView: View {
             Text("Effetti")
         } footer: {
             Text("L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima.")
+                .id("end")
         }
     }
 

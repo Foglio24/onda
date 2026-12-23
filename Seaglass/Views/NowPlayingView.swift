@@ -127,7 +127,7 @@ struct NowPlayingView: View {
             // The CI screenshots can open a panel (see `LaunchScene`).
             if let open = LaunchScene.playerPanel {
                 switch open {
-                case "tempo": showTempo = true
+                case "tempo", "tempo-end": showTempo = true
                 case "below": break // the classic player, scrolled to what's under it
                 case "queue": if style.isFlat && !Self.isMac { showClassicQueue = true } else { panel = .queue }
                 default: panel = .lyrics
