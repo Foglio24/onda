@@ -524,7 +524,7 @@ final class AccountService: ObservableObject {
         guard let url = components?.url else { throw ServiceRefusal(status: 0) }
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        authorize(&request, token: token)
         let (data, response): (Data, URLResponse)
         do {
             (data, response) = try await Self.session.data(for: request)
@@ -541,6 +541,17 @@ final class AccountService: ObservableObject {
         throw ServiceRefusal(status: http.statusCode, code: code)
     }
 
+    /// Signs a request in, and names the app: its version and its look, for the account's activity.
+    private func authorize(_ request: inout URLRequest, token: String) {
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        guard let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String else { return }
+        // The Mac app has the iPad's idiom.
+        let platform: AppHeader.Platform = ProcessInfo.processInfo.isMacCatalystApp ? .mac
+            : UIDevice.current.userInterfaceIdiom == .pad ? .ipad : .iphone
+        request.setValue(AppHeader.value(platform: platform, version: version, look: UserDefaults.standard.string(forKey: Preferences.interfaceStyle)),
+                         forHTTPHeaderField: AppHeader.name)
+    }
+
     private func send(_ path: String, method: String = "GET", body: Data? = nil, token: String?) async throws -> Data {
         guard let origin else { throw AccountError.unreachable }
         var request = URLRequest(url: origin.appending(path: path))
@@ -550,7 +561,7 @@ final class AccountService: ObservableObject {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let token { authorize(&request, token: token) }
         let (data, response): (Data, URLResponse)
         do {
             (data, response) = try await Self.session.data(for: request)

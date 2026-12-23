@@ -136,4 +136,9 @@ expect(PremiumTrial.premiumHolds(true, trial: nil, now: now), "A service without
 let endless = try trial(#"{"active":true}"#)
 expect(!PremiumTrial.premiumHolds(true, trial: endless, now: now), "A trial without an end isn't Premium")
 
+// What the app says of itself to the service, which reads exactly this form (server/account/src/activity.mjs).
+expect(AppHeader.value(platform: .iphone, version: "1.53.0", look: "onda") == "iphone/1.53.0; look=onda", "Platform, version and look")
+expect(AppHeader.value(platform: .mac, version: "1.53.0", look: "a new look") == "mac/1.53.0", "A look the service doesn't know is left out")
+expect(AppHeader.value(platform: .ipad, version: "1.53.0", look: nil) == "ipad/1.53.0; look=seaglass", "The look nobody changed")
+
 print("AccountSyncCheck: \(checks) checks passed")
