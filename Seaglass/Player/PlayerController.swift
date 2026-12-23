@@ -4620,6 +4620,17 @@ private extension PlayerController {
         } else if let autoMix, autoMix.nextID == next.id {
             playable = EnginePlayable(url: autoMix.file, label: autoMix.label, rate: 0, seconds: nil, stream: nil)
             gain = autoMix.incomingGain
+        } else if let videoId = next.videoId, next.isLocal || Storage.localAudio(for: next) != nil
+                    || OpusPipeline.cachedFile(videoId: videoId) != nil {
+            // On the device: ready in a moment.
+            skipMixTask = Task {
+                self.prepareEngineNext(next)
+                await self.engineNextTask?.value
+                guard !Task.isCancelled, self.current?.id == track.id else { return }
+                self.skipMixTask = nil
+                guard self.engineNextFile?.trackID == next.id, self.engineMixSkip() else { return self.advance(reason: .skip) }
+            }
+            return true
         } else {
             return false
         }

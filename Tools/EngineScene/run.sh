@@ -30,10 +30,18 @@ run() {
 run engine-scene engine 420 -SeaglassEngineRecording "$out/recording"
 failed=0
 grep -q "^engine-scene: PASS" "$out/engine-scene.log" || { echo "::error::Motore Seaglass didn't pass"; tail -30 "$out/engine-scene.log"; failed=1; }
-if grep -q "^engine-recording: .* lost" "$out/engine-scene.log"; then echo "::error::The sound stopped for a moment"; failed=1; fi
+# The only stop is the pause's.
+if awk '/^engine-recording: .* lost/ && last !~ /ok paused/ { bad = 1 } { last = $0 } END { exit !bad }' "$out/engine-scene.log"; then
+  echo "::error::The sound stopped for a moment"; failed=1
+fi
 # The songs, the karaoke's parts and the mixes, to compare the recording to.
 IFS='|' read -r songs stems mixes < <(sed -n 's/^engine-scene: files \(.*\) | \(.*\) | \(.*\)$/\1|\2|\3/p' "$out/engine-scene.log")
 mkdir -p "$out/files"
 [ -n "${songs:-}" ] && cp "$songs"/SeaglassEngineDemo* "$stems"/SeaglassEngineDemo* "$mixes"/*.caf "$out/files/" 2>/dev/null
-if [ -n "${3:-}" ]; then run engine-live "engine:$3" 420; fi
+if [ -n "${3:-}" ]; then
+  run engine-live "engine:$3" 420
+  echo "On Apple's engine:"
+  mv "$out/engine-live.log" "$out/engine-live-seaglass.log"
+  run engine-live "engine:$3" 420 -audio.engine apple
+fi
 exit $failed
