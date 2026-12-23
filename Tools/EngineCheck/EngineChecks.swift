@@ -237,7 +237,7 @@ private func checkPlaying() async {
     engine.play()
     await pause(1)
     let time = engine.time
-    expect(abs(time - 1) < 0.12 && player.times.count >= 3 && player.times == player.times.sorted(), "it plays, and tells its time (\(format(time)) s after a second)")
+    expect(abs(time - 1) < 0.12 && player.times.count >= 3 && player.times == player.times.sorted(), "it plays, and tells its time (\(format(time)) s after a second; told \(player.times.map { format($0) }))")
     engine.pause()
     await pause(0.3)
     let stopped = engine.time

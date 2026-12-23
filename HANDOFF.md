@@ -610,11 +610,23 @@ on it, and no jump, distortion or bug between one mix and the next.
 - **How songs meet.** AutoMix's rendered mix is lined up with the playing song on the exact sample, then the next
   song's own file takes over from the mix in the same way. Without a mix: an equal-power crossfade, or one song
   after the other with no gap.
+- **What only it does** (asked for on 2026-12-23): AutoMix and the crossfade at any tempo (the songs are mixed at
+  their own speed, and the tempo changes what comes out); AutoMix with the karaoke on, once the next song's parts
+  are ready (`prepareNextParts`; the mix is made twice, of the voices and of the backings, and a transition designed
+  in a playlist becomes a plain crossfade); the key from -6 to +6 semitones; reverb and echo (`EngineEffects`), with
+  the presets "Slowed + reverb" and "Nightcore"; loops of 1, 2, 4 or 8 bars on the beat (`EngineBars`), where "Avanti"
+  is a cut; with the queue repeated, the first song joined to the last. All of it is in the Tempo panel
+  (`TempoView`), Premium as the tempo is, and shown only with this engine chosen. Not asked for: podcasts, long songs
+  and spatial audio on it.
+- **Its mixes' files** hold three seconds of the next song after the mix, not all of it (`SegueRender.render`,
+  `rest`): `PlannedTransition.engineOnly` keeps them from AVPlayer.
 - **What stays with Apple's.** Podcasts, Dolby, "Audio spaziale Seaglass", the "Risparmio" quality, songs over 20
   minutes and anything streamed in AAC. With the crossfade or AutoMix on, the song that follows one of these stays
   there too, until a song is chosen by hand. If the engine can't go on, AVPlayer takes the song from the same
   point; the reason is in Diagnostica.
 - **Streaming is in Opus** even at "Alta": the app decodes it itself as it comes in.
 - **Checks.** `Tools/EngineCheck` (runs on Linux too; `SANITIZE=thread` for races), `Tools/EngineFilesCheck` and the
-  engine's part of `Tools/OpusStreamCheck` (macOS).
+  engine's part of `Tools/OpusStreamCheck` (macOS). `Tools/EngineScene` plays it in the Mac app and records it.
+- **The beta's builds** come from the owner's private repository `seaglass-beta` (the owner agreed to it): `main` plays
+  the scenes, `ipa` builds the IPA. It must stay private, and its macOS minutes are few.
 - **Never tried on a device yet**: calls, headphones pulled out, AirPlay, Bluetooth, a USB converter, the battery.
