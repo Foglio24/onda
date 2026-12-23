@@ -1,4 +1,7 @@
 import AVFoundation
+#if canImport(CoreAudio)
+import CoreAudio // UnsafeMutableAudioBufferListPointer: AVFoundation brings it on iOS, not on a Mac
+#endif
 import Foundation
 
 /// The engine's sound out of the device: AVAudioEngine, with the equalizer and Seaglass's own processing in
