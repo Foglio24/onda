@@ -243,6 +243,19 @@ struct OpusStreamCheck {
             remote.cancel()
         }
 
+        // A file whose rest is refused isn't one the network lost on the way: only the first is asked for by another
+        // address, or said to be unavailable.
+        for (path, isRefused) in [("/file", false), ("/cut", true), ("/short", true), ("/lost", false)] {
+            guard let url = URL(string: address + path) else { continue }
+            let copy = folder.appending(path: "copy.webm")
+            try? FileManager.default.removeItem(at: copy)
+            var failure: Error?
+            do { try await ChunkedDownload.fetch(url, to: copy) } catch { failure = error }
+            let isWhole = (try? Data(contentsOf: copy)) == (try? Data(contentsOf: webmURL))
+            expect(((failure as? URLError)?.code == .badServerResponse) == isRefused && (failure == nil) == (path == "/file") && isWhole == (path == "/file"),
+                   "a download from \(path): \(failure.map { "\(($0 as NSError).code)" } ?? "the whole file")")
+        }
+
         // YouTube now and then gives an address that serves only the first part of a song. Another one is asked
         // for, once, and the song goes on from the same byte: the file is the one an uncut address gives.
         if let cut = URL(string: address + "/cut"), let cutToo = URL(string: address + "/cut2"), let good = URL(string: address + "/file") {

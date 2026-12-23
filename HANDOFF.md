@@ -680,7 +680,7 @@ on it, and no jump, distortion or bug between one mix and the next.
   app on both engines). Which of these the owner's Mac met isn't known: Impostazioni › Diagnostica says when AAC took over.
 - **The beta's builds** come from the owner's private repository `seaglass-beta` (the owner agreed to it): `main` plays
   the scenes, `ipa` builds the IPA. It must stay private, and its macOS minutes are few.
-  On 2026-12-23 the beta was put on top of 1.50.0, with build 125 in the private repository only: the updater goes by the
+  On 2026-12-23 the beta was put on top of 1.51.0, with build 126 in the private repository only: the updater goes by the
   version, so a beta older than the latest release would be offered it, without this engine. Merge `main` after each one.
 - **Never tried on a device yet**: calls, headphones pulled out, AirPlay, Bluetooth, a USB converter, the battery, and the
   spatial audio on real AirPods (the Mac's scene records what the system is given, not what it makes of it).
