@@ -63,13 +63,14 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - Public Spotify links may expose only the first 100 songs. For longer playlists, import a Spotify JSON or CSV file from **Library → Import playlist from file**.
 - Import the playlists of your own YouTube account, your liked videos too: link it on your Seaglass account's page, then choose them in **Library → Import from your YouTube account**. Seaglass reads them through YouTube's official API and never changes your YouTube account; imported again, a playlist gets only its new songs.
 - Discover radio stations and personalised mixes; connect Last.fm for scrobbling.
+- **New releases**: a notification when the artists you listen to most put out an album or a single (off until you turn it on).
 - **Podcasts** from YouTube Music (iPhone, iPad and Mac): follow shows, pick up each episode where you left it, change the speed, skip 15/30 seconds and jump between chapters.
 - **A Seaglass account** (optional) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.
 - **Seaglass Premium**, a subscription on Patreon linked to the account, unlocks AutoMix and playlist Mixes (both beta features), importing playlists from links, lyrics translation, AI karaoke and Tempo and, on iPhone, iPad and Mac, song recognition. **Try it free for 7 days** with a Seaglass account: no card, no renewal, once for each account.
 
 ### Follow along and sing
 
-- **Synced lyrics** from LRCLIB, with automatic scrolling and tap-to-seek.
+- **Synced lyrics** from LRCLIB, word by word when it has them, with automatic scrolling and tap-to-seek; from YouTube Music when it has none. Choose another version for any song, and keep the lyrics of your downloads offline.
 - **Lyrics translation**, on iPhone, iPad and Mac with Apple's tools when the language is available on your device.
 - **AI karaoke** to adjust vocals and accompaniment. Processing takes place on your device and may take time.
 - **Song recognition** on iPhone, iPad and Mac: tap the button in Home or Search, grant microphone access and identify nearby music. An animated panel shows listening, then song details and actions for favorites, downloads and playlists. It uses a community Shazam endpoint without an API key; see [how recognition works](docs/music-recognition.md).

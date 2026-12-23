@@ -563,6 +563,9 @@ private struct PlaybackSettingsView: View {
     @AppStorage(Preferences.autoMixKeepAlbumKey) private var keepAlbum = true
     @AppStorage(Preferences.skipMixKey) private var skipMix: SkipMix = .cut
     @AppStorage(PartyMode.onKey) private var partyOn = false
+    @AppStorage(Preferences.pauseAtZeroVolume) private var pauseAtZeroVolume = false
+    @AppStorage(Preferences.newReleases) private var newReleases = false
+    @State private var notificationsRefused = false
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
 
@@ -721,6 +724,32 @@ private struct PlaybackSettingsView: View {
             } footer: {
                 Text("Tiene fuori da radio e consigli i video di oltre 15 minuti.")
             }
+
+            Section {
+                Toggle(isOn: $pauseAtZeroVolume) {
+                    Label("Pausa quando il volume è a zero", systemImage: "speaker.slash")
+                }
+                .onChange(of: pauseAtZeroVolume) { _, _ in VolumeWatcher.shared.update() }
+            } footer: {
+                Text("Mette in pausa quando abbassi del tutto il volume. Con Seaglass aperta, riprende quando lo rialzi.")
+            }
+
+            Section {
+                Toggle(isOn: Binding(get: { newReleases }, set: { on in
+                    // On at once under the finger; off again if notifications are refused.
+                    newReleases = on
+                    Task { notificationsRefused = !(await NewReleases.shared.set(on)) }
+                })) {
+                    Label("Nuove uscite", systemImage: "bell")
+                }
+            } footer: {
+                Text("Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno.")
+            }
+        }
+        .alert("Nuove uscite", isPresented: $notificationsRefused) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo.")
         }
         .settingsPage("Riproduzione")
         .premiumPaywall($paywall)
@@ -735,6 +764,8 @@ private struct LyricsSettingsView: View {
     @AppStorage(Preferences.lyricsTranslate) private var translateLyrics = false
     @AppStorage(Preferences.lyricsTranslationTarget) private var translationTarget = Preferences.defaultTranslationTarget
     @AppStorage(Preferences.lyricsInPlayer) private var lyricsInPlayer = false
+    @AppStorage(Preferences.lyricsSource) private var source: LyricsSource = .auto
+    @AppStorage(Preferences.saveLyrics) private var saveLyrics = true
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
 
@@ -788,6 +819,24 @@ private struct LyricsSettingsView: View {
                 }
             } footer: {
                 Text("La traduzione avviene sul dispositivo, anche offline.")
+            }
+
+            Section {
+                Picker(selection: $source) {
+                    ForEach(LyricsSource.allCases) { Text($0.title).tag($0) }
+                } label: {
+                    Label("Fonte dei testi", systemImage: "text.magnifyingglass")
+                }
+            } footer: {
+                Text("Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player.")
+            }
+
+            Section {
+                Toggle(isOn: $saveLyrics) {
+                    Label("Scarica anche i testi", systemImage: "arrow.down.circle")
+                }
+            } footer: {
+                Text("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione.")
             }
         }
         .settingsPage("Testi")
@@ -1015,6 +1064,7 @@ private struct StorageSettingsView: View {
     @EnvironmentObject private var library: Library
     @AppStorage(Preferences.recentSearches) private var recentSearches = ""
     @AppStorage(Preferences.recentSearchItems) private var recentSearchItems = Data()
+    @AppStorage(Preferences.saveWhatPlays) private var saveWhatPlays = false
     @State private var confirmDeleteDownloads = false
     @State private var cacheCleared = false
     /// Bumped after deleting files, so sizes read from disk refresh.
@@ -1029,6 +1079,14 @@ private struct StorageSettingsView: View {
                 }
                 Button("Elimina tutti i download", role: .destructive) { confirmDeleteDownloads = true }
                     .disabled(downloads.totalSize == 0)
+            }
+
+            Section {
+                Toggle(isOn: $saveWhatPlays) {
+                    Label("Salva i brani che ascolti", systemImage: "square.and.arrow.down.on.square")
+                }
+            } footer: {
+                Text("Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli.")
             }
 
             Section {

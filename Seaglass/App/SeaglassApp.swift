@@ -28,6 +28,8 @@ struct SeaglassApp: App {
         }
         // The same commands when the system runs a widget's button in the widget extension.
         WidgetSignal.listen()
+        VolumeWatcher.shared.update()
+        NewReleases.shared.start()
         #if targetEnvironment(macCatalyst)
         // A Mac's pages start beside the glass sidebar, where their navigation bars have no margin:
         // the large titles take the margin the lists have, rather than touching the page's edge.
@@ -63,7 +65,10 @@ struct SeaglassApp: App {
                         LocalMusic.shared.refresh(minimumInterval: 30)
                         // The playlists linked to Spotify, when their last sync is old enough.
                         SpotifySync.shared.syncIfDue()
-                    case .background: account.appEnteredBackground()
+                        Task { await NewReleases.shared.checkIfDue() }
+                    case .background:
+                        account.appEnteredBackground()
+                        NewReleases.shared.schedule()
                     default: break
                     }
                 }
@@ -92,6 +97,11 @@ struct SeaglassApp: App {
                     }
                 }
                 #endif
+        }
+        // "Nuove uscite": the daily look when the app isn't opened.
+        .backgroundTask(.appRefresh(NewReleases.taskID)) {
+            await NewReleases.shared.checkIfDue()
+            await NewReleases.shared.schedule()
         }
         // One window: on a Mac, where the app keeps playing with its window closed (see build.yml),
         // File › New Window would open a second one.

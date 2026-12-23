@@ -64,3 +64,17 @@
 "Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "デバイス上で自動的に更新されます。開くとそれぞれのルールが表示されます。";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "今月の再生をストーリーサイズのカードに。保存も共有もできます。";
 "Indietro" = "戻る";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "音量を最小まで下げると一時停止し、上げると再開します。";
+"Mischia persistente" = "エンドレスシャッフル";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "シャッフル中にキューが終わると、自動ステーションの代わりに、同じ曲を新しい順番で最初から再生します。";
+"Breve: fino a 8 battute. Normale: fino a 16. Lunga: fino a 32, quando i due brani tengono il tempo così a lungo." = "短い：最大8小節。普通：最大16小節。長い：2曲がそれだけテンポを保てるときは最大32小節。";
+"Nei mix a tempo i bassi passano da un brano all'altro a metà del mix, come fa un DJ." = "ビートに合わせたミックスでは、DJのようにミックスの半ばでベースが次の曲に受け渡されます。";
+"Ferma la musica quando chiudi l'app" = "アプリを閉じたら音楽を止める";
+"Se la spegni, la musica continua anche quando togli Seaglass dalle app recenti: si ferma dalla notifica." = "オフにすると、最近使ったアプリから Seaglass を消しても音楽は続きます。通知から止められます。";
+"Vibrazione a tempo" = "音楽に合わせて振動";
+"Il telefono vibra seguendo la musica." = "音楽に合わせてスマートフォンが振動します。";
+"Questo telefono non può vibrare seguendo la musica: serve Android 12 o successivo e un telefono che lo preveda." = "このスマートフォンは音楽に合わせた振動に対応していません。Android 12 以降と対応機種が必要です。";
+"Effetti audio del telefono" = "スマートフォンの音響効果";
+"Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo." = "Dolby Atmos など、スマートフォンのイコライザや効果を Seaglass の音楽にも適用します。Seaglass の効果に重ねてかかるため、音が重すぎるときはどちらか一方だけを使ってください。";
+"Apri gli effetti del telefono" = "スマートフォンの効果を開く";
+"Questo telefono non ha una pagina per gli effetti audio." = "このスマートフォンには音響効果の画面がありません。";

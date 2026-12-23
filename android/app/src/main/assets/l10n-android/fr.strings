@@ -64,3 +64,17 @@
 "Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "Elles se mettent à jour toutes seules sur l’appareil : ouvrez-en une pour voir sa règle.";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Vos écoutes du mois sur une carte au format story, à enregistrer ou partager.";
 "Indietro" = "Retour";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "Met en pause quand tu baisses complètement le volume, et reprend quand tu le remontes.";
+"Mischia persistente" = "Lecture aléatoire continue";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "En lecture aléatoire, quand la file d’attente se termine, ses morceaux recommencent dans un nouvel ordre, à la place de la radio automatique.";
+"Breve: fino a 8 battute. Normale: fino a 16. Lunga: fino a 32, quando i due brani tengono il tempo così a lungo." = "Court : jusqu’à 8 mesures. Normal : jusqu’à 16. Long : jusqu’à 32, quand les deux morceaux tiennent le tempo aussi longtemps.";
+"Nei mix a tempo i bassi passano da un brano all'altro a metà del mix, come fa un DJ." = "Dans les mix en rythme, les basses passent d’un morceau à l’autre au milieu du mix, comme le fait un DJ.";
+"Ferma la musica quando chiudi l'app" = "Arrêter la musique quand tu fermes l’app";
+"Se la spegni, la musica continua anche quando togli Seaglass dalle app recenti: si ferma dalla notifica." = "Si tu la désactives, la musique continue même quand tu retires Seaglass des applis récentes : arrête-la depuis la notification.";
+"Vibrazione a tempo" = "Vibration en rythme";
+"Il telefono vibra seguendo la musica." = "Le téléphone vibre en suivant la musique.";
+"Questo telefono non può vibrare seguendo la musica: serve Android 12 o successivo e un telefono che lo preveda." = "Ce téléphone ne peut pas vibrer en suivant la musique : il faut Android 12 ou une version ultérieure et un téléphone qui le permet.";
+"Effetti audio del telefono" = "Effets audio du téléphone";
+"Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo." = "Laisse aussi l’égaliseur et les effets du téléphone, comme Dolby Atmos, agir sur la musique de Seaglass. Ils s’ajoutent à ceux de Seaglass : si le son est trop chargé, n’en utilise qu’un.";
+"Apri gli effetti del telefono" = "Ouvrir les effets du téléphone";
+"Questo telefono non ha una pagina per gli effetti audio." = "Ce téléphone n’a pas de page pour les effets audio.";

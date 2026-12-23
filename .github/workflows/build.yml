@@ -90,6 +90,8 @@ jobs:
           bash Tools/PartyModeCheck/run.sh
           bash Tools/SmartCollectionsCheck/run.sh
           bash Tools/MonthlyRecapCheck/run.sh
+          bash Tools/LyricsCheck/run.sh
+          bash Tools/ListeningOptionsCheck/run.sh
 
       # Talks to the real YouTube Music: a failure means YouTube changed something (or is down),
       # so it is reported without blocking the build.

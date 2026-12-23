@@ -16,6 +16,8 @@ final class ListeningLog {
     /// The song playing now is the last event; set while it is.
     private var isOpen = false
     private var skipRequested = false
+    /// The song of the open play, for "Salva i brani che ascolti".
+    private var current: Track?
     private var saveTask: Task<Void, Never>?
     private static let limit = 3000
     private static var file: URL { Storage.support.appending(path: "listening.json") }
@@ -37,6 +39,7 @@ final class ListeningLog {
     func start(_ track: Track, resuming: Bool = false) {
         close()
         guard let videoId = track.videoId else { return }
+        current = track
         if resuming, let last = events.last, last.videoId == videoId, Date.now.timeIntervalSince(last.date) < 12 * 3600 {
             isOpen = true
             return
@@ -66,6 +69,10 @@ final class ListeningLog {
         guard isOpen, !events.isEmpty else { return }
         isOpen = false
         let last = events[events.count - 1]
+        if UserDefaults.standard.bool(forKey: Preferences.saveWhatPlays), let current, current.videoId == last.videoId,
+           HeardSongs.heard(last.listened, of: last.length) {
+            DownloadManager.shared.keepHeard(current)
+        }
         if skipRequested, last.listened < 30, (last.length ?? 0) > 60 {
             events[events.count - 1].skipped = true
             changed()
