@@ -142,3 +142,10 @@ func roughness(_ x: [Float]) -> (value: Double, at: Int) {
 func largestDifference(_ a: ArraySlice<Float>, _ b: ArraySlice<Float>) -> Double {
     zip(a, b).reduce(0.0) { max($0, Double(abs($1.0 - $1.1))) }
 }
+
+#if os(Linux)
+// The equalizer's file, compiled here for its filters, has the names of its presets too.
+extension String {
+    init(localized text: String) { self = text }
+}
+#endif

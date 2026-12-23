@@ -5,6 +5,8 @@ import Foundation
 @MainActor
 final class BenchOutput: EngineOutput {
     var stoppedByItself: (() -> Void)?
+    var refusedSurround: (() -> Void)?
+    let isQueued = false
     private(set) var isRunning = false
     var latency = 0.02
     var failures = 0
@@ -19,12 +21,18 @@ final class BenchOutput: EngineOutput {
     private(set) var runs: [[Float]] = []
     /// The runs the device itself cut short (a route gone, a call), where the sound can't but stop dead.
     private(set) var cut: Set<Int> = []
+    /// What plays around the listener, when it does (see AroundChecks.swift): its front left is kept as a run.
+    var sink: BenchSink?
+
+    func keep(_ run: [Float]) { runs.append(run) }
 
     init(_ renderer: EngineRenderer) { self.renderer = renderer }
 
     struct NoRoute: Error {}
 
-    func prepare(rate: Double, tone: EngineTone) throws {
+    func setWidth(_ width: Float) {}
+
+    func prepare(rate: Double, tone: EngineTone, surround: Float?) throws {
         precondition(!isRunning, "set up while it runs")
         preparations += 1
         self.rate = rate
@@ -49,29 +57,32 @@ final class BenchOutput: EngineOutput {
         worker.start()
     }
 
-    func stop() {
-        guard isRunning else { return }
+    @discardableResult
+    func stop() -> Int? {
+        guard isRunning else { return nil }
         isRunning = false
         runs.append(worker!.finish())
         worker = nil
+        return nil
     }
 
     func breakRoute() {
-        if isRunning { cut.insert(runs.count) }
-        stop()
+        if sounds { cut.insert(runs.count) }
+        if let sink { sink.breakOff() } else { stop() }
         stoppedByItself?()
     }
 
     func takenByACall(_ interrupt: () -> Void) {
-        if isRunning { cut.insert(runs.count) }
+        if sounds { cut.insert(runs.count) }
         interrupt()
     }
 
     /// Everything heard so far, one run after another.
-    var played: [Float] { runs.flatMap { $0 } + (worker?.soFar ?? []) }
-    var all: [[Float]] { runs + (worker.map { [$0.soFar] } ?? []) }
+    var played: [Float] { all.flatMap { $0 } }
+    var all: [[Float]] { runs + (worker.map { [$0.soFar] } ?? sink.map { [$0.soFar] } ?? []) }
     /// The run going on (or to come), and how far it is.
-    var place: (run: Int, frame: Int) { (runs.count, worker?.count ?? 0) }
+    var place: (run: Int, frame: Int) { (runs.count, worker?.count ?? sink?.soFar.count ?? 0) }
+    var sounds: Bool { isRunning || sink != nil }
 
     private final class Worker: @unchecked Sendable {
         let renderer: EngineRenderer
@@ -153,9 +164,11 @@ final class Player {
     /// As in the app, a player lives as long as the program.
     private static var all: [Player] = []
 
-    init() {
-        output = BenchOutput(renderer)
-        engine = SeaglassEngine(output: output, renderer: renderer)
+    /// `around`: it can play around the listener too.
+    init(around: Bool = false) {
+        let output = BenchOutput(renderer)
+        self.output = output
+        engine = SeaglassEngine(output: around ? BenchSink.outputs(with: output, renderer: renderer) : output, renderer: renderer)
         Self.all.append(self)
         engine.timeChanged = { [unowned self] in times.append($0) }
         engine.arrived = { [unowned self] in arrivals.append(($0.key, Date())); onArrival?($0) }
@@ -169,7 +182,7 @@ final class Player {
         var step = 0.0, bend = 0.0
         for (index, run) in output.all.enumerated() where run.count > 2 {
             // The device starts and stops on silence: what comes before and after is 0.
-            let goesOn = output.cut.contains(index) || (output.isRunning && index == output.runs.count)
+            let goesOn = output.cut.contains(index) || (output.sounds && index == output.runs.count)
             let x = [0, 0] + run + (goesOn ? [] : [0, 0])
             step = zip(x, x.dropFirst()).reduce(step) { max($0, Double(abs($1.0 - $1.1))) }
             let rough = roughness(x)
@@ -646,7 +659,7 @@ private func checkTones() async {
 
 /// What people do, in no order: whatever happens, no click, one song at a time, and the times make sense.
 @MainActor
-private func checkRandomly() async {
+func checkRandomly(around: Bool = false) async {
     let rounds = CommandLine.arguments.contains("--long") ? 12 : 4
     // Other orders than the usual ones: `--random-only --seed 7`.
     let seed = CommandLine.arguments.firstIndex(of: "--seed").flatMap { CommandLine.arguments.dropFirst($0 + 1).first }.flatMap { UInt64($0) } ?? 0
@@ -657,8 +670,9 @@ private func checkRandomly() async {
             group.addTask { @MainActor in
                 var random = Random(seed: (UInt64(round) + seed * 100) * 77 + 5)
                 let sounds = (0..<5).map { Sound.tone([150 + Double($0) * 31, 260 + Double($0) * 17], amplitude: 0.4, seconds: 3 + Double($0) * 0.7).softened }
-                let player = Player()
+                let player = Player(around: around)
                 let engine = player.engine
+                if around { engine.setSurround(0.7) }
                 @MainActor func anySong() -> EngineSong {
                     let i = Int(random.next() % 5)
                     var made = song("s\(i)", sounds[i], gain: random.unit() < 0.5 ? 1 : 0.6)
@@ -690,7 +704,7 @@ private func checkRandomly() async {
                 engine.play()
                 for _ in 0..<160 {
                     orders += 1
-                    let order = random.next() % 16
+                    let order = random.next() % (around ? 18 : 16)
                     player.note("order \(order) at \(format(engine.time)) of \(engine.song?.trackID ?? "-") in \(engine.song?.parts ?? 0), loop \(engine.loop.map { "\(format($0.start))–\(format($0.end))" } ?? "none"), \(engine.tone.path)")
                     switch order {
                     case 0, 1, 2: engine.seek(to: random.unit() * 3.2)
@@ -711,6 +725,7 @@ private func checkRandomly() async {
                     case 14:
                         let start = random.unit() * 2
                         engine.setLoop(random.unit() < 0.3 ? nil : EngineLoop(start: start, end: start + 0.15 + random.unit()))
+                    case 16: engine.setSurround([nil, 0.4, 0.7, 1][Int(random.next() % 4)])
                     case 15: engine.setTone(EngineTone(semitones: Int(random.next() % 3) - 1))
                     default: engine.setLevel(Float(0.3 + 0.7 * random.unit()))
                     }
@@ -728,7 +743,7 @@ private func checkRandomly() async {
                 if abs(engine.time - 1) > 0.25 || engine.state != .playing { stuck += 1 }
                 engine.unload()
                 await pause(0.7)
-                if player.output.isRunning || !player.errors.isEmpty { stuck += 1 }
+                if player.output.sounds || !player.errors.isEmpty { stuck += 1 }
                 let worst = player.worst
                 if worst.bend > bend { (place, story) = ("round \(round), \(player.place)", player.story) }
                 bend = max(bend, worst.bend)
@@ -737,7 +752,7 @@ private func checkRandomly() async {
             }
         }
     }
-    expect(wrong == 0 && stuck == 0, "\(orders) orders at random: the song heard is the one told, and it always plays on (\(wrong) wrong, \(stuck) stuck)")
+    expect(wrong == 0 && stuck == 0, "\(orders) orders at random\(around ? ", around the listener and not" : ""): the song heard is the one told, and it always plays on (\(wrong) wrong, \(stuck) stuck)")
     expect(gaps == 0, "  never without sound (\(gaps))")
     expect(step < 0.05 && bend < 0.006, "  no jump and no click (\(format(step, 5)), \(format(bend, 5)), \(place))")
     if !(step < 0.05 && bend < 0.006) { print(story) }

@@ -42,7 +42,8 @@ final class LongOpusStream: @unchecked Sendable {
         var total: Int?
         var pieces: [Int: Data] = [:]
         var loading: Set<Int> = []
-        var tasks: [Int: Task<Void, Never>] = [:]
+        var calledOff = 0
+        var tasks: [Int: (run: Range<Int>, task: Task<Void, Never>)] = [:]
         var lastTask = 0
         /// The piece read last, and whether anything was read at all.
         var focus: Int?
@@ -69,7 +70,7 @@ final class LongOpusStream: @unchecked Sendable {
         self.fetch = fetch
     }
 
-    deinit { state.tasks.values.forEach { $0.cancel() } }
+    deinit { state.tasks.values.forEach { $0.task.cancel() } }
 
     private func withState<T>(_ body: (inout State) throws -> T) rethrows -> T {
         lock.lock()
@@ -109,6 +110,8 @@ final class LongOpusStream: @unchecked Sendable {
     var failure: Error? { withState { $0.failure } }
     /// Pieces in memory, for the checks.
     var kept: Int { withState { $0.pieces.count } }
+    /// Requests given up because their place was left, for the checks.
+    var called: Int { withState { $0.calledOff } }
 
     // MARK: From the engine's threads
 
@@ -184,7 +187,7 @@ final class LongOpusStream: @unchecked Sendable {
             }
             withState { state in
                 // Not over already.
-                if state.loading.isSuperset(of: run), state.failure == nil { state.tasks[id] = task } else { task.cancel() }
+                if state.loading.isSuperset(of: run), state.failure == nil { state.tasks[id] = (run, task) } else { task.cancel() }
             }
         }
     }
@@ -209,6 +212,16 @@ final class LongOpusStream: @unchecked Sendable {
         // What someone waits for comes alone.
         let wanted = Set(state.waiting.values.compactMap(\.piece)).filter { state.pieces[$0] == nil }
         guard wanted.isEmpty else {
+            // What was asked for a place left behind would only be in its way.
+            if let focus = state.focus {
+                let near = focus - limits.behind..<focus + limits.ahead
+                for (id, old) in state.tasks where !old.run.overlaps(near) && !wanted.contains(where: old.run.contains) {
+                    old.task.cancel()
+                    state.calledOff += 1
+                    state.tasks[id] = nil
+                    state.loading.subtract(old.run)
+                }
+            }
             return wanted.reduce(into: []) { runs, piece in
                 if isNeeded(piece, runs) { runs.append(run(from: piece, upTo: limits.first, runs)) }
             }
@@ -329,7 +342,7 @@ final class LongOpusStream: @unchecked Sendable {
     private func giveUp(_ error: Error, _ state: inout State) -> [DispatchSemaphore] {
         guard state.failure == nil else { return [] }
         state.failure = error
-        state.tasks.values.forEach { $0.cancel() }
+        state.tasks.values.forEach { $0.task.cancel() }
         state.tasks = [:]
         state.loading = []
         state.pieces = [:]

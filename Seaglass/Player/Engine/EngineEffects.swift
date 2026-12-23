@@ -191,6 +191,9 @@ final class EngineEffects {
         echoSounds = false
     }
 
+    /// Whether they do anything to the next frames.
+    var sounds: Bool { !isIdle || parameters.reverb > 0 || parameters.echo > 0 }
+
     func process(_ left: UnsafeMutablePointer<Float>, _ right: UnsafeMutablePointer<Float>, frames: Int) {
         guard let hall = hallMemory, let trace = echoMemory else { return }
         let reverbTarget = parameters.reverb, echoTarget = parameters.echo

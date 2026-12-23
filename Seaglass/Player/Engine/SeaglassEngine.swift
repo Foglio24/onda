@@ -19,20 +19,30 @@ struct EngineTone: Sendable, Equatable {
     var cents: Float { Float(semitones * 100) + (keepsPitch ? 0 : 1_200 * log2f(max(0.01, speed))) }
 }
 
-/// Where the engine's sound goes: AVAudioEngine in the app (`EngineAudioOutput`), a stand-in in the checks.
+/// Where the engine's sound goes: in the app AVAudioEngine or, around the listener, the system's renderer of
+/// multichannel sound (see `EngineOutputs`); a stand-in in the checks.
 @MainActor
 protocol EngineOutput: AnyObject {
     /// It stopped by itself (the route or its format changed).
     var stoppedByItself: (() -> Void)? { get set }
     var isRunning: Bool { get }
+    /// It can't play around the listener after all.
+    var refusedSurround: (() -> Void)? { get set }
     /// Seconds from when a frame is asked for to when it is heard.
     var latency: Double { get }
-    /// Set up for songs at `rate`, played with `tone`: called while stopped, before `start`.
-    func prepare(rate: Double, tone: EngineTone) throws
-    /// Another tone while it runs; not to one with another `path`, which needs `prepare`.
+    /// As it is set up now, the sound is made a few tenths of a second ahead: a pause, a seek or another song
+    /// would be heard that late. So it is stopped instead, which dies away by itself, and started again.
+    var isQueued: Bool { get }
+    /// Set up for songs at `rate`, played with `tone` and, when `surround` says how wide, around the listener:
+    /// called while stopped, before `start`.
+    func prepare(rate: Double, tone: EngineTone, surround: Float?) throws
+    /// Another tone while it runs; not to one that needs `prepare` (see `SeaglassEngine.Setup`).
     func setTone(_ tone: EngineTone)
+    /// Another width, while it plays around the listener.
+    func setWidth(_ width: Float)
     func start() throws
-    func stop()
+    /// The songs' frames it had taken and not played; nil when it can't tell.
+    @discardableResult func stop() -> Int?
 }
 
 /// A song as the engine plays it.
@@ -117,6 +127,18 @@ final class SeaglassEngine {
     private(set) var rate = 44_100.0
     private(set) var tone = EngineTone()
     private var speed: Float { tone.speed }
+    /// The songs around the listener, and how wide (0 to 1): "Audio spaziale Seaglass". In another key they
+    /// are in stereo: what changes it does so on two channels.
+    private(set) var surround: Float?
+    var isSurround: Bool { surround != nil && tone.semitones == 0 }
+    /// The output can't play around the listener: the songs are in stereo again.
+    var surroundRefused: (() -> Void)?
+
+    /// What the output is set up for: from one to another it is stopped and made again.
+    enum Setup: Equatable { case stereo(EngineTone.Path), around(turntable: Bool) }
+    private var setup: Setup {
+        isSurround ? .around(turntable: !tone.keepsPitch && speed != 1) : .stereo(tone.path)
+    }
     private var level: Float = 1
     /// The stretch of the song that goes round, in its own time.
     private(set) var loop: EngineLoop? {
@@ -169,6 +191,7 @@ final class SeaglassEngine {
         self.output = output
         self.renderer = renderer
         output.stoppedByItself = { [weak self] in self?.recover() }
+        output.refusedSurround = { [weak self] in self?.dropSurround() }
     }
 
     // MARK: What plays
@@ -243,9 +266,10 @@ final class SeaglassEngine {
         currentID = 0
         turn = 0
         renderer.setLevel(0)
-        if output.isRunning {
+        if output.isRunning, !output.isQueued {
             renderer.play(nil, fade: Int(0.02 * rate), equalPower: false)
         } else {
+            output.stop()
             renderer.replaceWhileStopped(with: nil)
         }
         for feed in feeds.values { feed.cancel() }
@@ -268,13 +292,19 @@ final class SeaglassEngine {
     /// The output on, set up for what plays. One that runs set up otherwise is stopped first, in silence.
     private func startSound() {
         guard output.isRunning, needsSetup || preparedRate != rate else {
+            isChanging = false
+            // Before the first frames are asked for: one that makes them ahead would have them silent.
+            renderer.setLevel(level)
             do {
                 try startOutput()
             } catch {
-                return giveUp(String(describing: error))
+                giveUp(String(describing: error))
             }
-            isChanging = false
-            return renderer.setLevel(level)
+            return
+        }
+        if output.isQueued {
+            lose()
+            return startSound()
         }
         isChanging = true
         renderer.setLevel(0)
@@ -292,9 +322,17 @@ final class SeaglassEngine {
         guard song != nil else { return }
         wantsPlay = false
         isWaiting = false
-        renderer.setLevel(0)
         stopTimer()
         state = .paused
+        guard !output.isQueued else {
+            stopToken += 1
+            if output.isRunning { lose() }
+            renderer.setLevel(0)
+            feeds[currentID]?.setFlowing(false)
+            letGo()
+            return
+        }
+        renderer.setLevel(0)
         rest(after: 0.08 + drain)
     }
 
@@ -336,8 +374,7 @@ final class SeaglassEngine {
 
     /// Stops the output at once: what it had taken and not played is heard again when it starts.
     private func lose() {
-        let frames = Int(lastLatency * rate * Double(speed))
-        output.stop()
+        let frames = output.stop() ?? Int(lastLatency * rate * Double(speed))
         renderer.restWhileStopped()
         settle()
         feeds[currentID]?.rewind(frames)
@@ -457,16 +494,44 @@ final class SeaglassEngine {
     func setTone(_ tone: EngineTone) {
         guard tone != self.tone else { return }
         // As the songs are the sound goes through nothing at all; otherwise it needs a unit in the way.
-        let same = tone.path == self.tone.path
+        let before = setup
         self.tone = tone
-        if same {
-            // Not set up for it yet: it will be, with this one.
-            if tone.path != .none, !needsSetup { output.setTone(tone) }
-            return
+        // Not set up for it yet: it will be, with this one.
+        if setup == before {
+            if !needsSetup, setup != .stereo(.none) { output.setTone(tone) }
+        } else {
+            setUpAgain()
         }
+    }
+
+    /// Around the listener, this wide, or in stereo (nil).
+    func setSurround(_ width: Float?) {
+        guard width != surround else { return }
+        let before = setup
+        surround = width
+        if setup != before {
+            setUpAgain()
+        } else if let width, isSurround, !needsSetup {
+            output.setWidth(width)
+        }
+    }
+
+    /// Down, changed, and up again: a tenth of a second or so.
+    private func setUpAgain() {
         needsSetup = true
-        // Down, changed, and up again: a tenth of a second or so.
         if output.isRunning, wantsPlay, currentID != 0 { startSound() }
+    }
+
+    /// In stereo from where the song is, whatever was wanted.
+    private func dropSurround() {
+        guard surround != nil else { return }
+        surround = nil
+        needsSetup = true
+        if output.isRunning {
+            lose()
+            if wantsPlay, currentID != 0 { startSound() }
+        }
+        surroundRefused?()
     }
 
     /// Goes round a stretch of the song, its own time, from now until told otherwise (nil) or until a seek
@@ -557,6 +622,9 @@ final class SeaglassEngine {
     /// paused at.
     private func change(to song: EngineSong, at time: Double, isSeek: Bool = true) {
         let time = loop?.place(of: time) ?? time
+        // The place left behind has seconds ready, and won't need more: from the network, reading on from there
+        // would only be in the way of the new one.
+        if isSeek { feeds[currentID]?.cancel() }
         let made = makeFeed(rate: rate, lanes: lanes(for: song))
         let id = made.id
         pending = (id, time, 0)
@@ -578,6 +646,7 @@ final class SeaglassEngine {
                 if self.wantsPlay {
                     made.setFlowing(true)
                     self.startTimer()
+                    if self.output.isQueued, !self.output.isRunning { self.startSound() }
                 }
                 self.followNext()
             }
@@ -592,7 +661,13 @@ final class SeaglassEngine {
             MainActor.assumeIsolated {
                 guard let self, self.pending?.id == id, self.pending?.seek != nil, self.wantsPlay else { return }
                 self.isWaiting = true
-                if self.output.isRunning { self.renderer.play(nil, fade: Int(Self.seekFade * self.rate), equalPower: false) }
+                guard self.output.isRunning else { return }
+                if self.output.isQueued {
+                    self.output.stop()
+                    self.renderer.replaceWhileStopped(with: nil)
+                } else {
+                    self.renderer.play(nil, fade: Int(Self.seekFade * self.rate), equalPower: false)
+                }
             }
         }
     }
@@ -601,7 +676,7 @@ final class SeaglassEngine {
     private func put(_ feed: EngineFeed) {
         currentID = feed.id
         turn = 0
-        if output.isRunning, preparedRate == feed.rate {
+        if output.isRunning, preparedRate == feed.rate, !output.isQueued {
             renderer.play(feed, fade: Int(Self.seekFade * feed.rate), equalPower: true)
         } else {
             // `load` has it stopped already when the rate changes.
@@ -641,19 +716,27 @@ final class SeaglassEngine {
 
     private func startOutput() throws {
         guard !output.isRunning else { return }
-        if needsSetup || preparedRate != rate {
-            renderer.prepare(rate: rate)
-            try output.prepare(rate: rate, tone: tone)
+        func prepare() throws {
+            needsSetup = true
+            try output.prepare(rate: rate, tone: tone, surround: isSurround ? surround : nil)
             preparedRate = rate
             needsSetup = false
         }
+        if needsSetup || preparedRate != rate {
+            renderer.prepare(rate: rate)
+            try prepare()
+        }
         do {
             try output.start()
+        } catch EngineError.unsupported where isSurround {
+            // Not around the listener, then.
+            surround = nil
+            try prepare()
+            try output.start()
+            surroundRefused?()
         } catch {
             // Set up for a route that is gone: once more from the start.
-            needsSetup = true
-            try output.prepare(rate: rate, tone: tone)
-            needsSetup = false
+            try prepare()
             try output.start()
         }
     }
@@ -695,10 +778,10 @@ final class SeaglassEngine {
                 guard let self, self.wantsPlay, self.stopToken == token, self.recoveries == attempt else { return }
                 do {
                     guard self.mayRecover?() ?? true else { throw EngineError.unsupported("route") }
+                    self.renderer.setLevel(self.level)
                     try self.startOutput()
                     self.recoveries = 0
                     self.isChanging = false
-                    self.renderer.setLevel(self.level)
                 } catch {
                     if attempt >= 8 {
                         self.recoveries = 0

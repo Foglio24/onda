@@ -219,6 +219,24 @@ func checkLongFile() {
     if case .failure = waitFor({ try await closed.open() }) { expect(true, "no network at all: said at once") } else { expect(false, "no network at all: said at once") }
     episode.server.set(broken: false)
 
+    // A place left behind on a slow network: what was asked for it is called off, and doesn't hold up the next.
+    episode.server.set(delay: 0.4)
+    let hurried = episode.stream(), reader = episode.source(hurried)
+    _ = waitFor { try await hurried.open() }
+    for place in [30, 200, 60] {
+        let left = episode.source(hurried)
+        try? left.seek(to: place * 48_000)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { left.stopWaiting() }
+        _ = read(left, 100)
+    }
+    let began = Date()
+    try? reader.seek(to: 130 * 48_000)
+    let last = read(reader, 4_000)
+    // Its bytes come in two or three requests, one after another.
+    expect(last?.left == Array(episode.sound.left[(130 * 48_000)..<(130 * 48_000 + 4_000)]) && Date().timeIntervalSince(began) < 1.4 && hurried.called == 3,
+           "three places left behind on a slow network: their requests are called off (\(hurried.called)), the fourth comes in \(format(Date().timeIntervalSince(began), 2)) s")
+    episode.server.set(delay: 0)
+
     // Nobody wants it any more: whoever waits is let go.
     episode.server.set(delay: 30)
     let left = Episode.small, slow = LongOpusStream(limits: left) { try await episode.server.fetch($0) }

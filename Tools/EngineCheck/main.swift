@@ -7,6 +7,7 @@
 //  - the reverb and the echo: nothing at all when off, no click, never over full scale;
 //  - an episode or a song too long to be decoded whole: any place of it on the exact sample, a slow or broken
 //    network waited for;
+//  - the songs around the listener: the remix as they play, made ahead and taken back at a pause or a seek;
 //  - the engine itself, playing in real time to a stand-in for the output: the times it tells, the next
 //    song, changes of route, failures, and a long run of random orders.
 // Run from the repository root: bash Tools/EngineCheck/run.sh
@@ -34,6 +35,7 @@ if part == nil || part == "--core-only" || part == "--effects-only" { checkEffec
 if part == nil || part == "--long-only" { checkLongFile() }
 Task { @MainActor in
     if part == nil || part == "--late-only" { await checkLongOnEngine() }
+    if part == nil || part == "--around-only" { await checkAround() }
     if part == nil || part == "--steps-only" || part == "--random-only" { await checkEngine() }
     print(failures == 0 ? "\nAll engine checks passed (\(format(Date().timeIntervalSince(started), 0)) s)" : "\n\(failures) FAILED")
     exit(failures == 0 ? 0 : 1)

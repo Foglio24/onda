@@ -68,8 +68,10 @@ struct EngineLoop: Sendable, Equatable {
 final class EngineFeed: @unchecked Sendable {
     /// Seconds kept ready. What changes later than this before it is heard needs another feed.
     static let depth = 5.0
-    /// Seconds already read that stay in the ring: what a device that went away took with it is heard again.
-    static let history = 0.5
+    /// Seconds already read that stay in the ring: what a device that went away took with it is heard again,
+    /// and so is what was made ahead for one that is stopped (see `EngineQueue`). With `depth` it fits in the
+    /// ring a song at 44.1 kHz has.
+    static let history = 0.9
     private static let chunk = 4_096
 
     let id: Int
@@ -663,6 +665,9 @@ final class EngineFeed: @unchecked Sendable {
     @inline(__always)
     func consume(_ count: Int) { taken.store(taken.load(ordering: .relaxed) + count, ordering: .releasing) }
 
+    /// All of it is there, to its last frame.
+    var isWhole: Bool { written.load(ordering: .acquiring) >= end.load(ordering: .acquiring) }
+
     @inline(__always)
     var isOver: Bool { taken.load(ordering: .relaxed) >= end.load(ordering: .acquiring) }
 
@@ -680,8 +685,10 @@ final class EngineFeed: @unchecked Sendable {
     func rewind(_ frames: Int) {
         let now = taken.load(ordering: .acquiring)
         furthest = max(furthest, now)
-        guard after.load(ordering: .acquiring) == 0 else { return }
-        taken.store(max(0, furthest - kept, now - max(0, frames)), ordering: .releasing)
+        // The silence after its end first.
+        let silent = after.load(ordering: .acquiring), back = max(0, frames)
+        after.store(max(0, silent - back), ordering: .releasing)
+        taken.store(max(0, furthest - kept, now - max(0, back - silent)), ordering: .releasing)
     }
 
     /// Which of its songs is at a frame of the feed, and that song's time there.
