@@ -2,6 +2,7 @@ import Foundation
 
 /// Downloads a file in 1 MB ranges, four at a time.
 /// YouTube throttles a plain full-file request to about playback speed, but serves ranges at full speed.
+/// A file it refuses, even only the rest of it, fails with `.badServerResponse`; any other error is the network's.
 enum ChunkedDownload {
     private static let chunkSize = 1 << 20
     private static let parallelRequests = 4
@@ -62,7 +63,16 @@ enum ChunkedDownload {
     private static func range(_ url: URL, from start: Int, to end: Int) async throws -> (data: Data, total: Int?) {
         var request = URLRequest(url: url)
         request.setValue("bytes=\(start)-\(end)", forHTTPHeaderField: "Range")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let data: Data, response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(for: request)
+        } catch {
+            try Task.checkCancellation()
+            // An address that serves only the first part of a file closes the connection there, as a network that
+            // goes does: whether the end of this range is refused tells the two apart.
+            if await refuses(url, at: end) { throw URLError(.badServerResponse) }
+            throw error
+        }
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         if http.statusCode == 200 { return (data, nil) }
         guard http.statusCode == 206 else { throw URLError(.badServerResponse) }
@@ -70,6 +80,14 @@ enum ChunkedDownload {
         let total = http.value(forHTTPHeaderField: "Content-Range")?
             .split(separator: "/").last.flatMap { Int($0) }
         return (data, total)
+    }
+
+    private static func refuses(_ url: URL, at byte: Int) async -> Bool {
+        var request = URLRequest(url: url)
+        request.setValue("bytes=\(byte)-\(byte)", forHTTPHeaderField: "Range")
+        request.timeoutInterval = 10
+        guard let (_, response) = try? await URLSession.shared.data(for: request) else { return false }
+        return [403, 404, 410].contains((response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 
     private static func replace(_ destination: URL, with file: URL) throws {

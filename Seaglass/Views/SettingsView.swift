@@ -327,6 +327,7 @@ private struct AudioSettingsView: View {
     @AppStorage(Preferences.downloadQuality) private var downloadQuality = Preferences.defaultDownloadQuality
     @AppStorage(Preferences.preferDolby) private var preferDolby = true
     @AppStorage(Preferences.opusFromStart) private var opusFromStart = true
+    @AppStorage(Preferences.audioEngine) private var audioEngine: AudioEngineKind = .apple
     @AppStorage(Preferences.spatialAudio) private var spatialAudio = true
     @AppStorage(Preferences.normalizeVolume) private var normalizeVolume = true
     @AppStorage(Preferences.volumeLevel) private var volumeLevel: VolumeLevel = .normal
@@ -408,13 +409,31 @@ private struct AudioSettingsView: View {
                 Toggle(isOn: $opusFromStart) {
                     Label("Opus dal primo suono", systemImage: "waveform")
                 }
+                // Motore Seaglass always streams so.
+                .disabled(audioEngine == .seaglass)
             } header: {
                 Text("Formato")
             } footer: {
                 Text("Con Opus dal primo suono i brani partono subito in Opus invece che in AAC.")
             }
+
+            Section {
+                Picker(selection: $audioEngine) {
+                    ForEach(AudioEngineKind.allCases) { Text(verbatim: engineTitle($0)).tag($0) }
+                } label: {
+                    Label("Motore audio", systemImage: "cpu")
+                }
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta.")
+                    Text("Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco.")
+                    Text("Con il Motore Seaglass anche i podcast e i brani lunghi partono subito e saltano subito in ogni punto. L'Audio spaziale Seaglass nasce mentre ascolti e funziona insieme ad AutoMix, Tempo e Karaoke; se cambi la tonalità, i brani suonano in stereo.")
+                    Text("Il Dolby resta al Motore Apple, e così l'audio spaziale del sistema.")
+                }
+            }
         }
         .settingsPage("Audio")
+        .onChange(of: audioEngine) { _, _ in player.applyEnginePreference() }
         .onChange(of: spatialAudio) { _, _ in player.applySpatialAudioPreference() }
         .onChange(of: normalizeVolume) { _, _ in player.applyAudioEffectsPreference() }
         .onChange(of: volumeLevel) { _, _ in player.applyAudioEffectsPreference() }
@@ -426,6 +445,11 @@ private struct AudioSettingsView: View {
         .onChange(of: nightMode) { _, _ in SoundSettings.shared.settingsChanged() }
         .onChange(of: restoreTreble) { _, _ in SoundSettings.shared.settingsChanged() }
         .onChange(of: carMode) { _, _ in SoundSettings.shared.settingsChanged() }
+    }
+
+    /// An engine's name in the picker: Seaglass's is a beta.
+    private func engineTitle(_ kind: AudioEngineKind) -> String {
+        kind == .seaglass ? "\(kind.title) · \(String(localized: "Beta"))" : kind.title
     }
 
     /// Seaglass's own sound: its five-channel remix, Loudness dinamica, the crossfeed, the headphone
@@ -1234,6 +1258,7 @@ private struct DiagnosticsSettingsView: View {
     @AppStorage(Preferences.nowPlayingBackend) private var nowPlayingBackend = ""
     @AppStorage(Preferences.lastRouteChange) private var lastRouteChange = ""
     @AppStorage(Preferences.lastHandover) private var lastHandover = ""
+    @AppStorage(Preferences.lastEngineFallback) private var lastEngineFallback = ""
     @AppStorage(Preferences.lastAutoMixChoice) private var lastAutoMixChoice = ""
 
     var body: some View {
@@ -1304,6 +1329,10 @@ private struct DiagnosticsSettingsView: View {
                 LabeledContent("Sistema usato", value: nowPlayingBackend.isEmpty ? "—" : nowPlayingBackend)
                 LabeledContent("Ultimo cambio di uscita audio", value: lastRouteChange.isEmpty ? "—" : lastRouteChange)
                     .textSelection(.enabled)
+                if !lastEngineFallback.isEmpty {
+                    LabeledContent("Ultimo ripiego sul Motore Apple", value: lastEngineFallback)
+                        .textSelection(.enabled)
+                }
                 LabeledContent("Ultimo passaggio AutoMix", value: lastHandover.isEmpty ? "—" : lastHandover)
                     .textSelection(.enabled)
                 VStack(alignment: .leading, spacing: 4) {

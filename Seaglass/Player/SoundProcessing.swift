@@ -199,16 +199,6 @@ struct TrebleRestorer {
     }
 }
 
-/// Keeps a sample within full scale: untouched up to 0.9, then bent smoothly towards 1, so a peak
-/// the crossfeed or a lift pushes over is rounded instead of cut.
-@inline(__always)
-func softClip(_ x: Float) -> Float {
-    let magnitude = abs(x)
-    guard magnitude > 0.9 else { return x }
-    let bent = 0.9 + 0.1 * Float(tanh(Double(magnitude - 0.9) / 0.1))
-    return x < 0 ? -bent : bent
-}
-
 /// What the audio taps read for Seaglass's own sound (see `SoundProcessor`): written on the main
 /// thread, read on the audio thread without waiting.
 final class SoundParameters: @unchecked Sendable {

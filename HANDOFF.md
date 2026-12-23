@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.51.0 (build 125) | `v1.51.0`, the repository's "Latest"; AltStore source at 1.51.0 / 125 | `main` |
+| iPhone, iPad, Mac | 1.52.0 (build 126) | `v1.52.0`, the repository's "Latest"; AltStore source at 1.52.0 / 126 | `main` |
 | Android | 0.13.1 (versionCode 21), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.13.1` (not Latest) | `main`, `android/` |
 | Windows | 1.14.1 | `windows-v1.14.1` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -636,3 +636,63 @@ on Android, nothing on Windows).
 - [ ] Ordina per il mix, Prova AutoMix, Modalità serata.
 - [ ] Song recognition (microphone), podcasts, Spotify sync, saved albums and artists, "what's new", the
   playlists' Mix.
+
+## 10. Motore Seaglass: a second audio engine on iOS (beta, published in 1.52.0)
+
+The owner asked for it on 2026-12-22, with these rules: chosen in the settings beside Apple's, AutoMix, Tempo and
+Karaoke all working on it, and no jump, distortion or bug between one mix and the next. It was kept off GitHub until
+the owner asked, on 2026-12-23, for one release with everything (1.52.0). It is still marked "Beta" and Apple's is the default.
+
+- **Where.** `Seaglass/Player/Engine/`: `EngineFeed` puts the sound together some five seconds ahead on its
+  own queue, `EngineRenderer` is the audio thread, `SeaglassEngine` is the player, `EngineFiles` reads files and
+  Opus streams, `EngineLongStream` the long ones, `EngineOutputs` has the two outputs (`EngineAudioOutput`,
+  AVAudioEngine in stereo; `EngineAroundOutput`, around the listener), `EngineFollow` decides what follows a song. The rest is
+  "Motore Seaglass" at the end of `PlayerController.swift`. The setting is Impostazioni › Audio › Motore audio
+  (`audio.engine`, Apple's by default, kept on the device and not in the account).
+- **How songs meet.** AutoMix's rendered mix is lined up with the playing song on the exact sample, then the next
+  song's own file takes over from the mix in the same way. Without a mix: an equal-power crossfade, or one song
+  after the other with no gap.
+- **What only it does** (asked for on 2026-12-23): AutoMix and the crossfade at any tempo (the songs are mixed at
+  their own speed, and the tempo changes what comes out); AutoMix with the karaoke on, once the next song's parts
+  are ready (`prepareNextParts`; the mix is made twice, of the voices and of the backings, and a transition designed
+  in a playlist becomes a plain crossfade); the key from -6 to +6 semitones; reverb and echo (`EngineEffects`), with
+  the presets "Slowed + reverb" and "Nightcore"; loops of 1, 2, 4 or 8 bars on the beat (`EngineBars`), where "Avanti"
+  is a cut; with the queue repeated, the first song joined to the last. All of it is in the Tempo panel
+  (`TempoView`), Premium as the tempo is, and shown only with this engine chosen.
+- **Podcasts and songs over 20 minutes** (asked for on 2026-12-23, with the next one) are read in pieces, a few minutes
+  around the place heard and never the whole file (`LongOpusStream`): the WebM file's index says where each moment is.
+  An episode has its own speed and no key, effects or loops; AutoMix and the separation leave long songs alone.
+- **"Audio spaziale Seaglass" as the songs play.** `EngineSurround` puts them on six channels: a song in one piece as it
+  is in front with its ambience behind, one in its two parts with the voice in the centre. The player starts with the
+  first and goes to the second once the song is separated (`startSurround`; the next two are separated ahead, in the
+  foreground only). AVAudioEngine can't have more than two channels placed by the system's spatial audio, so they go
+  to `AVSampleBufferAudioRenderer` (`EngineSystemSink`), made 0.25 s ahead by `EngineQueue`: a pause, a seek, another
+  song or another tempo end that run and start a new one from the very sample. In another key it is stereo. Over
+  AirPlay, or where the renderer refuses, the five-channel file plays on AVPlayer, as with Apple's engine.
+- **Its mixes' files** hold three seconds of the next song after the mix, not all of it (`SegueRender.render`,
+  `rest`): `PlannedTransition.engineOnly` keeps them from AVPlayer.
+- **What stays with Apple's.** Dolby, the "Risparmio" quality and anything streamed in AAC, and the system's own spatial
+  audio on stereo songs. With the crossfade or AutoMix on, the song that follows one of these stays
+  there too, until a song is chosen by hand. If the engine can't go on, AVPlayer takes the song from the same
+  point; the reason is in Diagnostica.
+- **Streaming is in Opus** even at "Alta": the app decodes it itself as it comes in.
+- **Checks.** `Tools/EngineCheck` (runs on Linux too; `SANITIZE=thread` for races), `Tools/EngineFilesCheck` and the
+  engine's part of `Tools/OpusStreamCheck` (macOS). `Tools/EngineScene` plays it in the Mac app and records it
+  (`ONLY=around` for the spatial audio alone). A gap of 15 to 20 ms in a recording, with the song going on from the very
+  next sample, is CI's machine skipping a beat: the engine takes 0.2 ms of the 10 it has. Record it again to be sure.
+- **A song silent after its first half minute, not paused** (the owner, on the Mac, 2026-12-23; fixed in 1.52.0, on
+  both engines). Now and then YouTube gives a link that serves only the first
+  part of a song and answers 403 to the rest: seen once in some forty tries, on "Despacito", with the app's own request.
+  At the Opus qualities the first range (512 KB) is 32 s of music. The stream gave up, but AVPlayer reports no error for a
+  song it has started: it waited for ever, and `watchStall` left Opus streams out. Now `StreamAddress` asks for another
+  address **once, in the same way as the first** (never another client: SECURITY.md) and the song goes on from the same
+  byte, unheard. Refused again, the item ends where what is decoded does and AAC goes on from there (`follow(opus:)`,
+  `playAAC`); when nothing comes at all, after 8 s (`watchStall`, `watchEngineStall`). AAC from the start ("Alta") has its
+  copy made by another link too (`prepareCopy`), and a song nothing serves says so: `ChunkedDownload` tells a refusal from a
+  lost network, which is waited for. A retry keeps the song's place
+  (`takenOver`). Checks: `Tools/OpusStreamCheck` (the stream, against a server that cuts it) and `Tools/CutScene` (the Mac
+  app on both engines). Which of these the owner's Mac met isn't known: Impostazioni › Diagnostica says when AAC took over.
+- **A private repository**, `seaglass-beta` (the owner agreed to it), built the engine before it was published. It must stay
+  private, its macOS minutes are few, and since 1.52.0 nothing needs it.
+- **Never tried on a device yet**: calls, headphones pulled out, AirPlay, Bluetooth, a USB converter, the battery, and the
+  spatial audio on real AirPods (the Mac's scene records what the system is given, not what it makes of it).

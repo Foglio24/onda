@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Opens Seaglass for Mac at a few screens (see Seaglass/App/LaunchScene.swift) and saves a picture
 # of its window each time, as run.sh does on the simulators. In English, in dark mode.
-# Usage: bash Tools/Screenshots/mac.sh <Seaglass.app built for Mac> <output folder> [classic|onda|browse]
+# Usage: bash Tools/Screenshots/mac.sh <Seaglass.app built for Mac> <output folder> [classic|onda|browse|engine]
 set -uo pipefail
 app="$1"
 out="$2"
@@ -114,6 +114,16 @@ if [ "${3:-}" = "onda" ]; then
   shot mac-onda-5-settings 6 settings -theme.style onda -theme.mode dark
   shot mac-onda-6-home-light 16 home -theme.style onda -theme.mode light
   shot mac-onda-7-library-light 8 library-playlist -theme.style onda -theme.mode light
+  pkill -x Seaglass 2>/dev/null
+  exit 0
+fi
+
+# The tempo panel with Motore Seaglass: its fader, and what is below it.
+if [ "${3:-}" = "engine" ]; then
+  shot mac-engine-1-tempo 7 player-demo -SeaglassPanel tempo -audio.engine seaglass -theme.style seaglass -theme.mode dark
+  shot mac-engine-2-effects 7 player-demo -SeaglassPanel tempo-end -audio.engine seaglass -playback.tempo 0.25 -playback.tempoRange 0.25 -playback.keyLock NO -theme.style seaglass -theme.mode dark
+  shot mac-engine-3-effects-onda 7 player-demo -SeaglassPanel tempo-end -audio.engine seaglass -playback.key 2 -playback.echo 0.3 -theme.style onda -theme.mode dark
+  shot mac-engine-4-effects-light 7 player-demo -SeaglassPanel tempo-end -audio.engine seaglass -playback.reverb 0.45 -playback.tempo 0.045 -theme.style seaglass -theme.mode light
   pkill -x Seaglass 2>/dev/null
   exit 0
 fi

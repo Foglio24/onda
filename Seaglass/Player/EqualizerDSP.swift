@@ -299,3 +299,13 @@ enum EqualizerDesign {
         return sections.reduce(20 * log10(Double(preamp(vector)))) { $0 + $1.response(at: frequency, sampleRate: sampleRate) }
     }
 }
+
+/// Keeps a sample within full scale: untouched up to 0.9, then bent smoothly towards 1, so a peak
+/// the crossfeed or a lift pushes over is rounded instead of cut.
+@inline(__always)
+func softClip(_ x: Float) -> Float {
+    let magnitude = abs(x)
+    guard magnitude > 0.9 else { return x }
+    let bent = 0.9 + 0.1 * Float(tanh(Double(magnitude - 0.9) / 0.1))
+    return x < 0 ? -bent : bent
+}

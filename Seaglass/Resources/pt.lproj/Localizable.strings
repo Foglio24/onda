@@ -444,6 +444,7 @@
 "primo audio %@" = "primeiro áudio %@";
 "Opus non riuscito: AAC" = "Opus falhou: AAC";
 "Ultimo ripiego su AAC" = "Último recurso ao AAC";
+"Ultimo ripiego sul Motore Apple" = "Último recurso ao motor da Apple";
 "Mix" = "Mix";
 "Mix attivo" = "Mix ativado";
 "Le transizioni tra i brani della playlist come le scegli tu: preset, volume, EQ, filtri, effetti e loop. Suonano quando ascolti la playlist, anche con AutoMix spento; dove non cambi nulla decide AutoMix." = "As transições entre as músicas da playlist do jeito que você escolher: predefinições, volume, EQ, filtros, efeitos e loops. Elas tocam quando você ouve a playlist, mesmo com o AutoMix desativado; onde você não mudar nada, o AutoMix decide.";
@@ -611,6 +612,12 @@
 "AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette." = "O AutoMix escolhe como passar de uma música para a outra, no ritmo como um DJ quando o andamento permite.";
 "Avvio dei brani" = "Início das músicas";
 "Con Opus dal primo suono i brani partono subito in Opus invece che in AAC." = "Com Opus desde a primeira nota, as músicas começam direto em Opus em vez de AAC.";
+"Motore audio" = "Motor de áudio";
+"Motore Apple" = "Motor da Apple";
+"Motore Seaglass" = "Motor Seaglass";
+"Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "O motor Seaglass une as músicas e as mixagens do AutoMix na amostra exata e lê os FLAC como são. No streaming toca em Opus, mesmo com a qualidade Alta.";
+"Con il Motore Seaglass anche i podcast e i brani lunghi partono subito e saltano subito in ogni punto. L'Audio spaziale Seaglass nasce mentre ascolti e funziona insieme ad AutoMix, Tempo e Karaoke; se cambi la tonalità, i brani suonano in stereo." = "Com o motor Seaglass, os podcasts e as músicas longas também começam na hora e pulam na hora para qualquer ponto. O Áudio Espacial Seaglass é criado enquanto você ouve e funciona junto com o AutoMix, o Andamento e o karaokê; se você mudar o tom, as músicas tocam em estéreo.";
+"Il Dolby resta al Motore Apple, e così l'audio spaziale del sistema." = "O Dolby continua no motor da Apple, assim como o Áudio Espacial do sistema.";
 "Formato" = "Formato";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "As atualizações são instaladas com Sideloadly, AltStore ou SideStore. As baixadas ficam no app Arquivos, em Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "A capa interativa se inclina com o dispositivo; toque duas vezes para curtir uma música.";
@@ -1135,6 +1142,22 @@
 "Ascoltata con Seaglass: %@" = "Ouvida com o Seaglass: %@";
 "e altri %lld" = "e mais %lld";
 "AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app." = "O AutoMix nas suas músicas faz parte do Premium: esta demonstração usa só as músicas criadas pelo app.";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "Com o motor Seaglass, o AutoMix e a transição suave continuam em qualquer andamento.";
+"Loop" = "Loop";
+"Loop di battute: %lld" = "Loop de compassos: %lld";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "Repete no ritmo 1, 2, 4 ou 8 compassos, a partir do que você ouve. Toque de novo para a música seguir.";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "Não dá para fazer um loop aqui: o ritmo não é claro o bastante ou a música está prestes a acabar.";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "O que toca agora usa o motor da Apple: loops, tom e efeitos voltam com as músicas do motor Seaglass.";
+"Tonalità" = "Tom";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "Sobe ou desce as músicas em até 6 semitons sem mudar a velocidade.";
+"Riverbero" = "Reverb";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "O eco se repete no ritmo da música. Slowed + reverb e Nightcore mudam juntos o andamento, a altura e os efeitos; toque de novo para voltar ao som de antes.";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Com o motor Seaglass, o AutoMix funciona também com o Andamento alterado e com o karaokê, e o painel Andamento ganha loops, tom, reverb e eco.";
+"Karaoke: preparo il prossimo brano…" = "Karaokê: preparando a próxima música…";
+"Audio spaziale: preparo il prossimo brano…" = "Áudio espacial: preparando a próxima música…";
+
 "Parola per parola" = "Palavra por palavra";
 "Riga per riga" = "Linha por linha";
 "Solo testo" = "Só texto";

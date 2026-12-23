@@ -444,6 +444,7 @@
 "primo audio %@" = "最初の音声 %@";
 "Opus non riuscito: AAC" = "Opus 失敗：AAC";
 "Ultimo ripiego su AAC" = "前回の AAC への切り替え";
+"Ultimo ripiego sul Motore Apple" = "最後にAppleエンジンへ切り替えた曲";
 "Mix" = "ミックス";
 "Mix attivo" = "ミックス オン";
 "Le transizioni tra i brani della playlist come le scegli tu: preset, volume, EQ, filtri, effetti e loop. Suonano quando ascolti la playlist, anche con AutoMix spento; dove non cambi nulla decide AutoMix." = "プレイリストの曲間のトランジションを自由に設定：プリセット、音量、EQ、フィルター、エフェクト、ループ。AutoMix がオフでもプレイリストを聴くときに再生され、何も変更していない部分は AutoMix が決めます。";
@@ -611,6 +612,12 @@
 "AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette." = "AutoMix は曲から曲への移り方を選び、リズムが合うときは DJ のようにビートをそろえます。";
 "Avvio dei brani" = "曲の開始";
 "Con Opus dal primo suono i brani partono subito in Opus invece che in AAC." = "「最初の音から Opus」がオンのとき、曲は AAC ではなくすぐに Opus で始まります。";
+"Motore audio" = "オーディオエンジン";
+"Motore Apple" = "Appleエンジン";
+"Motore Seaglass" = "Seaglassエンジン";
+"Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "Seaglassエンジンは、曲とAutoMixのミックスをサンプル単位で正確につなぎ、FLACをそのまま読み込みます。ストリーミングでは、音質が「高」でもOpusで再生します。";
+"Con il Motore Seaglass anche i podcast e i brani lunghi partono subito e saltano subito in ogni punto. L'Audio spaziale Seaglass nasce mentre ascolti e funziona insieme ad AutoMix, Tempo e Karaoke; se cambi la tonalità, i brani suonano in stereo." = "Seaglassエンジンでは、ポッドキャストや長い曲もすぐに始まり、どの位置にもすぐに移動できます。Seaglass空間オーディオは聴いている間に作られ、AutoMix、テンポ、カラオケと一緒に使えます。キーを変えると、曲はステレオで再生されます。";
+"Il Dolby resta al Motore Apple, e così l'audio spaziale del sistema." = "Dolbyは引き続きAppleエンジンで再生され、システムの空間オーディオも同様です。";
 "Formato" = "フォーマット";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "アップデートは Sideloadly、AltStore、SideStore でインストールします。ダウンロードしたものは「ファイル」App の Seaglass › %@ にあります。";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "インタラクティブなカバーはデバイスに合わせて傾きます。ダブルタップで曲に「いいね」できます。";
@@ -1135,6 +1142,22 @@
 "Ascoltata con Seaglass: %@" = "Seaglassで再生：%@";
 "e altri %lld" = "ほか%lld曲";
 "AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app." = "自分の曲でのAutoMixはPremiumの機能です。このデモではアプリが作成した曲だけを使います。";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "Seaglassエンジンでは、どのテンポでもAutoMixとクロスフェードが続きます。";
+"Loop" = "ループ";
+"Loop di battute: %lld" = "%lld小節のループ";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "今聞こえている小節から1、2、4、8小節をビートに合わせて繰り返します。もう一度タップすると曲が先へ進みます。";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "ここではループを作れません：ビートがはっきりしないか、曲がもうすぐ終わります。";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "今再生しているものはAppleエンジンを使っています。ループ、キー、エフェクトはSeaglassエンジンの曲で再び使えます。";
+"Tonalità" = "キー";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "速さを変えずに、曲を最大6半音まで上げ下げします。";
+"Riverbero" = "リバーブ";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "エコーは曲のビートに合わせて繰り返します。Slowed + reverbとNightcoreはテンポ、音の高さ、エフェクトをまとめて変えます。もう一度タップすると元の音に戻ります。";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Seaglassエンジンでは、テンポを変えていてもカラオケ中でもAutoMixが使え、テンポの画面にループ、キー、リバーブ、エコーが加わります。";
+"Karaoke: preparo il prossimo brano…" = "カラオケ：次の曲を準備中…";
+"Audio spaziale: preparo il prossimo brano…" = "空間オーディオ：次の曲を準備中…";
+
 "Parola per parola" = "単語ごと";
 "Riga per riga" = "行ごと";
 "Solo testo" = "テキストのみ";
