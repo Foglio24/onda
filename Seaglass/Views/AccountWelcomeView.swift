@@ -12,6 +12,7 @@ struct AccountWelcomeView: View {
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
     @State private var size = CGSize.zero
+    @State private var fits = true
 
     /// Wide and low (an iPhone on its side, a Mac's small window): the buttons go beside the text.
     private var wide: Bool { size.width > 700 && size.height < 720 }
@@ -35,6 +36,9 @@ struct AccountWelcomeView: View {
             // In the middle while it fits, scrolling when the text is large.
             .defaultScrollAnchor(.center, for: .alignment)
             .scrollBounceBehavior(.basedOnSize)
+            // Not cut at its edges, the card's shadow with it, unless there is something to scroll.
+            .onScrollGeometryChange(for: Bool.self) { $0.contentSize.height <= $0.containerSize.height + 1 } action: { fits = $1 }
+            .scrollClipDisabled(fits)
             .scrollIndicators(.hidden)
             actions
                 .frame(maxWidth: wide ? 300 : .infinity)
