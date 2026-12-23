@@ -286,7 +286,7 @@ struct OpusStreamCheck {
             // Without a sound card (some build machines) AVPlayer doesn't move: then only reported.
             if stoppedAt > 0.1 || item.status == .failed {
                 expect(ended.value && item.status == .readyToPlay && short.failure != nil && abs(stoppedAt - short.decodedSeconds) < 0.05,
-                       "AVPlayer plays all of the \(format(short.decodedSeconds, 3)) s decoded and ends there (\(format(stoppedAt, 3)) s, "
+                       "AVPlayer plays all of the \(format(short.decodedSeconds, 3)) s decoded and ends there (\(ended.value ? "ended" : "waiting") at \(format(stoppedAt, 3)) s, "
                        + "\(item.error.map { "\($0)" } ?? "no error"))")
             } else {
                 print("     AVPlayer doesn't play here")

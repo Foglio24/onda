@@ -650,7 +650,7 @@ final class OpusStream: NSObject, @unchecked Sendable {
             var offset = Int(dataRequest.currentOffset)
             while offset < end, let piece = bytes(at: offset, upTo: min(end, offset + (512 << 10)),
                                                   declared: declared, channels: channels,
-                                                  decoded: decoded, finished: finished) {
+                                                  decoded: decoded, finished: finished, failed: failure != nil) {
                 dataRequest.respond(with: piece)
                 offset += piece.count
             }
@@ -664,7 +664,8 @@ final class OpusStream: NSObject, @unchecked Sendable {
 
     /// The file's bytes from `offset`: the header, then the PCM decoded so far (silence past the
     /// end of a song shorter than it said). Nil while they aren't decoded yet.
-    private func bytes(at offset: Int, upTo end: Int, declared: Int, channels: Int, decoded: Int, finished: Bool) -> Data? {
+    private func bytes(at offset: Int, upTo end: Int, declared: Int, channels: Int, decoded: Int, finished: Bool,
+                       failed: Bool) -> Data? {
         let headerSize = container.headerSize
         if offset < headerSize {
             return header(frames: declared, channels: channels, final: false).subdata(in: offset..<min(headerSize, end))
@@ -686,6 +687,10 @@ final class OpusStream: NSObject, @unchecked Sendable {
                 return nil
             }
         }
+        // AVFoundation reads whole blocks: without some silence after what a failed stream left, its last tenth of a
+        // second wouldn't play. The item stops before the silence (see `playbackEnd`).
+        let padded = headerSize + decoded + Self.tailPadding
+        if failed, offset < padded { return Data(count: min(limit, padded) - offset) }
         // A song shorter than it said: silence up to the length it said.
         guard finished else { return nil }
         return Data(count: limit - offset)
