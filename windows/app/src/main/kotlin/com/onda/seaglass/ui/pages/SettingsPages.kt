@@ -43,6 +43,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -377,8 +378,15 @@ fun SettingsPage() {
         notesFor?.let { ready -> ReleaseNotesDialog(ready.version, ready.notes) { notesFor = null } }
 
         SectionHeader(tr("Informazioni"))
+        val invitation = androidx.compose.ui.platform.LocalClipboardManager.current
         Group {
             SettingRow("Seaglass ${BuildConfig.VERSION}", tr("Seaglass non è un'app ufficiale e non è affiliata a YouTube o Google."))
+            SettingRow(tr("Consiglia Seaglass"), com.onda.seaglass.core.Sharing.HOST) {
+                PillButton(tr("Copia messaggio")) {
+                    invitation.setText(androidx.compose.ui.text.AnnotatedString(com.onda.seaglass.core.Sharing.invitation()))
+                    Nav.toast(tr("Copiato: incollalo dove vuoi."))
+                }
+            }
             // What the app noted (songs that couldn't play, AutoMix's choices), to send when something goes wrong.
             SettingRow(tr("Registro dell'app"), tr("Se qualcosa non va, invia questo file insieme a uno screenshot.")) {
                 PillButton(tr("Apri cartella")) {
@@ -594,6 +602,9 @@ private fun SoundSection() {
     )
 }
 
+private fun dateTime(time: Long): String = java.time.Instant.ofEpochMilli(time).atZone(java.time.ZoneId.systemDefault())
+    .format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT).withLocale(L10n.locale))
+
 @Composable
 fun AccountPage() {
     val palette = LocalPalette.current
@@ -603,6 +614,10 @@ fun AccountPage() {
     val lastSync by Account.lastSync.collectAsState()
     val error by Account.error.collectAsState()
     val waiting by Account.waiting.collectAsState()
+    val premiumEnabled by Account.premiumEnabled.collectAsState()
+    val trialError by Account.trialError.collectAsState()
+    // The trial may have been started, or have ended, since the account was last read.
+    LaunchedEffect(signedIn) { if (signedIn) Account.refreshNow() }
     Page {
         Text(tr("Account Seaglass"), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = palette.text)
         if (!signedIn) {
@@ -617,16 +632,26 @@ fun AccountPage() {
         }
         Group {
             SettingRow(details?.name ?: details?.email ?: "", details?.email)
-            SettingRow(tr("Piano"), if (details?.premium == true) "Seaglass Premium" else tr("Gratuito"))
+            val trial = details?.trial
+            val premium = details?.premium == true
+            SettingRow(tr("Piano"), if (premium) "Seaglass Premium" else tr("Gratuito")) {
+                // Premium is bought on the website; during the free trial too, for who wants to go on.
+                if (premiumEnabled && (!premium || trial?.active == true)) PillButton(tr("Passa a Premium")) { Account.openAccountPage(premium = true) }
+            }
+            if (premium && trial?.active == true) SettingRow(tr("Prova gratuita fino al"), dateTime(trial.endsAt))
+            if (premiumEnabled && !premium && trial?.available == true) {
+                SettingRow(
+                    tr("Prova gratis per %lld giorni", trial.days),
+                    trialError ?: tr("Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola.", trial.days),
+                ) { PillButton(tr("Prova gratis"), prominent = true) { Account.startTrial() } }
+            }
+            if (premiumEnabled && !premium && trial?.ended == true) SettingRow(tr("La tua prova gratuita è finita."))
             SettingRow(
                 tr("Sincronizzazione"),
                 when (val current = sync) {
                     Account.Sync.Syncing -> tr("Sincronizzazione in corso…")
                     is Account.Sync.Failed -> current.message
-                    Account.Sync.Idle -> lastSync?.let {
-                        tr("Ultima sincronizzazione: %@", java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault())
-                            .format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT).withLocale(L10n.locale)))
-                    }
+                    Account.Sync.Idle -> lastSync?.let { tr("Ultima sincronizzazione: %@", dateTime(it)) }
                 },
             ) { PillButton(tr("Sincronizza ora")) { Account.syncNow() } }
         }

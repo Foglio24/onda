@@ -1,5 +1,16 @@
 # Seaglass for Windows changelog
 
+## 1.13.0 (2026-12-23)
+
+### Added
+- **Try Premium free for 7 days.** With a Seaglass account, once: every Premium feature, AutoMix included, with no card and no renewal. It starts with a tap from any Premium feature or from your account's page, works on all your devices, and ends by itself. The account shows until when it runs.
+- **Copy a playlist's songs** from its page: a message with the songs (the first 30) and Seaglass's website, to paste where you like. On the phones it is sent through the share menu.
+- **Recommend Seaglass** (Impostazioni › Informazioni): copies a message with the website's address, to send to a friend.
+- The account's page offers Premium, as the other devices do.
+
+### Changed
+- The monthly recap's image shows Seaglass's website beside the name.
+
 ## 1.12.1 (2026-12-22)
 
 ### Fixed

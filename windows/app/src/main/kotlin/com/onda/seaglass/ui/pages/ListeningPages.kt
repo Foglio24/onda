@@ -192,6 +192,9 @@ private fun RecapStoryCard(recap: MonthlyRecap, tint: Color) {
                 Icon(Icons.Rounded.GraphicEq, null, tint = Color.White, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 line("Seaglass", 15.sp, FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                // Whoever sees the shared image can find the app.
+                line(com.onda.seaglass.core.Sharing.HOST, 11.sp, FontWeight.Medium, 0.75f, maxLines = 1)
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 heading(tr("Il tuo mese"))

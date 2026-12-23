@@ -97,7 +97,6 @@
 "Uscita audio" = "Salida de audio";
 "Versione %@" = "Versión %@";
 "Windows" = "Windows";
-"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su iPhone, iPad, Mac e Windows." = "Premium es la suscripción a Seaglass en Patreon: se activa y se gestiona en la web de Seaglass y vale en iPhone, iPad, Mac y Windows.";
 "Il brano successivo entra a tempo, con i bassi che passano da un brano all'altro, come farebbe un DJ." = "La siguiente canción entra a tempo, con los graves pasando de una canción a otra, como haría un DJ.";
 
 /* Windows 1.2.0: the Spotify-like window, the full player, translations, Tempo, the log. */
@@ -170,3 +169,7 @@
 "Impossibile salvare l'immagine." = "No se ha podido guardar la imagen.";
 "Le pagine prendono i colori della copertina di playlist, album e artisti." = "Las páginas toman los colores de la portada de playlists, álbumes y artistas.";
 "Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "Para playlists de Spotify de más de 100 canciones, puedes importar un CSV o el archivo Playlist1.json de tus datos de Spotify.";
+"Prova gratis" = "Probar gratis";
+"Copia messaggio" = "Copiar mensaje";
+"Copiato: incollalo dove vuoi." = "Copiado: pégalo donde quieras.";
+"Copia l'elenco dei brani" = "Copiar la lista de canciones";

@@ -97,7 +97,6 @@
 "Uscita audio" = "Ses çıkışı";
 "Versione %@" = "Sürüm %@";
 "Windows" = "Windows";
-"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su iPhone, iPad, Mac e Windows." = "Premium, Patreon'daki Seaglass üyeliğidir: Seaglass web sitesinde başlatılır ve yönetilir; iPhone, iPad, Mac ve Windows'ta geçerlidir.";
 "Il brano successivo entra a tempo, con i bassi che passano da un brano all'altro, come farebbe un DJ." = "Sonraki şarkı ritimle girer, baslar bir şarkıdan diğerine geçer; tıpkı bir DJ gibi.";
 
 /* Windows 1.2.0: the Spotify-like window, the full player, translations, Tempo, the log. */
@@ -170,3 +169,7 @@
 "Impossibile salvare l'immagine." = "Görsel kaydedilemedi.";
 "Le pagine prendono i colori della copertina di playlist, album e artisti." = "Sayfalar; çalma listesi, albüm ve sanatçı kapaklarının renklerini alır.";
 "Per playlist Spotify oltre 100 brani puoi importare un CSV o il file Playlist1.json dei tuoi dati Spotify." = "100’den fazla şarkılı Spotify çalma listeleri için Spotify verilerindeki bir CSV’yi veya Playlist1.json dosyasını içe aktarabilirsin.";
+"Prova gratis" = "Ücretsiz dene";
+"Copia messaggio" = "Mesajı kopyala";
+"Copiato: incollalo dove vuoi." = "Kopyalandı: istediğin yere yapıştır.";
+"Copia l'elenco dei brani" = "Şarkı listesini kopyala";

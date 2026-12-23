@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
@@ -110,6 +111,7 @@ fun PlaylistPageView(id: String) {
     val playlist = playlists.firstOrNull { it.id == id }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     if (playlist == null) {
         Page { EmptyState(Icons.AutoMirrored.Rounded.QueueMusic, tr("Playlist non trovata")) }
         return
@@ -120,6 +122,10 @@ fun PlaylistPageView(id: String) {
                 playlist.tracks, playlist.name, playlist.id,
                 more = listOfNotNull(
                     downloadAction(playlist.tracks),
+                    PageAction(tr("Copia l'elenco dei brani"), Icons.Rounded.Share) {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(com.onda.seaglass.core.Sharing.playlist(playlist.name, playlist.tracks)))
+                        Nav.toast(tr("Copiato: incollalo dove vuoi."))
+                    }.takeIf { playlist.tracks.isNotEmpty() },
                     PageAction(tr("Rinomina"), Icons.Rounded.Edit) { renaming = true },
                     PageAction(tr("Elimina"), Icons.Rounded.Delete) { deleting = true },
                 ),

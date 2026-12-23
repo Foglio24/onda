@@ -58,6 +58,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -557,7 +558,17 @@ fun EmptyState(icon: ImageVector, title: String, message: String? = null) {
 fun PremiumDialog() {
     val feature = Nav.premium ?: return
     val palette = LocalPalette.current
-    val signedIn by com.onda.seaglass.account.Account.signedIn.collectAsState()
+    val account = com.onda.seaglass.account.Account
+    val signedIn by account.signedIn.collectAsState()
+    val details by account.details.collectAsState()
+    val trialDays by account.trialDays.collectAsState()
+    val starting by account.startingTrial.collectAsState()
+    val trialError by account.trialError.collectAsState()
+    val trial = details?.trial.takeIf { signedIn }
+    // The trial may have been started, or have ended, since the account was last read.
+    LaunchedEffect(signedIn) { if (signedIn) account.refreshNow() }
+    // Premium arrived (the trial, or bought): the explanation goes.
+    LaunchedEffect(details?.premium) { if (signedIn && details?.premium == true) Nav.premium = null }
     AlertDialog(
         onDismissRequest = { Nav.premium = null },
         icon = { Icon(Icons.Rounded.WorkspacePremium, null, tint = palette.accent, modifier = Modifier.size(40.dp)) },
@@ -568,16 +579,41 @@ fun PremiumDialog() {
                 listOf("AutoMix", "Importa playlist da link", "Riconosci un brano", "Traduci i testi", "Karaoke AI", "Tempo").forEach {
                     Text("• " + tr(it), color = if (tr(it) == feature) palette.accent else palette.text, fontSize = 13.sp)
                 }
-                Text(tr("Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su iPhone, iPad, Mac e Windows."), color = palette.secondary, fontSize = 12.sp)
+                val offer = when {
+                    trialError != null -> trialError
+                    trial?.available == true -> tr("Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola.", trial.days)
+                    trial?.ended == true -> tr("La tua prova gratuita è finita.")
+                    !signedIn && trialDays > 0 -> tr("Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo.", trialDays)
+                    else -> null
+                }
+                offer?.let { Text(it, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = if (trialError != null) Color(0xFFFF6B6B) else palette.text) }
+                Text(tr("Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi."), color = palette.secondary, fontSize = 12.sp)
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                Nav.premium = null
-                if (signedIn) com.onda.seaglass.account.Account.openAccountPage(premium = true) else com.onda.seaglass.account.Account.signIn()
-            }) { Text(if (signedIn) tr("Passa a Premium") else tr("Accedi per usare Premium")) }
+            TextButton(enabled = !starting, onClick = {
+                when {
+                    // The dialog stays until the trial has started: it closes by itself, or says why not.
+                    trial?.available == true -> account.startTrial()
+                    signedIn -> { Nav.premium = null; account.openAccountPage(premium = true) }
+                    // Kept open: once signed in, it offers the trial.
+                    else -> { if (trialDays == 0) Nav.premium = null; account.signIn() }
+                }
+            }) {
+                Text(
+                    when {
+                        trial?.available == true -> tr("Prova gratis per %lld giorni", trial.days)
+                        signedIn -> tr("Passa a Premium")
+                        trialDays > 0 -> tr("Accedi e prova gratis")
+                        else -> tr("Accedi per usare Premium")
+                    },
+                )
+            }
         },
         dismissButton = {
+            if (trial?.available == true) {
+                TextButton(onClick = { Nav.premium = null; account.openAccountPage(premium = true) }) { Text(tr("Passa a Premium")) }
+            }
             TextButton(onClick = {
                 Nav.premium = null
                 if (signedIn) kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { com.onda.seaglass.account.Account.refresh() }
