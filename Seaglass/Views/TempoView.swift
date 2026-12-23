@@ -28,9 +28,10 @@ struct TempoView: View {
                 // CI's picture of what is below the fader.
                 guard LaunchScene.playerPanel == "tempo-end" else { return }
                 try? await Task.sleep(for: .seconds(1))
-                // Its last rows are made as they come up: the first time it stops short of them.
+                // To the last row, as high as it goes, so that what is written under it shows too. Again
+                // because the last rows are made as they come up.
                 for _ in 0..<3 {
-                    reader.scrollTo("end", anchor: .bottom)
+                    reader.scrollTo("end", anchor: .top)
                     try? await Task.sleep(for: .seconds(0.4))
                 }
             }
@@ -200,11 +201,11 @@ struct TempoView: View {
             .listRowBackground(cardColor)
             amount("Riverbero", symbol: "dot.radiowaves.left.and.right", value: player.reverb) { player.setEffects(reverb: $0) }
             amount("Eco", symbol: "repeat", value: player.echo) { player.setEffects(echo: $0) }
+                .id("end")
         } header: {
             Text("Effetti")
         } footer: {
             Text("L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima.")
-                .id("end")
         }
     }
 
