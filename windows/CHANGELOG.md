@@ -1,5 +1,11 @@
 # Seaglass for Windows changelog
 
+## 1.15.0 (2026-12-23)
+
+### Added
+- **A welcome screen for the Seaglass account**, as on the iPhone and Android. Opened without an account, Seaglass shows what one gives (the library kept safe, the same on every device, Premium free for 7 days) with "Crea account", "Accedi" and "Più tardi". The account stays optional: music, downloads and the library work without one, and after "Più tardi" (or Esc) the screen comes back a week later, never at every opening. It isn't shown offline, or over the full player or a dialog.
+- "Crea account" opens the sign-up directly in the browser, and the screen links the privacy notice. The library already on the computer is merged with the account's, as before: nothing is lost.
+
 ## 1.14.1 (2026-12-23)
 
 ### Changed

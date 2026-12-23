@@ -88,6 +88,7 @@ import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.LocalMusic
 import com.onda.seaglass.ui.pages.AccountPage
+import com.onda.seaglass.ui.pages.AccountWelcomePage
 import com.onda.seaglass.ui.pages.AlbumPageView
 import com.onda.seaglass.ui.pages.ArtistPageView
 import com.onda.seaglass.ui.pages.DownloadsPage
@@ -124,6 +125,16 @@ private val PAGE_MIN = 420.dp
  */
 @Composable
 fun Shell() {
+    val welcomeDue by Account.welcome.collectAsState()
+    val signedIn by Account.signedIn.collectAsState()
+    LaunchedEffect(welcomeDue) {
+        if (!welcomeDue) return@LaunchedEffect
+        // Never over the full player or a dialog.
+        val free = !Nav.fullPlayer && Nav.premium == null && Nav.addToPlaylist == null && Nav.saveTo == null
+        if (free) Nav.accountWelcome = true
+        Account.welcomeOffered(shown = free)
+    }
+    LaunchedEffect(signedIn) { if (signedIn) Nav.accountWelcome = false }
     Box(Modifier.fillMaxSize()) {
         WindowBackground()
         Column(Modifier.fillMaxSize()) {
@@ -167,6 +178,7 @@ fun Shell() {
             PlayerBar()
         }
         AnimatedVisibility(Nav.fullPlayer, enter = fadeIn(), exit = fadeOut()) { FullPlayer() }
+        AnimatedVisibility(Nav.accountWelcome, enter = fadeIn(), exit = fadeOut()) { AccountWelcomePage { Nav.accountWelcome = false } }
         Nav.toast?.let { toast ->
             Box(Modifier.fillMaxSize().padding(bottom = 110.dp), contentAlignment = Alignment.BottomCenter) {
                 Row(

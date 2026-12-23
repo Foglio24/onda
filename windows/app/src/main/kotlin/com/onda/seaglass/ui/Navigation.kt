@@ -42,6 +42,7 @@ object Nav {
         back += route
         forward.clear()
         fullPlayer = false
+        accountWelcome = false
     }
 
     /** A sidebar section: a fresh start rather than one more page on the stack. */
@@ -98,6 +99,9 @@ object Nav {
 
     /** The player over the whole window (the cover large, the lyrics or the queue beside it). */
     var fullPlayer by mutableStateOf(false)
+
+    /** The account's welcome screen, over the whole window (see `AccountWelcomePage`). */
+    var accountWelcome by mutableStateOf(false)
 
     /** What the full player shows beside the cover. */
     enum class FullSide { NONE, LYRICS, QUEUE }

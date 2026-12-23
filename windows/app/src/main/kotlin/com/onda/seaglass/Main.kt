@@ -85,7 +85,7 @@ fun main(args: Array<String>) {
         // Closed to the notification area with nothing playing, a downloaded update installs straight away.
         LaunchedEffect(visible) {
             AppUpdater.windowVisible = visible
-            if (!visible) AppUpdater.installIfIdle()
+            if (visible) Account.windowOpened() else AppUpdater.installIfIdle()
         }
         val state by Player.state.collectAsState()
         val tray by Prefs.keepPlayingInTray.state.collectAsState()
@@ -147,6 +147,7 @@ fun main(args: Array<String>) {
                     event.isCtrlPressed && event.key == Key.P -> { Player.toggle(); true }
                     event.isCtrlPressed && event.key == Key.L -> { Nav.togglePanel(Nav.Panel.LYRICS); true }
                     event.isCtrlPressed && event.key == Key.Comma -> { Nav.section(Route.Settings); true }
+                    event.key == Key.Escape && Nav.accountWelcome -> { Nav.accountWelcome = false; true }
                     event.key == Key.Escape && Nav.fullPlayer -> { Nav.fullPlayer = false; true }
                     else -> false
                 }

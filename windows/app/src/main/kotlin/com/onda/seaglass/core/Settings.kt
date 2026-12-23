@@ -146,6 +146,8 @@ object Prefs {
     /** "Nuove uscite", and when the artists' pages were last looked at (milliseconds). */
     val newReleases = bool("notifications.newReleases", false)
     val newReleasesChecked = double("notifications.newReleasesChecked", 0.0)
+    /** When the account's welcome screen was last shown, or the user last signed out (milliseconds; 0: never). See `AccountWelcome`. */
+    val accountWelcomeShown = double("account.welcomeShown", 0.0)
 
     /** The versions of the lyrics picked ("Fonte del testo"), "video ID <tab> version" a line, the last [MOST_LYRICS_CHOICES]. */
     private val lyricsChoices = Setting("lyrics.choices", "") { s, k, d -> s.string(k) ?: d }

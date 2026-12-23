@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pictures of the window in each interface style, dark and light (the Home, a playlist, the library, the
- * settings, the full player), drawn off screen with invented songs and drawn covers, without the network: a
+ * settings, the full player, the account's welcome), drawn off screen with invented songs and drawn covers, without the network: a
  * look at the styles without a Windows computer. Only with -Dseaglass.shots=<folder> (gradle:
  * -Pshots=<folder>); otherwise it does nothing. -Dseaglass.shots.only=seaglass-dark,classic draws only the
  * pictures whose name has one of those, and -Dseaglass.shots.size=980x640 in another size.
@@ -49,7 +49,7 @@ class StyleScreenshotTest {
         Library.applySync(liked = songs.take(12), playlists = playlists, history = songs.reversed().take(14))
         val album = playlists.first()
         Player.play(album.tracks, 2, album.name, shuffled = true, playlistId = album.id)
-        val scenes = listOf("home", "playlist", "library", "settings", "player")
+        val scenes = listOf("home", "playlist", "library", "settings", "player", "welcome")
         for (style in Style.entries) for (dark in listOf(true, false)) for (scene in scenes) {
             val name = "${style.key}-${if (dark) "dark" else "light"}-$scene"
             if (only.isNotEmpty() && only.none { it in name }) continue
@@ -63,6 +63,7 @@ class StyleScreenshotTest {
             )
             Nav.panel = if (scene == "library") Nav.Panel.NONE else Nav.Panel.NOW_PLAYING
             Nav.fullPlayer = scene == "player"
+            Nav.accountWelcome = scene == "welcome"
             // Through the settings, as a user would choose them, so the Aspetto group shows the choice too.
             Prefs.style.value = style.key
             Prefs.theme.value = if (dark) "dark" else "light"

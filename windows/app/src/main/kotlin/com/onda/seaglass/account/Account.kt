@@ -132,7 +132,7 @@ object Account {
         if (stored.optBoolean("premium", false) && _signedIn.value) {
             _details.value = Details("", null, null, confirmedPremium = true, trial = storedTrial(stored))
         }
-        scope.launch { refreshStatus() }
+        statusCheck = scope.launch { refreshStatus() }
         if (_signedIn.value) {
             scope.launch {
                 refresh()
@@ -148,13 +148,14 @@ object Account {
 
     // MARK: Signing in
 
-    fun signIn() {
+    /** [newAccount] opens the page on its sign-up. */
+    fun signIn(newAccount: Boolean = false) {
         val verifier = random()
         val state = random()
         pendingVerifier = verifier
         pendingState = state
         val challenge = base64url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
-        val url = "$ORIGIN/v1/auth/start?challenge=${encode(challenge)}&state=${encode(state)}"
+        val url = "$ORIGIN/v1/auth/start?challenge=${encode(challenge)}&state=${encode(state)}" + if (newAccount) "&view=register" else ""
         _error.value = null
         _waiting.value = true
         runCatching { Desktop.getDesktop().browse(URI(url)) }.onFailure {
@@ -194,12 +195,45 @@ object Account {
         }
     }
 
+    // MARK: The welcome screen
+
+    private val _welcome = MutableStateFlow(false)
+    /** The welcome screen is due: the window shows it when nothing else is open, and says so with [welcomeOffered]. */
+    val welcome: StateFlow<Boolean> = _welcome
+    private var statusCheck: Job? = null
+    /** When the service last answered. */
+    @Volatile private var answeredAt = 0L
+
+    /** The window was opened: whoever has no account is invited to make one, when it is time (see [AccountWelcome]). */
+    fun windowOpened() {
+        if (_signedIn.value) return
+        scope.launch {
+            statusCheck?.join()
+            if (!answeredLately()) refreshStatus()
+            _welcome.value = AccountWelcome.isDue(_signedIn.value, answeredLately(), Prefs.accountWelcomeShown.value.toLong(), System.currentTimeMillis())
+        }
+    }
+
+    private fun answeredLately() = System.currentTimeMillis() - answeredAt < 3_600_000
+
+    /** [shown]: false when something else was open; it is then for the next time the window is opened. */
+    fun welcomeOffered(shown: Boolean) {
+        if (shown) Prefs.accountWelcomeShown.value = System.currentTimeMillis().toDouble()
+        _welcome.value = false
+    }
+
+    /** What the account keeps and who sees it. */
+    fun openPrivacyNotice() {
+        runCatching { Desktop.getDesktop().browse(URI("$ORIGIN/privacy")) }
+    }
+
     /** Whether a Premium feature can be used: Premium isn't on sale yet, or this account has it. */
     fun unlocks(): Boolean = !_premiumEnabled.value || (_signedIn.value && _details.value?.premium == true)
 
     private suspend fun refreshStatus() {
         runCatching {
             val status = JSONObject(send("v1/status", "GET", null, null))
+            answeredAt = System.currentTimeMillis()
             val enabled = status.optBoolean("premiumEnabled", false)
             _trialDays.value = status.optInt("trialDays", 0)
             _premiumEnabled.value = enabled
@@ -289,6 +323,8 @@ object Account {
     }
 
     private fun endSession() {
+        // Whoever signs out isn't invited back at once.
+        Prefs.accountWelcomeShown.value = System.currentTimeMillis().toDouble()
         SecureStore.set("account.token", null)
         _signedIn.value = false
         _details.value = null
