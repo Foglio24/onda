@@ -6,8 +6,8 @@ protocol EngineSink: AnyObject, Sendable {
     var heard: Double { get }
     /// `frames` more, to be heard from that frame of the songs on. The memory is the caller's again afterwards.
     func take(_ sound: UnsafePointer<UnsafeMutablePointer<Float>>, frames: Int, at frame: Int)
+    /// The clock starts, for good: another speed is another run.
     func start(speed: Float)
-    func setSpeed(_ speed: Float)
     /// Lets go of what it holds, which dies away in a few hundredths of a second.
     func close()
 }
@@ -88,8 +88,6 @@ final class EngineQueue: @unchecked Sendable {
             self.timer = timer
         }
     }
-
-    func setSpeed(_ speed: Float) { sink.setSpeed(speed) }
 
     /// Over. The frames made and not heard: the songs go on from the first of them.
     func stop() -> Int {

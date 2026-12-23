@@ -33,6 +33,9 @@ enum LaunchScene {
         scene == nil ? nil : UserDefaults.standard.string(forKey: "SeaglassEngineRecording").map { URL(fileURLWithPath: $0, isDirectory: true) }
     }
 
+    /// The songs go around the listener on any output, as if it rendered spatial audio (Tools/EngineScene).
+    static var forcesSpatial: Bool { scene == "engine:around" }
+
     /// Library → Download is opened at launch.
     static var opensDownloads: Bool {
         scene?.hasPrefix("downloads") == true || opensStorage
@@ -379,6 +382,7 @@ enum LaunchScene {
                 switch value {
                 case "": await engineCheck()
                 case "more": await engineMoreCheck()
+                case "around": await engineAroundCheck()
                 default: await engineLiveCheck(value)
                 }
             }
@@ -822,6 +826,31 @@ enum LaunchScene {
         print("engine-scene: done")
     }
 
+    /// The same three songs, each with its two parts, and the settings for them.
+    private static func engineDemoSongs(_ name: String) async -> [Track] {
+        let defaults = UserDefaults.standard
+        let ids = ["A", "B", "C"].map { "SeaglassEngineDemo\($0)" }
+        let songs = zip(ids, ["A", "B", "C"]).map { Track(videoId: $0, title: "Engine \($1)", artists: ["Seaglass Demo"], duration: 120) }
+        await Task.detached(priority: .userInitiated) {
+            for (id, (bpm, root, intro)) in zip(ids, [(124.0, 57, 0), (126.0, 60, 4), (128.0, 62, 4)]) {
+                _ = try? DemoSongs.write(to: Storage.audioFile(for: id), bpm: bpm, root: root, introBars: intro, seconds: 120)
+                // As if it had been separated: together the two parts are the song.
+                let parts = StemSeparator.stemFiles(for: id)
+                _ = try? DemoSongs.write(to: parts.vocals, bpm: bpm, root: root, introBars: intro, seconds: 120, alac: true, level: 0.24)
+                _ = try? DemoSongs.write(to: parts.instrumental, bpm: bpm, root: root, introBars: intro, seconds: 120, alac: true, level: 0.56)
+            }
+        }.value
+        defaults.set(SongTransition.autoMix.rawValue, forKey: Preferences.songTransition)
+        defaults.set(true, forKey: Preferences.liveMix)
+        defaults.set(true, forKey: Preferences.normalizeVolume)
+        defaults.set(AudioEngineKind.seaglass.rawValue, forKey: Preferences.audioEngine)
+        defaults.removeObject(forKey: Preferences.lastEngineFallback)
+        for (id, loudness) in zip(ids, [6.0, 3.0, 8.0]) { await Loudness.shared.remember(loudness, for: id) }
+        print("\(name): files \(Storage.audioFile(for: ids[0]).deletingLastPathComponent().path) | \(Storage.stems.path) | "
+              + AutoMixLibrary.newMixFile().deletingLastPathComponent().path)
+        return songs
+    }
+
     /// What only Motore Seaglass does, on the same three songs, each with its two parts: AutoMix at another tempo,
     /// the key, loops, the effects and the presets, AutoMix with the karaoke on, and from the queue's last song
     /// to its first.
@@ -865,25 +894,7 @@ enum LaunchScene {
             await wait(seconds)
             expect(player.isPlaying && player.isOnSeaglassEngine && abs(player.progress.currentTime - from - seconds * speed) < 0.7, text)
         }
-        let ids = ["A", "B", "C"].map { "SeaglassEngineDemo\($0)" }
-        let songs = zip(ids, ["A", "B", "C"]).map { Track(videoId: $0, title: "Engine \($1)", artists: ["Seaglass Demo"], duration: 120) }
-        await Task.detached(priority: .userInitiated) {
-            for (id, (bpm, root, intro)) in zip(ids, [(124.0, 57, 0), (126.0, 60, 4), (128.0, 62, 4)]) {
-                _ = try? DemoSongs.write(to: Storage.audioFile(for: id), bpm: bpm, root: root, introBars: intro, seconds: 120)
-                // As if it had been separated: together the two parts are the song.
-                let parts = StemSeparator.stemFiles(for: id)
-                _ = try? DemoSongs.write(to: parts.vocals, bpm: bpm, root: root, introBars: intro, seconds: 120, alac: true, level: 0.24)
-                _ = try? DemoSongs.write(to: parts.instrumental, bpm: bpm, root: root, introBars: intro, seconds: 120, alac: true, level: 0.56)
-            }
-        }.value
-        defaults.set(SongTransition.autoMix.rawValue, forKey: Preferences.songTransition)
-        defaults.set(true, forKey: Preferences.liveMix)
-        defaults.set(true, forKey: Preferences.normalizeVolume)
-        defaults.set(AudioEngineKind.seaglass.rawValue, forKey: Preferences.audioEngine)
-        defaults.removeObject(forKey: Preferences.lastEngineFallback)
-        for (id, loudness) in zip(ids, [6.0, 3.0, 8.0]) { await Loudness.shared.remember(loudness, for: id) }
-        print("engine-more: files \(Storage.audioFile(for: ids[0]).deletingLastPathComponent().path) | \(Storage.stems.path) | "
-              + AutoMixLibrary.newMixFile().deletingLastPathComponent().path)
+        let songs = await engineDemoSongs("engine-more")
         player.resetTempo()
         player.setKeyLock(true)
         while player.repeatMode != .all { player.cycleRepeat() }
@@ -957,6 +968,119 @@ enum LaunchScene {
                "nothing was left to Apple's engine: \(defaults.string(forKey: Preferences.lastEngineFallback) ?? "-")")
         print(failed ? "engine-more: FAIL" : "engine-more: PASS")
         print("engine-more: done")
+    }
+
+    /// "Audio spaziale Seaglass" made by the engine as the songs play, through what the player does to them, then an
+    /// episode, which stays in stereo.
+    private static func engineAroundCheck() async {
+        let player = PlayerController.shared, defaults = UserDefaults.standard
+        var failed = false
+        func expect(_ condition: Bool, _ text: String) {
+            print("engine-around: \(condition ? "ok" : "FAIL") \(text) (\(player.current?.title ?? "-") at \(String(format: "%.2f", player.progress.currentTime)) s, "
+                  + "\(player.streamInfo ?? "-"), \(player.isOnSeaglassEngine ? "Seaglass" : "Apple"), \(player.spatialStatus), \(player.autoMixNote ?? "-"))")
+            if !condition { failed = true }
+        }
+        func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+        func until(_ seconds: Double, _ condition: () -> Bool) async -> Bool {
+            for _ in 0..<Int(seconds * 20) {
+                if condition() { return true }
+                await wait(0.05)
+            }
+            return condition()
+        }
+        func goesOn(_ seconds: Double, speed: Double = 1, around: Bool = true, _ text: String) async {
+            let from = player.progress.currentTime
+            await wait(seconds)
+            expect(player.isPlaying && player.isOnSeaglassEngine && abs(player.progress.currentTime - from - seconds * speed) < 0.7
+                   && (player.streamInfo == SpatialRenderer.label) == around, text)
+        }
+        let songs = await engineDemoSongs("engine-around")
+        defaults.set(true, forKey: Preferences.spatialAudio)
+        defaults.set(true, forKey: Preferences.seaglassSpatial)
+        defaults.set(0.7, forKey: Preferences.seaglassSpatialWidth)
+        player.resetTempo()
+        player.setKeyLock(true)
+
+        player.play(songs, source: "Engine demo")
+        let started = await until(10) { player.isPlaying && player.progress.currentTime > 0.3 }
+        expect(started && player.isOnSeaglassEngine && player.streamInfo == SpatialRenderer.label, "a song starts around the listener")
+        let parted = await until(20) { player.spatialStatus == .active }
+        await goesOn(3, "its voice goes to the centre while it plays")
+        expect(parted, "its two parts play")
+        player.pause()
+        await wait(1)
+        let at = player.progress.currentTime
+        expect(!player.isPlaying, "paused")
+        player.resume()
+        await goesOn(2, "it plays on from \(String(format: "%.2f", at)) s")
+        player.seek(to: 40)
+        await wait(1)
+        expect(abs(player.progress.currentTime - 41) < 0.6, "it goes to 40 s")
+        defaults.set(1, forKey: Preferences.seaglassSpatialWidth)
+        player.updateSeaglassSpatial()
+        await goesOn(2, "wider")
+        player.setSongTempo(0.06)
+        await wait(0.5)
+        await goesOn(3, speed: 1.06, "6% faster")
+        player.setSongTempo(0)
+        await wait(0.5)
+        await goesOn(2, "its own tempo again")
+        player.setSongKey(2)
+        await goesOn(3, around: false, "in another key it is in stereo")
+        player.setSongKey(0)
+        await goesOn(2, "and around again")
+        player.setEffects(reverb: 0.5)
+        await goesOn(2, "with the reverb")
+        player.setEffects(reverb: 0)
+
+        // The mix is of the two songs' parts: the voices stay in the centre through it.
+        let made = await until(60) {
+            guard let mark = player.progress.transitionMark, mark.beat != nil else { return false }
+            return mark.end > player.progress.currentTime + 5 && player.autoMixNote?.hasSuffix("…") == false
+        }
+        expect(made, "the mix is planned")
+        player.seek(to: (player.progress.transitionMark?.start ?? player.progress.duration - 40) - 8)
+        let came = await until(80) { player.current?.id == songs[1].id }
+        await wait(1)
+        expect(came && player.isPlaying && player.isOnSeaglassEngine && player.streamInfo == "AutoMix", "the next song comes in with AutoMix")
+        expect(player.spatialStatus == .active, "its voice in the centre already")
+        let own = await until(90) { player.streamInfo != "AutoMix" }
+        await wait(1)
+        expect(own, "the mix is over")
+        await goesOn(2, "and it goes on after it")
+
+        player.setKaraoke(.noVocals)
+        await wait(2)
+        expect(player.karaokeStatus == .ready && player.isPlaying && player.streamInfo == String(localized: "Karaoke AI"), "the karaoke plays too")
+        player.setKaraoke(.off)
+        await goesOn(2, "and the voice comes back")
+        defaults.set(false, forKey: Preferences.seaglassSpatial)
+        player.updateSeaglassSpatial()
+        await goesOn(2, around: false, "turned off, it goes on in stereo")
+        defaults.set(true, forKey: Preferences.seaglassSpatial)
+        player.updateSeaglassSpatial()
+        await goesOn(3, "and on again")
+
+        // An episode: at its own speed, as it is.
+        var episode = songs[2]
+        episode.podcastID = "SeaglassEngineDemo"
+        player.setEffects(echo: 0.5)
+        player.setEpisodeSpeed(1.5)
+        player.play([episode], source: "Engine demo")
+        let talks = await until(10) { player.isPlaying && player.progress.currentTime > 0.3 && player.current?.isPodcastEpisode == true }
+        expect(talks, "an episode starts")
+        player.seek(to: 60)
+        await wait(0.5)
+        await goesOn(4, speed: 1.5, around: false, "it plays half as fast again, in stereo")
+        player.setEpisodeSpeed(1)
+        player.setEffects(echo: 0)
+        player.pause()
+        await wait(1)
+        PodcastLibrary.shared.setFinished(false, episode.videoId ?? "")
+        expect(defaults.string(forKey: Preferences.lastEngineFallback) == nil,
+               "nothing was left to Apple's engine: \(defaults.string(forKey: Preferences.lastEngineFallback) ?? "-")")
+        print(failed ? "engine-around: FAIL" : "engine-around: PASS")
+        print("engine-around: done")
     }
 
     /// The same engine on real songs, streamed in Opus as they come in. Live: YouTube may refuse CI's machines.

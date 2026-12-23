@@ -617,7 +617,8 @@
 "Motore Apple" = "Apple-Engine";
 "Motore Seaglass" = "Seaglass-Engine";
 "Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "Die Seaglass-Engine verbindet Songs und AutoMix-Übergänge auf das Sample genau und liest FLAC-Dateien so, wie sie sind. Beim Streamen spielt sie Opus, auch in hoher Qualität.";
-"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "Podcasts, Dolby und Seaglass 3D-Audio bleiben bei der Apple-Engine. Das 3D-Audio des Systems funktioniert nur mit der Apple-Engine.";
+"Con il Motore Seaglass anche i podcast e i brani lunghi partono subito e saltano subito in ogni punto. L'Audio spaziale Seaglass nasce mentre ascolti e funziona insieme ad AutoMix, Tempo e Karaoke; se cambi la tonalità, i brani suonano in stereo." = "Mit der Seaglass-Engine starten auch Podcasts und lange Songs sofort und springen sofort an jede Stelle. Seaglass 3D-Audio entsteht, während du hörst, und funktioniert zusammen mit AutoMix, Tempo und Karaoke; bei geänderter Tonart werden die Songs in Stereo gespielt.";
+"Il Dolby resta al Motore Apple, e così l'audio spaziale del sistema." = "Dolby bleibt bei der Apple-Engine, ebenso das 3D-Audio des Systems.";
 "Formato" = "Format";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "Updates werden mit Sideloadly, AltStore oder SideStore installiert. Geladene findest du in der App „Dateien“ unter Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "Das interaktive Cover neigt sich mit deinem Gerät; tippe zweimal darauf, um einen Song zu mögen.";
@@ -1145,3 +1146,4 @@
 "L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "Das Echo wiederholt sich im Takt des Songs. Slowed + reverb und Nightcore ändern Tempo, Tonhöhe und Effekte zusammen; tippe noch einmal, um zum vorherigen Klang zurückzukehren.";
 "Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Mit der Seaglass-Engine funktioniert AutoMix auch bei geändertem Tempo und mit Karaoke, und im Tempo-Bereich gibt es zusätzlich Loops, Tonart, Hall und Echo.";
 "Karaoke: preparo il prossimo brano…" = "Karaoke: Der nächste Song wird vorbereitet …";
+"Audio spaziale: preparo il prossimo brano…" = "3D-Audio: Der nächste Song wird vorbereitet …";

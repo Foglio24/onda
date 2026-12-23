@@ -617,7 +617,8 @@
 "Motore Apple" = "محرك Apple";
 "Motore Seaglass" = "محرك Seaglass";
 "Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "يصل محرك Seaglass الأغاني ومزج AutoMix عند العينة نفسها بدقة ويقرأ ملفات FLAC كما هي. وعند البث يشغّل Opus حتى مع الجودة العالية.";
-"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "تبقى البودكاست وDolby والصوت المكاني من Seaglass على محرك Apple. ولا يعمل الصوت المكاني للنظام إلا مع محرك Apple.";
+"Con il Motore Seaglass anche i podcast e i brani lunghi partono subito e saltano subito in ogni punto. L'Audio spaziale Seaglass nasce mentre ascolti e funziona insieme ad AutoMix, Tempo e Karaoke; se cambi la tonalità, i brani suonano in stereo." = "مع محرك Seaglass تبدأ البودكاست والأغاني الطويلة أيضًا على الفور وتنتقل فورًا إلى أي موضع. ويُنشأ الصوت المكاني من Seaglass أثناء الاستماع ويعمل مع AutoMix والإيقاع والكاريوكي؛ وإذا غيّرت المقام تُشغَّل الأغاني بالستيريو.";
+"Il Dolby resta al Motore Apple, e così l'audio spaziale del sistema." = "يبقى Dolby على محرك Apple، وكذلك الصوت المكاني للنظام.";
 "Formato" = "التنسيق";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "تُثبّت التحديثات باستخدام Sideloadly أو AltStore أو SideStore. التحديثات المنزّلة موجودة في تطبيق الملفات، في Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "يميل الغلاف التفاعلي مع جهازك؛ اضغط عليه مرتين للإعجاب بأغنية.";
@@ -1145,3 +1146,4 @@
 "L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "يتكرر الرجع على إيقاع الأغنية. يغيّر Slowed + reverb وNightcore الإيقاع وطبقة الصوت والمؤثرات معًا؛ اضغط مجددًا للعودة إلى الصوت السابق.";
 "Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "مع محرك Seaglass يعمل AutoMix أيضًا مع تغيير الإيقاع ومع الكاريوكي، وتضيف لوحة الإيقاع التكرار والمقام والصدى والرجع.";
 "Karaoke: preparo il prossimo brano…" = "كاريوكي: جارٍ تحضير الأغنية التالية…";
+"Audio spaziale: preparo il prossimo brano…" = "الصوت المكاني: جارٍ تحضير الأغنية التالية…";

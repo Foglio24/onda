@@ -286,6 +286,8 @@ final class PlayerController: ObservableObject {
     private var spatialNextTask: Task<Void, Never>?
     /// The song `spatialTask` and `spatialStatus` are about.
     private var spatialTrackID: String?
+    /// The outputs (`routeID`) the system wouldn't play the engine's songs around the listener on.
+    private var surroundRefusedOn: String?
     /// Separates the current song for karaoke.
     private var karaokeTask: Task<Void, Never>?
     /// The song whose karaoke stems are playing right now.
@@ -734,6 +736,8 @@ final class PlayerController: ObservableObject {
     private func applyRate() {
         if onEngine {
             engine?.setTone(engineTone)
+            // In another key the songs are in stereo.
+            showEngineLabel()
             updateNowPlayingInfo()
             return
         }
@@ -1316,13 +1320,16 @@ final class PlayerController: ObservableObject {
             leaveKaraoke()
         } else if isPlayingStems {
             updateKaraokeMix()
+            // The two parts were there already, around the listener.
+            karaokeStatus = .ready
+            showEngineLabel()
         } else {
             startKaraoke()
         }
         if onEngine {
             // The mixes are made of what plays, the songs or their parts: made again when that changes.
             if wasOff != (mode == .off) {
-                dropNextParts()
+                if !isSurrounding { dropNextParts() }
                 resetAutoMix()
                 prepareAutoMix()
             }
@@ -1346,6 +1353,7 @@ final class PlayerController: ObservableObject {
     /// The playing stems' volumes, which the voice slider moves while they play (see `StemVolume`).
     private var karaokeVolumes: (item: AVPlayerItem, volumes: KaraokeVolumes)?
 
+    /// The playing song is in its two parts: for the karaoke or, on Seaglass's engine, around the listener.
     private var isPlayingStems: Bool {
         karaokeTrackID != nil && karaokeTrackID == current?.id
             && (engineSong?.isParts == true || player.currentItem?.asset is AVMutableComposition)
@@ -1387,13 +1395,10 @@ final class PlayerController: ObservableObject {
                     }
                 }
                 guard !Task.isCancelled, self.current?.id == track.id, self.karaokeMode != .off else { return }
-                if self.onEngine, let song = self.engineSong?.song {
-                    // The parts may come from another file of the song, a few milliseconds off.
-                    let now = self.progress.currentTime
-                    let offset = await Self.offset(of: song.segment, in: stems, near: [now + 0.5, now - 3, now - 9, now - 20])
+                if let parts = await self.engineParts(of: track, stems: stems) {
                     guard !Task.isCancelled, self.current?.id == track.id, self.karaokeMode != .off else { return }
-                    if let playing = self.engineSong, playing.trackID == track.id {
-                        self.playParts(EngineParts(trackID: track.id, stems: stems, offset: offset, file: song.segment.file), track: track)
+                    if self.engineSong?.trackID == track.id {
+                        self.playParts(parts, track: track)
                         self.karaokeStatus = .ready
                         return
                     }
@@ -1417,6 +1422,15 @@ final class PlayerController: ObservableObject {
     private func leaveKaraoke() {
         karaokeTask?.cancel()
         karaokeStatus = .idle
+        if isSurrounding {
+            // Around the listener the song stays in its two parts, both as they are.
+            focusSpatialSeparation()
+            if isPlayingStems {
+                updateKaraokeMix()
+                showEngineLabel()
+            }
+            return
+        }
         // Stop separating: nothing needs the stems now.
         StemSeparator.focus(on: [])
         guard isPlayingStems, let track = current else {
@@ -1469,16 +1483,53 @@ final class PlayerController: ObservableObject {
     }
 
     /// Seaglass's five-channel remix applies: switched on, with the app's spatial audio on (without it
-    /// the system would fold the five channels back into two), karaoke off, and an output that renders
-    /// spatial audio (AirPods and other headphones that do, some speakers), but not in the car with
-    /// "Modalità auto", which places the sound for the driver's seat instead.
+    /// the system would fold the five channels back into two), and an output that renders spatial audio
+    /// (AirPods and other headphones that do, some speakers), but not in the car with "Modalità auto",
+    /// which places the sound for the driver's seat instead.
+    private var spatialApplies: Bool {
+        Preferences.seaglassSpatialEnabled && Preferences.spatialAudioEnabled && Self.routeIsSpatial && !SoundSettings.carModeActive
+    }
+
+    /// It is made before the song plays, in a file for AVPlayer: with the karaoke off, and unless Seaglass's
+    /// engine makes it while the song plays (see `updateSurround`).
     var wantsSeaglassSpatial: Bool {
-        Preferences.seaglassSpatialEnabled && Preferences.spatialAudioEnabled && karaokeMode == .off && Self.routeIsSpatial
-            && !SoundSettings.carModeActive
+        !isSurrounding && spatialApplies && karaokeMode == .off && !(engineSurrounds && (onEngine || player.currentItem == nil))
     }
 
     static var routeIsSpatial: Bool {
-        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.isSpatialAudioEnabled }
+        LaunchScene.forcesSpatial || AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.isSpatialAudioEnabled }
+    }
+
+    /// The outputs in use, to tell one route from another.
+    private static var routeID: String {
+        AVAudioSession.sharedInstance().currentRoute.outputs.map(\.uid).joined(separator: "|")
+    }
+
+    /// Seaglass's engine can play around the listener here. Over AirPlay the five-channel file does.
+    private var engineSurrounds: Bool {
+        Preferences.audioEngineSetting == .seaglass && engineFailures < 3 && surroundRefusedOn != Self.routeID
+            && !AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .airPlay }
+    }
+
+    /// The playing song is around the listener, made as it plays.
+    private var isSurrounding: Bool { onEngine && engine?.surround != nil }
+
+    /// The songs on the engine are played in their two parts.
+    private var playsParts: Bool { karaokeMode != .off || isSurrounding }
+
+    /// The engine around the listener or in stereo, as the settings, the output and the song have it.
+    private func updateSurround() {
+        guard onEngine else { return }
+        let applies = spatialApplies && engineSurrounds && current?.isPodcastEpisode != true
+        engine?.setSurround(applies ? Preferences.seaglassSpatialWidthValue : nil)
+        showEngineLabel()
+    }
+
+    /// The renderer can't, on this output: the five-channel file, as with Apple's engine.
+    private func surroundRefused() {
+        noteEngine("surround refused")
+        surroundRefusedOn = Self.routeID
+        updateSeaglassSpatial()
     }
 
     /// The song playing from its five-channel file.
@@ -1493,7 +1544,15 @@ final class PlayerController: ObservableObject {
     /// five-channel file or back to its usual one, and AutoMix (which mixes the usual files) waits
     /// while the remix plays, as it does for karaoke.
     func updateSeaglassSpatial() {
-        if wantsSeaglassSpatial {
+        updateSurround()
+        if onEngine, !isSurrounding, karaokeMode == .off, isPlayingStems {
+            // In stereo again, in one piece.
+            karaokeTrackID = nil
+            leaveParts()
+            dropNextParts()
+            resetAutoMix()
+        }
+        if isSurrounding || wantsSeaglassSpatial {
             startSeaglassSpatial()
         } else {
             leaveSeaglassSpatial()
@@ -1513,6 +1572,7 @@ final class PlayerController: ObservableObject {
             spatialTask?.cancel()
             spatialStatus = isPlayingSpatial ? .active : .idle
         }
+        if isSurrounding { return startSurround() }
         let width = Preferences.seaglassSpatialWidthValue
         guard wantsSeaglassSpatial, playWhenReady, let track = current, let videoId = track.videoId,
               !track.isPodcastEpisode, !track.isLocal,
@@ -1551,6 +1611,94 @@ final class PlayerController: ObservableObject {
         }
     }
 
+    /// The song playing on the engine is around the listener from its first moment: as it is in front, with
+    /// its ambience behind. Separated (as for the karaoke), its voice then goes to the centre while it plays,
+    /// with no switch heard. The songs after it come in separated already (`prepareNextParts`).
+    private func startSurround() {
+        // The karaoke separates it for both.
+        guard karaokeMode == .off else { return }
+        guard !isPlayingStems else {
+            spatialStatus = .active
+            separateAhead()
+            return
+        }
+        if case .preparing = spatialStatus { return }
+        guard playWhenReady, let track = current, let videoId = track.videoId, !track.isPodcastEpisode, !track.isLocal, !isLong(track),
+              StemSeparator.isAvailable, StemSeparator.cachedStems(for: videoId) != nil
+                || (!Self.isInBackground && EnergyPolicy.current.allowsKaraoke) else { return }
+        spatialTask?.cancel()
+        spatialStatus = .preparing(0)
+        focusSpatialSeparation()
+        spatialTask = Task {
+            do {
+                let stems = try await Self.stems(of: track, videoId: videoId) { value in
+                    Task { @MainActor in
+                        let controller = PlayerController.shared
+                        if case .preparing = controller.spatialStatus, controller.current?.id == track.id {
+                            controller.spatialStatus = .preparing(value)
+                        }
+                    }
+                }
+                let parts = await self.engineParts(of: track, stems: stems)
+                guard !Task.isCancelled, self.current?.id == track.id else { return }
+                guard let parts, self.engineSong?.trackID == track.id, self.isSurrounding, self.karaokeMode == .off else {
+                    self.spatialStatus = .idle
+                    self.prepareAutoMix()
+                    return
+                }
+                self.playParts(parts, track: track)
+                self.spatialStatus = .active
+                self.separateAhead()
+            } catch {
+                guard !Task.isCancelled, self.current?.id == track.id else { return }
+                self.spatialStatus = .failed(error.localizedDescription)
+                // It waited for this (see `prepareAutoMix`).
+                self.prepareAutoMix()
+            }
+        }
+    }
+
+    /// Nothing more is separated for the songs around the listener. True: AutoMix's mix, which may have waited for it,
+    /// has to be made of what there is.
+    private func stopSurroundWork() -> Bool {
+        guard isSurrounding, karaokeMode == .off else { return false }
+        spatialTask?.cancel()
+        spatialNextTask?.cancel()
+        if case .preparing = spatialStatus { spatialStatus = .idle }
+        return playWhenReady
+    }
+
+    /// The song after the next is separated too, in the foreground: a few still come in so after the screen is locked.
+    private func separateAhead() {
+        spatialNextTask?.cancel()
+        guard isSurrounding, isPlayingStems, !Self.isInBackground, StemSeparator.isAvailable, EnergyPolicy.current.allowsKaraoke else { return }
+        let upcoming = queue.dropFirst(index + 2).prefix(Self.spatialAhead - 1).filter { track in
+            guard let videoId = track.videoId, !track.isPodcastEpisode, !track.isLocal, !isLong(track) else { return false }
+            return StemSeparator.cachedStems(for: videoId) == nil
+        }
+        guard !upcoming.isEmpty else { return }
+        focusSpatialSeparation()
+        let skipsDolby = Self.spatialSkipsDolby, next = engineNextPartsTask
+        spatialNextTask = Task {
+            // The next one comes first.
+            await next?.value
+            for track in upcoming {
+                guard !Task.isCancelled, let videoId = track.videoId else { return }
+                if skipsDolby, (try? await StreamResolver.shared.stream(for: videoId, quality: .max))?.format == .dolby { continue }
+                _ = try? await Self.stems(of: track, videoId: videoId) { _ in }
+            }
+        }
+    }
+
+    /// A song's voice and backing, separated now unless they were before.
+    nonisolated private static func stems(of track: Track, videoId: String,
+                                           progress: @escaping @Sendable (Double) -> Void) async throws -> StemFiles {
+        if let cached = StemSeparator.cachedStems(for: videoId) { return cached }
+        let source = try await karaokeSource(for: track, videoId: videoId)
+        try Task.checkCancellation()
+        return try await StemSeparator.shared.stems(for: videoId, source: source, duration: track.duration, progress: progress)
+    }
+
     /// A song not remixed on purpose: YouTube has it in Dolby, a multichannel mix of its own.
     private struct SpatialSkip: Error {}
 
@@ -1572,7 +1720,9 @@ final class PlayerController: ObservableObject {
     /// The song's five-channel file, when Seaglass's remix applies and was made before: the song
     /// starts from it, rather than from its stream and moving to it a moment later.
     private func readySpatialFile(for track: Track) -> URL? {
-        guard wantsSeaglassSpatial, let videoId = track.videoId, !track.isPodcastEpisode, !track.isLocal else { return nil }
+        // Seaglass's engine makes it as the song plays.
+        guard spatialApplies, karaokeMode == .off, !(engineSurrounds && wantsEngine(for: track)),
+              let videoId = track.videoId, !track.isPodcastEpisode, !track.isLocal else { return nil }
         return SpatialRenderer.cachedFile(for: videoId, width: Preferences.seaglassSpatialWidthValue, in: Storage.spatial)
     }
 
@@ -1590,6 +1740,7 @@ final class PlayerController: ObservableObject {
     /// one plays, so they start in five channels with no switch. Asked for again whenever the queue
     /// changes; a song already made or being made isn't made twice.
     private func prepareNextSeaglassSpatial() {
+        if isSurrounding { return separateAhead() }
         spatialNextTask?.cancel()
         guard wantsSeaglassSpatial, !Self.isInBackground, StemSeparator.isAvailable,
               EnergyPolicy.current.allowsKaraoke else { return }
@@ -1633,16 +1784,7 @@ final class PlayerController: ObservableObject {
         if skipsDolby, (try? await StreamResolver.shared.stream(for: videoId, quality: .max))?.format == .dolby {
             throw SpatialSkip()
         }
-        let stems: StemFiles
-        if let cachedStems = StemSeparator.cachedStems(for: videoId) {
-            stems = cachedStems
-        } else {
-            let source = try await karaokeSource(for: track, videoId: videoId)
-            try Task.checkCancellation()
-            stems = try await StemSeparator.shared.stems(for: videoId, source: source, duration: track.duration) { value in
-                progress(value * 0.9)
-            }
-        }
+        let stems = try await stems(of: track, videoId: videoId) { progress($0 * 0.9) }
         try Task.checkCancellation()
         let destination = SpatialRenderer.file(for: videoId, width: width, in: Storage.spatial)
         try await SpatialRenderer.renderOnce(vocals: stems.vocals, instrumental: stems.instrumental,
@@ -1697,6 +1839,8 @@ final class PlayerController: ObservableObject {
         let signature = Self.currentSpatialSignature
         guard signature != spatialSignature else { return }
         spatialSignature = signature
+        // The engine's songs are around the listener only where the system has them so.
+        if onEngine, Preferences.seaglassSpatialEnabled { updateSeaglassSpatial() }
         let formats = Self.spatializationFormats
         guard !formats.isEmpty, player.currentItem != nil else { return }
         spatialRefresh?.cancel()
@@ -1743,8 +1887,9 @@ final class PlayerController: ObservableObject {
         prefetchTask?.cancel()
         lyricsPrefetchTask?.cancel()
         karaokeTask?.cancel()
-        // With the karaoke on, this song's separation may have begun during the one before: it goes on.
-        StemSeparator.focus(on: karaokeMode == .off ? [] : [current?.videoId].compactMap { $0 })
+        // With the karaoke on, or around the listener, this song's separation may have begun during the one before:
+        // it goes on.
+        if isSurrounding { focusSpatialSeparation() } else { StemSeparator.focus(on: karaokeMode == .off ? [] : [current?.videoId].compactMap { $0 }) }
         karaokeTrackID = nil
         requestedSeek = nil
         localFile = nil
@@ -2356,7 +2501,8 @@ final class PlayerController: ObservableObject {
         prefetchNext()
         // Karaoke stays on from song to song, preparing the current one (Seaglass's engine may already play
         // its parts, separated during the song before: see `prepareNextParts`).
-        if karaokeMode == .off { startSeaglassSpatial() } else if !isPlayingStems { startKaraoke() }
+        if karaokeMode != .off, !isPlayingStems { startKaraoke() }
+        startSeaglassSpatial()
         PreparedPlayback.shared.resumeAfterStartup()
         offerUpcoming()
     }
@@ -2402,8 +2548,10 @@ final class PlayerController: ObservableObject {
         lyricsPrefetchTask?.cancel()
         karaokeTask?.cancel()
         stopNextParts()
+        let waited = stopSurroundWork()
         StemSeparator.focus(on: [])
         if case .preparing = karaokeStatus { karaokeStatus = .idle }
+        if waited { prepareAutoMix() }
     }
 
     private func applyEnergyBudget() {
@@ -2416,6 +2564,8 @@ final class PlayerController: ObservableObject {
         if !budget.allowsKaraoke {
             karaokeTask?.cancel()
             stopNextParts()
+            let waited = stopSurroundWork()
+            defer { if waited { prepareAutoMix() } }
             StemSeparator.focus(on: [])
             StemSeparator.releaseEngine()
             if case .preparing = karaokeStatus {
@@ -2749,8 +2899,9 @@ final class PlayerController: ObservableObject {
         // With the tempo changed AutoMix waits, but the tempo panel shows the song's BPM: each song's
         // is measured as it starts, so it's there when the panel opens.
         if songTempo != 0, playWhenReady, !mixesTransitions { measureSongBPM() }
-        // With the karaoke on, the next song's parts are made ready too: it comes in without its voice.
-        if karaokeMode != .off, playWhenReady, let next = nextTrack { prepareNextParts(next) }
+        // With the karaoke on, the next song's parts are made ready too: it comes in without its voice. Around the
+        // listener, with its voice in the centre.
+        if playsParts, playWhenReady, let next = nextTrack { prepareNextParts(next) }
         guard mixesTransitions, karaokeMode == .off || onEngine, !wantsSeaglassSpatial, playWhenReady, !involvesEpisode,
               let track = current, let next = nextTrack, next.id != track.id else {
             resetAutoMix()
@@ -2771,6 +2922,19 @@ final class PlayerController: ObservableObject {
             parts = (playing, ready)
         }
         let pair = "\(track.id)>\(next.id)"
+        if karaokeMode == .off, isSurrounding {
+            // A mix of the songs whole is a good one too, only with the voices in front instead of in the centre.
+            if autoMix != nil || autoMixTask != nil, autoMixPair == pair { return }
+            var isSeparating = engineNextPartsTask != nil
+            if case .preparing = spatialStatus { isSeparating = true }
+            if let playing = engineSong?.parts, let ready = engineNextParts, ready.trackID == next.id {
+                parts = (playing, ready)
+            } else if isSeparating, !isNearEnd {
+                resetAutoMix()
+                autoMixNote = String(localized: "Audio spaziale: preparo il prossimo brano…")
+                return
+            }
+        }
         if let autoMix, "\(autoMix.trackID)>\(autoMix.nextID)" == pair, autoMix.isParted == (parts != nil) { return }
         if autoMixPair == pair { return }
         resetAutoMix()
@@ -2855,7 +3019,7 @@ final class PlayerController: ObservableObject {
                 }
                 outgoingVocals = voices?.0
                 incomingVocals = voices?.1
-                if self.karaokeMode == .off { StemSeparator.releaseEngine() }
+                if !self.playsParts { StemSeparator.releaseEngine() }
                 guard !Task.isCancelled, self.requests.isCurrentLoad(generation), self.autoMixPair == pair else { return }
             }
             // The live transition (see `SeguePolicy`): planned from the analyses, played on two players
@@ -2946,7 +3110,8 @@ final class PlayerController: ObservableObject {
                             // Meanwhile the song moved to another file (a seek, its local copy) or gain: made again.
                             let playing = self.playingSource
                             guard playing == source || playing == outgoingFile, (self.playingGain ?? outgoingGain) == outgoingGain,
-                                  (self.engineSong?.isParts ?? false) == (parts != nil) else {
+                                  (self.engineSong?.isParts ?? false) == (parts != nil)
+                                    || (parts == nil && self.karaokeMode == .off && self.isSurrounding) else {
                                 try? FileManager.default.removeItem(at: destination)
                                 if let voiceMix { try? FileManager.default.removeItem(at: voiceMix) }
                                 self.autoMixPair = nil
@@ -3425,7 +3590,7 @@ final class PlayerController: ObservableObject {
     /// The AutoMix plan from the current song into the next, unless its moment was missed.
     private func plannedTransition() -> PlannedTransition? {
         guard let autoMix, !autoMix.missed, mixesTransitions, karaokeMode == .off || autoMix.isParted,
-              autoMix.isParted == (engineSong?.isParts ?? false), onEngine || !autoMix.engineOnly,
+              autoMix.isParted == (engineSong?.isParts ?? false) || (!autoMix.isParted && isSurrounding), onEngine || !autoMix.engineOnly,
               autoMix.trackID == current?.id, nextTrack?.id == autoMix.nextID
         else { return nil }
         return autoMix
@@ -4102,7 +4267,7 @@ final class PlayerController: ObservableObject {
             if LaunchScene.isActive { print(String(format: "segue: joined the next song's own samples at %.2f s", mix.join)) }
         }
         if let playing = engineSong, let mix = playing.mix, streamInfo == "AutoMix", seconds >= mix.until {
-            streamInfo = playing.label
+            streamInfo = engineLabel(playing)
         }
         let delta = seconds - lastTick
         lastTick = seconds
@@ -4391,11 +4556,9 @@ private struct EngineTrack {
     var song: EngineSong
     /// The mix that brought it in: the song's time where its own file goes on, and the mix's window.
     var mix: (until: Double, window: TransitionMark?)?
-    /// The karaoke's two parts, when they play in its place.
+    /// Its voice and backing, when they play in its place: for the karaoke, or around the listener.
     var parts: EngineParts?
     var isParts: Bool { parts != nil }
-    /// What the player shows of it: "FLAC 24 bit / 96 kHz".
-    var label: String? { isParts ? String(localized: "Karaoke AI") : playable.label }
 }
 
 /// A song's voice and backing, separated for the karaoke.
@@ -4437,7 +4600,7 @@ private extension PlayerController {
     func ownEngine() -> SeaglassEngine {
         if let engine { return engine }
         let renderer = EngineRenderer()
-        let made = SeaglassEngine(output: EngineAudioOutput(renderer: renderer), renderer: renderer)
+        let made = SeaglassEngine(output: EngineOutputs.system(renderer: renderer), renderer: renderer)
         made.stateChanged = { self.engineStateChanged($0) }
         made.timeChanged = { time in
             guard self.onEngine else { return }
@@ -4456,6 +4619,8 @@ private extension PlayerController {
             self.itemFinished()
         }
         made.failed = { self.engineFailed($0, at: $1) }
+        // Once the engine is done with it: the song may leave it.
+        made.surroundRefused = { Task { self.surroundRefused() } }
         made.nextFailed = { message in
             self.noteEngine(message)
             if self.engineNext?.follow == .mix { self.autoMix?.missed = true }
@@ -4532,6 +4697,7 @@ private extension PlayerController {
             return true
         }
         engine.setTone(engineTone)
+        updateSurround()
         applyEffects()
         do {
             try await engine.load(song, rate: playable.rate, at: max(0, pendingStartTime ?? 0))
@@ -4552,7 +4718,7 @@ private extension PlayerController {
         isLoading = false
         failuresInARow = 0
         engineFailures = 0
-        streamInfo = playable.label
+        streamInfo = engineLabel(started)
         startupMetrics.itemReady(generation)
         deferredPreparation = (generation, track)
         noteStart(of: track)
@@ -4651,7 +4817,7 @@ private extension PlayerController {
     func leaveMix() {
         guard let playing = engineSong, playing.mix != nil else { return }
         engineSong?.mix = nil
-        if streamInfo == "AutoMix" { streamInfo = playing.label }
+        if streamInfo == "AutoMix" { streamInfo = engineLabel(playing) }
     }
 
     /// The song's "Volume uniforme" gain, known or changed: a mix made at another would be off its level.
@@ -4666,7 +4832,30 @@ private extension PlayerController {
         }
     }
 
-    /// The karaoke's two parts in the song's place, at the same moment.
+    /// What the player shows of a song on the engine: "FLAC 24 bit / 96 kHz", or what Seaglass makes of it.
+    func engineLabel(_ playing: EngineTrack) -> String? {
+        if karaokeMode != .off, playing.isParts { return String(localized: "Karaoke AI") }
+        return engine?.isSurround == true ? SpatialRenderer.label : playing.playable.label
+    }
+
+    func showEngineLabel() {
+        guard let engineSong, !isLoading, streamInfo != "AutoMix" else { return }
+        streamInfo = engineLabel(engineSong)
+    }
+
+    /// A song's separated files as the engine plays them in its place.
+    func engineParts(of track: Track, stems: StemFiles) async -> EngineParts? {
+        guard onEngine, let playing = engineSong, playing.trackID == track.id else { return nil }
+        // They may come from another file of the song, a few milliseconds off.
+        let segment = playing.song.segment, now = progress.currentTime
+        let offset = await Self.offset(of: segment, in: stems, near: [now + 0.5, now - 3, now - 9, now - 20])
+        return EngineParts(trackID: track.id, stems: stems, offset: offset, file: segment.file)
+    }
+
+    /// The song has too little left for what takes a while to make ready for its end.
+    var isNearEnd: Bool { progress.duration > 0 && progress.duration - progress.currentTime < 60 }
+
+    /// The song's two parts in its place, at the same moment.
     func playParts(_ parts: EngineParts, track: Track) {
         guard let engine, engineSong != nil else { return }
         follow(with: nil)
@@ -4674,9 +4863,9 @@ private extension PlayerController {
         engineSong?.parts = parts
         updateKaraokeMix()
         engine.replaceSong(with: parts.song(gain: engine.gain))
-        if streamInfo != "AutoMix" { streamInfo = engineSong?.label }
-        // AutoMix goes on with the songs' parts.
-        resetAutoMix()
+        showEngineLabel()
+        // AutoMix goes on with the songs' parts; around the listener the mix that is there does for a song about to end.
+        if karaokeMode != .off || !isNearEnd { resetAutoMix() }
         prepareAutoMix()
     }
 
@@ -4688,7 +4877,7 @@ private extension PlayerController {
         // Both at full volume they are the song: what still plays of them is already as it was.
         engine?.setParts(voice: 1, backing: 1)
         engine?.replaceSong(with: playing.song)
-        if streamInfo != "AutoMix" { streamInfo = playing.playable.label }
+        showEngineLabel()
     }
 
     /// How much later a song's music is in its separated parts, looked for near these times of it.
@@ -4700,14 +4889,14 @@ private extension PlayerController {
     }
 
     /// The next song's parts, separated while this one plays (which has its own by then), so it comes in with
-    /// the karaoke already on. When they aren't there in time it comes in whole, and has them later.
+    /// the karaoke already on, or with its voice in the centre. When they aren't there in time it comes in whole, and has them later.
     func prepareNextParts(_ next: Track) {
         guard engineNextPartsAsked != next.id, onEngine, isPlayingStems, StemSeparator.isAvailable, let videoId = next.videoId,
               !next.isPodcastEpisode, (next.duration ?? 0) <= AutoMixLibrary.lengthLimit,
               StemSeparator.cachedStems(for: videoId) != nil || (!Self.isInBackground && EnergyPolicy.current.allowsKaraoke) else { return }
         dropNextParts()
         engineNextPartsAsked = next.id
-        StemSeparator.focus(on: [current?.videoId, videoId].compactMap { $0 })
+        if isSurrounding { focusSpatialSeparation() } else { StemSeparator.focus(on: [current?.videoId, videoId].compactMap { $0 }) }
         engineNextPartsTask = Task {
             self.prepareEngineNext(next)
             await self.engineNextTask?.value
@@ -4718,7 +4907,7 @@ private extension PlayerController {
                 let offset = await Self.offset(of: song.segment, in: stems, near: [20, 45, 70, 5])
                 made = EngineParts(trackID: next.id, stems: stems, offset: offset, file: ready.playable.url)
             }
-            guard !Task.isCancelled, self.engineNextPartsAsked == next.id, self.karaokeMode != .off else { return }
+            guard !Task.isCancelled, self.engineNextPartsAsked == next.id, self.playsParts else { return }
             self.engineNextPartsTask = nil
             self.engineNextParts = made
             if LaunchScene.isActive { print("engine: the next song's parts \(made.map { "ready, \($0.offset) s off" } ?? "failed")") }
@@ -4812,6 +5001,8 @@ private extension PlayerController {
             return
         }
         let ends = engineEnd(length)
+        // The next song's voice is taking long to separate: the two are mixed whole.
+        if karaokeMode == .off, isSurrounding, autoMixPair == nil, mixesTransitions, isNearEnd { prepareAutoMix() }
         var now = EngineFollow.Moment(time: seconds, end: ends.end, endsWithFile: ends.isFileEnd)
         now.speed = Double(playbackRate)
         now.follows = nextIndex != nil && repeatMode != .one && sleepTimer != .endOfTrack && playWhenReady
@@ -4853,9 +5044,9 @@ private extension PlayerController {
         }
     }
 
-    /// The next song's parts, when the karaoke is on and they are there.
+    /// The next song's parts, when it is to come in with them and they are there.
     func nextParts(of file: URL, _ next: Track) -> EngineParts? {
-        guard karaokeMode != .off, let engineNextParts, engineNextParts.trackID == next.id, engineNextParts.file == file else { return nil }
+        guard playsParts, let engineNextParts, engineNextParts.trackID == next.id, engineNextParts.file == file else { return nil }
         return engineNextParts
     }
 
@@ -4952,10 +5143,10 @@ private extension PlayerController {
         engineSong = arrival.track
         isLoading = false
         failuresInARow = 0
-        streamInfo = arrival.track.mix == nil ? arrival.track.label : "AutoMix"
+        streamInfo = arrival.track.mix == nil ? engineLabel(arrival.track) : "AutoMix"
         if arrival.track.isParts {
             karaokeTrackID = track.id
-            karaokeStatus = .ready
+            if karaokeMode != .off { karaokeStatus = .ready }
         }
         followBeat()
         startupMetrics.itemReady(generation)

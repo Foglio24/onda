@@ -21,6 +21,7 @@ final class EngineAroundOutput: EngineOutput {
     /// Seconds made ahead: what the device itself keeps, and enough for a busy moment.
     private let ahead: @MainActor () -> Double
     private var queue: EngineQueue?
+    private var sink: EngineSink?
     private var rate = 44_100.0
     private var tone = EngineTone()
     /// Runs so far: one that is over has nothing more to say.
@@ -48,10 +49,9 @@ final class EngineAroundOutput: EngineOutput {
         if let width { surround.setWidth(width) }
     }
 
-    func setTone(_ tone: EngineTone) {
-        self.tone = tone
-        queue?.setSpeed(tone.speed)
-    }
+    /// The system's renderer throws away what it holds when its speed changes: another one is another run (see
+    /// `SeaglassEngine.setTone`).
+    func setTone(_ tone: EngineTone) {}
 
     func setWidth(_ width: Float) { surround.setWidth(width) }
 
@@ -78,6 +78,7 @@ final class EngineAroundOutput: EngineOutput {
                                     }
                                 })
         self.queue = queue
+        self.sink = sink
         queue.start(speed: tone.speed)
     }
 
@@ -85,8 +86,11 @@ final class EngineAroundOutput: EngineOutput {
     func stop() -> Int? {
         guard let queue else { return nil }
         self.queue = nil
+        sink = nil
         return queue.stop()
     }
+
+    func isPlaying(_ other: EngineSink) -> Bool { sink === other }
 
     /// The renderer let its sound go, or can't play it: said by whoever made it.
     func broke(refused: Bool) {
@@ -110,8 +114,13 @@ final class EngineOutputs: EngineOutput {
 
     var stoppedByItself: (() -> Void)? {
         didSet {
-            stereo.stoppedByItself = stoppedByItself
-            around.stoppedByItself = stoppedByItself
+            // The one at rest may hear of a new route too.
+            for output in [stereo, around] {
+                output.stoppedByItself = { [weak self, weak output] in
+                    guard let self, output === self.used else { return }
+                    self.stoppedByItself?()
+                }
+            }
         }
     }
     var refusedSurround: (() -> Void)? {

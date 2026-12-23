@@ -4,16 +4,18 @@ import CoreAudio // UnsafeMutableAudioBufferListPointer: AVFoundation brings it 
 #endif
 import Foundation
 
-/// The engine's sound out of the device: AVAudioEngine, with the reverb and echo, the equalizer and Seaglass's
+/// The engine's sound out of the device in stereo: AVAudioEngine, with the reverb and echo, the equalizer and Seaglass's
 /// own processing in the same callback as the songs, and the system's time stretching only when the tempo or
 /// the key is changed. As the songs are, the sound goes through nothing else.
 @MainActor
 final class EngineAudioOutput: EngineOutput {
     var stoppedByItself: (() -> Void)?
+    var refusedSurround: (() -> Void)?
+    let isQueued = false
 
     private let renderer: EngineRenderer
     /// Kept from one setup to the next: what a reverb holds goes on through a change of tempo.
-    private let effects = EngineEffects(parameters: .shared)
+    private let effects: EngineEffects
     private var engine: AVAudioEngine?
     private var unit: AVAudioUnit?
     /// The device's rate the engine was set up for.
@@ -22,8 +24,9 @@ final class EngineAudioOutput: EngineOutput {
     private var configurationObserver: NSObjectProtocol?
     private var measured = (latency: 0.0, at: -1.0)
 
-    init(renderer: EngineRenderer) {
+    init(renderer: EngineRenderer, effects: EngineEffects) {
         self.renderer = renderer
+        self.effects = effects
         // Everything audio was thrown away and made anew by the system: the engine too.
         observers.append(NotificationCenter.default.addObserver(
             forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
@@ -54,7 +57,9 @@ final class EngineAudioOutput: EngineOutput {
         var errorDescription: String? { "no audio output" }
     }
 
-    func prepare(rate: Double, tone: EngineTone) throws {
+    func setWidth(_ width: Float) {}
+
+    func prepare(rate: Double, tone: EngineTone, surround: Float?) throws {
         discard()
         followRate(rate)
         guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { throw NoOutput() }
@@ -115,7 +120,11 @@ final class EngineAudioOutput: EngineOutput {
         measured.at = -1
     }
 
-    func stop() { engine?.stop() }
+    @discardableResult
+    func stop() -> Int? {
+        engine?.stop()
+        return nil
+    }
 
     private func discard() {
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }

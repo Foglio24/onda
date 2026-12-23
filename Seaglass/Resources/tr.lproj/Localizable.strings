@@ -617,7 +617,8 @@
 "Motore Apple" = "Apple motoru";
 "Motore Seaglass" = "Seaglass motoru";
 "Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "Seaglass motoru şarkıları ve AutoMix mikslerini tam örneğinde birleştirir ve FLAC dosyalarını olduğu gibi okur. Akışta, Yüksek kalitede bile Opus çalar.";
-"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "Podcast'ler, Dolby ve Seaglass Uzamsal Ses Apple motorunda kalır. Sistemin Uzamsal Ses özelliği yalnızca Apple motoruyla çalışır.";
+"Con il Motore Seaglass anche i podcast e i brani lunghi partono subito e saltano subito in ogni punto. L'Audio spaziale Seaglass nasce mentre ascolti e funziona insieme ad AutoMix, Tempo e Karaoke; se cambi la tonalità, i brani suonano in stereo." = "Seaglass motoruyla podcast'ler ve uzun şarkılar da hemen başlar ve istediğiniz noktaya anında atlar. Seaglass Uzamsal Ses siz dinlerken oluşturulur ve AutoMix, Tempo ve karaoke ile birlikte çalışır; tonu değiştirirseniz şarkılar stereo çalar.";
+"Il Dolby resta al Motore Apple, e così l'audio spaziale del sistema." = "Dolby, sistemin Uzamsal Ses özelliği gibi, Apple motorunda kalır.";
 "Formato" = "Biçim";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "Güncellemeler Sideloadly, AltStore veya SideStore ile yüklenir. İndirilenler Dosyalar uygulamasında, Seaglass › %@ klasöründedir.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "Etkileşimli kapak aygıtınla birlikte eğilir; bir şarkıyı beğenmek için iki kez dokun.";
@@ -1145,3 +1146,4 @@
 "L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "Eko, şarkının ritmiyle tekrarlanır. Slowed + reverb ve Nightcore tempoyu, ses yüksekliğini ve efektleri birlikte değiştirir; önceki sese dönmek için yeniden dokun.";
 "Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Seaglass motoruyla AutoMix, değiştirilmiş Tempo ve karaoke ile de çalışır; Tempo paneline döngüler, ton, yankılanım ve eko eklenir.";
 "Karaoke: preparo il prossimo brano…" = "Karaoke: sonraki şarkı hazırlanıyor…";
+"Audio spaziale: preparo il prossimo brano…" = "Uzamsal ses: sonraki şarkı hazırlanıyor…";

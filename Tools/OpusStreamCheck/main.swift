@@ -94,6 +94,13 @@ func samples(of url: URL) -> [Int16]? {
     return out
 }
 
+final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+    var count: Int { lock.withLock { value } }
+    func add() { lock.withLock { value += 1 } }
+}
+
 @main
 struct OpusStreamCheck {
     static func main() async {
@@ -255,6 +262,42 @@ struct OpusStreamCheck {
                    "from \(format(Double(start) / rate, 3)) s: \(read.count / 2) of \(expected.count / 2) frames, at most \(worst) of 32768 off")
         }
         long.cancel()
+
+        // The same from the network, in ranges, by an address that has expired and is asked for again once.
+        let server = Process(), port = Pipe()
+        server.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        server.arguments = ["python3", "Tools/OpusStreamCheck/ranges.py", webmURL.path]
+        server.standardOutput = port
+        try? server.run()
+        let address = "http://127.0.0.1:" + (String(data: port.fileHandleForReading.availableData, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let renewals = Counter()
+        if let expired = URL(string: address + "/expired"), let good = URL(string: address + "/file") {
+            let remote = LongOpusStream.remote(expired) {
+                renewals.add()
+                return good
+            }
+            let start = Int(6.2 * rate), length = Int(rate)
+            var got: [Int16] = []
+            do {
+                try await remote.open()
+                got = await withCheckedContinuation { (continuation: CheckedContinuation<[Int16], Never>) in
+                    DispatchQueue.global().async {
+                        let source = EngineLongFile(remote) { try OpusPacketDecoder(channels: $0, preSkip: $1, framesPerPacket: $2) }
+                        var left = [Float](repeating: 0, count: length), right = left
+                        try? source.seek(to: start)
+                        let count = (try? source.read(&left, &right, count: length)) ?? 0
+                        continuation.resume(returning: (0..<count).flatMap { [Int16(left[$0] * 32_768), Int16(right[$0] * 32_768)] })
+                    }
+                }
+            } catch {
+                print("     \(error)")
+            }
+            let worst = zip(got, all.dropFirst(2 * start)).reduce(0) { max($0, abs(Int($1.0) - Int($1.1))) }
+            expect(!got.isEmpty && worst <= 60 && renewals.count == 1,
+                   "from the network, by an address asked for again \(renewals.count) time: \(got.count / 2) frames, at most \(worst) of 32768 off")
+            remote.cancel()
+        }
+        server.terminate()
 
         // A cancelled stream gives up, and says so.
         let cancelled = OpusStream(source: .local(file, chunk: 512), destination: nil, duration: nil, firstRange: 64 << 10)

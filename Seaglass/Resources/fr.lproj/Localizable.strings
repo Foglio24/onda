@@ -617,7 +617,8 @@
 "Motore Apple" = "Moteur Apple";
 "Motore Seaglass" = "Moteur Seaglass";
 "Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "Le moteur Seaglass enchaîne les morceaux et les mix d’AutoMix à l’échantillon près et lit les fichiers FLAC tels quels. En streaming, il lit de l’Opus, même en qualité Haute.";
-"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "Les podcasts, le Dolby et l’Audio spatial Seaglass restent sur le moteur Apple. L’Audio spatial du système ne fonctionne qu’avec le moteur Apple.";
+"Con il Motore Seaglass anche i podcast e i brani lunghi partono subito e saltano subito in ogni punto. L'Audio spaziale Seaglass nasce mentre ascolti e funziona insieme ad AutoMix, Tempo e Karaoke; se cambi la tonalità, i brani suonano in stereo." = "Avec le moteur Seaglass, les podcasts et les longs morceaux démarrent aussi tout de suite et vont aussitôt à n’importe quel endroit. L’Audio spatial Seaglass se crée pendant l’écoute et fonctionne avec AutoMix, le Tempo et le karaoké ; si vous changez la tonalité, les morceaux passent en stéréo.";
+"Il Dolby resta al Motore Apple, e così l'audio spaziale del sistema." = "Le Dolby reste sur le moteur Apple, tout comme l’Audio spatial du système.";
 "Formato" = "Format";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "Les mises à jour s’installent avec Sideloadly, AltStore ou SideStore. Celles téléchargées sont dans l’app Fichiers, dans Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "La pochette interactive s’incline avec l’appareil ; touchez-la deux fois pour aimer un morceau.";
@@ -1145,3 +1146,4 @@
 "L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "L’écho se répète en rythme avec le morceau. Slowed + reverb et Nightcore changent à la fois le tempo, la hauteur et les effets ; touchez à nouveau pour retrouver le son d’avant.";
 "Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Avec le moteur Seaglass, AutoMix fonctionne aussi avec le Tempo modifié et avec le karaoké, et le panneau Tempo ajoute boucles, tonalité, réverbération et écho.";
 "Karaoke: preparo il prossimo brano…" = "Karaoké : préparation du morceau suivant…";
+"Audio spaziale: preparo il prossimo brano…" = "Audio spatial : préparation du morceau suivant…";

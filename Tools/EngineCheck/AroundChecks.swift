@@ -60,13 +60,7 @@ final class BenchSink: EngineSink, @unchecked Sendable {
         }
     }
 
-    func setSpeed(_ speed: Float) {
-        lock.withLock {
-            before = now
-            since = DispatchTime.now().uptimeNanoseconds
-            self.speed = Double(speed)
-        }
-    }
+    var pace: Float { lock.withLock { Float(speed) } }
 
     /// The route is gone, and the sound with it.
     func breakOff() { lock.withLock { wasCut = true } }
@@ -226,11 +220,15 @@ private func checkAroundPlaying() async {
     let heard = Array(player.output.played.dropFirst(player.output.runs.reduce(0) { $0 + $1.count }))
     let place = placed(a, in: heard, at: 3_000).map { $0 - 3_000 }
     expect(place == 5 * 44_100 && abs(engine.time - 5.5) < 0.15, "  it plays from there (\(format(engine.time)) s)")
-    // Faster, live; then the end.
+    // Faster: a new run, on from the very sample; then the end.
     engine.setTone(EngineTone(speed: 1.5, keepsPitch: true))
     let runs = player.output.runs.count, time = engine.time
     await pause(0.8)
-    expect(player.output.runs.count == runs && abs(engine.time - time - 1.2) < 0.15, "faster without a stop: \(format(engine.time - time)) s in 0.8")
+    expect(player.output.runs.count == runs + 1 && abs(engine.time - time - 1.14) < 0.12, "faster: \(format(engine.time - time)) s in 0.8")
+    // The one left behind, less the moments it dies away in.
+    let last = player.output.runs[runs].count - Int(BenchSink.fade * 44_100)
+    let slow = placed(a, in: heard, at: 3_000).map { $0 - 3_000 + last }, fast = placed(a, in: player.output.sink?.soFar ?? [], at: 3_000).map { $0 - 3_000 }
+    expect(slow != nil && fast != nil && abs(slow! - fast!) < 40, "  from where it was (\(fast ?? 0) after \(slow ?? 0))")
     await pause(2)
     expect(player.ends.count == 1 && engine.state == .paused, "the end is told once")
     await pause(0.6)
@@ -262,6 +260,25 @@ private func checkAroundChanges() async {
     engine.setTone(EngineTone())
     await pause(0.4)
     expect(player.output.sink != nil && engine.isSurround, "  and back around when it is over")
+    // A finger on the tempo: one new run when it is over, from the same moment.
+    var before = player.output.runs.count, at = engine.time
+    for step in 1...6 {
+        engine.setTone(EngineTone(speed: 1 + Float(step) * 0.05))
+        await pause(0.03)
+    }
+    await pause(0.4)
+    expect(player.output.runs.count == before + 1 && player.output.sink?.pace == 1.3 && abs(engine.time - at - 0.7) < 0.2,
+           "the tempo changed six times in a moment: one new run at the last (\(player.output.runs.count - before), \(format(engine.time - at)) s on)")
+    (before, at) = (player.output.runs.count, engine.time)
+    engine.setTone(EngineTone(speed: 1.2))
+    engine.pause()
+    await pause(0.3)
+    let isStill = player.output.sink == nil
+    engine.play()
+    await pause(0.2)
+    expect(isStill && player.output.sink?.pace == 1.2 && engine.time > at, "  and a pause right after a change: it plays on at the new one")
+    engine.setTone(EngineTone())
+    await pause(0.4)
     // The voice comes to the centre once the song is separated: on the same moment, without a stop.
     let runs = player.output.runs.count
     engine.replaceSong(with: EngineSong(trackID: "a", segment: EngineSegment(file: URL(fileURLWithPath: "/a2"), open: {

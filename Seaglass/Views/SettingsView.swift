@@ -427,7 +427,8 @@ private struct AudioSettingsView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta.")
                     Text("Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco.")
-                    Text("Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple.")
+                    Text("Con il Motore Seaglass anche i podcast e i brani lunghi partono subito e saltano subito in ogni punto. L'Audio spaziale Seaglass nasce mentre ascolti e funziona insieme ad AutoMix, Tempo e Karaoke; se cambi la tonalità, i brani suonano in stereo.")
+                    Text("Il Dolby resta al Motore Apple, e così l'audio spaziale del sistema.")
                 }
             }
         }

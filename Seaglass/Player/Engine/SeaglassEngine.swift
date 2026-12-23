@@ -127,6 +127,8 @@ final class SeaglassEngine {
     private(set) var rate = 44_100.0
     private(set) var tone = EngineTone()
     private var speed: Float { tone.speed }
+    /// The speed the output plays at: one that makes its sound ahead takes another a moment later.
+    private var heardSpeed: Float = 1
     /// The songs around the listener, and how wide (0 to 1): "Audio spaziale Seaglass". In another key they
     /// are in stereo: what changes it does so on two channels.
     private(set) var surround: Float?
@@ -174,6 +176,7 @@ final class SeaglassEngine {
     private var closeLook = false
     private var stopToken = 0
     private var recoveries = 0
+    private var toneChanges = 0
     /// The sound is going down for the output to be set up otherwise.
     private var isChanging = false
     /// The output's latency while it ran: it can't tell once it has stopped by itself.
@@ -374,7 +377,7 @@ final class SeaglassEngine {
 
     /// Stops the output at once: what it had taken and not played is heard again when it starts.
     private func lose() {
-        let frames = output.stop() ?? Int(lastLatency * rate * Double(speed))
+        let frames = output.stop() ?? Int(lastLatency * rate * Double(heardSpeed))
         renderer.restWhileStopped()
         settle()
         feeds[currentID]?.rewind(frames)
@@ -395,7 +398,7 @@ final class SeaglassEngine {
     }
 
     private var latencyFrames: Int {
-        output.isRunning ? Int(max(0, output.latency) * rate * Double(speed)) : 0
+        output.isRunning ? Int(max(0, output.latency) * rate * Double(heardSpeed)) : 0
     }
 
     func seek(to time: Double) {
@@ -498,7 +501,10 @@ final class SeaglassEngine {
         self.tone = tone
         // Not set up for it yet: it will be, with this one.
         if setup == before {
-            if !needsSetup, setup != .stereo(.none) { output.setTone(tone) }
+            guard !needsSetup || output.isQueued, setup != .stereo(.none) else { return }
+            if output.isQueued { return startAgainSoon() }
+            output.setTone(tone)
+            heardSpeed = speed
         } else {
             setUpAgain()
         }
@@ -513,6 +519,20 @@ final class SeaglassEngine {
             setUpAgain()
         } else if let width, isSurround, !needsSetup {
             output.setWidth(width)
+        }
+    }
+
+    /// Another speed for a sound made ahead: it starts again with it, once, when a run of changes (a finger on
+    /// the slider) is over.
+    private func startAgainSoon() {
+        needsSetup = true
+        toneChanges += 1
+        let change = toneChanges
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.toneChanges == change, self.needsSetup else { return }
+                self.setUpAgain()
+            }
         }
     }
 
@@ -720,6 +740,7 @@ final class SeaglassEngine {
             needsSetup = true
             try output.prepare(rate: rate, tone: tone, surround: isSurround ? surround : nil)
             preparedRate = rate
+            heardSpeed = speed
             needsSetup = false
         }
         if needsSetup || preparedRate != rate {
