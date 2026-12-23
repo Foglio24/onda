@@ -604,7 +604,8 @@ on it, and no jump, distortion or bug between one mix and the next.
 
 - **Where.** `Seaglass/Player/Engine/`: `EngineFeed` puts the sound together some five seconds ahead on its
   own queue, `EngineRenderer` is the audio thread, `SeaglassEngine` is the player, `EngineFiles` reads files and
-  Opus streams, `EngineAudioOutput` is AVAudioEngine, `EngineFollow` decides what follows a song. The rest is
+  Opus streams, `EngineLongStream` the long ones, `EngineOutputs` has the two outputs (`EngineAudioOutput`,
+  AVAudioEngine in stereo; `EngineAroundOutput`, around the listener), `EngineFollow` decides what follows a song. The rest is
   "Motore Seaglass" at the end of `PlayerController.swift`. The setting is Impostazioni › Audio › Motore audio
   (`audio.engine`, Apple's by default, kept on the device and not in the account).
 - **How songs meet.** AutoMix's rendered mix is lined up with the playing song on the exact sample, then the next
@@ -616,17 +617,28 @@ on it, and no jump, distortion or bug between one mix and the next.
   in a playlist becomes a plain crossfade); the key from -6 to +6 semitones; reverb and echo (`EngineEffects`), with
   the presets "Slowed + reverb" and "Nightcore"; loops of 1, 2, 4 or 8 bars on the beat (`EngineBars`), where "Avanti"
   is a cut; with the queue repeated, the first song joined to the last. All of it is in the Tempo panel
-  (`TempoView`), Premium as the tempo is, and shown only with this engine chosen. Not asked for: podcasts, long songs
-  and spatial audio on it.
+  (`TempoView`), Premium as the tempo is, and shown only with this engine chosen.
+- **Podcasts and songs over 20 minutes** (asked for on 2026-12-23, with the next one) are read in pieces, a few minutes
+  around the place heard and never the whole file (`LongOpusStream`): the WebM file's index says where each moment is.
+  An episode has its own speed and no key, effects or loops; AutoMix and the separation leave long songs alone.
+- **"Audio spaziale Seaglass" as the songs play.** `EngineSurround` puts them on six channels: a song in one piece as it
+  is in front with its ambience behind, one in its two parts with the voice in the centre. The player starts with the
+  first and goes to the second once the song is separated (`startSurround`; the next two are separated ahead, in the
+  foreground only). AVAudioEngine can't have more than two channels placed by the system's spatial audio, so they go
+  to `AVSampleBufferAudioRenderer` (`EngineSystemSink`), made 0.25 s ahead by `EngineQueue`: a pause, a seek, another
+  song or another tempo end that run and start a new one from the very sample. In another key it is stereo. Over
+  AirPlay, or where the renderer refuses, the five-channel file plays on AVPlayer, as with Apple's engine.
 - **Its mixes' files** hold three seconds of the next song after the mix, not all of it (`SegueRender.render`,
   `rest`): `PlannedTransition.engineOnly` keeps them from AVPlayer.
-- **What stays with Apple's.** Podcasts, Dolby, "Audio spaziale Seaglass", the "Risparmio" quality, songs over 20
-  minutes and anything streamed in AAC. With the crossfade or AutoMix on, the song that follows one of these stays
+- **What stays with Apple's.** Dolby, the "Risparmio" quality and anything streamed in AAC, and the system's own spatial
+  audio on stereo songs. With the crossfade or AutoMix on, the song that follows one of these stays
   there too, until a song is chosen by hand. If the engine can't go on, AVPlayer takes the song from the same
   point; the reason is in Diagnostica.
 - **Streaming is in Opus** even at "Alta": the app decodes it itself as it comes in.
 - **Checks.** `Tools/EngineCheck` (runs on Linux too; `SANITIZE=thread` for races), `Tools/EngineFilesCheck` and the
-  engine's part of `Tools/OpusStreamCheck` (macOS). `Tools/EngineScene` plays it in the Mac app and records it.
+  engine's part of `Tools/OpusStreamCheck` (macOS). `Tools/EngineScene` plays it in the Mac app and records it
+  (`ONLY=around` for the spatial audio alone).
 - **The beta's builds** come from the owner's private repository `seaglass-beta` (the owner agreed to it): `main` plays
   the scenes, `ipa` builds the IPA. It must stay private, and its macOS minutes are few.
-- **Never tried on a device yet**: calls, headphones pulled out, AirPlay, Bluetooth, a USB converter, the battery.
+- **Never tried on a device yet**: calls, headphones pulled out, AirPlay, Bluetooth, a USB converter, the battery, and the
+  spatial audio on real AirPods (the Mac's scene records what the system is given, not what it makes of it).
