@@ -14,6 +14,7 @@ import UIKit
 /// `mix` makes two short songs and a playlist of them, and opens their transition in the Mix editor
 /// (`mix:options` with the options sheet too, `mix:edit` drawing the volume lines by hand).
 /// `downloads` downloads the first songs of a song's radio and shows them downloading;
+/// `account-welcome` shows the account's welcome screen;
 /// `storage` shows the space they take; `info` plays an album and opens its first song's details;
 /// `player` shows a song's radio paused on it; `tempo-live:<videoId>` plays it and says when the
 /// tempo panel has its BPM.
@@ -263,6 +264,10 @@ enum LaunchScene {
             // The Home's AutoMix demo, open over the Home (it makes and mixes its songs as it opens).
             select(.home)
             router.showAutoMixDemo = true
+        case "account-welcome":
+            // The account's welcome screen, whoever is signed in and whenever it was last shown.
+            select(.home)
+            router.showAccountWelcome = true
         case "smart", "recap":
             select(.library)
         case "recap-check":

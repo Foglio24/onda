@@ -255,6 +255,8 @@ def main():
     save(images["icon"].convert("RGB"), "Seaglass/Assets.xcassets/AppIcon.appiconset/AppIcon.png", optimize=True)
     subprocess.run([sys.executable, "Tools/make_mac_icon.py"], check=True)
     print("wrote the Mac icons")
+    # In the app: the account's welcome screen.
+    save(badge(360), "Seaglass/Assets.xcassets/Logo.imageset/Logo.png", optimize=True)
 
     # Android: the badge as the adaptive icon's foreground (over icon_background, the same
     # near-black), the note alone for themed icons, and the note for the playback notification.

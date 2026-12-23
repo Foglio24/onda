@@ -81,8 +81,10 @@ export async function startLogin(request, url, env) {
     (state_hash, nonce, provider_verifier, app_challenge, app_state, client, expires_at)
     VALUES (?, '', '', ?, ?, ?, ?)`)
     .bind(await hash(state + proof), appChallenge, appState, client, unix() + attemptLifetime).run();
-  // The page tells the app's sign-in from the browser's: the app's one ends back in the app.
-  return redirect(`/account?login=${client === "native" ? "app" : "web"}`, attemptCookie(state, proof, attemptLifetime));
+  // The page tells the app's sign-in from the browser's: the app's one ends back in the app. It opens on its
+  // sign-up for the app's "Crea account".
+  const signUp = url.searchParams.get("view") === "register" ? "&view=register" : "";
+  return redirect(`/account?login=${client === "native" ? "app" : "web"}${signUp}`, attemptCookie(state, proof, attemptLifetime));
 }
 
 // PBKDF2-SHA256 with 100,000 iterations: the most Cloudflare's Web Crypto allows (it refuses

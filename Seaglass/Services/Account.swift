@@ -86,6 +86,8 @@ final class AccountService: ObservableObject {
     var isAvailable: Bool { origin != nil }
     /// The account page, where everything about the account is changed.
     var manageURL: URL? { origin?.appending(path: "account") }
+    /// What the account keeps and who sees it.
+    var privacyURL: URL? { origin?.appending(path: "privacy") }
     /// The account page in the browser, already signed in: a link the service makes for this
     /// app's session, which works once within a minute. The plain page when it can't be had.
     func signedInPage(premium: Bool) async -> URL? {
@@ -180,8 +182,9 @@ final class AccountService: ObservableObject {
     // MARK: Signing in and out
 
     /// Opens the account page in a sign-in sheet (never sharing the browser's cookies); the page
-    /// sends back a one-time code that only this app, holding the verifier, can exchange.
-    func signIn(using session: WebAuthenticationSession) async {
+    /// sends back a one-time code that only this app, holding the verifier, can exchange. `newAccount`
+    /// opens the page on its sign-up.
+    func signIn(using session: WebAuthenticationSession, newAccount: Bool = false) async {
         guard let origin, !isSigningIn else { return }
         isSigningIn = true
         signInError = nil
@@ -191,6 +194,7 @@ final class AccountService: ObservableObject {
         let challenge = Self.base64url(Data(SHA256.hash(data: Data(verifier.utf8))))
         var components = URLComponents(url: origin.appending(path: "v1/auth/start"), resolvingAgainstBaseURL: false)
         components?.queryItems = [URLQueryItem(name: "challenge", value: challenge), URLQueryItem(name: "state", value: requestState)]
+        if newAccount { components?.queryItems?.append(URLQueryItem(name: "view", value: "register")) }
         guard let url = components?.url else { return }
         do {
             let callback = try await session.authenticate(using: url, callbackURLScheme: Self.callbackScheme,
@@ -247,7 +251,21 @@ final class AccountService: ObservableObject {
         endSession()
     }
 
+    /// Whether to invite whoever has no account now, with `AccountWelcomeView`.
+    var welcomeIsDue: Bool {
+        guard !isSigningIn else { return false }
+        return AccountWelcome.isDue(signedIn: isSignedIn,
+                                    serviceAnswers: lastStatus.map { Date.now.timeIntervalSince($0) < 3600 } ?? false,
+                                    shownAt: UserDefaults.standard.object(forKey: Preferences.accountWelcomeShown) as? Date)
+    }
+
+    func welcomeWasShown() {
+        UserDefaults.standard.set(Date.now, forKey: Preferences.accountWelcomeShown)
+    }
+
     private func endSession() {
+        // Whoever signs out isn't invited back at once.
+        welcomeWasShown()
         Keychain.set(nil, for: Keys.token)
         isSignedIn = false
         details = nil
@@ -349,7 +367,7 @@ final class AccountService: ObservableObject {
         enforcePremium()
         Task {
             await refreshStatus()
-            guard isSignedIn else { return }
+            guard isSignedIn else { return AppRouter.shared.offerAccountWelcome() }
             await refresh()
             await sync()
         }

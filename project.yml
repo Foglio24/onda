@@ -14,8 +14,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
-    MARKETING_VERSION: "1.52.0"
-    CURRENT_PROJECT_VERSION: "126"
+    MARKETING_VERSION: "1.53.0"
+    CURRENT_PROJECT_VERSION: "127"
     # Lists the localizable strings of each Swift file, for Tools/check_localization.py.
     SWIFT_EMIT_LOC_STRINGS: YES
 

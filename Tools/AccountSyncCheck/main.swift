@@ -141,4 +141,17 @@ expect(AppHeader.value(platform: .iphone, version: "1.53.0", look: "onda") == "i
 expect(AppHeader.value(platform: .mac, version: "1.53.0", look: "a new look") == "mac/1.53.0", "A look the service doesn't know is left out")
 expect(AppHeader.value(platform: .ipad, version: "1.53.0", look: nil) == "ipad/1.53.0; look=seaglass", "The look nobody changed")
 
+// The account's welcome screen: when it is due, and that it never insists.
+let day: TimeInterval = 86_400
+func welcomeIsDue(signedIn: Bool = false, serviceAnswers: Bool = true, shownAt: Date?) -> Bool {
+    AccountWelcome.isDue(signedIn: signedIn, serviceAnswers: serviceAnswers, shownAt: shownAt, now: now)
+}
+expect(welcomeIsDue(shownAt: nil), "Shown to who never saw it: a new installation, or after an update")
+expect(!welcomeIsDue(signedIn: true, shownAt: nil), "Never to who has an account")
+expect(!welcomeIsDue(serviceAnswers: false, shownAt: nil), "Not offline, or while the service doesn't answer")
+expect(!welcomeIsDue(shownAt: now.addingTimeInterval(-60)), "Not at the next opening, after \"Più tardi\"")
+expect(!welcomeIsDue(shownAt: now.addingTimeInterval(-7 * day + 1)), "Not within the week")
+expect(welcomeIsDue(shownAt: now.addingTimeInterval(-7 * day)), "Again after a week")
+expect(welcomeIsDue(shownAt: now.addingTimeInterval(30 * day)), "A clock that was ahead doesn't hide it for good")
+
 print("AccountSyncCheck: \(checks) checks passed")

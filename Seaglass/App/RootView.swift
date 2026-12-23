@@ -84,6 +84,7 @@ struct RootView: View {
                 .classicPageSheet(Self.isMac)
         }
         .fullScreenCover(isPresented: $router.showWidgetPreview) { WidgetGalleryPreview() }
+        .fullScreenCover(isPresented: $router.showAccountWelcome) { AccountWelcomeView().appEnvironment() }
         .sheet(item: $router.mixTarget) { target in
             PlaylistMixView(playlistID: target.playlistID, opensFirst: target.opensFirst, opensOptions: target.options,
                             opensEditing: target.editing)
@@ -102,7 +103,8 @@ struct RootView: View {
         // Outermost, so the player and sheets presented above inherit it too.
         .tint(accent.color)
         .downloadErrorAlert(isActive: !router.showPlayer)
-        .appUpdatePresentation(isActive: !router.showPlayer)
+        // An update found meanwhile waits for the welcome screen to close.
+        .appUpdatePresentation(isActive: !router.showPlayer && !router.showAccountWelcome)
     }
 }
 

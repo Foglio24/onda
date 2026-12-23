@@ -51,6 +51,8 @@ final class AppRouter: ObservableObject {
     @Published var recognitionPaywall: PremiumFeature?
     /// The Home's AutoMix demo (see `AutoMixDemoView`).
     @Published var showAutoMixDemo = false
+    /// The account's welcome screen (see `offerAccountWelcome`).
+    @Published var showAccountWelcome = false
     /// CI only: the widgets' faces drawn in the app (`LaunchScene`'s "widgets").
     @Published var showWidgetPreview = false
     /// The settings as a sheet: the classic style's profile button (it has no Settings tab).
@@ -96,13 +98,39 @@ final class AppRouter: ObservableObject {
     /// out of the mini player itself.
     /// As the recognition button does: the listening sheet, or the Premium page where it needs Premium.
     func openRecognition() {
+        guard !closesAccountWelcome(then: openRecognition) else { return }
         if AccountService.shared.unlocks(.recognition) { showRecognition = true } else { recognitionPaywall = .recognition }
     }
 
     func openPlayer() {
+        guard !closesAccountWelcome(then: openPlayer) else { return }
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { showPlayer = true }
+    }
+
+    /// Invites whoever has no account to make one, when it is time (see `AccountWelcome`) and the app is
+    /// doing nothing else: never over the player, a page, an update or a sign-in.
+    func offerAccountWelcome() {
+        let account = AccountService.shared, updater = AppUpdater.shared
+        guard account.welcomeIsDue, !LaunchScene.isActive, !showAccountWelcome, !updater.showsNotice, !updater.showsRestartPrompt,
+              UIApplication.shared.applicationState == .active else { return }
+        let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+        guard !windows.isEmpty, windows.allSatisfy({ $0.rootViewController?.presentedViewController == nil }) else { return }
+        account.welcomeWasShown()
+        showAccountWelcome = true
+    }
+
+    /// Asked for from outside the app (a widget) while the welcome screen is open: that closes first, as
+    /// two screens can't come over the app at once.
+    private func closesAccountWelcome(then open: @escaping () -> Void) -> Bool {
+        guard showAccountWelcome else { return false }
+        showAccountWelcome = false
+        Task {
+            try? await Task.sleep(for: .seconds(0.7))
+            open()
+        }
+        return true
     }
 
     /// The panel the player opens with, once (the Mac's player bar opens it on the lyrics or the queue).

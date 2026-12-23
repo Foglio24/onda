@@ -297,6 +297,8 @@ enum Preferences {
     static let saveWhatPlays = "downloads.saveWhatPlays"
     /// "Nuove uscite" (see `NewReleases`), and when the artists' pages were last looked at.
     static let newReleases = "notifications.newReleases"
+    /// When the account's welcome screen was last shown, or the user last signed out (see `AccountWelcome`).
+    static let accountWelcomeShown = "account.welcomeShown"
     static let newReleasesChecked = "notifications.newReleasesChecked"
     static let updateMode = "updates.mode"
 
