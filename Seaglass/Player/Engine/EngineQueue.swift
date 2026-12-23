@@ -91,7 +91,7 @@ final class EngineQueue: @unchecked Sendable {
 
     /// Over. The frames made and not heard: the songs go on from the first of them.
     func stop() -> Int {
-        queue.sync {
+        queue.sync { () -> Int in
             guard isRunning else { return 0 }
             isRunning = false
             timer?.cancel()

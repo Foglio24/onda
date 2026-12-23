@@ -26,7 +26,7 @@ final class EngineSystemSink: EngineSink, @unchecked Sendable {
     private var thrownAway: Double?
     private let recording: Recording?
 
-    init(rate: Double, tone: EngineTone, broke: @escaping @Sendable (Bool) -> Void) throws {
+    init(rate: Double, tone: EngineTone, recordingIn folder: URL?, broke: @escaping @Sendable (Bool) -> Void) throws {
         // MPEG 5.1 "A": the order of `EngineSurround`'s channels.
         guard let layout = AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_MPEG_5_1_A) else {
             throw EngineError.unsupported("5.1")
@@ -34,7 +34,7 @@ final class EngineSystemSink: EngineSink, @unchecked Sendable {
         format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, interleaved: true, channelLayout: layout).formatDescription
         self.rate = rate
         self.broke = broke
-        recording = LaunchScene.engineRecording.flatMap { Recording(in: $0, rate: rate) }
+        recording = folder.flatMap { Recording(in: $0, rate: rate) }
         renderer.allowedAudioSpatializationFormats = .multichannel
         // As a turntable: faster is higher.
         renderer.audioTimePitchAlgorithm = tone.keepsPitch ? .spectral : .varispeed
@@ -191,7 +191,7 @@ extension EngineOutputs {
             guard !AVAudioSession.sharedInstance().currentRoute.outputs.isEmpty else { throw EngineAudioOutput.NoOutput() }
             // Told of the run it is about, never of the next one.
             let run = Run()
-            let sink = try EngineSystemSink(rate: rate, tone: tone) { refused in
+            let sink = try EngineSystemSink(rate: rate, tone: tone, recordingIn: LaunchScene.engineRecording) { refused in
                 Task { @MainActor in
                     guard let sink = run.sink, let output = made.output, output.isPlaying(sink) else { return }
                     output.broke(refused: refused)
