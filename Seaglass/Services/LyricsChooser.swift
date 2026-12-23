@@ -27,10 +27,11 @@ final class LyricsChooser: ObservableObject {
         track.flatMap { picked[$0.id] } ?? loaded
     }
 
-    /// Opens the sheet for `track`, looking for its versions unless they're known already.
+    /// Opens the sheet for `track`, looking for its versions unless they're known already. None found is
+    /// looked for again: the connection may have been missing.
     func open(for track: Track) {
         isOpen = true
-        guard self.track?.id != track.id || (versions == nil && search == nil) else { return }
+        guard self.track?.id != track.id || (versions?.isEmpty != false && search == nil) else { return }
         self.track = track
         versions = nil
         chosen = Preferences.lyricsChoice(for: track.id)

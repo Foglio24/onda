@@ -108,7 +108,11 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
 
     fun openSources() {
         choosing = true
-        if (versions == null) scope.launch { versions = attempt { Lyrics.versions(track) }.orEmpty() }
+        // None found is looked for again: the connection may have been missing.
+        if (versions.isNullOrEmpty()) {
+            versions = null
+            scope.launch { versions = attempt { Lyrics.versions(track) }.orEmpty() }
+        }
     }
 
     /** Shows [version] now and whenever the song plays; null: Seaglass chooses again. */
