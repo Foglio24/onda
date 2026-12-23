@@ -36,8 +36,8 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.51.0 (build 125) | `v1.51.0`, the repository's "Latest"; AltStore source at 1.51.0 / 125 | `main` |
-| Android | 0.13.0 (versionCode 20), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.13.0` (not Latest) | `main`, `android/` |
-| Windows | 1.14.0 | `windows-v1.14.0` (not Latest) | branch **`windows`**, `windows/` |
+| Android | 0.13.1 (versionCode 21), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.13.1` (not Latest) | `main`, `android/` |
+| Windows | 1.14.1 | `windows-v1.14.1` (not Latest) | branch **`windows`**, `windows/` |
 
 **The developer's dashboard (2026-12-23).** The owner asked for a page, for their account only, with every user and as
 much as possible about the app's use, and chose "counts per person, music only as charts of everyone": never add which
