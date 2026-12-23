@@ -4580,6 +4580,7 @@ private extension PlayerController {
             return itemFinished()
         }
         index += 1
+        if LaunchScene.isActive { print("engine: on to \(queue[index].title) by \(arrival.follow), join \(came.join)") }
         if arrival.follow == .mix { noteHandover(String(localized: "Motore Seaglass") + " · " + (autoMixNote ?? "AutoMix")) }
         loadCurrent(reason: .automatic, arriving: arrival)
     }
@@ -4640,6 +4641,9 @@ private extension PlayerController {
 }
 
 extension PlayerController {
+    /// The song is on Seaglass's own engine (for CI's scenes).
+    var isOnSeaglassEngine: Bool { onEngine }
+
     /// Applies the "Motore audio" preference to the song playing.
     func applyEnginePreference() { changeEngine() }
 }

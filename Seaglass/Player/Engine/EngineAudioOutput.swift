@@ -80,6 +80,7 @@ final class EngineAudioOutput: EngineOutput {
             unit = nil
             throw NoOutput()
         }
+        if let folder = LaunchScene.engineRecording { Self.record(unit ?? source, format: format, in: folder) }
         engine.prepare()
         // The route changed, or its format: the system stopped the engine, which has to be made for the new one.
         configurationObserver = NotificationCenter.default.addObserver(
@@ -125,6 +126,21 @@ final class EngineAudioOutput: EngineOutput {
         guard session.currentRoute.outputs.contains(where: { wired.contains($0.portType) }),
               abs(session.sampleRate - rate) > 1 else { return }
         try? session.setPreferredSampleRate(rate)
+    }
+
+    /// CI (Tools/EngineScene) listens to what comes out: a file for each time the engine is set up.
+    nonisolated private static func record(_ node: AVAudioNode, format: AVAudioFormat, in folder: URL) {
+        let number = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.count ?? 0) + 1
+        guard let file = try? AVAudioFile(forWriting: folder.appending(path: String(format: "%03d.caf", number)), settings: format.settings,
+                                          commonFormat: .pcmFormatFloat32, interleaved: false) else { return }
+        var expected: AVAudioFramePosition?
+        node.installTap(onBus: 0, bufferSize: 4_096, format: format) { buffer, time in
+            if let expected, time.sampleTime != expected {
+                print("engine-recording: \(number) lost \(time.sampleTime - expected) frames after \(file.length)")
+            }
+            expected = time.sampleTime + AVAudioFramePosition(buffer.frameLength)
+            try? file.write(from: buffer)
+        }
     }
 
     /// Made outside the main actor: the audio thread runs what is in here.

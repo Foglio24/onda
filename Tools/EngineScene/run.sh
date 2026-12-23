@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Motore Seaglass in the Mac app, for real (LaunchScene "engine"): three songs made by the app, two of AutoMix's
+# mixes in a row, a pause, seeks, the tempo, the karaoke's parts and "Avanti", each looked at in the player. What
+# comes out is recorded (a file for each time the engine is set up), with the songs and the mixes to compare it
+# to. With a video id, songs streamed from YouTube too: only reported, as YouTube may refuse CI's machines.
+# Usage: bash Tools/EngineScene/run.sh <Seaglass.app> <output folder> [video id]
+set -uo pipefail
+app="$1"
+out="$2"
+binary="$app/Contents/MacOS/Seaglass"
+mkdir -p "$out/recording"
+out=$(cd "$out" && pwd)
+
+run() {
+  local name="$1" scene="$2" seconds="$3"
+  pkill -x Seaglass 2>/dev/null
+  sleep 1
+  NSUnbufferedIO=YES "$binary" -AppleLanguages "(en)" -SeaglassScene "$scene" "${@:4}" >"$out/$name.log" 2>&1 &
+  local pid=$!
+  for _ in $(seq 1 "$seconds"); do
+    grep -q "^$name: done" "$out/$name.log" && break
+    kill -0 "$pid" 2>/dev/null || { echo "::error::The app quit during $name"; break; }
+    sleep 1
+  done
+  pkill -x Seaglass 2>/dev/null
+  sleep 1
+  grep -E "^(engine|segue|automix)" "$out/$name.log" | cut -c1-420
+}
+
+run engine-scene engine 420 -SeaglassEngineRecording "$out/recording"
+failed=0
+grep -q "^engine-scene: PASS" "$out/engine-scene.log" || { echo "::error::Motore Seaglass didn't pass"; tail -30 "$out/engine-scene.log"; failed=1; }
+if grep -q "^engine-recording: .* lost" "$out/engine-scene.log"; then echo "::error::The sound stopped for a moment"; failed=1; fi
+# The songs, the karaoke's parts and the mixes, to compare the recording to.
+IFS='|' read -r songs stems mixes < <(sed -n 's/^engine-scene: files \(.*\) | \(.*\) | \(.*\)$/\1|\2|\3/p' "$out/engine-scene.log")
+mkdir -p "$out/files"
+[ -n "${songs:-}" ] && cp "$songs"/SeaglassEngineDemo* "$stems"/SeaglassEngineDemo* "$mixes"/*.caf "$out/files/" 2>/dev/null
+if [ -n "${3:-}" ]; then run engine-live "engine:$3" 420; fi
+exit $failed
