@@ -73,6 +73,13 @@ import com.onda.seaglass.audio.Player
 import com.onda.seaglass.audio.isLocal
 import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import com.onda.seaglass.data.LyricLine
+import com.onda.seaglass.model.formatDuration
+import kotlinx.coroutines.delay
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsTranslator
@@ -456,6 +463,75 @@ fun TranslateButton(light: Boolean = false, disc: Boolean = false) {
     }
 }
 
+/** "Fonte del testo": every version of the song's lyrics that was found, and the one shown. The choice is remembered for the song. */
+@Composable
+private fun LyricsSourceButton(light: Boolean) {
+    val palette = LocalPalette.current
+    val versions by NowPlayingLyrics.versions.collectAsState()
+    val chosen by NowPlayingLyrics.chosen.collectAsState()
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        Text(
+            tr("Fonte del testo"), color = if (light) Color.White.copy(alpha = 0.8f) else palette.secondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clip(CircleShape).background(if (light) Color.White.copy(alpha = 0.12f) else palette.cardHover)
+                .clickable { NowPlayingLyrics.findVersions(); menu = true }.padding(horizontal = 14.dp, vertical = 7.dp),
+        )
+        DropdownMenu(menu, { menu = false }) {
+            val all = versions
+            val current = NowPlayingLyrics.current(all)
+            if (current != null) Text(tr("Attuale: %@", current.source.title), color = palette.secondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            if (all != null && all.size > 1) DropdownMenuItem(
+                text = {
+                    Column {
+                        Text(tr("Prova un'altra fonte"), fontWeight = FontWeight.SemiBold)
+                        Text(tr("Passa alla versione successiva, se questa non va bene"), color = palette.secondary, fontSize = 12.sp)
+                    }
+                },
+                onClick = { NowPlayingLyrics.tryAnother() },
+            )
+            DropdownMenuItem(
+                text = { Text(tr("Automatica") + " · " + tr("La migliore trovata"), color = if (chosen == null) palette.accent else palette.text) },
+                onClick = { menu = false; NowPlayingLyrics.choose(null) },
+            )
+            when {
+                all == null -> CircularProgressIndicator(Modifier.padding(16.dp).size(18.dp), color = palette.accent, strokeWidth = 2.dp)
+                all.isEmpty() -> Text(tr("Nessuna fonte ha il testo di questo brano."), color = palette.secondary, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                else -> all.forEach { version ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                listOfNotNull(version.source.title, version.duration?.let(::formatDuration), version.timing.title).joinToString(" · "),
+                                color = if (chosen == version.id) palette.accent else palette.text,
+                            )
+                        },
+                        onClick = { menu = false; NowPlayingLyrics.choose(version) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The line being sung, its words lighting up one by one as they're sung. The time is read often only here,
+ * only for a line timed by words and only while the music plays.
+ */
+@Composable
+private fun sungWords(line: LyricLine, playing: Boolean, waiting: Color): AnnotatedString {
+    var sung by remember(line) { mutableStateOf(line.sungLength(Player.engine.position)) }
+    LaunchedEffect(line, playing) {
+        while (true) {
+            sung = line.sungLength(Player.engine.position)
+            if (!playing) break
+            delay(40)
+        }
+    }
+    return buildAnnotatedString {
+        append(line.text)
+        if (sung < line.text.length) addStyle(SpanStyle(color = waiting), sung, line.text.length)
+    }
+}
+
 /**
  * The lyrics: synced ones follow the song, the line being sung large and bright, and a click on
  * a line goes there; plain ones are shown as they are. With the translation on, each line has its
@@ -519,6 +595,7 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
                         }
                         Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
                     }
+                    LyricsSourceButton(light)
                 }
                 is LyricsState.Synced -> {
                     val lyricLines = current.lines
@@ -542,7 +619,7 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
                             )
                             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { Player.seek(line.time) }.padding(4.dp)) {
                                 Text(
-                                    line.text.ifBlank { "♪" },
+                                    if (index == active && line.words.isNotEmpty()) sungWords(line, state.isPlaying, dim) else AnnotatedString(line.text.ifBlank { "♪" }),
                                     color = color,
                                     fontSize = if (compact) 20.sp else 32.sp,
                                     lineHeight = if (compact) 27.sp else 42.sp,
@@ -554,6 +631,7 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
                                 }
                             }
                         }
+                        item { LyricsSourceButton(light) }
                         item { Spacer(Modifier.height(200.dp)) }
                     }
                 }

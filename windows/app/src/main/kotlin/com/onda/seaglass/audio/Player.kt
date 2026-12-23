@@ -215,6 +215,7 @@ object Player {
     }
 
     fun resume() {
+        volumePause.playbackChanged(playing = true)
         engine.resume()
         _state.value = _state.value.copy(isPlaying = true)
         startTicker()
@@ -234,6 +235,7 @@ object Player {
         when {
             target < current.queue.size -> jump(target)
             current.repeat == Repeat.ALL && current.queue.isNotEmpty() -> jump(0)
+            shuffleAgain() -> jump(target)
             else -> if (Prefs.autoRadio.value) extendWithRadio(andPlay = true)
         }
     }
@@ -373,7 +375,9 @@ object Player {
             _state.value = _state.value.copy(queue = current.history + playing + rest)
         } else {
             val original = unshuffled ?: return
-            val at = original.indexOfFirst { it.id == playing.id }
+            // (A song of a later round, "Mischia persistente", has an entry of its own.)
+            val at = original.indexOfFirst { it.id == playing.id }.takeIf { it >= 0 }
+                ?: original.indexOfFirst { it.track.videoId == playing.track.videoId }
             if (at >= 0) _state.value = _state.value.copy(queue = original, index = at)
             unshuffled = null
         }
@@ -442,7 +446,15 @@ object Player {
         val clamped = value.coerceIn(0.0, 1.0)
         engine.volume = clamped.toFloat()
         Prefs.volume.value = clamped
+        if (!Prefs.pauseAtZeroVolume.value) return
+        when (volumePause.changed(if (clamped <= 0.0) 0 else 1, _state.value.isPlaying, System.nanoTime() / 1_000_000)) {
+            VolumePause.Action.PAUSE -> pause()
+            VolumePause.Action.RESUME -> resume()
+            VolumePause.Action.NONE -> Unit
+        }
     }
+
+    private val volumePause = VolumePause()
 
     // MARK: Sleep timer
 
@@ -564,8 +576,9 @@ object Player {
     /** Opens the next song ahead of time, so it follows without a gap (or fades in). */
     private fun prepareNext() {
         prepareJob?.cancel()
+        if (_state.value.current == null) return
+        if (_state.value.repeat != Repeat.ONE && _state.value.queue.size - _state.value.index <= 2) shuffleAgain()
         val current = _state.value
-        if (current.current == null) return
         // Fewer than three songs left: the radio of the last one is added, as on the Mac.
         if (Prefs.autoRadio.value && current.repeat == Repeat.OFF && current.queue.size - current.index <= 3) extendWithRadio(andPlay = false)
         val entry = following()
@@ -656,6 +669,16 @@ object Player {
     }
 
     @Volatile private var preparedFormat: String? = null
+
+    /** "Mischia persistente": a shuffled queue about to end goes on with all its songs in a new order. True when it did. */
+    private fun shuffleAgain(): Boolean {
+        val current = _state.value
+        if (!Prefs.persistentShuffle.value || !current.shuffle) return false
+        val round = QueueOrder.anotherRound(current.queue, current.queue.lastOrNull()?.track?.videoId) { it.track.videoId }
+        if (round.isEmpty()) return false
+        _state.value = current.copy(queue = current.queue + round.map { QueueEntry(it.track) })
+        return true
+    }
 
     private var radioJob: Job? = null
 

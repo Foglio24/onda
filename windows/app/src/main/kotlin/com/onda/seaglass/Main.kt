@@ -1,5 +1,6 @@
 package com.onda.seaglass
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -19,10 +20,12 @@ import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.res.useResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.audio.Equalizer
@@ -61,6 +64,7 @@ fun main(args: Array<String>) {
     Account.init()
     com.onda.seaglass.data.LastFM.init()
     AppUpdater.start()
+    com.onda.seaglass.data.NewReleases.start()
     WindowsIntegration.startMediaKeys()
     args.firstOrNull { it.startsWith(Account.CALLBACK) }?.let(Account::handleCallback)
     // Started with Windows: only in the notification area until the user opens it.
@@ -86,10 +90,20 @@ fun main(args: Array<String>) {
         val state by Player.state.collectAsState()
         val tray by Prefs.keepPlayingInTray.state.collectAsState()
         if (tray || !visible) {
+            val trayState = rememberTrayState()
+            DisposableEffect(trayState) {
+                com.onda.seaglass.data.NewReleases.notify = { title, text -> trayState.sendNotification(Notification(title, text)) }
+                onDispose { com.onda.seaglass.data.NewReleases.notify = null }
+            }
             Tray(
+                state = trayState,
                 icon = trayIcon,
                 tooltip = state.current?.let { "${it.title} – ${it.artist}" } ?: "Seaglass",
-                onAction = { WindowsIntegration.showWindow() },
+                onAction = {
+                    WindowsIntegration.showWindow()
+                    // A click on "Nuove uscite"'s notification comes here too: its album.
+                    com.onda.seaglass.data.NewReleases.clicked()?.let { Nav.open(Route.Album(it.id)) }
+                },
                 menu = {
                     Item(tr("Mostra Seaglass"), onClick = { WindowsIntegration.showWindow() })
                     Separator()

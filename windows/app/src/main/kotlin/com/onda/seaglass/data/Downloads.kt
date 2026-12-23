@@ -1,8 +1,10 @@
 package com.onda.seaglass.data
 
 import com.onda.seaglass.audio.StreamSource
+import com.onda.seaglass.audio.isLocal
 import com.onda.seaglass.core.Http
 import com.onda.seaglass.core.Paths
+import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.model.Track
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +14,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import okhttp3.Request
 import org.json.JSONArray
@@ -38,6 +42,8 @@ object Downloads {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val slots = Semaphore(2)
+    /** Free space "Salva i brani che ascolti" leaves alone. */
+    private const val ROOM_FOR_HEARD = 2_000_000_000L
     private val jobs = ConcurrentHashMap<String, Job>()
     private val loudness = ConcurrentHashMap<String, Double>()
     private val indexFile by lazy { File(Paths.downloads, "index.json") }
@@ -64,12 +70,29 @@ object Downloads {
             entry.optDouble("loudness").takeIf { !it.isNaN() }?.let { loudness[track.videoId] = it }
         }
         _items.value = map
+        Lyrics.saved = SavedLyrics(File(Paths.downloads, "Lyrics"))
         map.values.filter { it.state == State.QUEUED }.forEach { start(it.track) }
     }
 
     fun isComplete(videoId: String) = _items.value[videoId]?.isComplete == true
     fun file(videoId: String): File? = _items.value[videoId]?.takeIf { it.isComplete }?.file?.let { File(Paths.downloads, it) }
     fun loudness(videoId: String): Double? = loudness[videoId]
+
+    /** One song's lyrics after the other: a playlist's downloads would ask LRCLIB for them all at once. */
+    private val lyricsQueue = Mutex()
+
+    /** "Scarica anche i testi": the lyrics of a song just downloaded, to have them offline too. */
+    private fun saveLyrics(track: Track) {
+        if (!Prefs.saveLyrics.value || Lyrics.saved?.load(track.videoId) != null) return
+        // (Lyrics.lyrics keeps what it finds for a downloaded song.)
+        scope.launch { lyricsQueue.withLock { runCatching { Lyrics.lyrics(track) } } }
+    }
+
+    /** Downloads [track], which was listened to, while the disk has room ("Salva i brani che ascolti"). */
+    fun keepHeard(track: Track) {
+        if (track.isLocal || Paths.downloads.usableSpace < ROOM_FOR_HEARD) return
+        download(listOf(track))
+    }
 
     fun download(tracks: List<Track>) {
         for (track in tracks) {
@@ -124,6 +147,7 @@ object Downloads {
         resolved.loudness?.let { loudness[track.videoId] = it }
         update(track.videoId) { it.copy(state = State.DONE, progress = 1f, file = name, bytes = rendition.size) }
         save()
+        saveLyrics(track)
     }
 
     /** Stops the downloads of [tracks] that haven't finished. */
@@ -139,6 +163,7 @@ object Downloads {
         jobs.remove(track.videoId)?.cancel()
         val item = _items.value[track.videoId] ?: return
         item.file?.let { File(Paths.downloads, it).delete() }
+        Lyrics.saved?.remove(track.videoId)
         File(Paths.downloads, track.videoId + ".webm.part").delete()
         File(Paths.downloads, track.videoId + ".m4a.part").delete()
         _items.value = _items.value - track.videoId

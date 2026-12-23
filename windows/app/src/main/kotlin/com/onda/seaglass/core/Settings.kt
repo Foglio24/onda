@@ -133,6 +133,34 @@ object Prefs {
     /** The right panel ("now", "queue", "lyrics" or "none"), as it was left. */
     val rightPanel = Setting("ui.rightPanel", "now") { s, k, d -> s.string(k) ?: d }
 
+    /** "Fonte dei testi": "auto" (LRCLIB, then YouTube Music), "lrclib" or "youtube". */
+    val lyricsSource = Setting("lyrics.source", "auto") { s, k, d -> s.string(k) ?: d }
+    /** "Scarica anche i testi": lyrics are kept with the downloaded songs. */
+    val saveLyrics = bool("lyrics.saveWithDownloads", true)
+    /** "Pausa quando il volume è a zero". */
+    val pauseAtZeroVolume = bool("playback.pauseAtZeroVolume", false)
+    /** "Mischia persistente": a shuffled queue starts over in a new order instead of ending. */
+    val persistentShuffle = bool("playback.persistentShuffle", false)
+    /** "Salva i brani che ascolti": downloaded once really listened to. */
+    val saveWhatPlays = bool("downloads.saveWhatPlays", false)
+    /** "Nuove uscite", and when the artists' pages were last looked at (milliseconds). */
+    val newReleases = bool("notifications.newReleases", false)
+    val newReleasesChecked = double("notifications.newReleasesChecked", 0.0)
+
+    /** The versions of the lyrics picked ("Fonte del testo"), "video ID <tab> version" a line, the last [MOST_LYRICS_CHOICES]. */
+    private val lyricsChoices = Setting("lyrics.choices", "") { s, k, d -> s.string(k) ?: d }
+    private const val MOST_LYRICS_CHOICES = 500
+
+    private fun choices() = lyricsChoices.value.lines().map { it.split('\t') }.filter { it.size == 2 }
+
+    fun lyricsChoice(videoId: String): String? = choices().firstOrNull { it[0] == videoId }?.get(1)
+
+    @Synchronized fun setLyricsChoice(videoId: String, version: String?) {
+        val others = choices().filter { it[0] != videoId }
+        val all = if (version == null) others else others + listOf(listOf(videoId, version))
+        lyricsChoices.value = all.takeLast(MOST_LYRICS_CHOICES).joinToString("\n") { "${it[0]}\t${it[1]}" }
+    }
+
     val lyricsTranslate = bool("lyrics.translate", false)
     /** The language lyrics are translated into; empty for the app's. */
     val translationTarget = Setting("lyrics.translationTarget", "") { s, k, d -> s.string(k) ?: d }

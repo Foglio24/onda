@@ -81,6 +81,8 @@ import com.onda.seaglass.audio.Player
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.LyricsSource
+import com.onda.seaglass.data.NewReleases
 import com.onda.seaglass.data.SongCache
 import com.onda.seaglass.ui.Accent
 import com.onda.seaglass.ui.LocalPalette
@@ -306,6 +308,13 @@ fun SettingsPage() {
                 tr("Segna il mix sulla barra"), tr("Quando si avvicina, la barra di avanzamento del player mostra dove avverrà il mix."), transitionMark,
             ) { Prefs.transitionMark.value = it }
             Toggle(tr("Radio automatica"), tr("Quando la coda finisce, continua con brani simili."), autoRadio) { Prefs.autoRadio.value = it }
+            val persistent by Prefs.persistentShuffle.state.collectAsState()
+            Toggle(
+                tr("Mischia persistente"),
+                tr("Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica."), persistent,
+            ) { Prefs.persistentShuffle.value = it }
+            val atZero by Prefs.pauseAtZeroVolume.state.collectAsState()
+            Toggle(tr("Pausa quando il volume è a zero"), tr("Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi."), atZero) { Prefs.pauseAtZeroVolume.value = it }
             Choice(tr("Uscita audio"), device, listOf<Pair<String?, String>>(null to tr("Predefinita di Windows")) + JavaSoundSink.devices().map { it to it }) {
                 Prefs.outputDevice.value = it
                 Player.engine.reopenOutput()
@@ -318,6 +327,17 @@ fun SettingsPage() {
         SectionHeader(tr("Suono"))
         Group { SoundSection() }
 
+        SectionHeader(tr("Testi"))
+        Group {
+            val source by Prefs.lyricsSource.state.collectAsState()
+            val saveLyrics by Prefs.saveLyrics.state.collectAsState()
+            Choice(
+                tr("Fonte dei testi"), source, LyricsSource.entries.map { it.key to it.title },
+                detail = tr("Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione sotto il suo testo."),
+            ) { Prefs.lyricsSource.value = it }
+            Toggle(tr("Scarica anche i testi"), tr("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione."), saveLyrics) { Prefs.saveLyrics.value = it }
+        }
+
         SectionHeader(tr("Last.fm"))
         Group { LastFMSettings() }
 
@@ -329,6 +349,14 @@ fun SettingsPage() {
         SectionHeader(tr("Windows"))
         Group {
             Toggle(tr("Continua nell'area di notifica"), tr("Chiudendo la finestra la musica continua: Seaglass resta accanto all'orologio."), tray) { Prefs.keepPlayingInTray.value = it }
+            val releases by Prefs.newReleases.state.collectAsState()
+            Toggle(
+                tr("Nuove uscite"),
+                tr("Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno."), releases,
+            ) {
+                Prefs.newReleases.value = it
+                NewReleases.start()
+            }
             Toggle(tr("Avvia con Windows"), null, autostart) {
                 Prefs.startWithWindows.value = it
                 WindowsIntegration.setAutostart(it)
@@ -337,6 +365,11 @@ fun SettingsPage() {
 
         SectionHeader(tr("Spazio"))
         Group {
+            val heard by Prefs.saveWhatPlays.state.collectAsState()
+            Toggle(
+                tr("Salva i brani che ascolti"),
+                tr("Scarica i brani che ascolti per almeno metà. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli."), heard,
+            ) { Prefs.saveWhatPlays.value = it }
             var cache by remember { mutableStateOf(SongCache.bytes) }
             SettingRow(tr("Brani in cache"), formatBytes(cache)) {
                 PillButton(tr("Svuota")) {

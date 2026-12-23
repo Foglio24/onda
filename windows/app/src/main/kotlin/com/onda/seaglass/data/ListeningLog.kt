@@ -1,6 +1,7 @@
 package com.onda.seaglass.data
 
 import com.onda.seaglass.core.Paths
+import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.model.Track
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -102,6 +103,8 @@ object ListeningLog {
     /** The song playing now is the last event; true while it is. */
     private var isOpen = false
     private var skipRequested = false
+    /** The song of the open play, for "Salva i brani che ascolti". */
+    private var current: Track? = null
     /** Seconds heard since they last went into the list. */
     private var pending = 0.0
 
@@ -118,6 +121,7 @@ object ListeningLog {
     fun start(track: Track, resuming: Boolean) {
         close()
         if (track.videoId.isEmpty()) return
+        current = track
         val last = _events.value.lastOrNull()
         if (resuming && last != null && last.videoId == track.videoId && System.currentTimeMillis() - last.date < 12 * 3_600_000L) {
             isOpen = true
@@ -128,6 +132,12 @@ object ListeningLog {
         isOpen = true
         changed()
     }
+
+    /**
+     * Whether [listened] seconds are a real listen of a song [length] long: half of it or 4 minutes, as
+     * Last.fm counts them; songs of 30 seconds or less never are.
+     */
+    fun heard(listened: Double, length: Double?): Boolean = length != null && length > 30 && listened >= min(length / 2, 240.0)
 
     /** The player heard [seconds] more of the song playing. */
     fun listened(seconds: Double) {
@@ -152,6 +162,7 @@ object ListeningLog {
         if (!isOpen) return
         isOpen = false
         val last = _events.value.lastOrNull() ?: return
+        current?.takeIf { Prefs.saveWhatPlays.value && it.videoId == last.videoId && heard(last.listened, last.length) }?.let(Downloads::keepHeard)
         if (skip && last.listened < 30 && (last.length ?: 0.0) > 60) {
             replaceLast(last.copy(skipped = true))
             changed()
