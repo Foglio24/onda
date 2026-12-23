@@ -13,6 +13,10 @@ A Cloudflare Worker with a D1 database. It gives Seaglass accounts, as Spotify d
   Premium. In the app it unlocks AutoMix and playlist Mixes (both beta features), importing playlists from
   links, song recognition, lyrics translation, AI karaoke and Tempo. The app locks them only when the service says Premium can be
   bought (`premiumEnabled` in `/v1/status`: Patreon set up, with `PATREON_URL`).
+- **The free trial**: an account can have Premium free for seven days, once (`POST /v1/premium/trial`,
+  from the page or an app). Nothing is paid and nothing renews; `membership.trial` says whether it's
+  available, active and when it ends, and `trialDays` in `/v1/status` offers it before signing in. It's offered only while
+  Premium can be bought. Deleting the account deletes this too.
 - **Concerts** (`/v1/events?artist=…`, signed in or not): an artist's upcoming concerts for the
   classic player's "Eventi dal vivo", from Ticketmaster's Discovery API with the service's key.
   Only the artist's name comes in (the app works out which concerts are near on the device), the

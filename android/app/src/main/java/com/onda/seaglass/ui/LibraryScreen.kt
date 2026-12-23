@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -80,11 +81,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.onda.seaglass.core.Sharing
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.model.Track
@@ -659,6 +662,7 @@ fun LocalPlaylistScreen(id: String) {
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     if (playlist == null) {
         Message(tr("Playlist eliminata"))
         return
@@ -676,6 +680,12 @@ fun LocalPlaylistScreen(id: String) {
                     text = { Text(tr("Rinomina")) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                     onClick = { menu = false; renaming = true },
                 )
+                if (playlist.tracks.isNotEmpty()) {
+                    DropdownMenuItem(
+                        text = { Text(tr("Condividi")) }, leadingIcon = { Icon(Icons.Rounded.Share, null) },
+                        onClick = { menu = false; shareText(context, Sharing.playlist(playlist.name, playlist.tracks)) },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(tr("Elimina playlist"), color = Destructive) },
                     leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Destructive) },

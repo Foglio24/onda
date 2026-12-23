@@ -739,6 +739,9 @@ private fun AboutSettings() {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Foglio24/onda")))
         }
     }
+    Group {
+        ValueRow(tr("Consiglia Seaglass"), "", tint = LocalAccent.current) { shareText(context, com.onda.seaglass.core.Sharing.invitation()) }
+    }
 }
 
 @Composable

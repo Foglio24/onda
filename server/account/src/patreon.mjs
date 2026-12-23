@@ -6,11 +6,16 @@ import { HttpError, json, readText, respond, unix } from "./http.mjs";
 // campaign), and Patreon's webhooks keep its status current. An active paid membership (at least
 // PREMIUM_MIN_CENTS a month, any paid tier by default) is Premium, which unlocks features in the
 // app. Patreon's tokens are used once, to read the membership, and never kept.
+//
+// An account can also try Premium free for seven days, once: its owner starts it (on the page or
+// in the app), nothing is paid and nothing renews; it ends by itself.
 
 const authorizeURL = "https://www.patreon.com/oauth2/authorize";
 const tokenURL = "https://www.patreon.com/api/oauth2/token";
 const identityURL = "https://www.patreon.com/api/oauth2/v2/identity";
 const stateLifetime = 600;
+const trialDays = 7;
+const trialLifetime = trialDays * 86_400;
 const encoder = new TextEncoder();
 
 function base64url(bytes) {
@@ -22,6 +27,16 @@ async function hash(value) {
 
 export function patreonConfigured(env) {
   return Boolean(env.PATREON_CLIENT_ID && env.PATREON_CLIENT_SECRET);
+}
+
+/** Premium can be bought: only then do the apps lock its features, and only then is there a trial. */
+export function premiumOnSale(env) {
+  return patreonConfigured(env) && Boolean(env.PATREON_URL);
+}
+
+/** The free trial's days, for the apps to offer it before signing in; 0: none. */
+export function trialOffer(env) {
+  return premiumOnSale(env) ? trialDays : 0;
 }
 
 function callbackURL(env) {
@@ -148,12 +163,15 @@ export async function patreonWebhook(request, env) {
 
 /** What the app and the page show: the account's Patreon membership and whether it is Premium. */
 export async function membership(env, accountId) {
-  const row = await env.DB.prepare(`SELECT accounts.premium_lifetime, patreon_links.account_id AS linked_account,
+  const row = await env.DB.prepare(`SELECT accounts.premium_lifetime, accounts.premium_trial_started_at, patreon_links.account_id AS linked_account,
       patreon_links.patron_status, patreon_links.entitled_cents, patreon_links.linked_at, patreon_links.updated_at
     FROM accounts LEFT JOIN patreon_links ON patreon_links.account_id = accounts.id WHERE accounts.id = ?`)
     .bind(accountId).first();
   const link = row?.linked_account ? row : null;
   const lifetime = row?.premium_lifetime === 1;
+  const paid = lifetime || isPremium(env, link);
+  const trialEndsAt = row?.premium_trial_started_at == null ? null : row.premium_trial_started_at + trialLifetime;
+  const trialActive = !paid && trialEndsAt !== null && trialEndsAt > unix();
   return {
     provider: "patreon",
     available: patreonConfigured(env),
@@ -161,12 +179,27 @@ export async function membership(env, accountId) {
     linked: Boolean(link),
     // Premium for life (the creator's account) needs no membership.
     lifetime,
-    premium: lifetime || isPremium(env, link),
+    premium: paid || trialActive,
+    // active: Premium comes from the trial. endsAt stays once it has ended.
+    trial: { available: premiumOnSale(env) && !paid && trialEndsAt === null, active: trialActive, endsAt: trialEndsAt, days: trialDays },
     status: link?.patron_status ?? null,
     entitledCents: link?.entitled_cents ?? 0,
     linkedAt: link?.linked_at ?? null,
     updatedAt: link?.updated_at ?? null,
   };
+}
+
+/** Starts the account's free trial, once. */
+export async function startTrial(env, accountId) {
+  if (!premiumOnSale(env)) throw new HttpError(503, "trial_unavailable");
+  const { trial } = await membership(env, accountId);
+  // Premium already, without the trial: it isn't spent for nothing.
+  if (!trial.available) throw new HttpError(409, trial.endsAt === null ? "premium_active" : "trial_used");
+  // One statement: of two requests together, one starts it.
+  const started = await env.DB.prepare(`UPDATE accounts SET premium_trial_started_at = ?
+    WHERE id = ? AND premium_trial_started_at IS NULL RETURNING id`).bind(unix(), accountId).first();
+  if (!started) throw new HttpError(409, "trial_used");
+  return json(await membership(env, accountId));
 }
 
 function isPremium(env, link) {

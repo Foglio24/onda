@@ -43,7 +43,8 @@ Other folders:
   page, deployed by `.github/workflows/account.yml` (see its README). As on Spotify, the account
   is managed on the page; the app (`Seaglass/Services/Account.swift`) signs in, shows it and syncs
   the library (`Seaglass/Services/LibrarySync.swift`).
-- `site/` holds the website: one animated page, in English only (the owner wants it that way: don't add
+- `site/` holds the website: one animated page and an installation guide
+  for each device (`site/install/`), in English only (the owner wants it that way: don't add
   other languages) with no third-party requests, served by a Cloudflare Worker and deployed from `main` by
   `.github/workflows/site.yml` (see its header for the variables). `npm test` in `site/` checks the page and
   its files, and the page in Chromium (computer, phone, reduced motion, no JavaScript). The page must keep

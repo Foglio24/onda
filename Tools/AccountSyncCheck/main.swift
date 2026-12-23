@@ -120,4 +120,20 @@ expect(decoded.preferences?["audio.spatial"] == .bool(true) && decoded.preferenc
 let older = try JSONDecoder().decode(LibrarySnapshot.self, from: Data(#"{"liked":[],"playlists":[],"history":[]}"#.utf8))
 expect(older.preferences == nil, "Snapshots from before preferences still read")
 
+// The free Premium trial: what the service says of it, and that its Premium ends by itself, offline too.
+let now = Date(timeIntervalSince1970: 1_800_000_000)
+func trial(_ json: String) throws -> PremiumTrial { try JSONDecoder().decode(PremiumTrial.self, from: Data(json.utf8)) }
+let offered = try trial(#"{"available":true,"active":false,"endsAt":null,"days":7}"#)
+expect(offered.isAvailable && !offered.isActive && !offered.hasEnded && offered.days == 7, "The trial is offered")
+let running = try trial(#"{"available":false,"active":true,"endsAt":1800000060,"days":7}"#)
+expect(running.isActive && running.end == Date(timeIntervalSince1970: 1_800_000_060), "The trial runs until its end")
+expect(PremiumTrial.premiumHolds(true, trial: running, now: now), "Premium during the trial")
+expect(!PremiumTrial.premiumHolds(true, trial: running, now: now.addingTimeInterval(60)), "The trial's Premium ends by itself")
+let ended = try trial(#"{"available":false,"active":false,"endsAt":1700000000,"days":7}"#)
+expect(ended.hasEnded && PremiumTrial.premiumHolds(true, trial: ended, now: now), "A paid Premium doesn't end with an old trial")
+expect(!PremiumTrial.premiumHolds(false, trial: offered, now: now), "An offered trial isn't Premium")
+expect(PremiumTrial.premiumHolds(true, trial: nil, now: now), "A service without trials still gives Premium")
+let endless = try trial(#"{"active":true}"#)
+expect(!PremiumTrial.premiumHolds(true, trial: endless, now: now), "A trial without an end isn't Premium")
+
 print("AccountSyncCheck: \(checks) checks passed")

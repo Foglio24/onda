@@ -44,16 +44,18 @@ export async function serve(directory, port = 0) {
     const file = path.join(root, path.normalize(pathname));
     let status = 200;
     let body;
+    let type = path.extname(file);
     if (!file.startsWith(root + path.sep) || path.basename(file).startsWith("_")) {
       body = null;
     } else {
-      body = await readFile(file).catch(() => null);
+      // As the Worker does: /install/mac is install/mac.html.
+      body = await readFile(file).catch(() => readFile(`${file}.html`).then((page) => { type = ".html"; return page; })).catch(() => null);
     }
     if (body === null) {
       status = 404;
       body = await readFile(path.join(root, "404.html")).catch(() => Buffer.from("Not found"));
     }
-    const headers = { "Content-Type": types[path.extname(status === 404 ? "404.html" : file)] ?? "application/octet-stream" };
+    const headers = { "Content-Type": types[status === 404 ? ".html" : type] ?? "application/octet-stream" };
     for (const rule of rules) if (matches(rule.pattern, url.pathname)) Object.assign(headers, rule.headers);
     // The film in parts, as worker.js sends it.
     const range = status === 200 && url.pathname.startsWith("/assets/film/") ? parseRange(request.headers.range, body.length) : null;

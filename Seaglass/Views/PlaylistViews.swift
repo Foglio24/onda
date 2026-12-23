@@ -405,7 +405,7 @@ struct PlaylistDetailView: View {
     }
 
     private func playlistShareText(_ playlist: Playlist) -> String {
-        "\(playlist.name) · \(playlist.countLabel)"
+        PlaylistShare.text(name: playlist.name, tracks: playlist.tracks)
     }
 
     /// The playlist's Mix on or off, and its transitions (the Mix sheet), in a menu that says what it does.

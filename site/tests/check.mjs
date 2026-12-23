@@ -3,6 +3,7 @@
 //
 //   npm test                      from site/ (needs `npx playwright install chromium` the first time)
 //   SHOTS=/some/dir npm test      also saves screenshots there
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -39,14 +40,22 @@ check(/<p class="fine">An unofficial, independent project: not affiliated with G
 check((html.match(/<h1[\s>]/g) ?? []).length === 1, "one h1");
 check(/<meta name="description" content="[^"]{60,}/.test(html), "a meta description");
 check(!/\sstyle="/.test(html), "no inline style attributes (the content security policy forbids them)");
-check(!/<script(?![^>]*\ssrc=)[^>]*>/.test(html), "no inline scripts");
+check(!/<script(?![^>]*\ssrc=)(?! type="application\/ld\+json">)[^>]*>/.test(html), "no inline scripts");
+// What people search for: a YouTube Music app, said to be unofficial.
+check(/<title>[^<]*unofficial YouTube Music[^<]*<\/title>/i.test(html), "the title says it plays YouTube Music, unofficially");
+check(/<meta name="description" content="[^"]*unofficial YouTube Music/i.test(html), "the description says it too");
+check(/unofficial YouTube Music/i.test(html.slice(html.indexOf("<h1"), html.indexOf("<!-- Highlights"))), "the top of the page says it too");
+check(/7 days free/i.test(visible.slice(visible.indexOf("Free to play"))), "Premium names its free trial");
+const app = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
+check(app["@type"] === "SoftwareApplication" && app.name === "Seaglass" && app.offers?.price === "0" && /Windows/.test(app.operatingSystem) && /unofficial/i.test(app.description) && !app.aggregateRating, "search engines are told what Seaglass is");
 for (const image of html.matchAll(/<img\b[^>]*>/g)) check(/\salt="/.test(image[0]), `an image has no alt: ${image[0].slice(0, 60)}`);
 
-const allowedHosts = new Set(["github.com", "raw.githubusercontent.com", "altdirect.app", "buymeacoffee.com"]);
+const allowedHosts = new Set(["github.com", "raw.githubusercontent.com", "altdirect.app", "buymeacoffee.com", "altstore.io", "sidestore.io", "sideloadly.io", "schema.org"]);
 for (const match of html.matchAll(/(?:href|src|content)="(https?:\/\/[^"]+)"/g)) {
   check(allowedHosts.has(new URL(match[1].replace(/&amp;/g, "&")).hostname), `an address outside the allowed list: ${match[1]}`);
 }
 for (const match of html.matchAll(/(?:href|src)="([^"#:]+)"/g)) {
+  if (match[1].startsWith("/install/")) continue; // checked with the guides, below
   check(existsSync(path.join(root, match[1].replace(/\?.*$/, ""))), `${match[1]} is referenced but missing`);
 }
 check(!/url\(\s*["']?https?:/.test(css) && !/@import/.test(css), "the stylesheet loads nothing from elsewhere");
@@ -69,6 +78,43 @@ for (const [style, mode] of ["seaglass", "classic", "onda"].flatMap((style) => [
 check(html.split('href="#premium" data-stamp="account" hidden>').length === 3, "the menu and Premium link the account page");
 check(html.includes('id="accountLink"'), "the account page's button is there");
 for (const app of ["windows", "android"]) check(html.includes(`href="https://github.com/Foglio24/onda/releases?q=${app}-v&amp;expanded=true" data-${app}-download>`), `the ${app} download is there`);
+
+section("The installation guides");
+const guides = { iphone: "iPhone", mac: "Mac", android: "Android", windows: "Windows" };
+const described = new Set([html.match(/<meta name="description" content="([^"]+)"/)[1]]);
+for (const [name, device] of Object.entries(guides)) {
+  const file = path.join(root, "install", `${name}.html`);
+  const guide = existsSync(file) ? readFileSync(file, "utf8") : "";
+  check(html.includes(`href="/install/${name}"`), `the page links the ${device} guide`);
+  check(new RegExp(`<title>[^<]*${device}[^<]*</title>`).test(guide) && (guide.match(/<h1[\s>]/g) ?? []).length === 1, `the ${device} guide has its title`);
+  check(/unofficial/i.test(guide) && /not affiliated with or endorsed by Google, YouTube/.test(guide), `the ${device} guide says Seaglass is unofficial`);
+  check(!/\sstyle="/.test(guide) && !/<script(?![^>]*\ssrc=)[^>]*>/.test(guide), `the ${device} guide keeps to the content security policy`);
+  const description = guide.match(/<meta name="description" content="([^"]{60,})"/)?.[1];
+  check(description && !described.has(description), `the ${device} guide has a description of its own`);
+  described.add(description);
+  for (const image of guide.matchAll(/<img\b[^>]*>/g)) check(/\salt="/.test(image[0]), `an image in the ${device} guide has no alt`);
+  for (const match of guide.matchAll(/(?:href|src)="([^"]+)"/g)) {
+    const address = match[1].replace(/&amp;/g, "&");
+    if (/^https?:/.test(address)) { check(allowedHosts.has(new URL(address).hostname), `an address outside the allowed list: ${address}`); continue; }
+    const [place, target] = address.split("#");
+    if (place === "/" || !place) check(!target || (place ? html : guide).includes(`id="${target}"`), `${address} has no target`);
+    else check(existsSync(path.join(root, place)) || existsSync(path.join(root, `${place}.html`)), `${address} is referenced but missing`);
+  }
+}
+
+section("What is published");
+{
+  // The build with a domain: every page has its own address, in the sitemap too.
+  execFileSync(process.execPath, [path.join(root, "scripts", "build.mjs")], { env: { ...process.env, SITE_ORIGIN: "https://site.test", ACCOUNT_URL: "https://account.test" }, stdio: "ignore" });
+  const built = (name) => existsSync(path.join(root, "dist", name)) ? readFileSync(path.join(root, "dist", name), "utf8") : "";
+  const map = built("sitemap.xml");
+  for (const [name, address] of [["index.html", "/"], ...Object.keys(guides).map((name) => [`install/${name}.html`, `/install/${name}`])]) {
+    check(map.includes(`<loc>https://site.test${address}</loc>`), `${address} is in the sitemap`);
+    const page = built(name);
+    check(page.includes(`<link rel="canonical" href="https://site.test${address}">`) && page.includes(`<meta property="og:url" content="https://site.test${address}">`), `${address} has its address`);
+    check(page.includes('content="https://site.test/assets/social.jpg"'), `${address} has its preview's image`);
+  }
+}
 
 section("The film in parts");
 const parts = [["bytes=0-1", { start: 0, end: 1 }], ["bytes=90-", { start: 90, end: 99 }], ["bytes=-10", { start: 90, end: 99 }], ["bytes=0-500", { start: 0, end: 99 }],
@@ -312,6 +358,22 @@ section("  without JavaScript");
   check(await page.locator(".look:visible").count() === 6, "every look is shown");
   await context.close();
 }
+
+section("  the installation guides");
+await Promise.all(Object.entries(guides).flatMap(([name, device]) => [1280, 390].map(async (width) => {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: width === 390 });
+  const page = await context.newPage();
+  const problems = [];
+  page.on("console", (message) => { if (["error", "warning"].includes(message.type())) problems.push(message.text()); });
+  page.on("response", (response) => { if (response.status() >= 400) problems.push(`${response.status()}: ${response.url()}`); });
+  await page.goto(`${server.url}/install/${name}`);
+  check((await page.locator("h1").innerText()).includes(device), `the ${device} guide opens (${width})`);
+  check(await page.evaluate((width) => document.documentElement.scrollWidth <= width, width), `the ${device} guide doesn't scroll sideways (${width})`);
+  check(await page.locator("main .btn:visible").count() >= 1, `the ${device} guide has its download (${width})`);
+  await page.screenshot({ path: path.join(shots, `guide-${name}-${width}.png`), fullPage: true });
+  check(problems.length === 0, `the browser reported on the ${device} guide: ${problems.join(" | ")}`);
+  await context.close();
+})));
 
 section("  a page that doesn't exist");
 {

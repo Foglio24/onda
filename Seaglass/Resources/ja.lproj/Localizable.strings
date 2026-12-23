@@ -728,7 +728,6 @@
 "Passa a Premium" = "Premium にアップグレード";
 "Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo." = "Premium では、AutoMix（ベータ）、プレイリストのミックス（ベータ）、リンクからのプレイリストの読み込み、曲の認識、歌詞の翻訳、AI カラオケ、テンポが使えます。";
 "%@ fa parte di Premium." = "%@ は Premium の機能です。";
-"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su iPhone, iPad e Mac." = "Premium は Patreon での Seaglass のサブスクリプションです。Seaglass の Web サイトで登録・管理でき、iPhone、iPad、Mac で使えます。";
 "Ho già Premium" = "Premium に登録済み";
 "Accedi per usare Premium" = "サインインして Premium を使う";
 "Importa playlist da link" = "リンクからプレイリストを読み込む";
@@ -885,7 +884,6 @@
 "I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "デモ曲はデバイス上で作られます。アカウントやPremiumがなくても、オフラインでも試せて、履歴には残りません。";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "聴いていた曲は一時停止中です。閉じると止めたところから再開します。";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "現在のAutoMix設定ではこの2曲はミックスされないため、デモは既定の設定を使います。";
-"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "自分の曲でのAutoMixはPremiumの機能です。無料のデモはデモ曲だけが対象です。";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "同じつなぎを通常とミックスで。オフラインでも。";
 
 /* Ordina per il mix (playlists) */
@@ -1125,3 +1123,16 @@
 "Volume basso" = "小さめ";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "音量レベルでは、音の大きい曲を -11 LUFS（大きめ）、YouTube と同じ -14 LUFS（標準）、または -19 LUFS（小さめ）まで下げます。それより小さい曲はそのままです。";
 "Ripeti" = "リピート";
+"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium は Patreon での Seaglass のメンバーシップです。Seaglass のウェブサイトで有効化・管理でき、すべてのデバイスで使えます。";
+"Prova gratis per %lld giorni" = "%lld日間無料で試す";
+"Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola." = "カード不要、自動更新なし。%lld日後にお試しは自動で終わります。";
+"Prova gratuita fino al" = "無料お試しの終了日時";
+"Accedi e prova gratis" = "ログインして無料で試す";
+"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "Seaglassアカウントがあれば、Premiumを%lld日間無料で試せます。カード不要、自動更新なし。";
+"La prova non è partita. Controlla la connessione e riprova." = "お試しを開始できませんでした。接続を確認して、もう一度お試しください。";
+"La tua prova gratuita è finita." = "無料お試しは終了しました。";
+"Consiglia Seaglass" = "Seaglassをすすめる";
+"Prova Seaglass: fa scorrere una playlist come un DJ, con testi e karaoke. %@" = "Seaglassを試してみて。DJのようにプレイリストをつなぎ、歌詞とカラオケも楽しめます。%@";
+"Ascoltata con Seaglass: %@" = "Seaglassで再生：%@";
+"e altri %lld" = "ほか%lld曲";
+"AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app." = "自分の曲でのAutoMixはPremiumの機能です。このデモではアプリが作成した曲だけを使います。";
