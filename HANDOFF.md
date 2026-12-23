@@ -637,7 +637,8 @@ on it, and no jump, distortion or bug between one mix and the next.
 - **Streaming is in Opus** even at "Alta": the app decodes it itself as it comes in.
 - **Checks.** `Tools/EngineCheck` (runs on Linux too; `SANITIZE=thread` for races), `Tools/EngineFilesCheck` and the
   engine's part of `Tools/OpusStreamCheck` (macOS). `Tools/EngineScene` plays it in the Mac app and records it
-  (`ONLY=around` for the spatial audio alone).
+  (`ONLY=around` for the spatial audio alone). A gap of 15 to 20 ms in a recording, with the song going on from the very
+  next sample, is CI's machine skipping a beat: the engine takes 0.2 ms of the 10 it has. Record it again to be sure.
 - **The beta's builds** come from the owner's private repository `seaglass-beta` (the owner agreed to it): `main` plays
   the scenes, `ipa` builds the IPA. It must stay private, and its macOS minutes are few.
 - **Never tried on a device yet**: calls, headphones pulled out, AirPlay, Bluetooth, a USB converter, the battery, and the
