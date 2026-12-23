@@ -35,9 +35,19 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.52.0 (build 126) | `v1.52.0`, the repository's "Latest"; AltStore source at 1.52.0 / 126 | `main` |
-| Android | 0.13.1 (versionCode 21), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.13.1` (not Latest) | `main`, `android/` |
-| Windows | 1.14.1 | `windows-v1.14.1` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.53.0 (build 127) | `v1.53.0`, the repository's "Latest"; AltStore source at 1.53.0 / 127 | `main` |
+| Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
+| Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
+
+**The account's welcome screen (2026-12-23).** The owner asked whether to make the account compulsory. The advice was
+not yet (the service sends no emails, so a forgotten password locks someone out of their music; few users; privacy law),
+and they chose a full screen with "Crea account", "Accedi" and "Più tardi". The rule is the same in every app and has
+its check: `Models/AccountWelcome.swift` (`Tools/AccountSyncCheck`), `account/AccountWelcome.kt` on Android
+(`AccountWelcomeCheck`) and on Windows (`AccountWelcomeTest`): only signed out, only when the service has just answered,
+seven days after it was last shown (`account.welcomeShown`), and signing out counts as shown. It never blocks anything
+and never covers the player, a menu or an update. "Crea account" opens the page's sign-up (`/v1/auth/start?...&view=register`).
+**Compulsory or not is decided later by the owner**, on the dashboard's numbers after two or three weeks, and not before
+the service's emails are on. The design is `docs/superpowers/specs/2026-12-23-account-welcome-design.md`.
 
 **The developer's dashboard (2026-12-23).** The owner asked for a page, for their account only, with every user and as
 much as possible about the app's use, and chose "counts per person, music only as charts of everyone": never add which
@@ -45,8 +55,7 @@ songs a person plays. It is `/developer` on the account page (`server/account/sr
 opened by `accounts.developer = 1` in the production database. Activity (`src/activity.mjs`) starts with migration 0007;
 the apps say platform, version and look in `X-Seaglass-App`, older ones are told apart by their User-Agent. Downloads by
 day and platform are kept by `Tools/count_downloads.py` in the `download-stats` branch. The iPhone, iPad and
-Mac app sends the header from the first release after 1.52.0 (`Models/AppHeader.swift`): say so in its changelog, as in
-Android 0.13.1's. `/privacy` is the notice users
+Mac app sends the header from 1.53.0 (`Models/AppHeader.swift`), Android from 0.13.1, Windows from 1.14.1. `/privacy` is the notice users
 read: keep it true. The design is `docs/superpowers/specs/2026-12-23-developer-dashboard-design.md`.
 
 **The domain and the service's emails (2026-12-23).** On Cloudflare the owner turned on "Always Use HTTPS" and set the
