@@ -205,6 +205,9 @@ final class PlayerController: ObservableObject {
     private static let resumeKey = "player.resumePoint"
     /// Where to jump once the song being loaded is ready (see `continueListening`).
     private var pendingStartTime: TimeInterval?
+    /// Where an item that took over a playing song begins, until it is ready: should it fail before that,
+    /// the song tries again from there.
+    private var takenOver: (item: AVPlayerItem, at: TimeInterval)?
 
     /// The queue as saved for the next launch.
     private struct SavedQueue: Codable {
@@ -1894,6 +1897,7 @@ final class PlayerController: ObservableObject {
         requestedSeek = nil
         localFile = nil
         pendingStartTime = nil
+        takenOver = nil
         rejoining = false
         isRestoredSession = false
         loopTask?.cancel()
@@ -2006,7 +2010,7 @@ final class PlayerController: ObservableObject {
                     if await self.startOnEngine(prepared, track: playable, generation: generation) { return }
                     if let opus = prepared.opus, let item = prepared.player.currentItem {
                         opus.resume()
-                        self.opusPlayback = (item, opus)
+                        self.follow(opus: opus, item: item, track: playable)
                     }
                     self.start(adopting: prepared.player, track: playable)
                     return
@@ -2104,7 +2108,7 @@ final class PlayerController: ObservableObject {
         let stream = try await StreamResolver.shared.stream(for: videoId, quality: quality)
         guard stream.format == .opus else { return .none }
         let opus = OpusStream(source: .remote(stream.url), destination: OpusPipeline.streamFile(videoId: videoId, stream: stream),
-                              duration: track.duration)
+                              duration: track.duration, renewed: StreamResolver.shared.renewal(of: videoId, quality: quality))
         opus.start()
         return .stream(opus, label: stream.label)
     }
@@ -2120,12 +2124,7 @@ final class PlayerController: ObservableObject {
         guard let videoId = track.videoId, quality.usesOpus, Preferences.playsOpusFromStart else { return nil }
         let found = try await StreamResolver.shared.stream(for: videoId, quality: quality)
         guard found.format == .opus else { return nil }
-        let stream = LongOpusStream.remote(found.url) {
-            await StreamResolver.shared.invalidate(videoId)
-            let fresh = try await StreamResolver.shared.stream(for: videoId, quality: quality)
-            guard fresh.format == .opus else { throw OpusStream.StreamError.badResponse }
-            return fresh.url
-        }
+        let stream = LongOpusStream.remote(found.url, renewed: StreamResolver.shared.renewal(of: videoId, quality: quality))
         try await stream.open()
         return (stream, found.label)
     }
@@ -2141,9 +2140,31 @@ final class PlayerController: ObservableObject {
     private func start(opus stream: OpusStream, track: Track) {
         let item = stream.makeItem()
         item.allowedAudioSpatializationFormats = Self.spatializationFormats
-        opusPlayback = (item, stream)
+        follow(opus: stream, item: item, track: track)
         player.replaceCurrentItem(with: item)
         begin(item, track: track, isRetry: false)
+    }
+
+    /// The Opus stream `item` plays from. Once the song has started AVPlayer says nothing when the rest of
+    /// it doesn't come: it plays what it has (half a minute, the first range) and then waits for ever, not
+    /// paused and silent. So the stream itself is asked: when it gives up, AAC gets ready while what is
+    /// decoded still plays, to take over where that ends (see `watchStall`).
+    private func follow(opus stream: OpusStream, item: AVPlayerItem, track: Track) {
+        opusPlayback = (item, stream)
+        Task { [weak item] in
+            do {
+                _ = try await stream.completedFile()
+            } catch {
+                guard let item, self.opusPlayback?.item === item, self.player.currentItem === item,
+                      let videoId = track.videoId, item.status == .readyToPlay else { return }
+                _ = self.noteOpusFallback(String(localized: "non riuscito (\(error.localizedDescription))"))
+                // Already out of music: at once.
+                if self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate { return self.playAAC(insteadOf: item, track: track) }
+                guard let copy = try? await Self.prepareCopy(videoId: videoId, quality: Preferences.streamingQuality),
+                      self.opusPlayback?.item === item, self.player.currentItem === item else { return }
+                self.offerLocal(copy.url, label: "\(copy.label) · " + String(localized: "Opus non riuscito"), track: track)
+            }
+        }
     }
 
     /// An Opus stream failed (the network, or its decoding): AAC carries on from where the song
@@ -2154,6 +2175,11 @@ final class PlayerController: ObservableObject {
         opus.stream.cancel()
         opusPlayback = nil
         _ = noteOpusFallback(String(localized: "non riuscito (\(reason))"))
+        if let local = localFile, local.trackID == track.id {
+            // Made ready since the stream gave up (see `follow(opus:item:track:)`).
+            localFile = nil
+            return switchItem(to: AVPlayerItem(url: local.url), label: local.label, track: track)
+        }
         let generation = requests.loadGeneration
         retryTask?.cancel()
         retryTask = Task {
@@ -2277,6 +2303,7 @@ final class PlayerController: ObservableObject {
                 self.itemStatusChanged(status, item: newItem, track: track)
             }
         player.replaceCurrentItem(with: newItem)
+        takenOver = position.isFinite && position > 0.5 ? (newItem, position) : nil
         if position.isFinite, position > 0.5 {
             player.seek(to: CMTime(seconds: position, preferredTimescale: 600),
                         toleranceBefore: .zero, toleranceAfter: .zero)
@@ -2580,6 +2607,7 @@ final class PlayerController: ObservableObject {
         case .readyToPlay:
             isLoading = false
             failuresInARow = 0
+            if takenOver?.item === item { takenOver = nil }
             startupMetrics.itemReady(requests.loadGeneration)
             if let start = pendingStartTime {
                 pendingStartTime = nil
@@ -2618,6 +2646,9 @@ final class PlayerController: ObservableObject {
             }
             // Stream URLs expire after a few hours: fetch a fresh one once before giving up.
             retriedCurrentItem = true
+            // A song that was playing goes on from where it was, not from its start.
+            let place = takenOver?.item === item ? takenOver?.at : progress.currentTime > 1 ? progress.currentTime : nil
+            takenOver = nil
             let generation = requests.loadGeneration
             retryTask?.cancel()
             retryTask = Task {
@@ -2629,6 +2660,7 @@ final class PlayerController: ObservableObject {
                       self.player.currentItem === item else { return }
                 if let stream {
                     self.streamInfo = stream.label
+                    if let place { self.pendingStartTime = place }
                     self.start(url: stream.url, track: track, isRetry: true)
                 } else {
                     self.fail(message)
@@ -3334,7 +3366,8 @@ final class PlayerController: ObservableObject {
            let stream = try? await StreamResolver.shared.stream(for: videoId, quality: Preferences.streamingQuality),
            stream.format == .opus {
             let opus = OpusStream(source: .remote(stream.url), destination: OpusPipeline.streamFile(videoId: videoId, stream: stream),
-                                  duration: track.duration)
+                                  duration: track.duration,
+                                  renewed: StreamResolver.shared.renewal(of: videoId, quality: Preferences.streamingQuality))
             opus.start()
             let file = await withTaskCancellationHandler {
                 try? await opus.completedFile()
@@ -4141,15 +4174,19 @@ final class PlayerController: ObservableObject {
     /// A song left waiting for its stream (AVPlayer predicting it can't keep up, which a song played
     /// faster than YouTube sends it never does) gets going again after a few seconds: from its local
     /// copy when there is one, else from a fresh link to its stream, where it was; once per song.
+    /// An Opus stream that stopped coming leaves its place to AAC, at once when it has given up.
     private func watchStall(_ status: AVPlayer.TimeControlStatus, player watched: AVPlayer) {
         stallTask?.cancel()
         guard status == .waitingToPlayAtSpecifiedRate, watched.reasonForWaitingToPlay == .toMinimizeStalls,
               playWhenReady, let track = current, let item = watched.currentItem,
-              let url = (item.asset as? AVURLAsset)?.url, !url.isFileURL, url.scheme != OpusStream.scheme else { return }
+              let url = (item.asset as? AVURLAsset)?.url, !url.isFileURL else { return }
+        let opus = opusPlayback?.item === item ? opusPlayback?.stream : nil
+        guard opus != nil || url.scheme != OpusStream.scheme else { return }
         stallTask = Task {
-            try? await Task.sleep(for: .seconds(8))
+            if opus?.failure == nil { try? await Task.sleep(for: .seconds(8)) }
             guard !Task.isCancelled, self.player === watched, watched.currentItem === item, self.current?.id == track.id,
                   watched.timeControlStatus == .waitingToPlayAtSpecifiedRate, self.playWhenReady else { return }
+            if opus != nil { return self.playAAC(insteadOf: item, track: track) }
             if let local = self.localFile, local.trackID == track.id {
                 self.localFile = nil
                 self.switchItem(to: AVPlayerItem(url: local.url), label: local.label, track: track)
@@ -4611,6 +4648,7 @@ private extension PlayerController {
             guard self.onEngine else { return }
             self.isLoading = waits
             self.updateNowPlayingInfo()
+            self.watchEngineStall(waits)
         }
         made.arrived = { self.engineArrived($0) }
         made.loopChanged = { self.engineLoopChanged($0) }
@@ -4951,6 +4989,19 @@ private extension PlayerController {
         made.handover -= parts.outgoing.offset
         made.join -= parts.incoming.offset
         return made
+    }
+
+    /// A song whose stream stopped coming doesn't hold the engine for ever: after as long as on AVPlayer
+    /// (see `watchStall`), AAC goes on from there. An episode's stream asks again by itself.
+    func watchEngineStall(_ waits: Bool) {
+        stallTask?.cancel()
+        guard waits, let song = engineSong, song.playable.stream != nil else { return }
+        stallTask = Task {
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled, self.engineSong?.id == song.id, let engine = self.engine,
+                  engine.isWaiting, engine.state == .playing else { return }
+            self.engineFailed("the stream stopped coming", at: engine.time)
+        }
     }
 
     /// The engine can't go on: AVPlayer does, from the same point.

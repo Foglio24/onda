@@ -1,5 +1,6 @@
 import AVFoundation
 import AVKit
+import os
 import SwiftUI
 import UIKit
 
@@ -16,6 +17,7 @@ import UIKit
 /// `storage` shows the space they take; `info` plays an album and opens its first song's details;
 /// `player` shows a song's radio paused on it; `tempo-live:<videoId>` plays it and says when the
 /// tempo panel has its BPM.
+/// `cut` plays songs whose links stop halfway (Tools/CutScene).
 /// Launch arguments are never passed in normal use, so this does nothing then.
 @MainActor
 enum LaunchScene {
@@ -32,6 +34,21 @@ enum LaunchScene {
     static var engineRecording: URL? {
         scene == nil ? nil : UserDefaults.standard.string(forKey: "SeaglassEngineRecording").map { URL(fileURLWithPath: $0, isDirectory: true) }
     }
+
+    /// `cut` with `-SeaglassStreams <port>`: the demo songs' links are those of Tools/CutScene's server on this machine,
+    /// which stops serving some of them halfway: "/<videoId>/<how many times it was looked up>/opus".
+    nonisolated static func renditions(of videoId: String) -> [AudioRendition]? {
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        guard arguments["SeaglassScene"] as? String == "cut", let port = arguments["SeaglassStreams"] as? String else { return nil }
+        let lookup = lookups.withLock { counts in
+            counts[videoId, default: 0] += 1
+            return counts[videoId] ?? 1
+        }
+        guard let folder = URL(string: "http://127.0.0.1:\(port)/\(videoId)/\(lookup)") else { return nil }
+        return [AudioRendition(url: folder.appending(path: "opus"), format: .opus, bitrate: 160_000, isNative: false),
+                AudioRendition(url: folder.appending(path: "aac.m4a"), format: .aac, bitrate: 128_000, isNative: true)]
+    }
+    nonisolated private static let lookups = OSAllocatedUnfairLock(initialState: [String: Int]())
 
     /// The songs go around the listener on any output, as if it rendered spatial audio (Tools/EngineScene).
     static var forcesSpatial: Bool { scene == "engine:around" }
@@ -386,6 +403,10 @@ enum LaunchScene {
                 default: await engineLiveCheck(value)
                 }
             }
+        case "cut":
+            // CI (Tools/CutScene): songs whose links stop halfway, as some of YouTube's do.
+            router.openPlayer()
+            Task { await cutCheck() }
         case "local":
             // CI (Tools/LocalScene/run.sh): the songs the script put in Documents/Musica, as a person copies
             // them there with Files. What the app finds in them, then each played for a few seconds: the log
@@ -1081,6 +1102,64 @@ enum LaunchScene {
                "nothing was left to Apple's engine: \(defaults.string(forKey: Preferences.lastEngineFallback) ?? "-")")
         print(failed ? "engine-around: FAIL" : "engine-around: PASS")
         print("engine-around: done")
+    }
+
+    /// Songs whose links stop halfway (Tools/CutScene): each goes on from where it was, by another link or in AAC,
+    /// on both engines; one that can't be had at all says so instead of staying silent.
+    private static func cutCheck() async {
+        let player = PlayerController.shared, defaults = UserDefaults.standard
+        var failed = false
+        defaults.set(SongTransition.off.rawValue, forKey: Preferences.songTransition)
+        player.autoRadio = false
+
+        /// Plays one to its end (30 s): how long it stood still at most, whether it went back or skipped music.
+        func listen(_ kind: String, _ engine: AudioEngineKind = .apple, quality: AudioQuality = .max,
+                    stop limit: Double, endsIn format: String?) async {
+            defaults.set(engine.rawValue, forKey: Preferences.audioEngine)
+            for key in [Preferences.wifiQuality, Preferences.cellularQuality] { defaults.set(quality.rawValue, forKey: key) }
+            defaults.removeObject(forKey: Preferences.lastOpusFallback)
+            let track = Track(videoId: "Cut\(kind)\(engine == .apple ? "A" : "S")", title: "Cut \(kind)", artists: ["Seaglass Demo"], duration: 30)
+            player.play([track], source: "Cut demo")
+            let asked = Date()
+            var at = 0.0, moved = Date(), still = 0.0, stillAt = 0.0, back = 0.0, skipped = 0.0
+            while Date().timeIntervalSince(asked) < 60, at < 28.5, player.errorMessage == nil {
+                try? await Task.sleep(for: .milliseconds(50))
+                let now = player.progress.currentTime
+                guard now != at else { continue }
+                let since = Date().timeIntervalSince(moved)
+                if at > 0 {
+                    if since > still { (still, stillAt) = (since, at) }
+                    back = max(back, at - now)
+                    skipped = max(skipped, now - at - since)
+                }
+                (at, moved) = (now, Date())
+            }
+            let right = format.map { still < limit && back < 0.3 && skipped < 0.6 && at >= 28.5 && player.streamInfo?.hasPrefix($0) == true }
+                ?? (player.errorMessage != nil && Date().timeIntervalSince(moved) < limit)
+            if !right { failed = true }
+            print("cut: \(right ? "ok" : "FAIL") \(kind) on \(engine.rawValue): " + String(format: "to %.2f s, still for %.2f s at most (at %.2f s), back %.2f s, skipped %.2f s, ",
+                                                                                     at, still, stillAt, back, skipped)
+                  + "\(player.streamInfo ?? "-"), \(player.isOnSeaglassEngine ? "Seaglass" : "Apple"), "
+                  + "\(player.errorMessage ?? "no error"), Opus: \(defaults.string(forKey: Preferences.lastOpusFallback) ?? "-")")
+        }
+
+        // The rest of the song by another link: nothing is heard of it.
+        await listen("Once", stop: 0.8, endsIn: "Opus")
+        await listen("Once", .seaglass, stop: 0.8, endsIn: "Opus")
+        // Another link is cut too: AAC, from where the song was.
+        await listen("Twice", stop: 2, endsIn: "AAC")
+        await listen("Twice", .seaglass, stop: 3, endsIn: "AAC")
+        await listen("Thrice", stop: 12, endsIn: "AAC")
+        // The server says nothing more, neither yes nor no.
+        await listen("Stuck", stop: 11, endsIn: "AAC")
+        await listen("Stuck", .seaglass, stop: 11, endsIn: "AAC")
+        // AAC from the start ("Alta").
+        await listen("Plain", quality: .high, stop: 12, endsIn: "AAC")
+        // Nothing serves the rest: it says so.
+        await listen("Ever", stop: 25, endsIn: nil)
+        player.pause()
+        print(failed ? "cut: FAIL" : "cut: PASS")
+        print("cut: done")
     }
 
     /// The same engine on real songs, streamed in Opus as they come in. Live: YouTube may refuse CI's machines.

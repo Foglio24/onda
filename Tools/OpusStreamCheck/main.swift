@@ -22,63 +22,8 @@ final class Flag: @unchecked Sendable {
 func format(_ value: Double, _ digits: Int = 1) -> String { String(format: "%.\(digits)f", value) }
 func milliseconds(_ seconds: TimeInterval) -> String { "\(Int((seconds * 1000).rounded())) ms" }
 
-// MARK: A test signal, encoded with Apple's Opus encoder
-
-let rate = 48_000.0
 let seconds = 12.0
 let frames = Int(seconds * rate)
-
-func signal() -> AVAudioPCMBuffer {
-    let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
-    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames))!
-    buffer.frameLength = AVAudioFrameCount(frames)
-    var noise: UInt32 = 12_345
-    for frame in 0..<frames {
-        let t = Double(frame) / rate
-        // A chord, a kick every half second and a little noise.
-        var value = 0.2 * sin(2 * .pi * 220 * t) + 0.15 * sin(2 * .pi * 277.2 * t) + 0.1 * sin(2 * .pi * 329.6 * t)
-        let beat = t.truncatingRemainder(dividingBy: 0.5)
-        value += 0.5 * sin(2 * .pi * (50 + 80 * exp(-beat * 30)) * beat) * exp(-beat * 12)
-        noise = noise &* 1_664_525 &+ 1_013_904_223
-        value += 0.02 * (Double(noise >> 8) / Double(1 << 24) * 2 - 1)
-        buffer.floatChannelData![0][frame] = Float(value)
-        buffer.floatChannelData![1][frame] = Float(value * 0.9)
-    }
-    return buffer
-}
-
-func encode(_ pcm: AVAudioPCMBuffer) -> (packets: [Data], preSkip: Int)? {
-    var description = AudioStreamBasicDescription(
-        mSampleRate: rate, mFormatID: kAudioFormatOpus, mFormatFlags: 0, mBytesPerPacket: 0,
-        mFramesPerPacket: 960, mBytesPerFrame: 0, mChannelsPerFrame: 2, mBitsPerChannel: 0, mReserved: 0)
-    guard let opus = AVAudioFormat(streamDescription: &description),
-          let converter = AVAudioConverter(from: pcm.format, to: opus) else { return nil }
-    converter.bitRate = 128_000
-    var given = false
-    var packets: [Data] = []
-    while true {
-        let output = AVAudioCompressedBuffer(format: opus, packetCapacity: 64,
-                                             maximumPacketSize: max(1, converter.maximumOutputPacketSize))
-        var error: NSError?
-        let status = converter.convert(to: output, error: &error) { _, inputStatus in
-            if given {
-                inputStatus.pointee = .endOfStream
-                return nil
-            }
-            given = true
-            inputStatus.pointee = .haveData
-            return pcm
-        }
-        if status == .error { return nil }
-        for index in 0..<Int(output.packetCount) {
-            guard let description = output.packetDescriptions?[index] else { continue }
-            packets.append(Data(bytes: output.data.advanced(by: Int(description.mStartOffset)),
-                                count: Int(description.mDataByteSize)))
-        }
-        if status == .endOfStream || (status == .inputRanDry && output.packetCount == 0) { break }
-    }
-    return (packets, Int(converter.primeInfo.leadingFrames))
-}
 
 func samples(of url: URL) -> [Int16]? {
     guard let file = try? AVAudioFile(forReading: url),
@@ -108,7 +53,7 @@ struct OpusStreamCheck {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
 
-        guard let encoded = encode(signal()), encoded.packets.count > 500 else {
+        guard let encoded = encode(signal(seconds)), encoded.packets.count > 500 else {
             expect(false, "Apple's Opus encoder made the test signal")
             exit(1)
         }
@@ -296,6 +241,57 @@ struct OpusStreamCheck {
             expect(!got.isEmpty && worst <= 60 && renewals.count == 1,
                    "from the network, by an address asked for again \(renewals.count) time: \(got.count / 2) frames, at most \(worst) of 32768 off")
             remote.cancel()
+        }
+
+        // YouTube now and then gives an address that serves only the first part of a song. Another one is asked
+        // for, once, and the song goes on from the same byte: the file is the one an uncut address gives.
+        if let cut = URL(string: address + "/cut"), let cutToo = URL(string: address + "/cut2"), let good = URL(string: address + "/file") {
+            let asked = Counter()
+            let resumed = OpusStream(source: .remote(cut), destination: folder.appending(path: "resumed.caf"), duration: nil,
+                                     firstRange: 64 << 10, renewed: {
+                                         asked.add()
+                                         return good
+                                     })
+            resumed.start()
+            let complete = (try? await resumed.completedFile()).flatMap { try? Data(contentsOf: $0) }
+            expect(complete != nil && complete == (try? Data(contentsOf: finishedURL)) && asked.count == 1,
+                   "a song cut off after its first part goes on by an address asked for again \(asked.count) time"
+                   + (resumed.failure.map { ": \($0)" } ?? ""))
+
+            // Cut off again, it gives up at once and says so, asking no more; what it has decoded stays.
+            let again = Counter(), began = Date()
+            let lost = OpusStream(source: .remote(cut), destination: nil, duration: nil, firstRange: 64 << 10, renewed: {
+                again.add()
+                return cutToo
+            })
+            lost.start()
+            let gaveUp = (try? await lost.completedFile()) == nil
+            expect(gaveUp && again.count == 1 && lost.decodedSeconds > 2 && Date().timeIntervalSince(began) < 2,
+                   "cut off again, it gives up after \(milliseconds(Date().timeIntervalSince(began))) with \(format(lost.decodedSeconds)) s decoded, "
+                   + "having asked \(again.count) time (\(lost.failure.map { "\($0)" } ?? "no error"))")
+
+            // What AVPlayer makes of it, which the app goes by (see PlayerController.watchStall): the song plays
+            // what there is, then waits for ever, with no error.
+            let silent = OpusStream(source: .remote(cut), destination: nil, duration: nil, firstRange: 64 << 10)
+            silent.start()
+            let item = silent.makeItem()
+            let player = AVPlayer(playerItem: item)
+            player.play()
+            let opened = Date()
+            while player.reasonForWaitingToPlay != .toMinimizeStalls || player.currentTime().seconds < 1,
+                  item.status != .failed, Date().timeIntervalSince(opened) < 12 {
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            // Without a sound card (some build machines) AVPlayer doesn't move: then only reported.
+            let stoppedAt = player.currentTime().seconds
+            if stoppedAt > 1 {
+                expect(item.status == .readyToPlay && player.timeControlStatus == .waitingToPlayAtSpecifiedRate && silent.failure != nil
+                       && abs(stoppedAt - silent.decodedSeconds) < 0.2,
+                       "AVPlayer waits at \(format(stoppedAt, 2)) s of \(format(silent.decodedSeconds, 2)) decoded, its item still ready: the stream says why")
+            } else {
+                print("     AVPlayer doesn't play here (\(format(stoppedAt, 2)) s)")
+            }
+            player.pause()
         }
         server.terminate()
 

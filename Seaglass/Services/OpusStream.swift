@@ -11,6 +11,10 @@ import Foundation
 /// When the whole song is in, the file is complete and moves to `destination`, the song's cached
 /// file (`completedFile()`). A prepared stream (`start(prepareOnly: true)`) reads only its first
 /// range, then waits for `resume()`.
+///
+/// An address YouTube stops serving, even halfway through the song, is asked for again once (see
+/// `StreamAddress`) and the song goes on from the same byte. When the rest can't be had, what is decoded
+/// still plays, and `completedFile()` throws: AVPlayer only waits, without an error of its own.
 final class OpusStream: NSObject, @unchecked Sendable {
     static let scheme = "seaglass-opus"
     static let sampleRate = 48_000
@@ -46,11 +50,14 @@ final class OpusStream: NSObject, @unchecked Sendable {
 
     enum StreamError: LocalizedError {
         case badResponse
+        /// YouTube no longer serves the address (its HTTP status), nor the one asked for in its place.
+        case refused(Int)
         case decoderUnavailable
 
         var errorDescription: String? {
             switch self {
             case .badResponse: return String(localized: "Risposta non valida dal server audio.")
+            case .refused(let status): return String(localized: "Risposta non valida dal server audio.") + " (\(status))"
             case .decoderUnavailable: return String(localized: "Decoder Opus non disponibile.")
             }
         }
@@ -90,6 +97,7 @@ final class OpusStream: NSObject, @unchecked Sendable {
     /// The address AVPlayer reads the song from (served by the resource loader).
     let playbackURL: URL
     private let source: Source
+    private let renewed: (@Sendable () async throws -> URL)?
     private let destination: URL?
     private let fallbackDuration: Double?
     private let firstRange: Int
@@ -112,9 +120,12 @@ final class OpusStream: NSObject, @unchecked Sendable {
     private weak var playerItem: AVPlayerItem?
 
     /// `duration` (seconds) stands in for the file's own length when it doesn't give one;
-    /// `firstRange` is the first range's size in bytes.
-    init(source: Source, destination: URL?, duration: Double?, firstRange: Int = 512 << 10, container: Container = .caf) {
+    /// `firstRange` is the first range's size in bytes; `renewed` gives another address of the same
+    /// file when `source`'s is refused.
+    init(source: Source, destination: URL?, duration: Double?, firstRange: Int = 512 << 10, container: Container = .caf,
+         renewed: (@Sendable () async throws -> URL)? = nil) {
         self.source = source
+        self.renewed = renewed
         self.destination = destination
         fallbackDuration = duration
         self.firstRange = firstRange
@@ -273,9 +284,10 @@ final class OpusStream: NSObject, @unchecked Sendable {
         do {
             switch source {
             case .remote(let url):
-                let total = try await streamFirstRange(of: url)
+                let address = StreamAddress(url, renewed: renewed)
+                let total = try await streamFirstRange(of: address)
                 try await waitIfPrepared()
-                if total > firstRange { try await fetchRest(of: url, from: firstRange, total: total) }
+                if total > firstRange { try await fetchRest(of: address, from: firstRange, total: total) }
             case .local(let data, let chunk, let pace):
                 var offset = 0
                 while offset < data.count {
@@ -307,33 +319,46 @@ final class OpusStream: NSObject, @unchecked Sendable {
     }
 
     /// Reads the first range as it arrives; returns the file's length.
-    private func streamFirstRange(of url: URL) async throws -> Int {
-        var request = URLRequest(url: url)
-        request.setValue("bytes=0-\(firstRange - 1)", forHTTPHeaderField: "Range")
-        let receiver = RangeReceiver { [weak self] data in
-            guard let self else { return }
-            self.work.async(qos: .userInitiated, flags: .enforceQoS) { self.feed(data) }
+    private func streamFirstRange(of address: StreamAddress) async throws -> Int {
+        while true {
+            let url = await address.url
+            var request = URLRequest(url: url)
+            request.setValue("bytes=0-\(firstRange - 1)", forHTTPHeaderField: "Range")
+            let receiver = RangeReceiver { [weak self] data in
+                guard let self else { return }
+                self.work.async(qos: .userInitiated, flags: .enforceQoS) { self.feed(data) }
+            }
+            let response: HTTPURLResponse
+            do {
+                response = try await receiver.run(request, in: Self.session)
+            } catch StreamError.refused(let status) {
+                // Nothing of it came: from the start, by another address.
+                try await address.renew(url, refused: status)
+                continue
+            }
+            if response.statusCode == 200 {
+                // The whole file came in this one answer.
+                return 0
+            }
+            guard response.statusCode == 206, let total = Self.length(in: response) else { throw StreamError.badResponse }
+            return total
         }
-        let response = try await receiver.run(request, in: Self.session)
-        if response.statusCode == 200 {
-            // The whole file came in this one answer.
-            return 0
-        }
-        guard response.statusCode == 206,
-              let total = response.value(forHTTPHeaderField: "Content-Range")?
-                .split(separator: "/").last.flatMap({ Int($0) }) else { throw StreamError.badResponse }
-        return total
+    }
+
+    /// The file's whole length, from "Content-Range: bytes 0-524287/3433755".
+    fileprivate static func length(in response: HTTPURLResponse?) -> Int? {
+        response?.value(forHTTPHeaderField: "Content-Range")?.split(separator: "/").last.flatMap { Int($0) }
     }
 
     /// The rest in 1 MB ranges, four at a time, handed to the parser in order.
-    private func fetchRest(of url: URL, from start: Int, total: Int) async throws {
+    private func fetchRest(of address: StreamAddress, from start: Int, total: Int) async throws {
         let offsets = Array(stride(from: start, to: total, by: Self.rangeSize))
         try await withThrowingTaskGroup(of: (Int, Data).self) { group in
             var pending = offsets.makeIterator()
             for _ in 0..<Self.parallelRequests {
                 guard let offset = pending.next() else { break }
                 group.addTask {
-                    let data = try await Self.range(url, offset, min(offset + Self.rangeSize, total))
+                    let data = try await Self.range(address, offset, min(offset + Self.rangeSize, total), of: total)
                     return (offset, data)
                 }
             }
@@ -347,7 +372,7 @@ final class OpusStream: NSObject, @unchecked Sendable {
                 }
                 if let offset = pending.next() {
                     group.addTask {
-                        let data = try await Self.range(url, offset, min(offset + Self.rangeSize, total))
+                        let data = try await Self.range(address, offset, min(offset + Self.rangeSize, total), of: total)
                         return (offset, data)
                     }
                 }
@@ -355,21 +380,32 @@ final class OpusStream: NSObject, @unchecked Sendable {
         }
     }
 
-    /// One range, tried up to three times.
-    private static func range(_ url: URL, _ start: Int, _ end: Int) async throws -> Data {
-        var request = URLRequest(url: url)
-        request.setValue("bytes=\(start)-\(end - 1)", forHTTPHeaderField: "Range")
+    /// One range, tried up to three times; one refused by another address too, no more.
+    private static func range(_ address: StreamAddress, _ start: Int, _ end: Int, of total: Int) async throws -> Data {
         var attempt = 0
         while true {
             try Task.checkCancellation()
             do {
+                let url = await address.url
+                var request = URLRequest(url: url)
+                request.setValue("bytes=\(start)-\(end - 1)", forHTTPHeaderField: "Range")
+                // Someone may be listening to what is left: better asked again than waited for a minute.
+                request.timeoutInterval = 15
                 let (data, response) = try await session.data(for: request)
-                guard (response as? HTTPURLResponse)?.statusCode == 206, data.count == end - start else {
+                let answer = response as? HTTPURLResponse
+                if let status = answer?.statusCode, StreamAddress.isRefusal(status) {
+                    try await address.renew(url, refused: status)
+                    continue
+                }
+                // Another length would be another file: its bytes don't go on from these.
+                guard answer?.statusCode == 206, data.count == end - start, length(in: answer) == total else {
                     throw StreamError.badResponse
                 }
                 return data
             } catch is CancellationError {
                 throw CancellationError()
+            } catch StreamError.refused(let status) {
+                throw StreamError.refused(status)
             } catch {
                 attempt += 1
                 if attempt >= 3 { throw error }
@@ -655,9 +691,8 @@ extension OpusStream: AVAssetResourceLoaderDelegate {
 extension LongOpusStream {
     /// From YouTube. An address lasts a few hours: `renewed` gives another one when it is refused.
     static func remote(_ url: URL, renewed: @escaping @Sendable () async throws -> URL) -> LongOpusStream {
-        let address = Address(url, renewed: renewed)
+        let address = StreamAddress(url, renewed: renewed)
         return LongOpusStream { range in
-            var isRenewed = false
             while true {
                 let url = await address.url
                 var request = URLRequest(url: url)
@@ -666,33 +701,53 @@ extension LongOpusStream {
                 request.timeoutInterval = 15
                 let (data, response) = try await OpusStream.session.data(for: request)
                 let answer = response as? HTTPURLResponse
-                if let code = answer?.statusCode, [403, 404, 410].contains(code), !isRenewed {
-                    isRenewed = true
-                    try await address.renew(url)
+                if let status = answer?.statusCode, StreamAddress.isRefusal(status) {
+                    try await address.renew(url, refused: status)
                     continue
                 }
-                guard answer?.statusCode == 206, let total = answer?.value(forHTTPHeaderField: "Content-Range")?
-                    .split(separator: "/").last.flatMap({ Int($0) }) else { throw OpusStream.StreamError.badResponse }
+                guard answer?.statusCode == 206, let total = OpusStream.length(in: answer) else {
+                    throw OpusStream.StreamError.badResponse
+                }
                 return (data, total)
             }
         }
     }
+}
 
-    private actor Address {
-        private(set) var url: URL
-        private let renewed: @Sendable () async throws -> URL
+/// A song's address at YouTube's audio servers. It lasts a few hours, and now and then YouTube serves only
+/// the first part of the song from one and refuses the rest. Once refused, `renewed` gives another, asked for
+/// as the first one was. When that one is refused too, so is the song: YouTube isn't asked again and again.
+actor StreamAddress {
+    private(set) var url: URL
+    private let renewed: (@Sendable () async throws -> URL)?
+    private var renewal: Task<Void, Error>?
+    private var renewedAt: ContinuousClock.Instant?
+    /// An address refused sooner than this after being renewed didn't expire.
+    private static let shortestLife = Duration.seconds(600)
 
-        init(_ url: URL, renewed: @escaping @Sendable () async throws -> URL) {
-            self.url = url
-            self.renewed = renewed
+    init(_ url: URL, renewed: (@Sendable () async throws -> URL)?) {
+        self.url = url
+        self.renewed = renewed
+    }
+
+    static func isRefusal(_ status: Int) -> Bool { [403, 404, 410].contains(status) }
+
+    /// Another address in the place of `old`, once for all the requests it was refused to. Throws when there is none.
+    func renew(_ old: URL, refused status: Int) async throws {
+        guard url == old else { return }
+        if let renewal { return try await renewal.value }
+        guard let renewed, renewedAt.map({ $0.duration(to: .now) > Self.shortestLife }) ?? true else {
+            throw OpusStream.StreamError.refused(status)
         }
+        let renewal = Task { self.adopt(try await renewed()) }
+        self.renewal = renewal
+        defer { self.renewal = nil }
+        try await renewal.value
+    }
 
-        /// Once for all the requests the old one was refused to.
-        func renew(_ old: URL) async throws {
-            guard url == old else { return }
-            let new = try await renewed()
-            if url == old { url = new }
-        }
+    private func adopt(_ new: URL) {
+        url = new
+        renewedAt = .now
     }
 }
 
@@ -735,7 +790,8 @@ private final class RangeReceiver: @unchecked Sendable {
     private var response: HTTPURLResponse?
     private var continuation: CheckedContinuation<HTTPURLResponse, Error>?
     private var cancelled = false
-    private var rejected = false
+    /// The status of an answer that isn't the audio.
+    private var rejected: Int?
 
     init(onData: @escaping (Data) -> Void) {
         self.onData = onData
@@ -758,7 +814,7 @@ private final class RangeReceiver: @unchecked Sendable {
     // On the session's delegate queue, one at a time.
     func received(_ response: URLResponse, completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 || http.statusCode == 206 else {
-            rejected = true
+            rejected = (response as? HTTPURLResponse)?.statusCode ?? 0
             completionHandler(.cancel)
             return
         }
@@ -775,8 +831,8 @@ private final class RangeReceiver: @unchecked Sendable {
         self.continuation = nil
         if cancelled {
             continuation.resume(throwing: CancellationError())
-        } else if rejected {
-            continuation.resume(throwing: OpusStream.StreamError.badResponse)
+        } else if let rejected {
+            continuation.resume(throwing: StreamAddress.isRefusal(rejected) ? OpusStream.StreamError.refused(rejected) : .badResponse)
         } else if let error {
             continuation.resume(throwing: error)
         } else if let response {

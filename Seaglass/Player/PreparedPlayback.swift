@@ -195,7 +195,8 @@ final class PreparedPlayback {
                               EnergyPolicy.current.allowsAudioConversion else { throw PlayerError.unavailable }
                         let prepared = OpusStream(source: .remote(stream.url),
                                                   destination: OpusPipeline.streamFile(videoId: videoID, stream: stream),
-                                                  duration: track.duration, firstRange: Self.opusFirstRange)
+                                                  duration: track.duration, firstRange: Self.opusFirstRange,
+                                                  renewed: StreamResolver.shared.renewal(of: videoID, quality: quality))
                         prepared.start(prepareOnly: true)
                         opus = prepared
                     } else {
