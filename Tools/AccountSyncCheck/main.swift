@@ -133,6 +133,7 @@ let ended = try trial(#"{"available":false,"active":false,"endsAt":1700000000,"d
 expect(ended.hasEnded && PremiumTrial.premiumHolds(true, trial: ended, now: now), "A paid Premium doesn't end with an old trial")
 expect(!PremiumTrial.premiumHolds(false, trial: offered, now: now), "An offered trial isn't Premium")
 expect(PremiumTrial.premiumHolds(true, trial: nil, now: now), "A service without trials still gives Premium")
-expect(!PremiumTrial.premiumHolds(true, trial: try trial(#"{"active":true}"#), now: now), "A trial without an end isn't Premium")
+let endless = try trial(#"{"active":true}"#)
+expect(!PremiumTrial.premiumHolds(true, trial: endless, now: now), "A trial without an end isn't Premium")
 
 print("AccountSyncCheck: \(checks) checks passed")
