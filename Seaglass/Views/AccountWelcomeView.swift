@@ -137,7 +137,9 @@ struct AccountWelcomeView: View {
                 .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
             }
-            .styledButton(prominent: true)
+            // Solid in every style: prominent glass turns grey with the system's "Reduce Transparency".
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
             .keyboardShortcut(.defaultAction)
             Button { signIn(newAccount: false) } label: {
                 Text("Accedi")
