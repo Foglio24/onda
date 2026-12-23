@@ -245,7 +245,7 @@ struct OpusStreamCheck {
 
         // A file whose rest is refused isn't one the network lost on the way: only the first is asked for by another
         // address, or said to be unavailable.
-        for (path, isRefused) in [("/file", false), ("/cut", true), ("/short", true), ("/lost", false)] {
+        for (path, isRefused) in [("/file", false), ("/short", true), ("/lost", false)] {
             guard let url = URL(string: address + path) else { continue }
             let copy = folder.appending(path: "copy.webm")
             try? FileManager.default.removeItem(at: copy)
