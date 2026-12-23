@@ -5,42 +5,10 @@
 // for Resend's API on this machine, concerts come from a stand-in for Ticketmaster's, YouTube from one for Google's.
 // Run with `npm test` from server/account. Nothing here reaches Cloudflare, Patreon, Resend, Ticketmaster or Google.
 
-import { execFileSync } from "node:child_process";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { unstable_startWorker } from "wrangler";
+import { base64url, checks, origin, standIn, startService, text } from "./local.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const origin = "https://account.seaglass.test";
 const webhookSecret = "test-webhook-secret";
-const state = mkdtempSync(join(tmpdir(), "seaglass-account-"));
-const wrangler = join(root, "node_modules", ".bin", "wrangler");
-
-execFileSync(wrangler, ["d1", "migrations", "apply", "DB", "--local", "--persist-to", state], {
-  cwd: root, stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, CI: "1" },
-});
-function sql(command) {
-  return JSON.parse(execFileSync(wrangler, ["d1", "execute", "DB", "--local", "--persist-to", state, "--json", "--command", command], {
-    cwd: root, stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, CI: "1" },
-  }).toString())[0].results;
-}
-
-// Resend's API, as far as the Worker can tell: every email it sends lands in `emails`.
-const emails = [];
-const resend = createServer((request, response) => {
-  let body = "";
-  request.on("data", (chunk) => { body += chunk; });
-  request.on("end", () => {
-    if (request.headers.authorization === "Bearer test-resend") emails.push(JSON.parse(body));
-    response.writeHead(request.headers.authorization === "Bearer test-resend" ? 200 : 401, { "Content-Type": "application/json" });
-    response.end(JSON.stringify({ id: randomUUID() }));
-  });
-});
-await new Promise((resolve) => resend.listen(0, "127.0.0.1", resolve));
 // Ticketmaster's Discovery API, as far as the Worker can tell: one artist with three concerts (one
 // cancelled, one without a ticket link), a tribute band with the same word in its name, and an
 // artist whose lookups fail. `ticketmasterCalls` counts what reached it.
@@ -57,7 +25,7 @@ const concerts = [
   { id: "e4", name: "Coldplay", url: "https://www.ticketmaster.de/event/e4", dates: { start: { localDate: "2027-07-01" }, status: { code: "postponed" } },
     _embedded: { venues: [{ name: "Olympiastadion", city: { name: "Berlin" }, country: { countryCode: "DE" }, location: { latitude: "x" } }] } },
 ];
-const ticketmaster = createServer((request, response) => {
+const ticketmaster = await standIn((request, response) => {
   ticketmasterCalls += 1;
   const url = new URL(request.url, "http://127.0.0.1");
   let body = {};
@@ -77,11 +45,10 @@ const ticketmaster = createServer((request, response) => {
   response.writeHead(status, { "Content-Type": "application/json" });
   response.end(JSON.stringify(body));
 });
-await new Promise((resolve) => ticketmaster.listen(0, "127.0.0.1", resolve));
 // Workers AI's translation model, as far as the Worker can tell: "[it] line" for each line it's
 // given. `translations` keeps what reached it.
 const translations = [];
-const translator = createServer((request, response) => {
+const translator = await standIn((request, response) => {
   let body = "";
   request.on("data", (chunk) => { body += chunk; });
   request.on("end", () => {
@@ -91,7 +58,6 @@ const translator = createServer((request, response) => {
     response.end(JSON.stringify({ translated_text: `[${input.target_lang}] ${input.text}` }));
   });
 });
-await new Promise((resolve) => translator.listen(0, "127.0.0.1", resolve));
 // Google's OAuth endpoints and YouTube's Data API, as far as the Worker can tell. `google` keeps what
 // reached them: the token requests, the revoked tokens and the API calls.
 const google = { tokens: [], revoked: [], calls: [], refuseRefresh: false, refuseAccess: new Set() };
@@ -99,7 +65,7 @@ const playlistItem = (videoId, title, owner, privacyStatus = "public") => ({
   snippet: { title, videoOwnerChannelTitle: owner, thumbnails: { medium: { url: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` } } },
   contentDetails: { videoId }, status: { privacyStatus },
 });
-const googleServer = createServer((request, response) => {
+const googleServer = await standIn((request, response) => {
   let body = "";
   request.on("data", (chunk) => { body += chunk; });
   request.on("end", () => {
@@ -162,66 +128,21 @@ const googleServer = createServer((request, response) => {
     send(404, { error: { code: 404, errors: [{ reason: "notFound" }] } });
   });
 });
-await new Promise((resolve) => googleServer.listen(0, "127.0.0.1", resolve));
-process.env.NO_PROXY = [process.env.NO_PROXY, "127.0.0.1", "localhost"].filter(Boolean).join(",");
-const lastEmail = () => emails.at(-1);
-
-const worker = await unstable_startWorker({
-  config: join(root, "wrangler.jsonc"),
-  bindings: {
-    PATREON_CLIENT_ID: { type: "plain_text", value: "test-client" },
-    PATREON_CLIENT_SECRET: { type: "plain_text", value: "test-secret" },
-    PATREON_WEBHOOK_SECRET: { type: "plain_text", value: webhookSecret },
-    PATREON_CAMPAIGN_ID: { type: "plain_text", value: "4242" },
-    PATREON_URL: { type: "plain_text", value: "https://www.patreon.com/seaglass" },
-    RESEND_API_KEY: { type: "plain_text", value: "test-resend" },
-    RESEND_ENDPOINT: { type: "plain_text", value: `http://127.0.0.1:${resend.address().port}/emails` },
-    AUTH_EMAIL_FROM: { type: "plain_text", value: "Seaglass <no-reply@seaglass.test>" },
-    AUTH_EMAIL_READY: { type: "plain_text", value: "true" },
-    TICKETMASTER_API_KEY: { type: "plain_text", value: "test-ticketmaster" },
-    TICKETMASTER_ENDPOINT: { type: "plain_text", value: `http://127.0.0.1:${ticketmaster.address().port}/discovery/v2` },
-    TRANSLATE_ENDPOINT: { type: "plain_text", value: `http://127.0.0.1:${translator.address().port}/translate` },
-    GOOGLE_CLIENT_ID: { type: "plain_text", value: "test-google" },
-    GOOGLE_CLIENT_SECRET: { type: "plain_text", value: "test-google-secret" },
-    GOOGLE_OAUTH_ENDPOINT: { type: "plain_text", value: `http://127.0.0.1:${googleServer.address().port}/oauth` },
-    YOUTUBE_API_ENDPOINT: { type: "plain_text", value: `http://127.0.0.1:${googleServer.address().port}/youtube/v3` },
-  },
-  dev: { persist: state, server: { port: 0, secure: true }, inspector: false, logLevel: "error" },
+const { call, sql, emails, lastEmail, stop } = await startService({
+  PATREON_CLIENT_ID: text("test-client"),
+  PATREON_CLIENT_SECRET: text("test-secret"),
+  PATREON_WEBHOOK_SECRET: text(webhookSecret),
+  PATREON_CAMPAIGN_ID: text("4242"),
+  PATREON_URL: text("https://www.patreon.com/seaglass"),
+  TICKETMASTER_API_KEY: text("test-ticketmaster"),
+  TICKETMASTER_ENDPOINT: text(`${ticketmaster.address}/discovery/v2`),
+  TRANSLATE_ENDPOINT: text(`${translator.address}/translate`),
+  GOOGLE_CLIENT_ID: text("test-google"),
+  GOOGLE_CLIENT_SECRET: text("test-google-secret"),
+  GOOGLE_OAUTH_ENDPOINT: text(`${googleServer.address}/oauth`),
+  YOUTUBE_API_ENDPOINT: text(`${googleServer.address}/youtube/v3`),
 });
-
-let failures = 0;
-let passed = 0;
-function check(condition, label, detail) {
-  if (condition) { passed += 1; return; }
-  failures += 1;
-  console.error(`✗ ${label}` + (detail === undefined ? "" : `: ${typeof detail === "string" ? detail : JSON.stringify(detail)}`));
-}
-
-/** A request to the Worker. `cookies` is a jar (Map) that Set-Cookie updates. */
-async function call(method, path, { body, cookies, bearer, origin: from = origin, headers = {}, raw } = {}) {
-  const init = { method, redirect: "manual", headers: { ...headers } };
-  if (body !== undefined) {
-    init.body = raw ? body : JSON.stringify(body);
-    if (!raw) init.headers["Content-Type"] = "application/json";
-  }
-  if (from && method !== "GET") init.headers.Origin = from;
-  if (cookies?.size) init.headers.Cookie = [...cookies].map(([name, value]) => `${name}=${value}`).join("; ");
-  if (bearer) init.headers.Authorization = `Bearer ${bearer}`;
-  const response = await worker.fetch(origin + path, init);
-  for (const line of response.headers.getSetCookie?.() ?? []) {
-    const [pair] = line.split(";");
-    const index = pair.indexOf("=");
-    const name = pair.slice(0, index);
-    const value = pair.slice(index + 1);
-    if (cookies) value && !/Max-Age=0/.test(line) ? cookies.set(name, value) : cookies.delete(name);
-  }
-  const text = await response.text();
-  let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  return { status: response.status, headers: response.headers, data };
-}
-
-const base64url = (bytes) => Buffer.from(bytes).toString("base64url");
+const { check, crashed, finish } = checks();
 
 try {
   // The service and the page.
@@ -666,16 +587,11 @@ try {
   check(left.records === 0 && left.sessions === 0 && left.links === 0 && left.youtube === 0, "nothing left behind", left);
   check(google.revoked.filter((revoked) => revoked === "refresh-1").length === 2, "deleting the account revokes YouTube's access", google.revoked);
 } catch (error) {
-  failures += 1;
-  console.error("✗ crashed:", error);
+  crashed(error);
 } finally {
-  await worker.dispose();
-  resend.close();
+  await stop();
   ticketmaster.close();
   translator.close();
   googleServer.close();
-  rmSync(state, { recursive: true, force: true });
 }
-
-console.log(failures ? `${failures} failed, ${passed} passed` : `All ${passed} checks passed`);
-process.exit(failures ? 1 : 0);
+finish();

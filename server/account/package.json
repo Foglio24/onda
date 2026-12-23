@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "migrate:local": "wrangler d1 migrations apply DB --local",
-    "test": "node test/run.mjs"
+    "test": "node test/all.mjs"
   },
   "devDependencies": {
     "wrangler": "4.151.3"

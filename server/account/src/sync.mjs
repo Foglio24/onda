@@ -101,6 +101,25 @@ function recordPayload(kind, data) {
   throw new HttpError(400, "invalid_record");
 }
 
+/** The names given at sign-up, as the profile's record; null without any. */
+export function profilePayload(names) {
+  const fields = ["firstName", "lastName"];
+  if (fields.some((key) => names[key] != null && (typeof names[key] !== "string" || names[key].length > 80))) {
+    throw new HttpError(400, "invalid_name");
+  }
+  return fields.some((key) => names[key]?.trim()) ? recordPayload("profile", { firstName: names.firstName, lastName: names.lastName }) : null;
+}
+
+/** The statements that write a new account's profile, once the account exists. */
+export function firstProfile(db, accountId, payload) {
+  return [
+    db.prepare("UPDATE accounts SET sync_seq = sync_seq + 1 WHERE id = ?").bind(accountId),
+    db.prepare(`INSERT INTO sync_records (account_id, kind, record_id, revision, seq, operation_id, payload, updated_at)
+      SELECT id, 'profile', 'profile', 1, sync_seq, ?, ?, ? FROM accounts WHERE id = ?`)
+      .bind(crypto.randomUUID(), payload, unix(), accountId),
+  ];
+}
+
 function record(row) {
   return {
     kind: row.kind,

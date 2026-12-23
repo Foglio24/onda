@@ -41,6 +41,8 @@
     "PATREON_URL": "",
     // The least a Patreon membership pays a month, in cents, to be Premium (1: any paid tier).
     "PREMIUM_MIN_CENTS": "1",
+    // The app's downloads by day, for the developer's dashboard: public, kept by the repository's counter.
+    "DOWNLOADS_URL": "https://raw.githubusercontent.com/foglio24/onda/download-stats/download-history.json",
     // Where users write for help: shown on the account page and in the app.
     "SUPPORT_EMAIL": "lukylaki04@gmail.com"
   }

@@ -1,4 +1,5 @@
 import { HttpError, json, readJson, respond, unix } from "./http.mjs";
+import { firstProfile, profilePayload } from "./sync.mjs";
 
 const attemptLifetime = 600;
 const codeLifetime = 120;
@@ -198,6 +199,8 @@ export async function registerAccount(request, env) {
   const body = await readJson(request);
   const { email, normalized } = emailAddress(body.email);
   if (!validPassword(body.password)) throw new HttpError(400, "weak_password");
+  // Optional: the page's sign-up asks for the name and surname.
+  const profile = profilePayload(body);
   const salt = secret();
   const derived = await passwordHash(body.password, salt);
   const id = crypto.randomUUID();
@@ -207,11 +210,15 @@ export async function registerAccount(request, env) {
   if (sendsEmail) {
     // An unverified account already holds this address: its password was chosen by whoever
     // registered first, who may not own the address. Nobody's password is kept for it (not this
-    // one either): once the owner confirms the address, they choose one with "Password dimenticata?".
+    // one either), nor the names they gave: once the owner confirms the address, they choose a
+    // password with "Password dimenticata?".
     const pending = await env.DB.prepare(`UPDATE accounts SET password_salt = NULL, password_hash = NULL
       WHERE email_normalized = ? AND email_verified_at IS NULL RETURNING id, email`).bind(normalized).first();
     if (pending) {
-      await env.DB.prepare("DELETE FROM sessions WHERE account_id = ?").bind(pending.id).run();
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM sessions WHERE account_id = ?").bind(pending.id),
+        env.DB.prepare("DELETE FROM sync_records WHERE account_id = ? AND kind = 'profile'").bind(pending.id),
+      ]);
       await issueVerification(env, pending.id, pending.email, body.language);
       return json({ accepted: true, verify: true });
     }
@@ -220,6 +227,7 @@ export async function registerAccount(request, env) {
     (id, oidc_issuer, oidc_subject, created_at, email, email_normalized, password_salt, password_hash, email_verified_at)
     VALUES (?, 'seaglass', ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id`)
     .bind(id, normalized, now, email, normalized, salt, derived, sendsEmail ? null : now).first();
+  if (created && profile) await env.DB.batch(firstProfile(env.DB, id, profile));
   if (created && sendsEmail) await issueVerification(env, id, email, body.language);
   return json({ accepted: true, verify: sendsEmail });
 }
@@ -394,7 +402,7 @@ export async function authenticate(request, db) {
   const tokenHash = await hash(token);
   const now = unix();
   const session = await db.prepare(`SELECT accounts.id, accounts.created_at, accounts.email, accounts.email_verified_at,
-    sessions.expires_at FROM sessions JOIN accounts ON accounts.id = sessions.account_id
+    accounts.developer, sessions.expires_at, sessions.developer_until FROM sessions JOIN accounts ON accounts.id = sessions.account_id
     WHERE token_hash = ? AND expires_at > ?`).bind(tokenHash, now).first();
   if (!session) throw new HttpError(401, "authentication_required");
   // A session in use stays signed in (as Spotify's): past half its life it is renewed, so only
@@ -402,7 +410,17 @@ export async function authenticate(request, db) {
   if (session.expires_at - now < sessionLifetime / 2) {
     await db.prepare("UPDATE sessions SET expires_at = ? WHERE token_hash = ?").bind(now + sessionLifetime, tokenHash).run();
   }
-  return { accountId: session.id, createdAt: session.created_at, email: session.email, emailVerified: Boolean(session.email_verified_at), tokenHash };
+  return { accountId: session.id, createdAt: session.created_at, email: session.email, emailVerified: Boolean(session.email_verified_at), tokenHash,
+    developer: session.developer === 1, developerUntil: session.developer_until ?? 0 };
+}
+
+/** The signed-in account's own password, asked again before something delicate. */
+export async function ownPassword(request, env, session) {
+  await limited(request, env);
+  const { password } = await readJson(request);
+  const row = await env.DB.prepare("SELECT password_salt, password_hash FROM accounts WHERE id = ?").bind(session.accountId).first();
+  if (typeof password !== "string" || password.length > 128 || !row?.password_salt ||
+      !(await passwordMatches(password, row.password_salt, row.password_hash))) throw new HttpError(401, "invalid_credentials");
 }
 
 /** The account page changes the password with the current one: every other session ends. */
