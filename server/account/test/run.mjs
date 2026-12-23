@@ -572,14 +572,16 @@ try {
   check(response.status === 400, "parallel wrong codes end the code too", response.data);
 
   // Signing in with the reset password, signing out everywhere, deleting the account (with
-  // everything that went with it).
-  response = await call("GET", "/v1/auth/start?client=web", { cookies: browser });
-  response = await call("POST", "/v1/auth/login", { body: { email, password: "reset pass#1" }, cookies: browser });
+  // everything that went with it). From another address: the checks above come close to the 20
+  // sign-in requests a minute the service allows each one.
+  const later = { "CF-Connecting-IP": "203.0.113.11" };
+  response = await call("GET", "/v1/auth/start?client=web", { cookies: browser, headers: later });
+  response = await call("POST", "/v1/auth/login", { body: { email, password: "reset pass#1" }, cookies: browser, headers: later });
   check(response.status === 200, "login with the reset password", response.data);
   response = await call("DELETE", "/v1/sessions", { cookies: browser });
   check(response.status === 204 && !browser.has("__Host-seaglass-session"), "signed out everywhere", response.status);
-  response = await call("GET", "/v1/auth/start?client=web", { cookies: browser });
-  response = await call("POST", "/v1/auth/login", { body: { email, password: "reset pass#1" }, cookies: browser });
+  response = await call("GET", "/v1/auth/start?client=web", { cookies: browser, headers: later });
+  response = await call("POST", "/v1/auth/login", { body: { email, password: "reset pass#1" }, cookies: browser, headers: later });
   check(response.status === 200, "login again", response.data);
   response = await call("DELETE", "/v1/account", { cookies: browser, body: { confirm: "yes" } });
   check(response.status === 400, "deletion needs the confirmation", response.status);
