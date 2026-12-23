@@ -63,13 +63,13 @@ actor StreamResolver {
     /// way as after `invalidate`. The song found again later in the queue has the good ones too.
     nonisolated func renewal(of videoId: String, quality: AudioQuality) -> @Sendable () async throws -> URL {
         {
-            let fresh = try await self.freshStream(for: videoId, quality: quality)
+            let fresh = try await self.renewedStream(for: videoId, quality: quality)
             guard fresh.format == .opus else { throw OpusStream.StreamError.badResponse }
             return fresh.url
         }
     }
 
-    private func freshStream(for videoId: String, quality: AudioQuality) async throws -> ResolvedStream {
+    func renewedStream(for videoId: String, quality: AudioQuality) async throws -> ResolvedStream {
         cache[videoId] = nil
         return try await stream(for: videoId, quality: quality)
     }

@@ -1898,6 +1898,7 @@ final class PlayerController: ObservableObject {
         localFile = nil
         pendingStartTime = nil
         takenOver = nil
+        stallReloaded = nil
         rejoining = false
         isRestoredSession = false
         loopTask?.cancel()
@@ -2160,8 +2161,7 @@ final class PlayerController: ObservableObject {
                       let videoId = track.videoId, stream.decodedSeconds >= 2 else { return }
                 _ = self.noteOpusFallback(String(localized: "non riuscito (\(error.localizedDescription))"))
                 // Already out of music, it doesn't end: at once.
-                if item.status == .readyToPlay, item.isPlaybackBufferEmpty,
-                   self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate { return self.playAAC(insteadOf: item, track: track) }
+                if self.isStarved { return self.playAAC(insteadOf: item, track: track) }
                 guard let copy = try? await Self.prepareCopy(videoId: videoId, quality: Preferences.streamingQuality),
                       self.opusPlayback?.item === item, self.player.currentItem === item else { return }
                 self.offerLocal(copy.url, label: "\(copy.label) · " + String(localized: "Opus non riuscito"), track: track)
@@ -2225,14 +2225,24 @@ final class PlayerController: ObservableObject {
     /// so the song can seek and crossfade early.
     nonisolated static func prepareCopy(videoId: String, quality: AudioQuality) async throws -> (url: URL, label: String) {
         try Task.checkCancellation()
+        var quality = quality
         var stream = try await StreamResolver.shared.stream(for: videoId, quality: quality)
         try Task.checkCancellation()
         if stream.format == .opus {
-            stream = try await StreamResolver.shared.stream(for: videoId, quality: quality == .medium ? .low : .high)
+            quality = quality == .medium ? .low : .high
+            stream = try await StreamResolver.shared.stream(for: videoId, quality: quality)
         }
         try Task.checkCancellation()
-        let copy = try await OpusPipeline.shared.localCopy(videoId: videoId, stream: stream)
-        return (copy, stream.label)
+        do {
+            return (try await OpusPipeline.shared.localCopy(videoId: videoId, stream: stream), stream.label)
+        } catch {
+            // The link may serve only the first part of the song (see `StreamAddress`): once more, by another. The
+            // copy is there then when the player, reading the same link, runs out of music.
+            try Task.checkCancellation()
+            stream = try await StreamResolver.shared.renewedStream(for: videoId, quality: quality)
+            guard stream.format != .opus else { throw PlayerError.unavailable }
+            return (try await OpusPipeline.shared.localCopy(videoId: videoId, stream: stream), stream.label)
+        }
     }
 
     /// The decoded Opus file for the top qualities, when YouTube's best stream is Opus. Nil otherwise.
@@ -2266,13 +2276,19 @@ final class PlayerController: ObservableObject {
               (item.asset as? AVURLAsset)?.url != url, !isPlayingStems, !isPlayingSpatial else { return }
         // With Tempo a stream can stall for good (faster than the song, it outruns YouTube, which
         // sends it at about its own speed): the file, which plays at any speed, takes over at once,
-        // as it does after a seek.
-        if requestedSeek != nil || songTempo != 0 {
+        // as it does after a seek, or when the stream has run out.
+        if requestedSeek != nil || songTempo != 0 || isStarved {
             localFile = nil
             switchItem(to: AVPlayerItem(url: url), label: label, track: track)
         } else {
             localFile = (track.id, url, label)
         }
+    }
+
+    /// Out of music: AVPlayer waits for the song's stream with nothing left to play.
+    private var isStarved: Bool {
+        guard let item = player.currentItem else { return false }
+        return player.timeControlStatus == .waitingToPlayAtSpecifiedRate && item.status == .readyToPlay && item.isPlaybackBufferEmpty
     }
 
     /// Swaps the current item (local copy, karaoke stems, or back to the original) at the same position.
@@ -4150,7 +4166,8 @@ final class PlayerController: ObservableObject {
         ) { time in
             let seconds = time.seconds
             MainActor.assumeIsolated {
-                guard !self.onEngine else { return }
+                // Not yet where the song is to start from: its place shown stays.
+                guard !self.onEngine, self.pendingStartTime == nil else { return }
                 self.tick(seconds)
             }
         }
@@ -4177,8 +4194,9 @@ final class PlayerController: ObservableObject {
 
     /// A song left waiting for its stream (AVPlayer predicting it can't keep up, which a song played
     /// faster than YouTube sends it never does) gets going again after a few seconds: from its local
-    /// copy when there is one, else from a fresh link to its stream, where it was; once per song.
-    /// An Opus stream that stopped coming leaves its place to AAC, at once when it has given up.
+    /// copy when there is one (sooner, then), else from a fresh link to its stream, where it was; once per
+    /// song. An Opus stream that stopped coming leaves its place to AAC, at once when it has given up.
+    /// When none of it helps, the player says so rather than stay silent.
     private func watchStall(_ status: AVPlayer.TimeControlStatus, player watched: AVPlayer) {
         stallTask?.cancel()
         guard status == .waitingToPlayAtSpecifiedRate, watched.reasonForWaitingToPlay == .toMinimizeStalls,
@@ -4187,7 +4205,7 @@ final class PlayerController: ObservableObject {
         let opus = opusPlayback?.item === item ? opusPlayback?.stream : nil
         guard opus != nil || url.scheme != OpusStream.scheme else { return }
         stallTask = Task {
-            if opus?.failure == nil { try? await Task.sleep(for: .seconds(8)) }
+            if opus?.failure == nil { try? await Task.sleep(for: .seconds(self.localFile?.trackID == track.id ? 1 : 8)) }
             guard !Task.isCancelled, self.player === watched, watched.currentItem === item, self.current?.id == track.id,
                   watched.timeControlStatus == .waitingToPlayAtSpecifiedRate, self.playWhenReady else { return }
             if opus != nil { return self.playAAC(insteadOf: item, track: track) }
@@ -4199,6 +4217,12 @@ final class PlayerController: ObservableObject {
             guard self.stallReloaded != track.id, let videoId = track.videoId else {
                 // Still stuck after a reload: play what is buffered rather than wait for ever.
                 watched.playImmediately(atRate: watched.defaultRate > 0 ? watched.defaultRate : 1)
+                try? await Task.sleep(for: .seconds(8))
+                // Without a connection it may still go on by itself once there is one.
+                guard !Task.isCancelled, self.player === watched, watched.currentItem === item, self.isStarved, self.playWhenReady,
+                      !NetworkMonitor.shared.isOffline else { return }
+                watched.pause()
+                self.fail(PlayerError.unavailable.localizedDescription)
                 return
             }
             self.stallReloaded = track.id

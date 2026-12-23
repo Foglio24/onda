@@ -653,6 +653,16 @@ on it, and no jump, distortion or bug between one mix and the next.
   engine's part of `Tools/OpusStreamCheck` (macOS). `Tools/EngineScene` plays it in the Mac app and records it
   (`ONLY=around` for the spatial audio alone). A gap of 15 to 20 ms in a recording, with the song going on from the very
   next sample, is CI's machine skipping a beat: the engine takes 0.2 ms of the 10 it has. Record it again to be sure.
+- **A song silent after its first half minute, not paused** (the owner, on the Mac, 2026-12-23; fixed in the beta, on
+  Apple's engine too: **the public version still has it**). Now and then YouTube gives a link that serves only the first
+  part of a song and answers 403 to the rest: seen once in some forty tries, on "Despacito", with the app's own request.
+  At the Opus qualities the first range (512 KB) is 32 s of music. The stream gave up, but AVPlayer reports no error for a
+  song it has started: it waited for ever, and `watchStall` left Opus streams out. Now `StreamAddress` asks for another
+  address **once, in the same way as the first** (never another client: SECURITY.md) and the song goes on from the same
+  byte, unheard. Refused again, the item ends where what is decoded does and AAC goes on from there (`follow(opus:)`,
+  `playAAC`); when nothing comes at all, after 8 s (`watchStall`, `watchEngineStall`). A retry keeps the song's place
+  (`takenOver`). Checks: `Tools/OpusStreamCheck` (the stream, against a server that cuts it) and `Tools/CutScene` (the Mac
+  app on both engines). Which of these the owner's Mac met isn't known: Impostazioni › Diagnostica says when AAC took over.
 - **The beta's builds** come from the owner's private repository `seaglass-beta` (the owner agreed to it): `main` plays
   the scenes, `ipa` builds the IPA. It must stay private, and its macOS minutes are few.
   On 2026-12-23 the beta was put on top of 1.50.0, with build 125 in the private repository only: the updater goes by the

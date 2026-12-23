@@ -1121,6 +1121,10 @@ enum LaunchScene {
             let track = Track(videoId: "Cut\(kind)\(engine == .apple ? "A" : "S")", title: "Cut \(kind)", artists: ["Seaglass Demo"], duration: 30)
             player.play([track], source: "Cut demo")
             let asked = Date()
+            // The time shown is still the last song's for a moment.
+            while player.current?.id != track.id || player.progress.currentTime > 2, Date().timeIntervalSince(asked) < 10 {
+                try? await Task.sleep(for: .milliseconds(20))
+            }
             var at = 0.0, moved = Date(), still = 0.0, stillAt = 0.0, back = 0.0, skipped = 0.0
             while Date().timeIntervalSince(asked) < 60, at < 28.5, player.errorMessage == nil {
                 try? await Task.sleep(for: .milliseconds(50))
@@ -1131,6 +1135,10 @@ enum LaunchScene {
                     if since > still { (still, stillAt) = (since, at) }
                     back = max(back, at - now)
                     skipped = max(skipped, now - at - since)
+                    if abs(now - at - since) > 0.6 {
+                        print(String(format: "cut: %.2f s after %.2f s, from %.2f to %.2f s, ", Date().timeIntervalSince(asked), since, at, now)
+                              + "\(player.isOnSeaglassEngine ? "Seaglass" : "Apple"), \(player.streamInfo ?? "-")")
+                    }
                 }
                 (at, moved) = (now, Date())
             }
@@ -1149,14 +1157,14 @@ enum LaunchScene {
         // Another link is cut too: AAC, from where the song was.
         await listen("Twice", stop: 2, endsIn: "AAC")
         await listen("Twice", .seaglass, stop: 3, endsIn: "AAC")
-        await listen("Thrice", stop: 12, endsIn: "AAC")
+        await listen("Thrice", stop: 2, endsIn: "AAC")
         // The server says nothing more, neither yes nor no.
         await listen("Stuck", stop: 11, endsIn: "AAC")
         await listen("Stuck", .seaglass, stop: 11, endsIn: "AAC")
         // AAC from the start ("Alta").
-        await listen("Plain", quality: .high, stop: 12, endsIn: "AAC")
+        await listen("Plain", quality: .high, stop: 3, endsIn: "AAC")
         // Nothing serves the rest: it says so.
-        await listen("Ever", stop: 25, endsIn: nil)
+        await listen("Ever", stop: 30, endsIn: nil)
         player.pause()
         print(failed ? "cut: FAIL" : "cut: PASS")
         print("cut: done")
