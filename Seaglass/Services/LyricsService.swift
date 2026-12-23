@@ -92,7 +92,8 @@ struct LyricsService {
         var components = URLComponents(string: "https://lrclib.net/api/\(path)")
         if !query.isEmpty { components?.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) } }
         // URLComponents leaves "+" alone, which servers read as a space.
-        components?.percentEncodedQuery = components?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        let encoded = components?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        components?.percentEncodedQuery = encoded
         guard let url = components?.url else { throw URLError(.badURL) }
         var request = URLRequest(url: url)
         request.setValue("Seaglass/1.0 (personal iOS build)", forHTTPHeaderField: "User-Agent")
