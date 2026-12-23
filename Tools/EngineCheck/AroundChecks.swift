@@ -194,8 +194,8 @@ private func checkAroundPlaying() async {
     engine.setSurround(0.7)
     try? await engine.load(song("a", a), rate: 44_100)
     engine.play()
-    await pause(1)
-    expect(abs(engine.time - 1) < 0.12, "it plays, and tells the time that is heard, not the one made ahead (\(format(engine.time)) s after a second)")
+    var late = await pause(1)
+    expect(abs(engine.time - 1 - late) < 0.12, "it plays, and tells the time that is heard, not the one made ahead (\(format(engine.time)) s after a second)")
     // A pause: heard at once, and nothing of what was ready is lost or doubled.
     let before = player.output.place.frame
     engine.pause()
@@ -214,17 +214,17 @@ private func checkAroundPlaying() async {
     // A seek: at once too.
     let asked = player.output.place.frame
     engine.seek(to: 5)
-    await pause(0.12)
+    late = await pause(0.12)
     expect(player.output.runs.count == 2 && player.output.runs[1].count - asked < 8_000, "a seek isn't heard late")
-    await pause(0.4)
+    late += await pause(0.4)
     let heard = Array(player.output.played.dropFirst(player.output.runs.reduce(0) { $0 + $1.count }))
     let place = placed(a, in: heard, at: 3_000).map { $0 - 3_000 }
-    expect(place == 5 * 44_100 && abs(engine.time - 5.5) < 0.15, "  it plays from there (\(format(engine.time)) s)")
+    expect(place == 5 * 44_100 && abs(engine.time - 5.5 - late) < 0.15, "  it plays from there (\(format(engine.time)) s)")
     // Faster: a new run, on from the very sample; then the end.
     engine.setTone(EngineTone(speed: 1.5, keepsPitch: true))
     let runs = player.output.runs.count, time = engine.time
-    await pause(0.8)
-    expect(player.output.runs.count == runs + 1 && abs(engine.time - time - 1.14) < 0.12, "faster: \(format(engine.time - time)) s in 0.8")
+    late = await pause(0.8)
+    expect(player.output.runs.count == runs + 1 && abs(engine.time - time - 1.14 - 1.5 * late) < 0.12, "faster: \(format(engine.time - time)) s in \(format(0.8 + late))")
     // The one left behind, less the moments it dies away in.
     let last = player.output.runs[runs].count - Int(BenchSink.fade * 44_100)
     let slow = placed(a, in: heard, at: 3_000).map { $0 - 3_000 + last }, fast = placed(a, in: player.output.sink?.soFar ?? [], at: 3_000).map { $0 - 3_000 }
@@ -238,19 +238,19 @@ private func checkAroundPlaying() async {
 
 @MainActor
 private func checkAroundChanges() async {
-    let a = Sound.music(seed: 41, amplitude: 0.3, seconds: 7, rate: 44_100, top: 900).softened, b = Sound.music(seed: 42, amplitude: 0.3, seconds: 4, rate: 44_100, top: 900).softened
+    let a = Sound.music(seed: 41, amplitude: 0.3, seconds: 9, rate: 44_100, top: 900).softened, b = Sound.music(seed: 42, amplitude: 0.3, seconds: 4, rate: 44_100, top: 900).softened
     let player = Player(around: true)
     let engine = player.engine
     try? await engine.load(song("a", a), rate: 44_100)
     engine.play()
-    await pause(0.6)
+    var late = await pause(0.6)
     // On, while it plays in stereo; off; and on again.
     engine.setSurround(0.7)
-    await pause(0.7)
-    expect(player.output.sink != nil && !player.output.isRunning && engine.isSurround && abs(engine.time - 1.2) < 0.2, "turned on while a song plays: it goes on (\(format(engine.time)) s)")
+    late += await pause(0.7)
+    expect(player.output.sink != nil && !player.output.isRunning && engine.isSurround && abs(engine.time - 1.2 - late) < 0.2, "turned on while a song plays: it goes on (\(format(engine.time)) s)")
     engine.setSurround(nil)
-    await pause(0.5)
-    expect(player.output.sink == nil && player.output.isRunning && abs(engine.time - 1.7) < 0.2, "  and off (\(format(engine.time)) s)")
+    late += await pause(0.5)
+    expect(player.output.sink == nil && player.output.isRunning && abs(engine.time - 1.7 - late) < 0.2, "  and off (\(format(engine.time)) s)")
     engine.setSurround(0.5)
     await pause(0.4)
     // In another key: in stereo, and back.
@@ -262,12 +262,17 @@ private func checkAroundChanges() async {
     expect(player.output.sink != nil && engine.isSurround, "  and back around when it is over")
     // A finger on the tempo: one new run when it is over, from the same moment.
     var before = player.output.runs.count, at = engine.time
+    late = 0
+    // Steps the machine left further apart than a finger's (0.12 s): the engine may take each for the last.
+    var apart = 0
     for step in 1...6 {
         engine.setTone(EngineTone(speed: 1 + Float(step) * 0.05))
-        await pause(0.03)
+        let more = await pause(0.03)
+        late += more
+        if more > 0.08 { apart += 1 }
     }
-    await pause(0.4)
-    expect(player.output.runs.count == before + 1 && player.output.sink?.pace == 1.3 && abs(engine.time - at - 0.7) < 0.2,
+    late += await pause(0.4)
+    expect((before + 1...before + 1 + apart).contains(player.output.runs.count) && player.output.sink?.pace == 1.3 && abs(engine.time - at - 0.7 - 1.3 * late) < 0.2,
            "the tempo changed six times in a moment: one new run at the last (\(player.output.runs.count - before), \(format(engine.time - at)) s on)")
     (before, at) = (player.output.runs.count, engine.time)
     engine.setTone(EngineTone(speed: 1.2))
@@ -295,7 +300,12 @@ private func checkAroundChanges() async {
     } ?? false, "  on the same samples")
     // The next song, joined on the sample.
     engine.setNext(EngineNext(key: "b", song: song("b", b), join: EngineJoin()))
-    await pause(3.8)
+    var waited = 0
+    while player.arrivals.isEmpty, waited < 120 {
+        await pause(0.05)
+        waited += 1
+    }
+    await pause(0.3)
     expect(player.arrivals.map(\.key) == ["b"] && player.output.runs.count == runs && find(b.left[0..<3_000], in: player.output.played) != nil,
            "the next song follows without a stop, from its first sample")
     // The route: gone and back; a call.

@@ -260,9 +260,9 @@ func checkLongOnEngine() async {
         try await player.engine.load(episode.song(stream), rate: 48_000, at: 60)
     } catch { return expect(false, "an episode starts where it was left (\(error))") }
     player.engine.play()
-    await pause(1)
+    let late = await pause(1)
     let left = episode.sound.left
-    expect(abs(player.engine.time - 61) < 0.15 && find(player.output.played[2_000..<20_000], in: Array(left[(59 * 48_000)..<(62 * 48_000)])) != nil,
+    expect(abs(player.engine.time - 61 - late) < 0.15 && find(player.output.played[2_000..<20_000], in: Array(left[(59 * 48_000)..<(62 * 48_000)])) != nil,
            "an episode starts where it was left: at \(format(player.engine.time)) s after a second")
 
     // A place not there yet, from a slow network: the old one goes down, silence, then the new one.
@@ -271,9 +271,15 @@ func checkLongOnEngine() async {
     await pause(0.45)
     expect(player.engine.time == 200 && player.engine.isWaiting && player.output.played.suffix(3_000).allSatisfy { $0 == 0 },
            "a place still on its way is waited for in silence, and said")
-    await pause(1.3)
-    expect(player.engine.time > 200.3 && player.engine.time < 201.5 && !player.engine.isWaiting && waits == [true, false],
-           "then it plays from there (\(format(player.engine.time)) s)")
+    // As long as the network takes, and then by the clock.
+    var waited = 0
+    while player.engine.isWaiting, waited < 100 {
+        await pause(0.02)
+        waited += 1
+    }
+    let came = player.engine.time, more = await pause(0.3)
+    expect(came >= 200 && came < 200.3 && abs(player.engine.time - came - 0.3 - more) < 0.1 && !player.engine.isWaiting && waits == [true, false],
+           "then it plays from there (from \(format(came)) to \(format(player.engine.time)) s)")
     expect(find(player.output.played.suffix(6_000)[...], in: Array(left[(200 * 48_000)..<(202 * 48_000)])) != nil, "every sample of it")
 
     // Several places one after another: only the last one counts.
@@ -296,7 +302,7 @@ func checkLongOnEngine() async {
     other.engine.play()
     await pause(0.5)
     episode.server.set(broken: true)
-    var waited = 0
+    waited = 0
     while !other.engine.isWaiting, waited < 400 {
         await pause(0.05)
         waited += 1

@@ -206,7 +206,13 @@ final class Player {
     }
 }
 
-func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
+/// Waits, and tells how much longer than asked it took: a busy machine wakes it late, and the sound, which goes by the
+/// clock, is that much further on.
+@discardableResult func pause(_ seconds: Double) async -> Double {
+    let began = DispatchTime.now().uptimeNanoseconds
+    try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
+    return Double(DispatchTime.now().uptimeNanoseconds - began) / 1e9 - seconds
+}
 
 func song(_ name: String, _ sound: Sound, gain: Float = 1) -> EngineSong {
     EngineSong(trackID: name, segment: segment(name, sound, gain: gain))
@@ -248,9 +254,9 @@ private func checkPlaying() async {
     try? await engine.load(song("a", a), rate: 44_100)
     expect(engine.state == .paused && engine.time == 0 && player.output.played.isEmpty, "a song made ready: paused, at its start, no sound")
     engine.play()
-    await pause(1)
+    var late = await pause(1)
     let time = engine.time
-    expect(abs(time - 1) < 0.12 && player.times.count >= 3 && player.times == player.times.sorted(), "it plays, and tells its time (\(format(time)) s after a second; told \(player.times.map { format($0) }))")
+    expect(abs(time - 1 - late) < 0.12 && player.times.count >= 3 && player.times == player.times.sorted(), "it plays, and tells its time (\(format(time)) s after a second; told \(player.times.map { format($0) }))")
     engine.pause()
     await pause(0.3)
     let stopped = engine.time
@@ -269,8 +275,8 @@ private func checkPlaying() async {
     // Again from the start, as "Ripeti il brano" does.
     engine.seek(to: 0)
     engine.play()
-    await pause(0.5)
-    expect(engine.state == .playing && abs(engine.time - 0.5) < 0.12, "it plays again from the start")
+    late = await pause(0.5)
+    expect(engine.state == .playing && abs(engine.time - 0.5 - late) < 0.12, "it plays again from the start")
     engine.unload()
     expect(engine.state == .idle && engine.time == 0, "let go")
     await pause(0.7)
@@ -288,8 +294,8 @@ private func checkJoining() async {
                          if $0.key == "b>b" { engine.setNext(EngineNext(key: "b>c", song: song("c", c), join: EngineJoin())) } }
     let start = Date()
     engine.play()
-    await pause(3)
-    expect(player.arrivals.count == 1 && abs((player.arrivals.first?.at.timeIntervalSince(start) ?? 0) - 2.02) < 0.12 && abs(engine.time - 1) < 0.12,
+    let overslept = await pause(3)
+    expect(player.arrivals.count == 1 && abs((player.arrivals.first?.at.timeIntervalSince(start) ?? 0) - 2.02) < 0.12 && abs(engine.time - 1 - overslept) < 0.12,
            "the next song is told as it is heard (\(format(player.arrivals.first?.at.timeIntervalSince(start) ?? 0)) s), and its own time runs (\(format(engine.time)) s)")
     await pause(5.2)
     let heard = player.output.played
@@ -302,10 +308,10 @@ private func checkJoining() async {
     try? await late.engine.load(song("long", long), rate: 44_100, at: 0)
     late.engine.setNext(EngineNext(key: "long>b", song: song("b", b), join: EngineJoin(at: 2, fade: 0.5, equalPower: true)))
     late.engine.play()
-    await pause(0.8)
+    var more = await pause(0.8)
     late.engine.setNext(nil)
-    await pause(1.8)
-    expect(late.arrivals.isEmpty && abs(late.engine.time - 2.6) < 0.15, "a next song taken back in time doesn't come")
+    more += await pause(1.8)
+    expect(late.arrivals.isEmpty && abs(late.engine.time - 2.6 - more) < 0.15, "a next song taken back in time doesn't come")
     late.engine.setNext(EngineNext(key: "long>c", song: song("c", c), join: EngineJoin(at: 3.6, fade: 0.5, equalPower: true)))
     await pause(1.6)
     expect(late.arrivals.map(\.key) == ["long>c"], "another one, put in a second ahead, does")
@@ -349,8 +355,8 @@ private func checkMixes() async {
     let last = Sound.tone([190, 240], seconds: 1.5).softened
     player.onArrival = { if $0.key == "mix" { engine.setNext(EngineNext(key: "last", song: song("last", last), join: EngineJoin(at: 7, fade: 0.5, equalPower: true))) } }
     engine.play()
-    await pause(6)
-    expect(player.arrivals.map(\.key) == ["mix"] && abs(engine.time - 0) < 0.12, "AutoMix: the next song's time as its mix plays (\(format(engine.time)) s)")
+    let late = await pause(6)
+    expect(player.arrivals.map(\.key) == ["mix"] && abs(engine.time - late) < 0.12, "AutoMix: the next song's time as its mix plays (\(format(engine.time)) s)")
     await pause(6)
     let heard = player.output.played
     let from = 1_000
@@ -367,8 +373,8 @@ private func checkMixes() async {
     seeking.engine.play()
     await pause(1.5)
     seeking.engine.seek(to: 6)
-    await pause(1)
-    expect(abs(seeking.engine.time - 7) < 0.12 && find(made.next.left[(Int(6.2 * 44_100))..<(Int(6.7 * 44_100))], in: seeking.output.played) != nil,
+    let more = await pause(1)
+    expect(abs(seeking.engine.time - 7 - more) < 0.12 && find(made.next.left[(Int(6.2 * 44_100))..<(Int(6.7 * 44_100))], in: seeking.output.played) != nil,
            "a seek during a mix: the song's own file, there")
 }
 
@@ -416,12 +422,12 @@ private func checkOutput() async {
     let engine = player.engine
     try? await engine.load(song("a", a), rate: 44_100)
     engine.play()
-    await pause(0.6)
+    var late = await pause(0.6)
     // Another route: the output stops by itself, and comes back where it was.
     player.output.failures = 1
     player.output.breakRoute()
-    await pause(0.8)
-    expect(player.output.isRunning && engine.state == .playing && abs(engine.time - 1.15) < 0.2, "a route change: it goes on by itself (\(format(engine.time)) s)")
+    late += await pause(0.8)
+    expect(player.output.isRunning && engine.state == .playing && abs(engine.time - 1.15 - late) < 0.2, "a route change: it goes on by itself (\(format(engine.time)) s)")
     // Headphones pulled out: whoever plays asks for a pause, and nothing comes out of the speaker.
     let before = player.output.played.count
     player.output.breakRoute()
@@ -438,8 +444,8 @@ private func checkOutput() async {
     // The tempo: faster, then back, and the song's time with it.
     let from = engine.time
     engine.setTone(EngineTone(speed: 1.5, keepsPitch: true))
-    await pause(1)
-    expect(abs(engine.time - from - 1.4) < 0.25 && player.output.speed == 1.5, "half as fast again: \(format(engine.time - from)) s of song in one")
+    late = await pause(1)
+    expect(abs(engine.time - from - 1.4 - 1.5 * late) < 0.25 && player.output.speed == 1.5, "half as fast again: \(format(engine.time - from)) s of song in one")
     engine.setTone(EngineTone(speed: 1.2, keepsPitch: true))
     let preparations = player.output.preparations
     await pause(0.3)
@@ -653,8 +659,8 @@ private func checkTones() async {
     await pause(1.1)
     ringing.engine.seek(to: 0)
     ringing.engine.play()
-    await pause(0.6)
-    expect(ringing.output.isRunning && ringing.engine.state == .playing && abs(ringing.engine.time - 0.6) < 0.15, "  played again before that: it plays")
+    let late = await pause(0.6)
+    expect(ringing.output.isRunning && ringing.engine.state == .playing && abs(ringing.engine.time - 0.6 - late) < 0.15, "  played again before that: it plays")
 }
 
 /// What people do, in no order: whatever happens, no click, one song at a time, and the times make sense.
@@ -739,8 +745,8 @@ func checkRandomly(around: Bool = false) async {
                 engine.setNext(nil)
                 try? await engine.load(anySong(), rate: 44_100)
                 engine.play()
-                await pause(1)
-                if abs(engine.time - 1) > 0.25 || engine.state != .playing { stuck += 1 }
+                let late = await pause(1)
+                if abs(engine.time - 1 - late) > 0.25 || engine.state != .playing { stuck += 1 }
                 engine.unload()
                 await pause(0.7)
                 if player.output.sounds || !player.errors.isEmpty { stuck += 1 }
