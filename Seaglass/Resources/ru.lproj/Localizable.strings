@@ -1131,3 +1131,17 @@
 "Volume basso" = "Тихо";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "С «Уровнем громкости» более громкие треки снижаются до -11 LUFS («Громко»), до -14 LUFS, как на YouTube («Нормально»), или до -19 LUFS («Тихо»); более тихие остаются как есть.";
 "Ripeti" = "Повтор";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "С движком Seaglass AutoMix и плавный переход работают при любом темпе.";
+"Loop" = "Луп";
+"Loop di battute: %lld" = "Луп, тактов: %lld";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "Повторяет в ритм 1, 2, 4 или 8 тактов, начиная с того, который вы слышите. Нажмите ещё раз, чтобы песня пошла дальше.";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "Здесь луп не сделать: ритм недостаточно чёткий, или песня вот-вот закончится.";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "То, что играет сейчас, использует движок Apple: лупы, тональность и эффекты вернутся с песнями на движке Seaglass.";
+"Tonalità" = "Тональность";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "Поднимает или опускает песни до 6 полутонов, не меняя их скорость.";
+"Riverbero" = "Реверберация";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "Эхо повторяется в такт песне. Slowed + reverb и Nightcore меняют сразу темп, высоту и эффекты; нажмите ещё раз, чтобы вернуть прежний звук.";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "С движком Seaglass AutoMix работает и при изменённом темпе, и с караоке, а на панели «Темп» появляются лупы, тональность, реверберация и эхо.";
+"Karaoke: preparo il prossimo brano…" = "Караоке: подготовка следующей песни…";

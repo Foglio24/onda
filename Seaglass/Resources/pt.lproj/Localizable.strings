@@ -1131,3 +1131,17 @@
 "Volume basso" = "Baixo";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Com Nível do volume, as músicas mais altas descem para -11 LUFS (Alto), para -14 LUFS como no YouTube (Normal) ou para -19 LUFS (Baixo); as mais baixas ficam como estão.";
 "Ripeti" = "Repetir";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "Com o motor Seaglass, o AutoMix e a transição suave continuam em qualquer andamento.";
+"Loop" = "Loop";
+"Loop di battute: %lld" = "Loop de compassos: %lld";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "Repete no ritmo 1, 2, 4 ou 8 compassos, a partir do que você ouve. Toque de novo para a música seguir.";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "Não dá para fazer um loop aqui: o ritmo não é claro o bastante ou a música está prestes a acabar.";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "O que toca agora usa o motor da Apple: loops, tom e efeitos voltam com as músicas do motor Seaglass.";
+"Tonalità" = "Tom";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "Sobe ou desce as músicas em até 6 semitons sem mudar a velocidade.";
+"Riverbero" = "Reverb";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "O eco se repete no ritmo da música. Slowed + reverb e Nightcore mudam juntos o andamento, a altura e os efeitos; toque de novo para voltar ao som de antes.";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Com o motor Seaglass, o AutoMix funciona também com o Andamento alterado e com o karaokê, e o painel Andamento ganha loops, tom, reverb e eco.";
+"Karaoke: preparo il prossimo brano…" = "Karaokê: preparando a próxima música…";

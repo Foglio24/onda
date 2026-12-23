@@ -616,6 +616,19 @@ final class PlayerController: ObservableObject {
         if songTempo == tempo { applyRate() } else { setSongTempo(tempo) }
     }
 
+    /// The key, an effect or a loop changes what is heard, on Seaglass's engine.
+    var changesSound: Bool {
+        guard onEngine else { return false }
+        if case .playing = loopState { return true }
+        return songKey != 0 || reverb > 0 || echo > 0
+    }
+
+    /// The songs as they are: without Premium, all that the tempo panel changes goes.
+    func resetTempo() {
+        if loopState != .off { setLoop(nil) }
+        if songTempo != 0 || songKey != 0 || reverb > 0 || echo > 0 { setPreset(nil) }
+    }
+
     /// The preset that plays: exactly its values.
     var preset: TempoPreset? {
         guard !keyLock, songKey == 0, echo == 0 else { return nil }

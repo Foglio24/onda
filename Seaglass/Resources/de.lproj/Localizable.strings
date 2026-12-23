@@ -1131,3 +1131,17 @@
 "Volume basso" = "Leise";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Mit Lautstärkepegel werden lautere Songs auf -11 LUFS (Laut), auf -14 LUFS wie bei YouTube (Normal) oder auf -19 LUFS (Leise) abgesenkt; leisere bleiben, wie sie sind.";
 "Ripeti" = "Wiederholen";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "Mit der Seaglass-Engine laufen AutoMix und die Überblendung bei jedem Tempo weiter.";
+"Loop" = "Loop";
+"Loop di battute: %lld" = "Loop über Takte: %lld";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "Wiederholt 1, 2, 4 oder 8 Takte im Rhythmus, ab dem, den du hörst. Tippe noch einmal, damit der Song weiterläuft.";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "Hier geht kein Loop: Der Rhythmus ist nicht klar genug, oder der Song ist gleich zu Ende.";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "Was gerade läuft, nutzt die Apple-Engine: Loops, Tonart und Effekte sind bei Songs der Seaglass-Engine wieder da.";
+"Tonalità" = "Tonart";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "Hebt oder senkt Songs um bis zu 6 Halbtöne, ohne ihr Tempo zu ändern.";
+"Riverbero" = "Hall";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "Das Echo wiederholt sich im Takt des Songs. Slowed + reverb und Nightcore ändern Tempo, Tonhöhe und Effekte zusammen; tippe noch einmal, um zum vorherigen Klang zurückzukehren.";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Mit der Seaglass-Engine funktioniert AutoMix auch bei geändertem Tempo und mit Karaoke, und im Tempo-Bereich gibt es zusätzlich Loops, Tonart, Hall und Echo.";
+"Karaoke: preparo il prossimo brano…" = "Karaoke: Der nächste Song wird vorbereitet …";

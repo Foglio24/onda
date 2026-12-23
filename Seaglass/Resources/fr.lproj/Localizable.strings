@@ -1131,3 +1131,17 @@
 "Volume basso" = "Faible";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Avec Niveau du volume, les morceaux plus forts descendent à -11 LUFS (Fort), à -14 LUFS comme sur YouTube (Normal) ou à -19 LUFS (Faible) ; les plus faibles restent tels quels.";
 "Ripeti" = "Répéter";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "Avec le moteur Seaglass, AutoMix et le fondu enchaîné continuent à n’importe quel tempo.";
+"Loop" = "Boucle";
+"Loop di battute: %lld" = "Boucle de mesures : %lld";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "Répète en rythme 1, 2, 4 ou 8 mesures, à partir de celle que vous entendez. Touchez à nouveau pour laisser le morceau continuer.";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "Pas de boucle possible ici : le rythme n’est pas assez net, ou le morceau est sur le point de finir.";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "Ce qui est lu en ce moment utilise le moteur Apple : boucles, tonalité et effets reviennent avec les morceaux du moteur Seaglass.";
+"Tonalità" = "Tonalité";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "Monte ou descend les morceaux jusqu’à 6 demi-tons sans changer leur vitesse.";
+"Riverbero" = "Réverbération";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "L’écho se répète en rythme avec le morceau. Slowed + reverb et Nightcore changent à la fois le tempo, la hauteur et les effets ; touchez à nouveau pour retrouver le son d’avant.";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Avec le moteur Seaglass, AutoMix fonctionne aussi avec le Tempo modifié et avec le karaoké, et le panneau Tempo ajoute boucles, tonalité, réverbération et écho.";
+"Karaoke: preparo il prossimo brano…" = "Karaoké : préparation du morceau suivant…";

@@ -6,6 +6,7 @@ import SwiftUI
 struct TempoView: View {
     @EnvironmentObject private var player: PlayerController
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
+    @AppStorage(Preferences.audioEngine) private var audioEngine: AudioEngineKind = .apple
     @Environment(\.interfaceStyle) private var style
 
     /// Onda draws the panel in its own way: its sea behind, round cards, the fader on the wave's colours.
@@ -69,7 +70,11 @@ struct TempoView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Accelera o rallenta i brani fino al \(player.tempoLimit.formatted(.percent)), come il cursore del tempo di un'app da DJ. Resta così per tutti i brani finché non lo reimposti; i podcast hanno la loro velocità.")
-                    Text("Con il tempo cambiato, AutoMix e la dissolvenza si fermano: i brani si susseguono senza mix.")
+                    if audioEngine == .seaglass {
+                        Text("Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo.")
+                    } else {
+                        Text("Con il tempo cambiato, AutoMix e la dissolvenza si fermano: i brani si susseguono senza mix.")
+                    }
                 }
             }
             Section {
@@ -81,6 +86,11 @@ struct TempoView: View {
             } footer: {
                 Text("La voce resta alla sua altezza a qualsiasi tempo. Disattivato, cambia con il tempo come su un giradischi: più veloce è più acuta, più lenta è più grave.")
             }
+            if audioEngine == .seaglass {
+                loops
+                key
+                effects
+            }
         }
         .scrollContentBackground(onda ? .hidden : .automatic)
         .background { if onda { FlatBackground() } }
@@ -89,6 +99,110 @@ struct TempoView: View {
         // Measured for each song while the panel is open, and again once a song's stream is in (a
         // song just started has no audio to measure yet).
         .task(id: "\(player.current?.id ?? "")|\(player.streamInfo ?? "")") { player.measureSongBPM() }
+    }
+
+    // MARK: Motore Seaglass
+
+    /// Loops of whole bars on the beat; the one going round is lit, and a tap on it lets the song go on.
+    private var loops: some View {
+        Section {
+            HStack(spacing: 10) {
+                ForEach(EngineBars.lengths, id: \.self) { bars in
+                    Button { player.setLoop(bars) } label: {
+                        Group {
+                            if player.loopState == .searching(bars) {
+                                ProgressView()
+                            } else {
+                                Text(bars, format: .number).font(.title3.weight(.semibold).monospacedDigit())
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(player.loopState == .playing(bars) ? AnyShapeStyle(tint) : AnyShapeStyle(Color.primary))
+                        .background(pill(lit: player.loopState == .playing(bars)), in: .capsule)
+                        .contentShape(.capsule)
+                    }
+                    .accessibilityLabel(Text("Loop di battute: \(bars)"))
+                    .accessibilityAddTraits(player.loopState == .playing(bars) ? .isSelected : [])
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(!player.isOnSeaglassEngine)
+            .opacity(player.isOnSeaglassEngine ? 1 : 0.4)
+            .sensoryFeedback(.selection, trigger: player.loopState)
+            .listRowBackground(cardColor)
+        } header: {
+            Text("Loop")
+        } footer: {
+            if player.isPlaying, !player.isOnSeaglassEngine {
+                Text("Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass.")
+            } else if player.loopState == .unavailable {
+                Text("Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire.")
+            } else {
+                Text("Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano.")
+            }
+        }
+    }
+
+    private var key: some View {
+        Section {
+            Stepper(value: Binding(get: { player.songKey }, set: { player.setSongKey($0) }), in: -PlaybackTempo.keyLimit...PlaybackTempo.keyLimit) {
+                HStack {
+                    Label("Tonalità", systemImage: "arrow.up.arrow.down")
+                    Spacer()
+                    Text(player.songKey, format: .number.sign(strategy: .always(includingZero: false)))
+                        .monospacedDigit()
+                        .foregroundStyle(player.songKey == 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(tint))
+                        .contentTransition(.numericText())
+                }
+            }
+            .animation(.snappy, value: player.songKey)
+            .listRowBackground(cardColor)
+        } footer: {
+            Text("Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità.")
+        }
+    }
+
+    private var effects: some View {
+        Section {
+            HStack(spacing: 10) {
+                ForEach(TempoPreset.allCases) { preset in
+                    let lit = player.preset == preset
+                    Button { player.setPreset(lit ? nil : preset) } label: {
+                        Label { Text(verbatim: preset.title) } icon: { Image(systemName: preset.symbol) }
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .padding(.horizontal, 10)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .foregroundStyle(lit ? AnyShapeStyle(tint) : AnyShapeStyle(Color.primary))
+                            .background(pill(lit: lit), in: .capsule)
+                            .contentShape(.capsule)
+                    }
+                    .accessibilityAddTraits(lit ? .isSelected : [])
+                }
+            }
+            .buttonStyle(.plain)
+            .listRowBackground(cardColor)
+            amount("Riverbero", symbol: "dot.radiowaves.left.and.right", value: player.reverb) { player.setEffects(reverb: $0) }
+            amount("Eco", symbol: "repeat", value: player.echo) { player.setEffects(echo: $0) }
+        } header: {
+            Text("Effetti")
+        } footer: {
+            Text("L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima.")
+        }
+    }
+
+    private func amount(_ title: LocalizedStringKey, symbol: String, value: Float, set: @escaping (Float) -> Void) -> some View {
+        HStack(spacing: 14) {
+            Label(title, systemImage: symbol)
+            Slider(value: Binding(get: { value }, set: { set($0 < 0.02 ? 0 : $0) }), in: 0...1) { Text(title) }
+                .tint(tint)
+        }
+        .listRowBackground(cardColor)
+    }
+
+    private func pill(lit: Bool) -> AnyShapeStyle {
+        lit ? AnyShapeStyle(tint.opacity(0.22)) : onda ? AnyShapeStyle(ClassicPalette.pill) : AnyShapeStyle(Color.primary.opacity(0.08))
     }
 
     /// "113.7" over "−0.9 % ⌄" (the fader's range in the menu); without a BPM, the percent alone.

@@ -1210,3 +1210,17 @@
 "Volume basso" = "Quiet";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "With Volume level, louder songs come down to -11 LUFS (Loud), to -14 LUFS as on YouTube (Normal) or to -19 LUFS (Quiet); quieter ones stay as they are.";
 "Ripeti" = "Repeat";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "With the Seaglass engine, AutoMix and the crossfade carry on at any tempo.";
+"Loop" = "Loop";
+"Loop di battute: %lld" = "Loop of bars: %lld";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "Repeats 1, 2, 4 or 8 bars on the beat, from the one you hear. Tap again to let the song go on.";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "There can't be a loop here: the beat isn't clear enough, or the song is about to end.";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "What's playing now uses the Apple engine: loops, key and effects come back with the songs on the Seaglass engine.";
+"Tonalità" = "Key";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "Raises or lowers songs by up to 6 semitones without changing their speed.";
+"Riverbero" = "Reverb";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "The echo repeats in time with the song. Slowed + reverb and Nightcore change the tempo, the pitch and the effects together; tap again to go back to the sound you had.";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "With the Seaglass engine, AutoMix also works with a changed Tempo and with Karaoke, and the Tempo panel adds loops, key, reverb and echo.";
+"Karaoke: preparo il prossimo brano…" = "Karaoke: preparing the next song…";

@@ -1131,3 +1131,17 @@
 "Volume basso" = "小さめ";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "音量レベルでは、音の大きい曲を -11 LUFS（大きめ）、YouTube と同じ -14 LUFS（標準）、または -19 LUFS（小さめ）まで下げます。それより小さい曲はそのままです。";
 "Ripeti" = "リピート";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "Seaglassエンジンでは、どのテンポでもAutoMixとクロスフェードが続きます。";
+"Loop" = "ループ";
+"Loop di battute: %lld" = "%lld小節のループ";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "今聞こえている小節から1、2、4、8小節をビートに合わせて繰り返します。もう一度タップすると曲が先へ進みます。";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "ここではループを作れません：ビートがはっきりしないか、曲がもうすぐ終わります。";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "今再生しているものはAppleエンジンを使っています。ループ、キー、エフェクトはSeaglassエンジンの曲で再び使えます。";
+"Tonalità" = "キー";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "速さを変えずに、曲を最大6半音まで上げ下げします。";
+"Riverbero" = "リバーブ";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "エコーは曲のビートに合わせて繰り返します。Slowed + reverbとNightcoreはテンポ、音の高さ、エフェクトをまとめて変えます。もう一度タップすると元の音に戻ります。";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Seaglassエンジンでは、テンポを変えていてもカラオケ中でもAutoMixが使え、テンポの画面にループ、キー、リバーブ、エコーが加わります。";
+"Karaoke: preparo il prossimo brano…" = "カラオケ：次の曲を準備中…";

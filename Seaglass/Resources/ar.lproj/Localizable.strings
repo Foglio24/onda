@@ -1131,3 +1131,17 @@
 "Volume basso" = "منخفض";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "مع «مستوى الصوت» تنخفض الأغاني الأعلى صوتًا إلى -11 LUFS (مرتفع) أو إلى -14 LUFS كما في YouTube (عادي) أو إلى -19 LUFS (منخفض)، وتبقى الأخفض كما هي.";
 "Ripeti" = "تكرار";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "مع محرك Seaglass يستمر AutoMix والانتقال التدريجي عند أي إيقاع.";
+"Loop" = "تكرار";
+"Loop di battute: %lld" = "تكرار مازورات: %lld";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "يكرر على الإيقاع مازورة واحدة أو 2 أو 4 أو 8 مازورات، بدءًا من التي تسمعها. اضغط مجددًا لتواصل الأغنية.";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "لا يمكن التكرار هنا: الإيقاع ليس واضحًا بما يكفي، أو الأغنية على وشك الانتهاء.";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "ما يُشغَّل الآن يستخدم محرك Apple: يعود التكرار والمقام والمؤثرات مع أغاني محرك Seaglass.";
+"Tonalità" = "المقام";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "يرفع الأغاني أو يخفضها حتى 6 أنصاف نغمات دون تغيير سرعتها.";
+"Riverbero" = "الصدى";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "يتكرر الرجع على إيقاع الأغنية. يغيّر Slowed + reverb وNightcore الإيقاع وطبقة الصوت والمؤثرات معًا؛ اضغط مجددًا للعودة إلى الصوت السابق.";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "مع محرك Seaglass يعمل AutoMix أيضًا مع تغيير الإيقاع ومع الكاريوكي، وتضيف لوحة الإيقاع التكرار والمقام والصدى والرجع.";
+"Karaoke: preparo il prossimo brano…" = "كاريوكي: جارٍ تحضير الأغنية التالية…";

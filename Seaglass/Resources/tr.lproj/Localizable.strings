@@ -1131,3 +1131,17 @@
 "Volume basso" = "Düşük";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Ses seviyesi ile daha yüksek şarkılar -11 LUFS'ye (Yüksek), YouTube'daki gibi -14 LUFS'ye (Normal) ya da -19 LUFS'ye (Düşük) indirilir; daha düşük olanlar olduğu gibi kalır.";
 "Ripeti" = "Tekrarla";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "Seaglass motoruyla AutoMix ve geçiş efekti her tempoda sürer.";
+"Loop" = "Döngü";
+"Loop di battute: %lld" = "Döngü, ölçü: %lld";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "Duyduğun ölçüden başlayarak 1, 2, 4 veya 8 ölçüyü ritimde tekrarlar. Şarkının devam etmesi için yeniden dokun.";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "Burada döngü yapılamıyor: ritim yeterince belirgin değil ya da şarkı bitmek üzere.";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "Şu an çalan, Apple motorunu kullanıyor: döngüler, ton ve efektler Seaglass motorundaki şarkılarla geri gelir.";
+"Tonalità" = "Ton";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "Şarkıları hızlarını değiştirmeden en fazla 6 yarım ses yükseltir veya alçaltır.";
+"Riverbero" = "Yankılanım";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "Eko, şarkının ritmiyle tekrarlanır. Slowed + reverb ve Nightcore tempoyu, ses yüksekliğini ve efektleri birlikte değiştirir; önceki sese dönmek için yeniden dokun.";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Seaglass motoruyla AutoMix, değiştirilmiş Tempo ve karaoke ile de çalışır; Tempo paneline döngüler, ton, yankılanım ve eko eklenir.";
+"Karaoke: preparo il prossimo brano…" = "Karaoke: sonraki şarkı hazırlanıyor…";

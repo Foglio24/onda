@@ -774,7 +774,7 @@ enum LaunchScene {
         await wait(2)
         expect(abs(player.progress.currentTime - 22) < 0.6, "it goes back to 20 s")
 
-        player.setSongTempo(6)
+        player.setSongTempo(0.06)
         await wait(4)
         let faster = player.progress.currentTime
         expect(player.isPlaying && player.isOnSeaglassEngine && abs(faster - 26.24) < 0.9, "at +6% it goes on, faster")

@@ -1131,3 +1131,17 @@
 "Volume basso" = "安静";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "使用“音量级别”时，较响的歌曲会降到 -11 LUFS（响亮）、与 YouTube 相同的 -14 LUFS（正常）或 -19 LUFS（安静）；较轻的歌曲保持不变。";
 "Ripeti" = "循环播放";
+
+/* Motore Seaglass: what the tempo panel has on it. */
+"Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "使用 Seaglass 引擎时，AutoMix 和淡入淡出在任何速度下都会继续。";
+"Loop" = "循环";
+"Loop di battute: %lld" = "%lld 小节循环";
+"Ripete a tempo 1, 2, 4 o 8 battute, da quella che senti. Tocca di nuovo per far proseguire il brano." = "从你听到的小节开始，按节拍重复 1、2、4 或 8 小节。再次轻点即可让歌曲继续。";
+"Qui non si può fare un loop: il ritmo non è abbastanza chiaro, o il brano sta per finire." = "这里无法循环：节奏不够清晰，或歌曲即将结束。";
+"Quello che suona ora usa il Motore Apple: loop, tonalità ed effetti tornano con i brani del Motore Seaglass." = "当前播放的内容使用 Apple 引擎：循环、音调和效果会随 Seaglass 引擎的歌曲恢复。";
+"Tonalità" = "音调";
+"Alza o abbassa i brani fino a 6 semitoni senza cambiarne la velocità." = "在不改变速度的情况下，将歌曲升高或降低最多 6 个半音。";
+"Riverbero" = "混响";
+"L'eco si ripete a tempo con il brano. Slowed + reverb e Nightcore cambiano insieme il tempo, l'altezza e gli effetti; tocca di nuovo per tornare al suono di prima." = "回声会按歌曲的节拍重复。Slowed + reverb 和 Nightcore 会同时改变速度、音高和效果；再次轻点即可恢复之前的声音。";
+"Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "使用 Seaglass 引擎时，AutoMix 在改变速度和卡拉 OK 时也能使用，“速度”面板还增加了循环、音调、混响和回声。";
+"Karaoke: preparo il prossimo brano…" = "卡拉 OK：正在准备下一首歌…";
