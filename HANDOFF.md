@@ -39,6 +39,14 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | Android | 0.13.0 (versionCode 20), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.13.0` (not Latest) | `main`, `android/` |
 | Windows | 1.14.0 | `windows-v1.14.0` (not Latest) | branch **`windows`**, `windows/` |
 
+**The developer's dashboard (2026-12-23).** The owner asked for a page, for their account only, with every user and as
+much as possible about the app's use, and chose "counts per person, music only as charts of everyone": never add which
+songs a person plays. It is `/developer` on the account page (`server/account/src/developer.mjs`, `public/developer.*`),
+opened by `accounts.developer = 1` in the production database. Activity (`src/activity.mjs`) starts with migration 0007;
+the apps say platform, version and look in `X-Seaglass-App`, older ones are told apart by their User-Agent. Downloads by
+day and platform are kept by `Tools/count_downloads.py` in the `download-stats` branch. `/privacy` is the notice users
+read: keep it true. The design is `docs/superpowers/specs/2026-12-23-developer-dashboard-design.md`.
+
 **Being found, and the free trial (2026-12-23).** The owner asked for more visibility. An account can have Premium
 free for 7 days, once (`premium_trial_started_at`, `POST /v1/premium/trial`, `server/account/src/patreon.mjs`): the
 service decides, the apps end it at `endsAt` even offline (`Models/PremiumTrial.swift`, `account/PremiumTrial.kt` on

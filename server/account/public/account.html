@@ -37,6 +37,10 @@
     <section class="auth" id="view-register" hidden>
       <h1 data-t="registerTitle">Crea il tuo account</h1>
       <form id="register-form" novalidate>
+        <div class="pair">
+          <label><span data-t="firstNameOptional">Nome (facoltativo)</span><input name="firstName" autocomplete="given-name" maxlength="80"></label>
+          <label><span data-t="lastNameOptional">Cognome (facoltativo)</span><input name="lastName" autocomplete="family-name" maxlength="80"></label>
+        </div>
         <label><span data-t="email">Email</span><input name="email" type="email" autocomplete="username" required maxlength="254"></label>
         <label><span data-t="password">Password</span><input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
         <label><span data-t="passwordConfirm">Ripeti la password</span><input name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
@@ -44,6 +48,7 @@
         <p class="error" role="alert" hidden></p>
         <button class="primary" type="submit" data-t="registerButton">Registrati</button>
       </form>
+      <p class="links small"><span data-t="privacyHint">Cosa conserviamo e chi lo vede:</span> <a class="link" href="/privacy" data-t="privacy">Informativa sulla privacy</a></p>
       <hr>
       <p class="links"><span data-t="haveAccount">Hai già un account?</span> <button class="link strong" type="button" data-go="login" data-t="loginLink">Accedi</button></p>
     </section>
@@ -109,6 +114,7 @@
         <button class="row" type="button" data-go="profile"><span class="icon">👤</span><span data-t="editProfile">Modifica profilo</span><span class="chevron">›</span></button>
         <button class="row" type="button" data-go="password"><span class="icon">🔑</span><span data-t="changePassword">Cambia password</span><span class="chevron">›</span></button>
         <button class="row" type="button" data-go="membership"><span class="icon">★</span><span data-t="membership">Seaglass Premium</span><span class="chevron">›</span></button>
+        <a class="row" href="/developer" id="developer-row" hidden><span class="icon">📊</span><span data-t="developer">Sviluppatore</span><span class="chevron">›</span></a>
       </div>
 
       <h3 data-t="sectionLibrary">La tua libreria</h3>
@@ -125,6 +131,7 @@
 
       <h3 data-t="sectionSecurity">Sicurezza e privacy</h3>
       <div class="list">
+        <a class="row" href="/privacy"><span class="icon">🔒</span><span data-t="privacy">Informativa sulla privacy</span><span class="chevron">›</span></a>
         <button class="row" type="button" id="sign-out-everywhere"><span class="icon">⎋</span><span data-t="signOutEverywhere">Esci ovunque</span><span class="chevron">›</span></button>
         <button class="row danger" type="button" data-go="delete"><span class="icon">✕</span><span data-t="deleteAccount">Elimina account</span><span class="chevron">›</span></button>
       </div>
@@ -229,6 +236,7 @@
 
   <footer class="foot">
     <p id="support" hidden><span data-t="support"></span> <a id="support-link"></a></p>
+    <p><a href="/privacy" data-t="privacy">Informativa sulla privacy</a></p>
     <p data-t="footer">Seaglass non è affiliato a YouTube né a Patreon.</p>
   </footer>
 </body>

@@ -9,6 +9,8 @@ const strings = {
     loginAppHint: "Accedi per sincronizzare libreria, playlist e preferenze con l'app.",
     forgot: "Password dimenticata?", noAccount: "Non hai un account?", registerLink: "Registrati a Seaglass",
     registerTitle: "Crea il tuo account", passwordConfirm: "Ripeti la password", passwordRule: "Almeno 8 caratteri, con almeno un carattere speciale (come ! ? @ #).",
+    firstNameOptional: "Nome (facoltativo)", lastNameOptional: "Cognome (facoltativo)", errInvalidName: "Nome o cognome troppo lungo.",
+    privacy: "Informativa sulla privacy", privacyHint: "Cosa conserviamo e chi lo vede:", developer: "Sviluppatore",
     registerButton: "Registrati", haveAccount: "Hai già un account?", loginLink: "Accedi",
     forgotTitle: "Reimposta la password",
     forgotLead: "Inserisci l'email del tuo account: ti mandiamo un codice di 6 cifre per scegliere una nuova password.",
@@ -99,6 +101,8 @@ const strings = {
     loginAppHint: "Log in to sync your library, playlists and preferences with the app.",
     forgot: "Forgot your password?", noAccount: "Don't have an account?", registerLink: "Sign up for Seaglass",
     registerTitle: "Create your account", passwordConfirm: "Repeat the password", passwordRule: "At least 8 characters, with at least one special character (like ! ? @ #).",
+    firstNameOptional: "First name (optional)", lastNameOptional: "Last name (optional)", errInvalidName: "The first or last name is too long.",
+    privacy: "Privacy notice", privacyHint: "What we keep and who sees it:", developer: "Developer",
     registerButton: "Sign up", haveAccount: "Already have an account?", loginLink: "Log in",
     forgotTitle: "Reset your password",
     forgotLead: "Enter your account's email: we'll send you a 6-digit code to choose a new password.",
@@ -191,7 +195,7 @@ const text = strings[language];
 const t = (key, value) => (text[key] ?? strings.it[key] ?? key).replace("%s", value ?? "");
 const errorMessages = {
   invalid_credentials: "errInvalidCredentials", email_not_verified: "errNotVerified", login_expired: "errExpired",
-  login_rate_limited: "errRateLimited", weak_password: "errWeakPassword", invalid_email: "errInvalidEmail",
+  login_rate_limited: "errRateLimited", weak_password: "errWeakPassword", invalid_name: "errInvalidName", invalid_email: "errInvalidEmail",
   invalid_reset: "errInvalidReset", too_many_attempts: "errTooManyAttempts", email_failed: "errGeneric",
   email_unconfigured: "errEmailUnavailable", revision_conflict: "errConflict",
   trial_used: "errTrialUsed", premium_active: "errPremiumActive",
@@ -200,6 +204,8 @@ const errorMessages = {
 
 const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
+// The developer's dashboard, opened signed out: back to it after the sign-in.
+let toDashboard = params.get("view") === "developer";
 // Where the sign-in was started: "app" ends back in the app, anything else stays on the page.
 const loginMode = params.get("login");
 // The app's "Get Premium" opens the page here: the Premium section once signed in.
@@ -400,7 +406,9 @@ handle($("#register-form"), async (data) => {
   samePasswords(data);
   const email = String(data.get("email")).trim();
   const password = String(data.get("password"));
-  const result = await api("POST", "/v1/auth/register", { email, password, language });
+  const result = await api("POST", "/v1/auth/register", {
+    email, password, language, firstName: String(data.get("firstName")).trim(), lastName: String(data.get("lastName")).trim(),
+  });
   if (result?.verify) {
     $("#verify-form").email.value = email;
     show("verify");
@@ -448,6 +456,8 @@ async function loadAccount() {
     notice(errorMessages[error.code] ?? "errGeneric", "bad");
     return;
   }
+  if (toDashboard && account.developer) { location.replace("/developer"); return; }
+  toDashboard = false;
   renderOverview();
   show(pendingView ?? "overview");
   pendingView = null;
@@ -494,6 +504,7 @@ function renderOverview() {
   $("#count-liked").textContent = String(records.favorites ?? 0);
   $("#count-history").textContent = String(records.history ?? 0);
   $("#synced-at").textContent = account.syncedAt ? t("syncedAt", formatDateTime(account.syncedAt)) : t("neverSynced");
+  $("#developer-row").hidden = !account.developer;
   $("#youtube-row").hidden = !account.youtube?.available && !account.youtube?.linked;
 }
 
@@ -730,11 +741,12 @@ $("#download-data").addEventListener("click", async (event) => {
   const target = event.currentTarget;
   target.disabled = true;
   try {
-    const [overview, library] = await Promise.all([api("GET", "/v1/account"), api("GET", "/v1/sync/library")]);
+    const [overview, library, activity] = await Promise.all([api("GET", "/v1/account"), api("GET", "/v1/sync/library"), api("GET", "/v1/account/activity")]);
     const data = {
       exportedAt: new Date().toISOString(),
       account: { email: overview.email, createdAt: new Date(overview.createdAt * 1000).toISOString(), profile: overview.profile },
       membership: overview.membership,
+      activity,
       library: library?.record?.data ?? null,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
