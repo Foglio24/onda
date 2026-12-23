@@ -33,7 +33,8 @@ object NowPlayingLyrics {
     /** Looks for the song's other versions, the first time they're asked for. */
     fun findVersions() {
         val track = Player.state.value.current ?: return
-        if (_versions.value != null || searching?.isActive == true) return
+        // None found is looked for again: the connection may have been missing.
+        if (!_versions.value.isNullOrEmpty() || searching?.isActive == true) return
         searching = scope.launch {
             val found = runCatching { Lyrics.versions(track) }.getOrDefault(emptyList())
             if (Player.state.value.current?.videoId == track.videoId) _versions.value = found
