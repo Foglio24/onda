@@ -2146,9 +2146,9 @@ final class PlayerController: ObservableObject {
     }
 
     /// The Opus stream `item` plays from. Once the song has started AVPlayer says nothing when the rest of
-    /// it doesn't come: it plays what it has (half a minute, the first range) and then waits for ever, not
+    /// it doesn't come: it would play what it has (half a minute, the first range) and wait for ever, not
     /// paused and silent. So the stream itself is asked: when it gives up, AAC gets ready while what is
-    /// decoded still plays, to take over where that ends (see `watchStall`).
+    /// decoded still plays, and takes over where that ends (see `observeNotifications`).
     private func follow(opus stream: OpusStream, item: AVPlayerItem, track: Track) {
         opusPlayback = (item, stream)
         Task { [weak item] in
@@ -2159,7 +2159,7 @@ final class PlayerController: ObservableObject {
                 guard let item, self.opusPlayback?.item === item, self.player.currentItem === item,
                       let videoId = track.videoId, stream.decodedSeconds >= 2 else { return }
                 _ = self.noteOpusFallback(String(localized: "non riuscito (\(error.localizedDescription))"))
-                // Already out of music: at once.
+                // Already out of music, it doesn't end: at once.
                 if item.status == .readyToPlay, item.isPlaybackBufferEmpty,
                    self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate { return self.playAAC(insteadOf: item, track: track) }
                 guard let copy = try? await Self.prepareCopy(videoId: videoId, quality: Preferences.streamingQuality),
@@ -2174,13 +2174,15 @@ final class PlayerController: ObservableObject {
     private func playAAC(insteadOf item: AVPlayerItem, track: Track) {
         guard let opus = opusPlayback, opus.item === item, let videoId = track.videoId else { return }
         let reason = opus.stream.failure?.localizedDescription ?? item.error?.localizedDescription ?? ""
+        // Out of music, AVPlayer's time goes on for a couple of seconds before it says it waits.
+        let place = min(player.currentTime().seconds, opus.stream.decodedSeconds)
         opus.stream.cancel()
         opusPlayback = nil
         _ = noteOpusFallback(String(localized: "non riuscito (\(reason))"))
         if let local = localFile, local.trackID == track.id {
             // Made ready since the stream gave up (see `follow(opus:item:track:)`).
             localFile = nil
-            return switchItem(to: AVPlayerItem(url: local.url), label: local.label, track: track)
+            return switchItem(to: AVPlayerItem(url: local.url), label: local.label, track: track, at: place)
         }
         let generation = requests.loadGeneration
         retryTask?.cancel()
@@ -2190,7 +2192,7 @@ final class PlayerController: ObservableObject {
             guard let stream else { return self.fail(reason) }
             self.startupMetrics.fellBack(generation)
             self.switchItem(to: AVPlayerItem(url: stream.url),
-                            label: "\(stream.label) · " + String(localized: "Opus non riuscito"), track: track)
+                            label: "\(stream.label) · " + String(localized: "Opus non riuscito"), track: track, at: place)
         }
     }
 
@@ -4213,6 +4215,10 @@ final class PlayerController: ObservableObject {
             .sink { note in
                 guard let item = note.object as? AVPlayerItem else { return }
                 if item === self.player.currentItem {
+                    // Where an Opus stream that failed leaves off, not the song's end.
+                    if let opus = self.opusPlayback, opus.item === item, opus.stream.failure != nil, let track = self.current {
+                        return self.playAAC(insteadOf: item, track: track)
+                    }
                     self.itemFinished()
                 } else if let outgoing = self.outgoingPlayer, item === outgoing.currentItem {
                     self.endCrossfade(interrupted: false)

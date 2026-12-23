@@ -270,26 +270,26 @@ struct OpusStreamCheck {
                    "cut off again, it gives up after \(milliseconds(Date().timeIntervalSince(began))) with \(format(lost.decodedSeconds)) s decoded, "
                    + "having asked \(again.count) time (\(lost.failure.map { "\($0)" } ?? "no error"))")
 
-            // What AVPlayer makes of it, which the app goes by (see PlayerController.watchStall): it plays all
-            // there is, then waits for ever, with no error.
-            let silent = OpusStream(source: .remote(cut), destination: nil, duration: nil, firstRange: 64 << 10)
-            silent.start()
-            let item = silent.makeItem()
-            let player = AVPlayer(playerItem: item)
+            // AVPlayer plays all there is and ends there, with no error: the app goes on in AAC (see
+            // PlayerController.follow). Left to itself it would wait for the rest for ever.
+            let short = OpusStream(source: .remote(cut), destination: nil, duration: nil, firstRange: 64 << 10)
+            short.start()
+            let item = short.makeItem()
+            let player = AVPlayer(playerItem: item), ended = Flag()
+            let observer = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification,
+                                                                  object: item, queue: nil) { _ in ended.value = true }
             player.play()
             let opened = Date()
-            while !(player.reasonForWaitingToPlay == .toMinimizeStalls && player.currentTime().seconds > 1),
-                  item.status != .failed, Date().timeIntervalSince(opened) < 12 {
-                try? await Task.sleep(for: .milliseconds(20))
-            }
-            // Without a sound card (some build machines) AVPlayer doesn't move: then only reported.
+            while !ended.value, item.status != .failed, Date().timeIntervalSince(opened) < 12 { try? await Task.sleep(for: .milliseconds(20)) }
+            NotificationCenter.default.removeObserver(observer)
             let stoppedAt = player.currentTime().seconds
+            // Without a sound card (some build machines) AVPlayer doesn't move: then only reported.
             if stoppedAt > 0.1 || item.status == .failed {
-                expect(item.status == .readyToPlay && player.timeControlStatus == .waitingToPlayAtSpecifiedRate && silent.failure != nil
-                       && abs(stoppedAt - silent.decodedSeconds) < 0.2,
-                       "AVPlayer waits at \(format(stoppedAt, 2)) s of \(format(silent.decodedSeconds, 2)) decoded, its item still ready: the stream says why")
+                expect(ended.value && item.status == .readyToPlay && short.failure != nil && abs(stoppedAt - short.decodedSeconds) < 0.05,
+                       "AVPlayer plays all of the \(format(short.decodedSeconds, 3)) s decoded and ends there (\(format(stoppedAt, 3)) s, "
+                       + "\(item.error.map { "\($0)" } ?? "no error"))")
             } else {
-                print("     AVPlayer doesn't play here (\(format(stoppedAt, 2)) s)")
+                print("     AVPlayer doesn't play here")
             }
             player.pause()
         }

@@ -13,8 +13,8 @@ import Foundation
 /// range, then waits for `resume()`.
 ///
 /// An address YouTube stops serving, even halfway through the song, is asked for again once (see
-/// `StreamAddress`) and the song goes on from the same byte. When the rest can't be had, what is decoded
-/// still plays, and `completedFile()` throws: AVPlayer waits for more, without an error of its own.
+/// `StreamAddress`) and the song goes on from the same byte. When the rest can't be had, `completedFile()`
+/// throws and the item ends where what is decoded does: `failure` tells that end from the song's own.
 final class OpusStream: NSObject, @unchecked Sendable {
     static let scheme = "seaglass-opus"
     static let sampleRate = 48_000
@@ -215,8 +215,23 @@ final class OpusStream: NSObject, @unchecked Sendable {
         asset.resourceLoader.setDelegate(self, queue: loaderQueue)
         let item = AVPlayerItem(asset: asset)
         playerItem = item
-        if let frames = withState({ $0.declaredFrames }) { item.forwardPlaybackEndTime = Self.time(frames) }
+        if let end = playbackEnd { item.forwardPlaybackEndTime = end }
         return item
+    }
+
+    /// Where the item stops: at the song's own end, not after the silence that follows, or where a stream that
+    /// failed leaves off. Nil while the song's length isn't known.
+    private var playbackEnd: CMTime? {
+        let (declared, decoded, failure) = withState { ($0.declaredFrames, $0.decodedBytes / (2 * $0.channels), $0.failure) }
+        guard let declared else { return nil }
+        return Self.time(failure.map(plays(after:)) == true ? min(declared, decoded) : declared)
+    }
+
+    private func updatePlaybackEnd() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let end = self.playbackEnd else { return }
+            self.playerItem?.forwardPlaybackEndTime = end
+        }
     }
 
     private static func time(_ frames: Int) -> CMTime {
@@ -460,10 +475,8 @@ final class OpusStream: NSObject, @unchecked Sendable {
             state.channels = channels
             state.declaredFrames = frames
         }
-        // Known before it plays: the item stops there, not after the silence that follows.
-        DispatchQueue.main.async { [weak self] in
-            self?.playerItem?.forwardPlaybackEndTime = Self.time(frames)
-        }
+        // Known before it plays.
+        updatePlaybackEnd()
         dataAvailable()
     }
 
@@ -546,6 +559,7 @@ final class OpusStream: NSObject, @unchecked Sendable {
             if self.plays(after: error), self.reader == nil { self.reader = try? FileHandle(forReadingFrom: self.file) }
             try? FileManager.default.removeItem(at: self.file)
         }
+        updatePlaybackEnd()
         waiters.0.forEach { $0.resume(throwing: error) }
         waiters.1.forEach { $0.resume(throwing: error) }
         waiters.2?.resume(throwing: error)
@@ -598,9 +612,9 @@ final class OpusStream: NSObject, @unchecked Sendable {
 
     // MARK: Serving (on `loaderQueue`)
 
-    /// Whether AVPlayer gets what was decoded before the stream failed, and then waits: told of the failure, it
-    /// would stop at once, or carry on to the end of what it has, as it happens. Not for a song hardly begun,
-    /// which it may never start.
+    /// Whether AVPlayer plays all that was decoded before the stream failed. It isn't told of the failure: it would
+    /// stop at once, or play what it has and wait for ever, as it happens. Not for a song hardly begun, which it may
+    /// never start.
     private func plays(after failure: Error) -> Bool {
         !(failure is CancellationError) && decodedSeconds >= 2
     }
