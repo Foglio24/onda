@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.core.L10n
+import com.onda.seaglass.core.Sharing
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.ListeningLog
@@ -124,6 +125,9 @@ private fun RecapStoryCard(recap: MonthlyRecap, tint: Color) {
                 Icon(Icons.Rounded.GraphicEq, null, tint = Color.White, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 line("Seaglass", 15.sp, FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                // Whoever sees the shared image can find the app.
+                line(Sharing.HOST, 11.sp, FontWeight.Medium, 0.75f, maxLines = 1)
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 heading(tr("Il tuo mese"))

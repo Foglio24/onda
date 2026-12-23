@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.50.0 (2026-12-23)
+
+### Added
+- **Try Premium free for 7 days.** With a Seaglass account, once: every Premium feature, AutoMix included, with no card and no renewal. It starts with a tap from any Premium feature or from Impostazioni › Account, works on all your devices, and ends by itself. The account shows until when it runs.
+- **Recommend Seaglass** (Impostazioni › Informazioni): a message with the website's address, to send to a friend.
+
+### Changed
+- **A shared playlist lists its songs** (the first 30) and says where Seaglass is. It used to be only a name and a number.
+- The monthly recap's image shows Seaglass's website beside the name.
+- The AutoMix demo says more clearly that it uses only the songs the app makes.
+
 ## 1.49.1 (2026-12-22)
 
 ### Fixed

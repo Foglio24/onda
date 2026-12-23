@@ -25,6 +25,8 @@ final class AccountService: ObservableObject {
             var available: Bool
             var linked: Bool
             var premium: Bool?
+            /// Nil from a service (or a stored answer) that knows no trial.
+            var trial: PremiumTrial?
         }
         struct Records: Codable, Equatable {
             var playlist: Int?
@@ -48,7 +50,8 @@ final class AccountService: ObservableObject {
             if let display = profile?.displayName, !display.isEmpty { return display }
             return fullName ?? String(email.prefix { $0 != "@" })
         }
-        var isPremium: Bool { membership?.premium == true }
+        var isPremium: Bool { PremiumTrial.premiumHolds(membership?.premium == true, trial: membership?.trial) }
+        var trial: PremiumTrial? { membership?.trial }
         var memberSince: Date { Date(timeIntervalSince1970: createdAt) }
     }
 
@@ -67,6 +70,11 @@ final class AccountService: ObservableObject {
     @Published var signInError: String?
     /// Whether Premium can be bought (the service says so): only then are its features locked.
     @Published private(set) var premiumEnabled: Bool
+    /// The free trial's days, for who has no account yet (0: none offered, or not known yet).
+    @Published private(set) var trialDays = 0
+    @Published private(set) var isStartingTrial = false
+    /// Shown under the trial's button when it couldn't start.
+    @Published private(set) var trialError: String?
     /// Where users write for help, as the service gives it.
     @Published private(set) var supportEmail: String?
     /// The service can link a YouTube account (its Google sign-in is set up): only then is the
@@ -116,7 +124,8 @@ final class AccountService: ObservableObject {
         return components?.url
     }
 
-    /// Premium, as last confirmed by the service within the last 30 days (it works offline).
+    /// Premium, as last confirmed by the service within the last 30 days (it works offline; a free
+    /// trial's ends at its time).
     var hasPremium: Bool {
         guard isSignedIn, details?.isPremium == true, let refreshedAt = state.refreshedAt else { return false }
         return Date.now.timeIntervalSince(refreshedAt) < 30 * 86_400
@@ -281,6 +290,7 @@ final class AccountService: ObservableObject {
             var premiumEnabled: Bool?
             var supportEmail: String?
             var youtubeEnabled: Bool?
+            var trialDays: Int?
         }
         guard let data = try? await send("v1/status", token: nil),
               let status = try? JSONDecoder().decode(Status.self, from: data) else { return }
@@ -290,9 +300,29 @@ final class AccountService: ObservableObject {
         state.youtubeEnabled = status.youtubeEnabled == true
         state.save()
         premiumEnabled = status.premiumEnabled == true
+        trialDays = status.trialDays ?? 0
         supportEmail = status.supportEmail
         youtubeEnabled = status.youtubeEnabled == true
         enforcePremium()
+    }
+
+    /// Starts the account's free trial. Refused by the service when it was already used (on another
+    /// device, say): reading the account again shows how things are.
+    func startTrial() async {
+        guard isSignedIn, !isStartingTrial, let token else { return }
+        isStartingTrial = true
+        trialError = nil
+        do {
+            _ = try await send("v1/premium/trial", method: "POST", token: token)
+            await refresh(force: true)
+        } catch AccountError.signedOut {
+            endSession()
+        } catch AccountError.conflict {
+            await refresh(force: true)
+        } catch {
+            trialError = String(localized: "La prova non è partita. Controlla la connessione e riprova.")
+        }
+        isStartingTrial = false
     }
 
     /// The user went to the account page to get Premium: the next return to the app checks.

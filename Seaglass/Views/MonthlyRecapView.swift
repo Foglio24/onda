@@ -27,7 +27,13 @@ struct RecapStoryCard: View {
                         .font(.system(size: 15, weight: .bold))
                     Text(verbatim: "Seaglass")
                         .font(.system(size: 15, weight: .bold))
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 8)
+                    // Whoever sees the shared image can find the app.
+                    Text(verbatim: SeaglassSite.host)
+                        .font(.system(size: 11, weight: .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .opacity(0.75)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Il tuo mese")

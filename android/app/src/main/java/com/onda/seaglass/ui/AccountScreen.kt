@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
@@ -170,6 +171,7 @@ private fun SignedIn() {
     val premiumEnabled by Account.premiumEnabled.collectAsStateWithLifecycle()
     var confirmSignOut by remember { mutableStateOf(false) }
     val premium = details?.premium == true
+    val trial = details?.trial
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
             Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -194,11 +196,35 @@ private fun SignedIn() {
                 }
                 Divider()
                 ValueRow(tr("Piano"), if (premium) tr("Seaglass Premium") else tr("Seaglass Free")) {}
+                if (premium && trial?.active == true) {
+                    Divider()
+                    ValueRow(tr("Prova gratuita fino al"), trialEnd(trial.endsAt)) {}
+                }
             }
         }
-        // As in Spotify's app: Premium is bought on the website, the app only leads there.
-        if (premiumEnabled && !premium) {
-            Group(footer = tr("Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo.")) {
+        if (premiumEnabled && !premium && trial?.available == true) {
+            val starting by Account.startingTrial.collectAsStateWithLifecycle()
+            val trialError by Account.trialError.collectAsStateWithLifecycle()
+            Group(footer = trialError ?: tr("Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola.", trial.days)) {
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = !starting) { Account.startTrial() }.padding(horizontal = 16.dp, vertical = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.CardGiftcard, null, tint = LocalAccent.current, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        tr("Prova gratis per %lld giorni", trial.days), Modifier.weight(1f),
+                        fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = LocalAccent.current,
+                    )
+                    if (starting) CircularProgressIndicator(Modifier.size(20.dp), color = LocalAccent.current, strokeWidth = 2.dp)
+                }
+            }
+        }
+        // As in Spotify's app: Premium is bought on the website, the app only leads there. During the
+        // free trial too, for who wants to go on.
+        if (premiumEnabled && (!premium || trial?.active == true)) {
+            val ended = if (!premium && trial?.ended == true) tr("La tua prova gratuita è finita.") + "\n" else ""
+            Group(footer = ended + tr("Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo.")) {
                 Row(
                     Modifier.fillMaxWidth().clickable { Account.openAccountPage(premium = true) }.padding(horizontal = 16.dp, vertical = 15.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -251,6 +277,13 @@ private fun SignedIn() {
     }
 }
 
+/** When the free trial ends, day and time. */
+private fun trialEnd(time: Long): String = java.time.Instant.ofEpochMilli(time).atZone(java.time.ZoneId.systemDefault())
+    .format(
+        java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT)
+            .withLocale(com.onda.seaglass.core.L10n.locale),
+    )
+
 /**
  * What a Premium feature shows without Premium, as on the iPhone (PremiumView): what Premium unlocks
  * and where to get it. It's bought on the account page (Patreon), not in the app.
@@ -262,7 +295,13 @@ fun PremiumDialog() {
     val signedIn by Account.signedIn.collectAsStateWithLifecycle()
     val waiting by Account.waiting.collectAsStateWithLifecycle()
     val details by Account.details.collectAsStateWithLifecycle()
+    val trialDays by Account.trialDays.collectAsStateWithLifecycle()
+    val starting by Account.startingTrial.collectAsStateWithLifecycle()
+    val trialError by Account.trialError.collectAsStateWithLifecycle()
+    val trial = details?.trial.takeIf { signedIn }
     val accent = LocalAccent.current
+    // The trial may have been started, or have ended, since the account was last read.
+    LaunchedEffect(signedIn) { if (signedIn) Account.refreshNow() }
     // Premium arrived (bought, or confirmed by "Ho già Premium"): the explanation goes.
     LaunchedEffect(details?.premium) { if (details?.premium == true) Account.premiumPrompt.value = null }
     AlertDialog(
@@ -285,6 +324,14 @@ fun PremiumDialog() {
                         )
                     }
                 }
+                val offer = when {
+                    trialError != null -> trialError
+                    trial?.available == true -> tr("Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola.", trial.days)
+                    trial?.ended == true -> tr("La tua prova gratuita è finita.")
+                    !signedIn && trialDays > 0 -> tr("Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo.", trialDays)
+                    else -> null
+                }
+                offer?.let { Text(it, color = if (trialError != null) Destructive else Ink, fontSize = 14.sp) }
                 Text(
                     tr("Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi."),
                     color = Secondary, fontSize = 12.sp,
@@ -294,13 +341,30 @@ fun PremiumDialog() {
         confirmButton = {
             Button(
                 onClick = {
-                    if (signedIn) Account.openAccountPage(premium = true) else Account.signIn()
+                    when {
+                        !signedIn -> Account.signIn()
+                        trial?.available == true -> Account.startTrial()
+                        else -> Account.openAccountPage(premium = true)
+                    }
                 },
-                enabled = !waiting,
+                enabled = !waiting && !starting,
                 colors = ButtonDefaults.buttonColors(containerColor = accent),
-            ) { Text(if (signedIn) tr("Passa a Premium") else tr("Accedi per usare Premium"), color = Color.White) }
+            ) {
+                Text(
+                    when {
+                        !signedIn && trialDays > 0 -> tr("Accedi e prova gratis")
+                        !signedIn -> tr("Accedi per usare Premium")
+                        trial?.available == true -> tr("Prova gratis per %lld giorni", trial.days)
+                        else -> tr("Passa a Premium")
+                    },
+                    color = Color.White,
+                )
+            }
         },
         dismissButton = {
+            if (trial?.available == true) {
+                TextButton(onClick = { Account.openAccountPage(premium = true) }) { Text(tr("Passa a Premium")) }
+            }
             TextButton(onClick = {
                 if (signedIn) Account.refreshNow() else Account.premiumPrompt.value = null
             }) { Text(if (signedIn) tr("Ho già Premium") else tr("Annulla")) }

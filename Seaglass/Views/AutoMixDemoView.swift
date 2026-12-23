@@ -297,7 +297,7 @@ struct AutoMixDemoView: View {
                       systemImage: "slider.horizontal.3")
             }
             if !account.unlocks(.autoMix) {
-                Label("AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo.", systemImage: "sparkles")
+                Label("AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app.", systemImage: "sparkles")
             }
         }
         .font(.footnote)

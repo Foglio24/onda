@@ -735,7 +735,6 @@
 "Passa a Premium" = "Obter Premium";
 "Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo." = "O Premium desbloqueia o AutoMix (beta), o Mix de playlists (beta), a importação de playlists por link, o reconhecimento de músicas, a tradução de letras, o karaoke com IA e o Tempo.";
 "%@ fa parte di Premium." = "%@ faz parte do Premium.";
-"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su iPhone, iPad e Mac." = "O Premium é a assinatura do Seaglass no Patreon: ativa-se e gere-se no site do Seaglass e funciona no iPhone, iPad e Mac.";
 "Ho già Premium" = "Já tenho Premium";
 "Accedi per usare Premium" = "Entre para usar o Premium";
 "Importa playlist da link" = "Importar playlists por link";
@@ -892,7 +891,6 @@
 "I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "As músicas de demo são criadas no dispositivo: a demo funciona sem conta, sem Premium e offline, e não entra no histórico.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "O que você estava ouvindo está pausado e continua de onde parou quando você fechar.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "Com suas configurações do AutoMix estas músicas não se mixam: a demo usa as padrão.";
-"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "O AutoMix nas suas músicas faz parte do Premium: a demo gratuita vale só para as músicas de demo.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "A mesma transição, normal e mixada. Também offline.";
 
 /* Ordina per il mix (playlists) */
@@ -1132,6 +1130,19 @@
 "Volume basso" = "Baixo";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Com Nível do volume, as músicas mais altas descem para -11 LUFS (Alto), para -14 LUFS como no YouTube (Normal) ou para -19 LUFS (Baixo); as mais baixas ficam como estão.";
 "Ripeti" = "Repetir";
+"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "O Premium é a assinatura do Seaglass no Patreon: é ativado e gerenciado no site do Seaglass e vale em todos os seus dispositivos.";
+"Prova gratis per %lld giorni" = "Teste grátis por %lld dias";
+"Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola." = "Sem cartão e sem renovação: depois de %lld dias, o teste termina sozinho.";
+"Prova gratuita fino al" = "Teste grátis até";
+"Accedi e prova gratis" = "Entrar e testar grátis";
+"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "Com uma conta Seaglass, você testa o Premium grátis por %lld dias: sem cartão e sem renovação.";
+"La prova non è partita. Controlla la connessione e riprova." = "O teste não começou. Verifique a conexão e tente de novo.";
+"La tua prova gratuita è finita." = "Seu teste grátis terminou.";
+"Consiglia Seaglass" = "Recomendar o Seaglass";
+"Prova Seaglass: fa scorrere una playlist come un DJ, con testi e karaoke. %@" = "Experimente o Seaglass: ele faz uma playlist fluir como um DJ, com letras e karaokê. %@";
+"Ascoltata con Seaglass: %@" = "Ouvida com o Seaglass: %@";
+"e altri %lld" = "e mais %lld";
+"AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app." = "O AutoMix nas suas músicas faz parte do Premium: esta demonstração usa só as músicas criadas pelo app.";
 
 /* Motore Seaglass: what the tempo panel has on it. */
 "Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "Com o motor Seaglass, o AutoMix e a transição suave continuam em qualquer andamento.";

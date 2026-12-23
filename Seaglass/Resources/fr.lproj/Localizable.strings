@@ -735,7 +735,6 @@
 "Passa a Premium" = "Passer à Premium";
 "Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo." = "Premium débloque AutoMix (bêta), le Mix des playlists (bêta), l’import de playlists par lien, la reconnaissance de morceaux, la traduction des paroles, le karaoké IA et le Tempo.";
 "%@ fa parte di Premium." = "%@ fait partie de Premium.";
-"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su iPhone, iPad e Mac." = "Premium est l’abonnement Seaglass sur Patreon : il s’active et se gère sur le site de Seaglass et fonctionne sur iPhone, iPad et Mac.";
 "Ho già Premium" = "J’ai déjà Premium";
 "Accedi per usare Premium" = "Se connecter pour utiliser Premium";
 "Importa playlist da link" = "Importer des playlists par lien";
@@ -892,7 +891,6 @@
 "I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "Les morceaux de démo sont créés sur l’appareil : la démo fonctionne sans compte, sans Premium et hors ligne, et n’apparaît pas dans l’historique.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Ce que vous écoutiez est en pause et reprendra là où il en était à la fermeture.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "Avec vos réglages AutoMix, ces morceaux ne se mixent pas : la démo utilise les réglages par défaut.";
-"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "AutoMix sur vos morceaux fait partie de Premium : la démo gratuite ne concerne que les morceaux de démo.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "La même transition, normale et mixée. Même hors ligne.";
 
 /* Ordina per il mix (playlists) */
@@ -1132,6 +1130,19 @@
 "Volume basso" = "Faible";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Avec Niveau du volume, les morceaux plus forts descendent à -11 LUFS (Fort), à -14 LUFS comme sur YouTube (Normal) ou à -19 LUFS (Faible) ; les plus faibles restent tels quels.";
 "Ripeti" = "Répéter";
+"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium est l'abonnement à Seaglass sur Patreon : il s'active et se gère sur le site de Seaglass et fonctionne sur tous tes appareils.";
+"Prova gratis per %lld giorni" = "Essai gratuit de %lld jours";
+"Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola." = "Sans carte ni renouvellement : après %lld jours, l’essai se termine tout seul.";
+"Prova gratuita fino al" = "Essai gratuit jusqu’au";
+"Accedi e prova gratis" = "Se connecter et essayer gratuitement";
+"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "Avec un compte Seaglass, tu essaies Premium gratuitement pendant %lld jours : sans carte ni renouvellement.";
+"La prova non è partita. Controlla la connessione e riprova." = "L’essai n’a pas démarré. Vérifie ta connexion et réessaie.";
+"La tua prova gratuita è finita." = "Ton essai gratuit est terminé.";
+"Consiglia Seaglass" = "Recommander Seaglass";
+"Prova Seaglass: fa scorrere una playlist come un DJ, con testi e karaoke. %@" = "Essaie Seaglass : il enchaîne une playlist comme un DJ, avec paroles et karaoké. %@";
+"Ascoltata con Seaglass: %@" = "Écoutée avec Seaglass : %@";
+"e altri %lld" = "et %lld autres";
+"AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app." = "AutoMix sur tes propres titres fait partie de Premium : cette démo n’utilise que les titres créés par l’app.";
 
 /* Motore Seaglass: what the tempo panel has on it. */
 "Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "Avec le moteur Seaglass, AutoMix et le fondu enchaîné continuent à n’importe quel tempo.";

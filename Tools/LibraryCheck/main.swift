@@ -55,4 +55,13 @@ expect(legacy.sourceIDs == nil && legacy.isSameRecording(as: studio), "Old JSON 
 var toggled = reconciled
 toggled.removeAll { $0.isSameRecording(as: studio) }
 expect(toggled.map(\.id) == [unrelated.id, live.id], "Unliking the selected recording preserves another video")
+// What a shared playlist says: its songs, as many as a message can take, and where Seaglass is.
+let shared = PlaylistShare.text(name: "Road trip", tracks: [studio, unrelated]).components(separatedBy: "\n")
+expect(shared.first == "Road trip" && shared[1] == "1. Example Song – Example Artist" && shared[2] == "2. Another Song – Another Artist",
+       "A shared playlist lists its songs")
+expect(shared.last?.hasSuffix("https://seaglass.mystudioappweb.com") == true, "A shared playlist says where Seaglass is")
+let many = (1...45).map { Track(videoId: "v\($0)", title: "Song \($0)", artists: ["Artist"]) }
+let cut = PlaylistShare.text(name: "Everything", tracks: many)
+expect(cut.contains("30. Song 30 – Artist") && !cut.contains("Song 31") && cut.contains("15"), "A long playlist is cut, and says so")
+expect(PlaylistShare.text(name: "Mix", tracks: [missingArtist]).contains("1. Example Song\n"), "A song without artist has no dash")
 print("LibraryCheck: \(checks) checks passed")

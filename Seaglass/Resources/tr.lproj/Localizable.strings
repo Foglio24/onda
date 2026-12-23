@@ -735,7 +735,6 @@
 "Passa a Premium" = "Premium’a geç";
 "Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo." = "Premium; AutoMix’i (beta), çalma listesi Mix’ini (beta), bağlantıyla çalma listesi içe aktarmayı, şarkı tanımayı, şarkı sözü çevirisini, yapay zekâ karaokesini ve Tempo’yu açar.";
 "%@ fa parte di Premium." = "%@ Premium’un bir parçasıdır.";
-"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su iPhone, iPad e Mac." = "Premium, Patreon’daki Seaglass aboneliğidir: Seaglass web sitesinde etkinleştirilir ve yönetilir; iPhone, iPad ve Mac’te geçerlidir.";
 "Ho già Premium" = "Zaten Premium’um var";
 "Accedi per usare Premium" = "Premium’u kullanmak için giriş yapın";
 "Importa playlist da link" = "Bağlantıyla çalma listesi içe aktar";
@@ -892,7 +891,6 @@
 "I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "Demo şarkıları cihazda oluşturulur: deneme hesapsız, Premium olmadan ve çevrimdışı çalışır, geçmişe de eklenmez.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Dinlediğiniz şey duraklatıldı; kapattığınızda kaldığı yerden devam eder.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "AutoMix ayarlarınızla bu şarkılar miks edilmiyor: demo varsayılan ayarları kullanıyor.";
-"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "Kendi şarkılarınızda AutoMix Premium’a dahildir: ücretsiz deneme yalnızca demo şarkıları için geçerlidir.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "Aynı geçiş, normal ve miksli. Çevrimdışı da.";
 
 /* Ordina per il mix (playlists) */
@@ -1132,6 +1130,19 @@
 "Volume basso" = "Düşük";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "Ses seviyesi ile daha yüksek şarkılar -11 LUFS'ye (Yüksek), YouTube'daki gibi -14 LUFS'ye (Normal) ya da -19 LUFS'ye (Düşük) indirilir; daha düşük olanlar olduğu gibi kalır.";
 "Ripeti" = "Tekrarla";
+"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium, Patreon'daki Seaglass üyeliğidir: Seaglass web sitesinde etkinleştirilir ve yönetilir, tüm cihazlarında geçerlidir.";
+"Prova gratis per %lld giorni" = "%lld gün ücretsiz dene";
+"Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola." = "Kart yok, yenileme yok: %lld gün sonra deneme kendiliğinden biter.";
+"Prova gratuita fino al" = "Ücretsiz deneme bitişi";
+"Accedi e prova gratis" = "Giriş yap ve ücretsiz dene";
+"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "Seaglass hesabıyla Premium’u %lld gün ücretsiz denersin: kart yok, yenileme yok.";
+"La prova non è partita. Controlla la connessione e riprova." = "Deneme başlamadı. Bağlantını kontrol edip tekrar dene.";
+"La tua prova gratuita è finita." = "Ücretsiz denemen sona erdi.";
+"Consiglia Seaglass" = "Seaglass’ı öner";
+"Prova Seaglass: fa scorrere una playlist come un DJ, con testi e karaoke. %@" = "Seaglass’ı dene: çalma listesini bir DJ gibi akıtıyor, şarkı sözleri ve karaoke de var. %@";
+"Ascoltata con Seaglass: %@" = "Seaglass ile dinlendi: %@";
+"e altri %lld" = "ve %lld şarkı daha";
+"AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app." = "Kendi şarkılarında AutoMix, Premium’un parçasıdır: bu demo yalnızca uygulamanın oluşturduğu şarkıları kullanır.";
 
 /* Motore Seaglass: what the tempo panel has on it. */
 "Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "Seaglass motoruyla AutoMix ve geçiş efekti her tempoda sürer.";

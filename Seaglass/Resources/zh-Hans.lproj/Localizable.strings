@@ -735,7 +735,6 @@
 "Passa a Premium" = "升级到 Premium";
 "Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo." = "Premium 可解锁 AutoMix（测试版）、播放列表混音（测试版）、通过链接导入播放列表、歌曲识别、歌词翻译、AI 卡拉 OK 和速度调节。";
 "%@ fa parte di Premium." = "%@ 属于 Premium 功能。";
-"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su iPhone, iPad e Mac." = "Premium 是 Seaglass 在 Patreon 上的订阅：在 Seaglass 网站上开通和管理，可在 iPhone、iPad 和 Mac 上使用。";
 "Ho già Premium" = "我已有 Premium";
 "Accedi per usare Premium" = "登录以使用 Premium";
 "Importa playlist da link" = "通过链接导入播放列表";
@@ -892,7 +891,6 @@
 "I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "演示歌曲在设备上生成：无需账户、无需 Premium、离线也能试听，且不会进入播放记录。";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "你正在听的内容已暂停，关闭后会从原来的位置继续播放。";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "按你的 AutoMix 设置，这两首歌无法混音：演示使用默认设置。";
-"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "在你自己的歌曲上使用 AutoMix 属于 Premium：免费试听仅限演示歌曲。";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "同一个过渡，普通与混音对比。离线也能用。";
 
 /* Ordina per il mix (playlists) */
@@ -1132,6 +1130,19 @@
 "Volume basso" = "安静";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "使用“音量级别”时，较响的歌曲会降到 -11 LUFS（响亮）、与 YouTube 相同的 -14 LUFS（正常）或 -19 LUFS（安静）；较轻的歌曲保持不变。";
 "Ripeti" = "循环播放";
+"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium 是 Seaglass 在 Patreon 上的订阅：在 Seaglass 网站上开通和管理，适用于你的所有设备。";
+"Prova gratis per %lld giorni" = "免费试用 %lld 天";
+"Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola." = "无需银行卡，不会续订：%lld 天后试用自动结束。";
+"Prova gratuita fino al" = "免费试用截止";
+"Accedi e prova gratis" = "登录并免费试用";
+"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "有了 Seaglass 账户，即可免费试用 Premium %lld 天：无需银行卡，不会续订。";
+"La prova non è partita. Controlla la connessione e riprova." = "试用未能开始。请检查网络连接后重试。";
+"La tua prova gratuita è finita." = "你的免费试用已结束。";
+"Consiglia Seaglass" = "推荐 Seaglass";
+"Prova Seaglass: fa scorrere una playlist come un DJ, con testi e karaoke. %@" = "试试 Seaglass：像 DJ 一样让歌单流畅衔接，还有歌词和卡拉 OK。%@";
+"Ascoltata con Seaglass: %@" = "用 Seaglass 播放：%@";
+"e altri %lld" = "以及另外 %lld 首";
+"AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app." = "对你自己的歌曲使用 AutoMix 属于 Premium 功能：此演示仅使用应用生成的歌曲。";
 
 /* Motore Seaglass: what the tempo panel has on it. */
 "Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo." = "使用 Seaglass 引擎时，AutoMix 和淡入淡出在任何速度下都会继续。";
