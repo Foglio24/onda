@@ -205,8 +205,8 @@ final class PlayerController: ObservableObject {
     private static let resumeKey = "player.resumePoint"
     /// Where to jump once the song being loaded is ready (see `continueListening`).
     private var pendingStartTime: TimeInterval?
-    /// Where an item that took over a playing song begins, until it is ready: should it fail before that,
-    /// the song tries again from there.
+    /// Where an item that starts in the middle of its song begins, until it is heard there: should it fail
+    /// before that, the song tries again from there, and its place shown doesn't go through 0.
     private var takenOver: (item: AVPlayerItem, at: TimeInterval)?
 
     /// The queue as saved for the next launch.
@@ -1233,6 +1233,7 @@ final class PlayerController: ObservableObject {
 
     func seek(to seconds: TimeInterval) {
         recognitionAudio?.mayResume = false
+        takenOver = nil
         if outgoingPlayer != nil { endCrossfade() }
         // A live mix not heard yet starts over from the song's new place: its plan stays, and it is
         // armed again as the song nears the window (or, past it, the song ends with a plain fade).
@@ -2627,11 +2628,11 @@ final class PlayerController: ObservableObject {
         case .readyToPlay:
             isLoading = false
             failuresInARow = 0
-            if takenOver?.item === item { takenOver = nil }
             startupMetrics.itemReady(requests.loadGeneration)
             if let start = pendingStartTime {
                 pendingStartTime = nil
                 seek(to: start)
+                if start > 0.5 { takenOver = (item, start) }
             }
             updateNowPlayingInfo()
         case .failed:
@@ -4166,8 +4167,13 @@ final class PlayerController: ObservableObject {
         ) { time in
             let seconds = time.seconds
             MainActor.assumeIsolated {
-                // Not yet where the song is to start from: its place shown stays.
-                guard !self.onEngine, self.pendingStartTime == nil else { return }
+                // Without an item, it is the last song's time, told once more after the next one was asked for.
+                guard !self.onEngine, self.player.currentItem != nil, self.pendingStartTime == nil else { return }
+                if let place = self.takenOver, place.item === self.player.currentItem {
+                    // Its start, told before it gets to the place asked for: the place shown stays.
+                    if seconds < 0.5 { return }
+                    self.takenOver = nil
+                }
                 self.tick(seconds)
             }
         }

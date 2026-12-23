@@ -1121,10 +1121,6 @@ enum LaunchScene {
             let track = Track(videoId: "Cut\(kind)\(engine == .apple ? "A" : "S")", title: "Cut \(kind)", artists: ["Seaglass Demo"], duration: 30)
             player.play([track], source: "Cut demo")
             let asked = Date()
-            // The time shown is still the last song's for a moment.
-            while player.current?.id != track.id || player.progress.currentTime > 2, Date().timeIntervalSince(asked) < 10 {
-                try? await Task.sleep(for: .milliseconds(20))
-            }
             var at = 0.0, moved = Date(), still = 0.0, stillAt = 0.0, back = 0.0, skipped = 0.0
             while Date().timeIntervalSince(asked) < 60, at < 28.5, player.errorMessage == nil {
                 try? await Task.sleep(for: .milliseconds(50))
