@@ -86,7 +86,8 @@ function person(env, row, apps) {
   return {
     id: row.id,
     email: row.email,
-    emailVerified: Boolean(row.email_verified_at),
+    // While the service can't send emails, an address is accepted as it is, at sign-up (auth.mjs).
+    emailState: row.email_verified_at === null ? "waiting" : row.email_verified_at > row.created_at ? "confirmed" : "unchecked",
     firstName: profile.firstName ?? null,
     lastName: profile.lastName ?? null,
     displayName: profile.displayName ?? null,

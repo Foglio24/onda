@@ -436,7 +436,7 @@ async function openPerson(user) {
     make("header", "", make("div", "", name, make("p", "", email), make("p", "", badge(user))), close),
     ...facts("Account", [
       ["Iscritto il", dateTime(user.createdAt)],
-      ["Email", user.emailVerified ? "Confermata" : "Non ancora confermata"],
+      ["Email", { confirmed: "Confermata", waiting: "Non ancora confermata", unchecked: "Non verificata: iscrizione con le email spente" }[user.emailState]],
       ["Ultima visita all'area riservata", ago(user.pageSeenAt)],
     ]),
     ...facts("App", [

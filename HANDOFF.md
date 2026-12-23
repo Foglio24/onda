@@ -47,6 +47,11 @@ the apps say platform, version and look in `X-Seaglass-App`, older ones are told
 day and platform are kept by `Tools/count_downloads.py` in the `download-stats` branch. `/privacy` is the notice users
 read: keep it true. The design is `docs/superpowers/specs/2026-12-23-developer-dashboard-design.md`.
 
+**The domain and the service's emails (2026-12-23).** On Cloudflare the owner turned on "Always Use HTTPS" and set the
+minimum TLS version to 1.2 for `mystudioappweb.com` (checked from outside: plain HTTP answers 301, TLS 1.0 and 1.1 are
+refused). The production service sends no emails: `RESEND_API_KEY` and `SEAGLASS_EMAIL_FROM` aren't set, so sign-ups
+aren't confirmed and a forgotten password goes through support (`server/account/README.md`, "3. Email").
+
 **Being found, and the free trial (2026-12-23).** The owner asked for more visibility. An account can have Premium
 free for 7 days, once (`premium_trial_started_at`, `POST /v1/premium/trial`, `server/account/src/patreon.mjs`): the
 service decides, the apps end it at `endsAt` even offline (`Models/PremiumTrial.swift`, `account/PremiumTrial.kt` on

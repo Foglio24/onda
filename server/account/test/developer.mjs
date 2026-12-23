@@ -185,13 +185,16 @@ try {
   sql(`UPDATE accounts SET premium_trial_started_at = strftime('%s', 'now') WHERE id = '${ada.id}';
     UPDATE accounts SET premium_trial_started_at = ${past}, activity_complete = 0 WHERE id = '${bruno.id}';
     INSERT INTO patreon_links (account_id, patreon_user_id, patron_status, entitled_cents, linked_at, updated_at) VALUES ('${carla.id}', '11', 'active_patron', 300, 5, 6);
-    UPDATE accounts SET premium_lifetime = 1 WHERE id = '${owner.id}'`);
+    UPDATE accounts SET premium_lifetime = 1 WHERE id = '${owner.id}';
+    UPDATE accounts SET created_at = email_verified_at - 60 WHERE id = '${ada.id}';
+    UPDATE accounts SET created_at = email_verified_at WHERE id = '${bruno.id}'`);
   response = await call("GET", "/v1/developer/dashboard", { cookies: owner.browser });
   const board = response.data;
   check(response.status === 200 && board.users?.length === 5, "every account", board.users?.length ?? board);
   const row = (someone) => board.users.find((user) => user.id === someone.id) ?? {};
-  check(row(ada).email === ada.email && row(ada).firstName === "Ada" && row(ada).lastName === "Byron" && row(ada).emailVerified === true,
+  check(row(ada).email === ada.email && row(ada).firstName === "Ada" && row(ada).lastName === "Byron" && row(ada).emailState === "confirmed",
     "who they are", row(ada));
+  check(row(bruno).emailState === "unchecked", "an address accepted while emails were off isn't called confirmed", row(bruno).emailState);
   check(row(ada).plan === "trial" && row(ada).trial.endsAt - row(ada).trial.startedAt === 7 * 86_400 && row(bruno).plan === "free" &&
     row(bruno).trial.endsAt < Date.now() / 1000 && row(carla).plan === "patreon" && row(carla).patreon.cents === 300 &&
     row(owner).plan === "lifetime" && row(owner).trial === null, "their plan", board.users.map((user) => [user.email, user.plan]));
@@ -200,7 +203,7 @@ try {
   check(row(ada).firstAppAt > 0 && row(ada).firstAppAt <= row(ada).lastSeenAt, "first and last use", row(ada));
   check(row(bruno).firstAppAt === null && row(bruno).lastSeenAt > 0, "the first use of an account from before isn't invented", row(bruno));
   const unused = board.users.find((user) => user.email === squatted);
-  check(unused.lastSeenAt === null && unused.firstAppAt === null && unused.firstAppKnown && !unused.emailVerified, "never used an app", unused);
+  check(unused.lastSeenAt === null && unused.firstAppAt === null && unused.firstAppKnown && unused.emailState === "waiting", "never used an app", unused);
   // Three people, and the owner's app above.
   check(board.activity.length === 1 && board.activity[0].people === 4, "people a day", board.activity);
   check(board.music.artists.length === 1 && board.music.artists[0].name === "Cantante Uno" && board.music.artists[0].people === 2 &&

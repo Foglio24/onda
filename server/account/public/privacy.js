@@ -18,7 +18,9 @@ function show(language) {
 button.hidden = false;
 show((navigator.languages ?? [navigator.language]).map((tag) => String(tag).slice(0, 2).toLowerCase()).find((tag) => tag in names) ?? "en");
 
-fetch("/v1/status").then((response) => response.json()).then(({ supportEmail }) => {
+fetch("/v1/status").then((response) => response.json()).then(({ supportEmail, emailEnabled }) => {
+  // Who sends the emails, only while the service sends any.
+  if (emailEnabled === false) for (const item of document.querySelectorAll(".emails")) item.hidden = true;
   if (!supportEmail) return;
   for (const link of document.querySelectorAll("a.support")) {
     link.textContent = supportEmail;
