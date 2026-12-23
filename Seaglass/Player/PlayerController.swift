@@ -2236,7 +2236,7 @@ final class PlayerController: ObservableObject {
         try Task.checkCancellation()
         do {
             return (try await OpusPipeline.shared.localCopy(videoId: videoId, stream: stream), stream.label)
-        } catch {
+        } catch let error as URLError where error.code == .badServerResponse {
             // The link may serve only the first part of the song (see `StreamAddress`): once more, by another. The
             // copy is there then when the player, reading the same link, runs out of music.
             try Task.checkCancellation()
@@ -4202,7 +4202,7 @@ final class PlayerController: ObservableObject {
     /// faster than YouTube sends it never does) gets going again after a few seconds: from its local
     /// copy when there is one (sooner, then), else from a fresh link to its stream, where it was; once per
     /// song. An Opus stream that stopped coming leaves its place to AAC, at once when it has given up.
-    /// When none of it helps, the player says so rather than stay silent.
+    /// When YouTube refuses all of it, the player says so rather than stay silent.
     private func watchStall(_ status: AVPlayer.TimeControlStatus, player watched: AVPlayer) {
         stallTask?.cancel()
         guard status == .waitingToPlayAtSpecifiedRate, watched.reasonForWaitingToPlay == .toMinimizeStalls,
@@ -4221,14 +4221,27 @@ final class PlayerController: ObservableObject {
                 return
             }
             guard self.stallReloaded != track.id, let videoId = track.videoId else {
-                // Still stuck after a reload: play what is buffered rather than wait for ever.
-                watched.playImmediately(atRate: watched.defaultRate > 0 ? watched.defaultRate : 1)
-                try? await Task.sleep(for: .seconds(8))
-                // Without a connection it may still go on by itself once there is one.
-                guard !Task.isCancelled, self.player === watched, watched.currentItem === item, self.isStarved, self.playWhenReady,
-                      !NetworkMonitor.shared.isOffline else { return }
-                watched.pause()
-                self.fail(PlayerError.unavailable.localizedDescription)
+                // Still stuck after a reload. The whole file plays even where its stream doesn't; refused too, the
+                // song can't be had. With the network slow or gone neither is known: it may still come.
+                var copy: (url: URL, label: String)?, isRefused = false
+                do {
+                    if let videoId = track.videoId {
+                        copy = try await Self.prepareCopy(videoId: videoId, quality: Preferences.streamingQuality)
+                    }
+                } catch {
+                    isRefused = (error as? URLError)?.code == .badServerResponse
+                }
+                guard !Task.isCancelled, self.player === watched, watched.currentItem === item, self.current?.id == track.id,
+                      watched.timeControlStatus == .waitingToPlayAtSpecifiedRate, self.playWhenReady else { return }
+                if let copy {
+                    self.switchItem(to: AVPlayerItem(url: copy.url), label: copy.label, track: track)
+                } else if isRefused {
+                    watched.pause()
+                    self.fail(PlayerError.unavailable.localizedDescription)
+                } else {
+                    // Play what is buffered rather than wait for ever.
+                    watched.playImmediately(atRate: watched.defaultRate > 0 ? watched.defaultRate : 1)
+                }
                 return
             }
             self.stallReloaded = track.id

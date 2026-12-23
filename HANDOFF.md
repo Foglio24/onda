@@ -660,7 +660,8 @@ on it, and no jump, distortion or bug between one mix and the next.
   song it has started: it waited for ever, and `watchStall` left Opus streams out. Now `StreamAddress` asks for another
   address **once, in the same way as the first** (never another client: SECURITY.md) and the song goes on from the same
   byte, unheard. Refused again, the item ends where what is decoded does and AAC goes on from there (`follow(opus:)`,
-  `playAAC`); when nothing comes at all, after 8 s (`watchStall`, `watchEngineStall`). A retry keeps the song's place
+  `playAAC`); when nothing comes at all, after 8 s (`watchStall`, `watchEngineStall`). AAC from the start ("Alta") has its
+  copy made by another link too (`prepareCopy`), and a song nothing serves says so. A retry keeps the song's place
   (`takenOver`). Checks: `Tools/OpusStreamCheck` (the stream, against a server that cuts it) and `Tools/CutScene` (the Mac
   app on both engines). Which of these the owner's Mac met isn't known: Impostazioni › Diagnostica says when AAC took over.
 - **The beta's builds** come from the owner's private repository `seaglass-beta` (the owner agreed to it): `main` plays
