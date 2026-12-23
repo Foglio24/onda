@@ -445,6 +445,7 @@
 "primo audio %@" = "primeiro áudio %@";
 "Opus non riuscito: AAC" = "Opus falhou: AAC";
 "Ultimo ripiego su AAC" = "Último recurso ao AAC";
+"Ultimo ripiego sul Motore Apple" = "Último recurso ao motor da Apple";
 "Mix" = "Mix";
 "Mix attivo" = "Mix ativado";
 "Le transizioni tra i brani della playlist come le scegli tu: preset, volume, EQ, filtri, effetti e loop. Suonano quando ascolti la playlist, anche con AutoMix spento; dove non cambi nulla decide AutoMix." = "As transições entre as músicas da playlist do jeito que você escolher: predefinições, volume, EQ, filtros, efeitos e loops. Elas tocam quando você ouve a playlist, mesmo com o AutoMix desativado; onde você não mudar nada, o AutoMix decide.";
@@ -612,6 +613,11 @@
 "AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette." = "O AutoMix escolhe como passar de uma música para a outra, no ritmo como um DJ quando o andamento permite.";
 "Avvio dei brani" = "Início das músicas";
 "Con Opus dal primo suono i brani partono subito in Opus invece che in AAC." = "Com Opus desde a primeira nota, as músicas começam direto em Opus em vez de AAC.";
+"Motore audio" = "Motor de áudio";
+"Motore Apple" = "Motor da Apple";
+"Motore Seaglass" = "Motor Seaglass";
+"Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "O motor Seaglass une as músicas e as mixagens do AutoMix na amostra exata e lê os FLAC como são. No streaming toca em Opus, mesmo com a qualidade Alta.";
+"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "Podcasts, Dolby e Áudio Espacial Seaglass continuam no motor da Apple. O Áudio Espacial do sistema só funciona com o motor da Apple.";
 "Formato" = "Formato";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "As atualizações são instaladas com Sideloadly, AltStore ou SideStore. As baixadas ficam no app Arquivos, em Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "A capa interativa se inclina com o dispositivo; toque duas vezes para curtir uma música.";

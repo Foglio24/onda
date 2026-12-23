@@ -233,6 +233,49 @@ struct OpusStreamCheck {
                + "all \(format(prepared.decodedSeconds)) s once resumed")
         if let finished { try? FileManager.default.removeItem(at: finished) }
 
+        // Seaglass's own engine reads the song while it arrives, from its start and from a place not in yet:
+        // the samples of the finished file, waited for where they aren't there.
+        for start in [0, Int(8 * rate)] {
+            let arriving = OpusStream(source: .local(file, chunk: 2_048, pace: 0.005), destination: nil, duration: nil,
+                                      firstRange: 64 << 10)
+            arriving.start()
+            let read = await withCheckedContinuation { (continuation: CheckedContinuation<(frames: [Int16], early: Bool)?, Never>) in
+                DispatchQueue.global().async {
+                    let source = EngineStreamFile(arriving)
+                    var got: [Int16] = [], early = false
+                    var left = [Float](repeating: 0, count: 4_096), right = left
+                    do {
+                        try source.seek(to: start)
+                        while true {
+                            let count = try source.read(&left, &right, count: 4_096)
+                            if count == 0 { break }
+                            if got.isEmpty { early = arriving.completedURL == nil }
+                            for i in 0..<count { got += [Int16(left[i] * 32_768), Int16(right[i] * 32_768)] }
+                        }
+                        continuation.resume(returning: (got, early))
+                    } catch {
+                        continuation.resume(returning: nil)
+                    }
+                }
+            }
+            let url = try? await arriving.completedFile()
+            let all = url.flatMap(samples(of:)) ?? []
+            expect(read != nil && read?.early == true && all.count > 2 * start && read?.frames == Array(all.dropFirst(2 * start)),
+                   "the engine reads the arriving song from \(format(Double(start) / rate)) s: \((read?.frames.count ?? 0) / 2) frames, "
+                   + "the finished file's own")
+            if let url { try? FileManager.default.removeItem(at: url) }
+        }
+        // Cancelled while the engine waits for more: it is told, and doesn't wait for ever.
+        let left = OpusStream(source: .local(file, chunk: 512), destination: nil, duration: nil, firstRange: 64 << 10)
+        left.start(prepareOnly: true)
+        try? await left.waitForAudio(seconds: 0.2)
+        let told = Flag()
+        DispatchQueue.global().async { if (try? left.decoded(through: Int((seconds - 1) * rate))) == nil { told.value = true } }
+        try? await Task.sleep(for: .milliseconds(100))
+        left.cancel()
+        for _ in 0..<100 where !told.value { try? await Task.sleep(for: .milliseconds(10)) }
+        expect(told.value, "a stream cancelled while the engine waits for it lets the engine go")
+
         // A cancelled stream gives up, and says so.
         let cancelled = OpusStream(source: .local(file, chunk: 512), destination: nil, duration: nil, firstRange: 64 << 10)
         cancelled.start(prepareOnly: true)

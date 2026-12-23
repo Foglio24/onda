@@ -445,6 +445,7 @@
 "primo audio %@" = "первое аудио %@";
 "Opus non riuscito: AAC" = "Opus не удался: AAC";
 "Ultimo ripiego su AAC" = "Последний переход на AAC";
+"Ultimo ripiego sul Motore Apple" = "Последний переход на движок Apple";
 "Mix" = "Микс";
 "Mix attivo" = "Микс включён";
 "Le transizioni tra i brani della playlist come le scegli tu: preset, volume, EQ, filtri, effetti e loop. Suonano quando ascolti la playlist, anche con AutoMix spento; dove non cambi nulla decide AutoMix." = "Переходы между песнями плейлиста так, как вы их выберете: пресеты, громкость, эквалайзер, фильтры, эффекты и лупы. Они звучат, когда вы слушаете плейлист, даже с выключенным AutoMix; там, где вы ничего не меняли, решает AutoMix.";
@@ -612,6 +613,11 @@
 "AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette." = "AutoMix выбирает, как перейти от одной песни к другой, — в такт, как диджей, когда позволяет ритм.";
 "Avvio dei brani" = "Запуск песен";
 "Con Opus dal primo suono i brani partono subito in Opus invece che in AAC." = "С «Opus с первой ноты» песни сразу начинаются в Opus, а не в AAC.";
+"Motore audio" = "Аудиодвижок";
+"Motore Apple" = "Движок Apple";
+"Motore Seaglass" = "Движок Seaglass";
+"Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "Движок Seaglass соединяет песни и миксы AutoMix с точностью до сэмпла и читает файлы FLAC как есть. При стриминге он играет Opus, даже при высоком качестве.";
+"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "Подкасты, Dolby и «Пространственное аудио Seaglass» остаются за движком Apple. Системное пространственное аудио работает только с движком Apple.";
 "Formato" = "Формат";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "Обновления устанавливаются через Sideloadly, AltStore или SideStore. Загруженные лежат в приложении «Файлы», в Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "Интерактивная обложка наклоняется вместе с устройством; дважды коснитесь её, чтобы отметить песню.";

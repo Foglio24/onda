@@ -445,6 +445,7 @@
 "primo audio %@" = "أول صوت %@";
 "Opus non riuscito: AAC" = "فشل Opus: ‏AAC";
 "Ultimo ripiego su AAC" = "آخر رجوع إلى AAC";
+"Ultimo ripiego sul Motore Apple" = "آخر رجوع إلى محرك Apple";
 "Mix" = "المزيج";
 "Mix attivo" = "المزيج مفعّل";
 "Le transizioni tra i brani della playlist come le scegli tu: preset, volume, EQ, filtri, effetti e loop. Suonano quando ascolti la playlist, anche con AutoMix spento; dove non cambi nulla decide AutoMix." = "الانتقالات بين أغاني قائمة التشغيل كما تختارها: إعدادات مسبقة، ومستوى الصوت، والمعادل، والمرشحات، والمؤثرات، والتكرار. تُشغّل عند الاستماع إلى قائمة التشغيل حتى مع إيقاف AutoMix؛ وحيث لا تغيّر شيئًا يقرّر AutoMix.";
@@ -612,6 +613,11 @@
 "AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette." = "يختار AutoMix كيفية الانتقال من أغنية إلى أخرى، بإيقاع متزامن كمنسّق الأغاني عندما يسمح الإيقاع.";
 "Avvio dei brani" = "بدء الأغاني";
 "Con Opus dal primo suono i brani partono subito in Opus invece che in AAC." = "مع تفعيل Opus من أول نغمة تبدأ الأغاني فورًا بتنسيق Opus بدلًا من AAC.";
+"Motore audio" = "محرك الصوت";
+"Motore Apple" = "محرك Apple";
+"Motore Seaglass" = "محرك Seaglass";
+"Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "يصل محرك Seaglass الأغاني ومزج AutoMix عند العينة نفسها بدقة ويقرأ ملفات FLAC كما هي. وعند البث يشغّل Opus حتى مع الجودة العالية.";
+"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "تبقى البودكاست وDolby والصوت المكاني من Seaglass على محرك Apple. ولا يعمل الصوت المكاني للنظام إلا مع محرك Apple.";
 "Formato" = "التنسيق";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "تُثبّت التحديثات باستخدام Sideloadly أو AltStore أو SideStore. التحديثات المنزّلة موجودة في تطبيق الملفات، في Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "يميل الغلاف التفاعلي مع جهازك؛ اضغط عليه مرتين للإعجاب بأغنية.";

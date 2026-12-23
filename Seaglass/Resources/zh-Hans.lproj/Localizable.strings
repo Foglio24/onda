@@ -445,6 +445,7 @@
 "primo audio %@" = "首段音频 %@";
 "Opus non riuscito: AAC" = "Opus 失败：AAC";
 "Ultimo ripiego su AAC" = "上次回退到 AAC";
+"Ultimo ripiego sul Motore Apple" = "上次改用 Apple 引擎";
 "Mix" = "混音";
 "Mix attivo" = "混音已开启";
 "Le transizioni tra i brani della playlist come le scegli tu: preset, volume, EQ, filtri, effetti e loop. Suonano quando ascolti la playlist, anche con AutoMix spento; dove non cambi nulla decide AutoMix." = "按你的选择设置播放列表中歌曲之间的过渡：预设、音量、均衡器、滤波、效果和循环。即使关闭 AutoMix，收听播放列表时也会播放这些过渡；你未更改的地方由 AutoMix 决定。";
@@ -612,6 +613,11 @@
 "AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette." = "AutoMix 会选择从一首歌过渡到下一首的方式，在节奏允许时像 DJ 一样对齐节拍。";
 "Avvio dei brani" = "歌曲启动";
 "Con Opus dal primo suono i brani partono subito in Opus invece che in AAC." = "开启“从第一个音起使用 Opus”后，歌曲会直接以 Opus 开始，而不是 AAC。";
+"Motore audio" = "音频引擎";
+"Motore Apple" = "Apple 引擎";
+"Motore Seaglass" = "Seaglass 引擎";
+"Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "Seaglass 引擎以精确到采样点的方式衔接歌曲和 AutoMix 混音，并原样读取 FLAC 文件。在线播放时使用 Opus，“高”音质下也是如此。";
+"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "播客、杜比和 Seaglass 空间音频仍由 Apple 引擎播放。系统的空间音频仅适用于 Apple 引擎。";
 "Formato" = "格式";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "更新需通过 Sideloadly、AltStore 或 SideStore 安装。已下载的更新位于“文件”App 的 Seaglass › %@ 中。";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "互动封面会随设备倾斜；连按两下即可喜欢歌曲。";

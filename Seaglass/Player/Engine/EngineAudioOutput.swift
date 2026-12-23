@@ -1,0 +1,156 @@
+import AVFoundation
+import Foundation
+
+/// The engine's sound out of the device: AVAudioEngine, with the equalizer and Seaglass's own processing in
+/// the same callback as the songs, and the system's time stretching only when the tempo is changed. At its
+/// own speed the sound goes through nothing else.
+@MainActor
+final class EngineAudioOutput: EngineOutput {
+    var stoppedByItself: (() -> Void)?
+
+    private let renderer: EngineRenderer
+    private var engine: AVAudioEngine?
+    private var unit: AVAudioUnit?
+    /// The device's rate the engine was set up for.
+    private var deviceRate = 0.0
+    private var observers: [NSObjectProtocol] = []
+    private var configurationObserver: NSObjectProtocol?
+    private var measured = (latency: 0.0, at: -1.0)
+
+    init(renderer: EngineRenderer) {
+        self.renderer = renderer
+        // Everything audio was thrown away and made anew by the system: the engine too.
+        observers.append(NotificationCenter.default.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.engine != nil else { return }
+                    let session = AVAudioSession.sharedInstance()
+                    try? session.setCategory(.playback, mode: .default)
+                    try? session.setActive(true)
+                    self.discard()
+                    self.stoppedByItself?()
+                }
+            })
+    }
+
+    var isRunning: Bool { engine?.isRunning ?? false }
+
+    /// Asked for several times a second: measured once a second at most.
+    var latency: Double {
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - measured.at > 1 || measured.at < 0 {
+            let session = AVAudioSession.sharedInstance()
+            measured = (max(0, session.outputLatency) + max(0, session.ioBufferDuration) + max(0, unit?.auAudioUnit.latency ?? 0), now)
+        }
+        return measured.latency
+    }
+
+    struct NoOutput: LocalizedError {
+        var errorDescription: String? { "no audio output" }
+    }
+
+    func prepare(rate: Double, speed: Float, keepsPitch: Bool) throws {
+        discard()
+        followRate(rate)
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { throw NoOutput() }
+        let engine = AVAudioEngine()
+        let source = Self.makeSource(renderer, format: format)
+        engine.attach(source)
+        if speed == 1 {
+            engine.connect(source, to: engine.mainMixerNode, format: format)
+        } else {
+            let unit: AVAudioUnit
+            if keepsPitch {
+                let stretch = AVAudioUnitTimePitch()
+                stretch.rate = speed
+                unit = stretch
+            } else {
+                // As a turntable: faster is higher.
+                let turntable = AVAudioUnitVarispeed()
+                turntable.rate = speed
+                unit = turntable
+            }
+            engine.attach(unit)
+            engine.connect(source, to: unit, format: format)
+            engine.connect(unit, to: engine.mainMixerNode, format: format)
+            self.unit = unit
+        }
+        deviceRate = engine.outputNode.outputFormat(forBus: 0).sampleRate
+        guard deviceRate > 0 else {
+            unit = nil
+            throw NoOutput()
+        }
+        engine.prepare()
+        // The route changed, or its format: the system stopped the engine, which has to be made for the new one.
+        configurationObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self, weak engine] _ in
+                MainActor.assumeIsolated {
+                    guard let self, let engine, self.engine === engine, !engine.isRunning else { return }
+                    self.stoppedByItself?()
+                }
+            }
+        self.engine = engine
+        measured.at = -1
+    }
+
+    func setSpeed(_ speed: Float) {
+        (unit as? AVAudioUnitTimePitch)?.rate = speed
+        (unit as? AVAudioUnitVarispeed)?.rate = speed
+    }
+
+    func start() throws {
+        // Between two routes there is no output for a moment: started then, it would come out of whatever is next.
+        guard let engine, !AVAudioSession.sharedInstance().currentRoute.outputs.isEmpty,
+              engine.outputNode.outputFormat(forBus: 0).sampleRate == deviceRate else { throw NoOutput() }
+        try engine.start()
+        measured.at = -1
+    }
+
+    func stop() { engine?.stop() }
+
+    private func discard() {
+        if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+        configurationObserver = nil
+        engine?.stop()
+        engine = nil
+        unit = nil
+    }
+
+    /// An external converter plays a file at the file's own rate (a 96 kHz FLAC at 96 kHz). The iPhone's
+    /// speaker, Bluetooth and AirPlay have a rate of their own, and a Mac's is the user's to choose.
+    private func followRate(_ rate: Double) {
+        guard !ProcessInfo.processInfo.isMacCatalystApp else { return }
+        let session = AVAudioSession.sharedInstance()
+        let wired: Set<AVAudioSession.Port> = [.usbAudio, .lineOut, .HDMI]
+        guard session.currentRoute.outputs.contains(where: { wired.contains($0.portType) }),
+              abs(session.sampleRate - rate) > 1 else { return }
+        try? session.setPreferredSampleRate(rate)
+    }
+
+    /// Made outside the main actor: the audio thread runs what is in here.
+    nonisolated private static func makeSource(_ renderer: EngineRenderer, format: AVAudioFormat) -> AVAudioSourceNode {
+        let equalizer = EqualizerProcessor(parameters: .shared), sound = SoundProcessor(parameters: .shared)
+        equalizer.prepare(format: format.streamDescription.pointee)
+        sound.prepare(format: format.streamDescription.pointee)
+        return AVAudioSourceNode(format: format) { _, _, frames, list -> OSStatus in
+            let buffers = UnsafeMutableAudioBufferListPointer(list)
+            guard buffers.count == 2, let left = buffers[0].mData?.assumingMemoryBound(to: Float.self),
+                  let right = buffers[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
+            let count = Int(frames)
+            renderer.render(left, right, frames: count)
+            equalizer.process(buffers, frames: count)
+            sound.process(buffers, frames: count)
+            renderer.applyVolume(left, right, frames: count)
+            return noErr
+        }
+    }
+}
+
+extension EngineSong {
+    /// A song played from the karaoke's two parts.
+    static func parts(_ stems: StemFiles, trackID: String, gain: Float) -> EngineSong {
+        EngineSong(trackID: trackID, segment: EngineSegment(file: stems.instrumental, open: {
+            [try open(stems.vocals), try open(stems.instrumental)]
+        }, gain: gain), parts: 2)
+    }
+}

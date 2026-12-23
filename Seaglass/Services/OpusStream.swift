@@ -79,6 +79,8 @@ final class OpusStream: NSObject, @unchecked Sendable {
         var completed: URL?
         var completionWaiters: [CheckedContinuation<URL, Error>] = []
         var audioWaiters: [(bytes: Int, continuation: CheckedContinuation<Void, Error>)] = []
+        /// Threads of Seaglass's own engine waiting for more of the song (see `decoded(through:)`).
+        var blocked: [DispatchSemaphore] = []
         var prepareOnly = false
         var resumeWaiter: CheckedContinuation<Void, Error>?
         /// The first requests AVFoundation made to the resource loader, for the checks.
@@ -210,10 +212,59 @@ final class OpusStream: NSObject, @unchecked Sendable {
         CMTime(value: CMTimeValue(frames), timescale: CMTimeScale(sampleRate))
     }
 
-    private func withState<T>(_ body: (inout State) -> T) -> T {
+    private func withState<T>(_ body: (inout State) throws -> T) rethrows -> T {
         lock.lock()
         defer { lock.unlock() }
-        return body(&state)
+        return try body(&state)
+    }
+
+    // MARK: Read by Seaglass's own engine
+
+    /// What of the song is decoded.
+    struct Decoded: Sendable {
+        let channels: Int
+        let frames: Int
+        /// The whole song: there is nothing after `frames`.
+        let isWhole: Bool
+    }
+
+    /// Waits, on the engine's own queue, until the song is decoded beyond `frame`, or whole. Throws when it
+    /// failed before getting there.
+    func decoded(through frame: Int) throws -> Decoded {
+        let gate = DispatchSemaphore(value: 0)
+        while true {
+            let decoded = try withState { state -> Decoded? in
+                let frames = state.decodedBytes / (2 * state.channels)
+                if state.finished || (state.declaredFrames != nil && frames > frame) {
+                    return Decoded(channels: state.channels, frames: frames, isWhole: state.finished)
+                }
+                if let failure = state.failure { throw failure }
+                state.blocked.append(gate)
+                return nil
+            }
+            if let decoded { return decoded }
+            gate.wait()
+        }
+    }
+
+    /// Opens the decoded samples (16 bit, 48 kHz, from `container.headerSize` on). An open file follows the
+    /// song when it moves to where it is kept.
+    func openDecoded() throws -> FileHandle {
+        do {
+            return try FileHandle(forReadingFrom: completedURL ?? file)
+        } catch {
+            // It moved between the two.
+            guard let completedURL else { throw error }
+            return try FileHandle(forReadingFrom: completedURL)
+        }
+    }
+
+    private func wakeBlocked() {
+        let blocked = withState { state -> [DispatchSemaphore] in
+            defer { state.blocked = [] }
+            return state.blocked
+        }
+        blocked.forEach { $0.signal() }
     }
 
     // MARK: Reading
@@ -508,6 +559,7 @@ final class OpusStream: NSObject, @unchecked Sendable {
     // MARK: Serving (on `loaderQueue`)
 
     private func dataAvailable() {
+        wakeBlocked()
         loaderQueue.async { self.serve() }
     }
 

@@ -84,6 +84,8 @@ jobs:
           bash Tools/DeckCheck/run.sh
           bash Tools/AutoMixPlaybackProbe/run.sh
           bash Tools/OpusStreamCheck/run.sh
+          bash Tools/EngineCheck/run.sh
+          bash Tools/EngineFilesCheck/run.sh
           bash Tools/AutoMixLevels/run.sh
           bash Tools/AutoMixDemoCheck/run.sh
           bash Tools/MixOrderCheck/run.sh

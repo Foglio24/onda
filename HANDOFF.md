@@ -595,3 +595,26 @@ on Android, nothing on Windows).
 - [ ] Ordina per il mix, Prova AutoMix, Modalità serata.
 - [ ] Song recognition (microphone), podcasts, Spotify sync, saved albums and artists, "what's new", the
   playlists' Mix.
+
+## 10. Motore Seaglass: a second audio engine on iOS (beta, not published)
+
+The owner asked for it on 2026-12-22, with these rules: chosen in the settings beside Apple's, **nothing
+published on GitHub** (no push, release or CI run) until they say so, AutoMix, Tempo and Karaoke all working
+on it, and no jump, distortion or bug between one mix and the next.
+
+- **Where.** `Seaglass/Player/Engine/`: `EngineFeed` puts the sound together some five seconds ahead on its
+  own queue, `EngineRenderer` is the audio thread, `SeaglassEngine` is the player, `EngineFiles` reads files and
+  Opus streams, `EngineAudioOutput` is AVAudioEngine, `EngineFollow` decides what follows a song. The rest is
+  "Motore Seaglass" at the end of `PlayerController.swift`. The setting is Impostazioni › Audio › Motore audio
+  (`audio.engine`, Apple's by default, kept on the device and not in the account).
+- **How songs meet.** AutoMix's rendered mix is lined up with the playing song on the exact sample, then the next
+  song's own file takes over from the mix in the same way. Without a mix: an equal-power crossfade, or one song
+  after the other with no gap.
+- **What stays with Apple's.** Podcasts, Dolby, "Audio spaziale Seaglass", the "Risparmio" quality, songs over 20
+  minutes and anything streamed in AAC. With the crossfade or AutoMix on, the song that follows one of these stays
+  there too, until a song is chosen by hand. If the engine can't go on, AVPlayer takes the song from the same
+  point; the reason is in Diagnostica.
+- **Streaming is in Opus** even at "Alta": the app decodes it itself as it comes in.
+- **Checks.** `Tools/EngineCheck` (runs on Linux too; `SANITIZE=thread` for races), `Tools/EngineFilesCheck` and the
+  engine's part of `Tools/OpusStreamCheck` (macOS).
+- **Never tried on a device yet**: calls, headphones pulled out, AirPlay, Bluetooth, a USB converter, the battery.

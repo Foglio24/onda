@@ -445,6 +445,7 @@
 "primo audio %@" = "erstes Audio %@";
 "Opus non riuscito: AAC" = "Opus fehlgeschlagen: AAC";
 "Ultimo ripiego su AAC" = "Letzter Rückgriff auf AAC";
+"Ultimo ripiego sul Motore Apple" = "Letzter Rückgriff auf die Apple-Engine";
 "Mix" = "Mix";
 "Mix attivo" = "Mix an";
 "Le transizioni tra i brani della playlist come le scegli tu: preset, volume, EQ, filtri, effetti e loop. Suonano quando ascolti la playlist, anche con AutoMix spento; dove non cambi nulla decide AutoMix." = "Die Übergänge zwischen den Songs der Playlist, wie du sie wählst: Voreinstellungen, Lautstärke, EQ, Filter, Effekte und Loops. Sie spielen, wenn du die Playlist hörst, auch mit AutoMix aus; wo du nichts änderst, entscheidet AutoMix.";
@@ -612,6 +613,11 @@
 "AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette." = "AutoMix wählt, wie es von einem Song zum nächsten geht – im Takt wie ein DJ, wenn der Rhythmus es zulässt.";
 "Avvio dei brani" = "Songstart";
 "Con Opus dal primo suono i brani partono subito in Opus invece che in AAC." = "Mit „Opus ab dem ersten Ton“ starten Songs sofort in Opus statt in AAC.";
+"Motore audio" = "Audio-Engine";
+"Motore Apple" = "Apple-Engine";
+"Motore Seaglass" = "Seaglass-Engine";
+"Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "Die Seaglass-Engine verbindet Songs und AutoMix-Übergänge auf das Sample genau und liest FLAC-Dateien so, wie sie sind. Beim Streamen spielt sie Opus, auch in hoher Qualität.";
+"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "Podcasts, Dolby und Seaglass 3D-Audio bleiben bei der Apple-Engine. Das 3D-Audio des Systems funktioniert nur mit der Apple-Engine.";
 "Formato" = "Format";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "Updates werden mit Sideloadly, AltStore oder SideStore installiert. Geladene findest du in der App „Dateien“ unter Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "Das interaktive Cover neigt sich mit deinem Gerät; tippe zweimal darauf, um einen Song zu mögen.";

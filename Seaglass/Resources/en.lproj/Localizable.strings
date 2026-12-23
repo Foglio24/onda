@@ -506,6 +506,7 @@
 "primo audio %@" = "first audio %@";
 "Opus non riuscito: AAC" = "Opus failed: AAC";
 "Ultimo ripiego su AAC" = "Last fallback to AAC";
+"Ultimo ripiego sul Motore Apple" = "Last fallback to the Apple engine";
 
 /* Playlist Mix */
 "Mix" = "Mix";
@@ -691,6 +692,11 @@
 "AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette." = "AutoMix chooses how to move from one song to the next, in time like a DJ when the rhythm allows.";
 "Avvio dei brani" = "Song start";
 "Con Opus dal primo suono i brani partono subito in Opus invece che in AAC." = "With Opus from the first note, songs start in Opus right away instead of AAC.";
+"Motore audio" = "Audio engine";
+"Motore Apple" = "Apple engine";
+"Motore Seaglass" = "Seaglass engine";
+"Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "The Seaglass engine joins songs and AutoMix mixes on the exact sample and reads FLAC files as they are. Streaming, it plays Opus, even at High quality.";
+"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "Podcasts, Dolby and Seaglass Spatial Audio stay on the Apple engine. The system's Spatial Audio works only with the Apple engine.";
 "Formato" = "Format";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "Updates are installed with Sideloadly, AltStore or SideStore. Downloaded ones are in the Files app, in Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "The interactive cover tilts with your device; double-tap it to like a song.";

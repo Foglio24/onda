@@ -445,6 +445,7 @@
 "primo audio %@" = "premier audio %@";
 "Opus non riuscito: AAC" = "Échec d’Opus : AAC";
 "Ultimo ripiego su AAC" = "Dernier repli sur AAC";
+"Ultimo ripiego sul Motore Apple" = "Dernier retour au moteur Apple";
 "Mix" = "Mix";
 "Mix attivo" = "Mix activé";
 "Le transizioni tra i brani della playlist come le scegli tu: preset, volume, EQ, filtri, effetti e loop. Suonano quando ascolti la playlist, anche con AutoMix spento; dove non cambi nulla decide AutoMix." = "Les transitions entre les morceaux de la playlist comme vous les choisissez : préréglages, volume, égaliseur, filtres, effets et boucles. Elles sont jouées quand vous écoutez la playlist, même avec AutoMix désactivé ; là où vous ne changez rien, AutoMix décide.";
@@ -612,6 +613,11 @@
 "AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette." = "AutoMix choisit comment passer d’un morceau à l’autre, en rythme comme un DJ quand le tempo le permet.";
 "Avvio dei brani" = "Démarrage des morceaux";
 "Con Opus dal primo suono i brani partono subito in Opus invece che in AAC." = "Avec Opus dès la première note, les morceaux démarrent directement en Opus plutôt qu’en AAC.";
+"Motore audio" = "Moteur audio";
+"Motore Apple" = "Moteur Apple";
+"Motore Seaglass" = "Moteur Seaglass";
+"Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta." = "Le moteur Seaglass enchaîne les morceaux et les mix d’AutoMix à l’échantillon près et lit les fichiers FLAC tels quels. En streaming, il lit de l’Opus, même en qualité Haute.";
+"Podcast, Dolby e Audio spaziale Seaglass restano al Motore Apple. L'audio spaziale del sistema vale solo con il Motore Apple." = "Les podcasts, le Dolby et l’Audio spatial Seaglass restent sur le moteur Apple. L’Audio spatial du système ne fonctionne qu’avec le moteur Apple.";
 "Formato" = "Format";
 "Gli aggiornamenti si installano con Sideloadly, AltStore o SideStore. Quelli scaricati sono nell'app File, in Seaglass › %@." = "Les mises à jour s’installent avec Sideloadly, AltStore ou SideStore. Celles téléchargées sont dans l’app Fichiers, dans Seaglass › %@.";
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "La pochette interactive s’incline avec l’appareil ; touchez-la deux fois pour aimer un morceau.";
