@@ -14,7 +14,7 @@ import Foundation
 ///
 /// An address YouTube stops serving, even halfway through the song, is asked for again once (see
 /// `StreamAddress`) and the song goes on from the same byte. When the rest can't be had, what is decoded
-/// still plays, and `completedFile()` throws: AVPlayer only waits, without an error of its own.
+/// still plays, and `completedFile()` throws: AVPlayer waits for more, without an error of its own.
 final class OpusStream: NSObject, @unchecked Sendable {
     static let scheme = "seaglass-opus"
     static let sampleRate = 48_000
@@ -541,7 +541,11 @@ final class OpusStream: NSObject, @unchecked Sendable {
         network?.cancel()
         try? writer?.close()
         writer = nil
-        try? FileManager.default.removeItem(at: file)
+        loaderQueue.async {
+            // What is decoded still plays: the file is opened, if it wasn't yet, before it goes.
+            if self.plays(after: error), self.reader == nil { self.reader = try? FileHandle(forReadingFrom: self.file) }
+            try? FileManager.default.removeItem(at: self.file)
+        }
         waiters.0.forEach { $0.resume(throwing: error) }
         waiters.1.forEach { $0.resume(throwing: error) }
         waiters.2?.resume(throwing: error)
@@ -594,6 +598,13 @@ final class OpusStream: NSObject, @unchecked Sendable {
 
     // MARK: Serving (on `loaderQueue`)
 
+    /// Whether AVPlayer gets what was decoded before the stream failed, and then waits: told of the failure, it
+    /// would stop at once, or carry on to the end of what it has, as it happens. Not for a song hardly begun,
+    /// which it may never start.
+    private func plays(after failure: Error) -> Bool {
+        !(failure is CancellationError) && decodedSeconds >= 2
+    }
+
     private func dataAvailable() {
         wakeBlocked()
         loaderQueue.async { self.serve() }
@@ -604,7 +615,7 @@ final class OpusStream: NSObject, @unchecked Sendable {
         let (declared, channels, decoded, finished, failure) = snapshot
         requests.removeAll { request in
             if request.isCancelled || request.isFinished { return true }
-            if let failure {
+            if let failure, !plays(after: failure) {
                 request.finishLoading(with: failure)
                 return true
             }

@@ -270,21 +270,21 @@ struct OpusStreamCheck {
                    "cut off again, it gives up after \(milliseconds(Date().timeIntervalSince(began))) with \(format(lost.decodedSeconds)) s decoded, "
                    + "having asked \(again.count) time (\(lost.failure.map { "\($0)" } ?? "no error"))")
 
-            // What AVPlayer makes of it, which the app goes by (see PlayerController.watchStall): the song plays
-            // what there is, then waits for ever, with no error.
+            // What AVPlayer makes of it, which the app goes by (see PlayerController.watchStall): it plays all
+            // there is, then waits for ever, with no error.
             let silent = OpusStream(source: .remote(cut), destination: nil, duration: nil, firstRange: 64 << 10)
             silent.start()
             let item = silent.makeItem()
             let player = AVPlayer(playerItem: item)
             player.play()
             let opened = Date()
-            while player.reasonForWaitingToPlay != .toMinimizeStalls || player.currentTime().seconds < 1,
+            while !(player.reasonForWaitingToPlay == .toMinimizeStalls && player.currentTime().seconds > 1),
                   item.status != .failed, Date().timeIntervalSince(opened) < 12 {
                 try? await Task.sleep(for: .milliseconds(20))
             }
             // Without a sound card (some build machines) AVPlayer doesn't move: then only reported.
             let stoppedAt = player.currentTime().seconds
-            if stoppedAt > 1 {
+            if stoppedAt > 0.1 || item.status == .failed {
                 expect(item.status == .readyToPlay && player.timeControlStatus == .waitingToPlayAtSpecifiedRate && silent.failure != nil
                        && abs(stoppedAt - silent.decodedSeconds) < 0.2,
                        "AVPlayer waits at \(format(stoppedAt, 2)) s of \(format(silent.decodedSeconds, 2)) decoded, its item still ready: the stream says why")

@@ -25,8 +25,8 @@ private func uint(_ id: UInt32, _ value: Int, bytes count: Int = 4) -> [UInt8] {
 }
 
 /// `packets` of 20 ms. `indexed`: false for a file whose index says nothing. `late`: milliseconds the times of
-/// the odd packets are off, as some files round them.
-func webm(_ packets: [Data], preSkip: Int, duration: Double, indexed: Bool = true, late: Int = 0) -> Data {
+/// the odd packets are off, as some files round them. `padding`: bytes that say nothing after each packet, for a bigger file.
+func webm(_ packets: [Data], preSkip: Int, duration: Double, indexed: Bool = true, late: Int = 0, padding: Int = 0) -> Data {
     let ebml = element(0x1A45_DFA3, uint(0x4286, 1, bytes: 1) + uint(0x42F7, 1, bytes: 1) + uint(0x42F2, 4, bytes: 1)
                        + uint(0x42F3, 8, bytes: 1) + element(0x4282, Array("webm".utf8))
                        + uint(0x4287, 4, bytes: 1) + uint(0x4285, 2, bytes: 1))
@@ -45,6 +45,7 @@ func webm(_ packets: [Data], preSkip: Int, duration: Double, indexed: Bool = tru
         for index in first..<min(packets.count, first + perCluster) {
             let relative = UInt16(index * 20 - time + (index % 2 == 1 ? late : 0))
             body += element(0xA3, [0x81, UInt8(relative >> 8), UInt8(relative & 0xFF), 0x80] + [UInt8](packets[index]))
+            if padding > 0 { body += element(0xEC, [UInt8](repeating: 0, count: padding)) }
         }
         clusters.append(element(0x1F43_B675, body))
         times.append(time)

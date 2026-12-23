@@ -2155,11 +2155,13 @@ final class PlayerController: ObservableObject {
             do {
                 _ = try await stream.completedFile()
             } catch {
+                // Hardly begun, the item fails by itself (see `itemStatusChanged`).
                 guard let item, self.opusPlayback?.item === item, self.player.currentItem === item,
-                      let videoId = track.videoId, item.status == .readyToPlay else { return }
+                      let videoId = track.videoId, stream.decodedSeconds >= 2 else { return }
                 _ = self.noteOpusFallback(String(localized: "non riuscito (\(error.localizedDescription))"))
                 // Already out of music: at once.
-                if self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate { return self.playAAC(insteadOf: item, track: track) }
+                if item.status == .readyToPlay, item.isPlaybackBufferEmpty,
+                   self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate { return self.playAAC(insteadOf: item, track: track) }
                 guard let copy = try? await Self.prepareCopy(videoId: videoId, quality: Preferences.streamingQuality),
                       self.opusPlayback?.item === item, self.player.currentItem === item else { return }
                 self.offerLocal(copy.url, label: "\(copy.label) · " + String(localized: "Opus non riuscito"), track: track)

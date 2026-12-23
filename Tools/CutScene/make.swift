@@ -5,11 +5,13 @@ import AVFoundation
 @main
 struct Make {
     static func main() async throws {
-        let seconds = 30.0, song = signal(seconds, hiss: 0.2)
+        let seconds = 30.0, song = signal(seconds)
         let opus = URL(fileURLWithPath: CommandLine.arguments[1]), aac = URL(fileURLWithPath: CommandLine.arguments[2])
-        // Twice YouTube's rate, for the app's first range (512 KB) to end halfway.
-        guard let encoded = encode(song, bitRate: 256_000) else { fatalError("no Opus encoder") }
-        try webm(encoded.packets, preSkip: encoded.preSkip, duration: seconds).write(to: opus)
+        guard let encoded = encode(song) else { fatalError("no Opus encoder") }
+        // A megabyte, for the app's first range (512 KB) to end halfway.
+        let audio = encoded.packets.reduce(0) { $0 + $1.count }
+        try webm(encoded.packets, preSkip: encoded.preSkip, duration: seconds, padding: max(0, (1 << 20) - audio) / encoded.packets.count)
+            .write(to: opus)
         let plain = aac.deletingLastPathComponent().appending(path: "plain.m4a")
         try write(song, to: plain)
         guard let export = AVAssetExportSession(asset: AVURLAsset(url: plain), presetName: AVAssetExportPresetPassthrough) else {
