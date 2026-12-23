@@ -9,25 +9,27 @@ struct AccountWelcomeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.interfaceStyle) private var style
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
+    @State private var size = CGSize.zero
 
+    /// Wide and low (an iPhone on its side, a Mac's small window): the buttons go beside the text.
+    private var wide: Bool { size.width > 700 && size.height < 720 }
+    /// A small iPhone: less air, so that everything fits.
+    private var tight: Bool { size.height < 720 }
     private var tint: Color { style.isFlat ? ClassicPalette.accent : accent.color }
     private var primary: Color { style.isFlat ? ClassicPalette.primaryText : .primary }
     private var secondary: Color { style.isFlat ? ClassicPalette.secondaryText : .secondary }
 
     var body: some View {
-        // An iPhone on its side has no height for both: the buttons go beside the text.
-        let wide = verticalSizeClass == .compact
         let layout = wide ? AnyLayout(HStackLayout(spacing: 32)) : AnyLayout(VStackLayout(spacing: 20))
         layout {
             ScrollView {
-                VStack(spacing: 28) {
+                VStack(spacing: tight ? 18 : 28) {
                     header
                     advantages
                 }
-                .padding(.vertical, 24)
+                .padding(.vertical, tight ? 12 : 24)
                 .frame(maxWidth: .infinity)
             }
             // In the middle while it fits, scrolling when the text is large.
@@ -41,6 +43,7 @@ struct AccountWelcomeView: View {
         .padding(.bottom, 16)
         .frame(maxWidth: wide ? 820 : 480, maxHeight: 820)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .background {
             Group {
                 if style.isFlat { FlatBackground() } else { BrowseBackground() }
@@ -60,7 +63,7 @@ struct AccountWelcomeView: View {
             Image("Logo")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 92, height: 92)
+                .frame(width: tight ? 64 : 92, height: tight ? 64 : 92)
                 .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
                 .accessibilityHidden(true)
             Text("Crea il tuo account Seaglass")

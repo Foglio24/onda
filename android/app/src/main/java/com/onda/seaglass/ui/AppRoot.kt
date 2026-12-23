@@ -69,6 +69,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.onda.seaglass.account.Account
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.InterfaceStyle
@@ -100,6 +101,10 @@ fun AppRoot(launch: State<Launch?>) {
         var picker by remember { mutableStateOf<Track?>(null) }
         var toast by remember { mutableStateOf<Toast?>(null) }
         var profileOpen by remember { mutableStateOf(false) }
+        // Saved: Android may close the app while the browser is open for the sign-up.
+        var welcomeOpen by rememberSaveable { mutableStateOf(false) }
+        val welcomeDue by Account.welcome.collectAsStateWithLifecycle()
+        val signedIn by Account.signedIn.collectAsStateWithLifecycle()
         val style = LocalStyle.current
         val state by PlayerController.state.collectAsStateWithLifecycle()
         val error by PlaybackEvents.error.collectAsStateWithLifecycle()
@@ -123,12 +128,14 @@ fun AppRoot(launch: State<Launch?>) {
             object : AppActions {
                 override fun open(route: String) {
                     playerOpen = false
+                    welcomeOpen = false
                     nav.navigate(route)
                 }
                 override fun back() {
                     nav.popBackStack()
                 }
                 override fun openPlayer() {
+                    welcomeOpen = false
                     playerOpen = true
                 }
                 override fun showMenu(track: Track, playlistId: String?, playlistIndex: Int?) {
@@ -157,9 +164,18 @@ fun AppRoot(launch: State<Launch?>) {
                 toast = null
             }
         }
+        LaunchedEffect(welcomeDue) {
+            if (!welcomeDue) return@LaunchedEffect
+            // Never over the player, a menu or a dialog.
+            val free = !playerOpen && menu == null && picker == null && !profileOpen && Account.premiumPrompt.value == null &&
+                com.onda.seaglass.core.CrashLog.pending() == null
+            if (free) welcomeOpen = true
+            Account.welcomeOffered(shown = free)
+        }
+        LaunchedEffect(signedIn) { if (signedIn) welcomeOpen = false }
         LaunchedEffect(launch.value?.id) {
             val request = launch.value ?: return@LaunchedEffect
-            handleLaunch(request, nav, actions, onTab = { tab = it }, onLyrics = { lyricsFirst = it })
+            handleLaunch(request, nav, actions, onTab = { tab = it }, onLyrics = { lyricsFirst = it }, onWelcome = { welcomeOpen = true })
         }
 
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -286,6 +302,10 @@ fun AppRoot(launch: State<Launch?>) {
                     NowPlayingScreen(startWithLyrics = lyricsFirst, onClose = { playerOpen = false })
                 }
 
+                AnimatedVisibility(welcomeOpen, enter = fadeIn(tween(260)), exit = fadeOut(tween(200))) {
+                    AccountWelcomeScreen(onClose = { welcomeOpen = false })
+                }
+
                 menu?.let { request ->
                     TrackMenu(
                         track = request.track,
@@ -310,6 +330,7 @@ private suspend fun handleLaunch(
     app: AppActions,
     onTab: (String) -> Unit,
     onLyrics: (Boolean) -> Unit,
+    onWelcome: () -> Unit,
 ) {
     request.style?.let { key -> InterfaceStyle.entries.firstOrNull { it.key == key } }?.let(Prefs.interfaceStyle::set)
     request.mode?.let { key -> com.onda.seaglass.data.AppearanceMode.entries.firstOrNull { it.key == key } }?.let(Prefs.appearanceMode::set)
@@ -340,6 +361,7 @@ private suspend fun handleLaunch(
         }
         "settings" -> if (Prefs.interfaceStyle.value.isFlat) nav.navigate("settings") else tab(scene)
         "profile" -> app.openProfile()
+        "account-welcome" -> onWelcome()
         "equalizer" -> {
             request.query?.let { key -> com.onda.seaglass.playback.EqualizerPreset.entries.firstOrNull { it.key == key } }
                 ?.let(com.onda.seaglass.playback.Equalizer::select)

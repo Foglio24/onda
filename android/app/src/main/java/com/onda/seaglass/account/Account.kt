@@ -120,7 +120,7 @@ object Account {
         if (stored.optBoolean("premium", false) && _signedIn.value && recent(stored.optLong("refreshedAt"))) {
             _details.value = Details("", null, null, confirmedPremium = true, trial = storedTrial(stored))
         }
-        scope.launch { refreshStatus() }
+        statusCheck = scope.launch { refreshStatus() }
         if (_signedIn.value) {
             scope.launch {
                 refresh()
@@ -136,13 +136,14 @@ object Account {
 
     // MARK: Signing in
 
-    fun signIn() {
+    /** [newAccount] opens the page on its sign-up. */
+    fun signIn(newAccount: Boolean = false) {
         val verifier = random()
         val state = random()
         // Kept encrypted, not in memory only: Android may close the app while the browser is open.
         SecureStore.set("account.pending", JSONObject().put("verifier", verifier).put("state", state).toString())
         val challenge = base64url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
-        val url = "$ORIGIN/v1/auth/start?challenge=${encode(challenge)}&state=${encode(state)}"
+        val url = "$ORIGIN/v1/auth/start?challenge=${encode(challenge)}&state=${encode(state)}" + if (newAccount) "&view=register" else ""
         _error.value = null
         _waiting.value = true
         if (!open(url)) {
@@ -183,6 +184,38 @@ object Account {
         }
     }
 
+    // MARK: The welcome screen
+
+    private val _welcome = MutableStateFlow(false)
+    /** The welcome screen is due: AppRoot shows it when nothing else is open, and says so with [welcomeOffered]. */
+    val welcome: StateFlow<Boolean> = _welcome
+    private var statusCheck: Job? = null
+    /** When the service last answered. */
+    @Volatile private var answeredAt = 0L
+
+    /** Seaglass was opened: whoever has no account is invited to make one, when it is time (see [AccountWelcome]). */
+    fun appOpened() {
+        if (_signedIn.value || screenshots) return
+        scope.launch {
+            statusCheck?.join()
+            if (!answeredLately()) refreshStatus()
+            _welcome.value = AccountWelcome.isDue(_signedIn.value, answeredLately(), Prefs.accountWelcomeShown.value, System.currentTimeMillis())
+        }
+    }
+
+    private fun answeredLately() = System.currentTimeMillis() - answeredAt < 3_600_000
+
+    /** [shown]: false when something else was open; it is then for the next time Seaglass is opened. */
+    fun welcomeOffered(shown: Boolean) {
+        if (shown) Prefs.accountWelcomeShown.set(System.currentTimeMillis())
+        _welcome.value = false
+    }
+
+    /** What the account keeps and who sees it. */
+    fun openPrivacyNotice() {
+        open("$ORIGIN/privacy")
+    }
+
     /** Back from the browser without signing in: the button works again. */
     fun browserClosed() {
         if (!_signedIn.value) _waiting.value = false
@@ -210,6 +243,7 @@ object Account {
     private suspend fun refreshStatus() {
         runCatching {
             val status = JSONObject(send("v1/status", "GET", null, null))
+            answeredAt = System.currentTimeMillis()
             val enabled = status.optBoolean("premiumEnabled", false)
             _trialDays.value = status.optInt("trialDays", 0)
             _premiumEnabled.value = enabled
@@ -301,6 +335,8 @@ object Account {
     }
 
     private fun endSession() {
+        // Whoever signs out isn't invited back at once.
+        Prefs.accountWelcomeShown.set(System.currentTimeMillis())
         SecureStore.set("account.token", null)
         _signedIn.value = false
         _details.value = null

@@ -268,6 +268,9 @@ object Prefs {
     val pauseAtZeroVolume = Flag("playback.pauseAtZeroVolume", false)
     /** "Ferma la musica quando chiudi l'app". */
     val stopWhenClosed = Flag("playback.stopWhenClosed", true)
+
+    /** When the account's welcome screen was last shown, or the user last signed out (0: never). See `AccountWelcome`. */
+    val accountWelcomeShown = Choice("account.welcomeShown", 0L, { it?.toLongOrNull() ?: 0L }, { it.toString() })
     /** "Mischia persistente": a shuffled queue starts over in a new order instead of ending. */
     val persistentShuffle = Flag("playback.persistentShuffle", false)
     /** "Salva i brani che ascolti": downloaded on Wi-Fi once really listened to. */
@@ -317,7 +320,7 @@ object Prefs {
         this.prefs = prefs
         listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, saveLyrics, autoMixBass,
             pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects).forEach { it.load(prefs) }
-        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength).forEach { it.load(prefs) }
+        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown).forEach { it.load(prefs) }
         loadLyricsChoices(prefs.getString("lyrics.choices", null))
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
         tempoLimitState.value = com.onda.seaglass.playback.PlaybackTempo.limitOf(prefs.getFloat("playback.tempoRange", 0f).toDouble())
