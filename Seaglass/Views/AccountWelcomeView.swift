@@ -16,8 +16,10 @@ struct AccountWelcomeView: View {
 
     /// Wide and low (an iPhone on its side, a Mac's small window): the buttons go beside the text.
     private var wide: Bool { size.width > 700 && size.height < 720 }
-    /// A small iPhone: less air, so that everything fits.
-    private var tight: Bool { size.height < 720 }
+    /// Less air on most iPhones, so that everything fits without scrolling.
+    private var tight: Bool { size.height < 770 }
+    /// On the smallest ones the badge gives its place to the text.
+    private var showsLogo: Bool { size.height >= (wide ? 480 : 680) }
     private var tint: Color { style.isFlat ? ClassicPalette.accent : accent.color }
     private var primary: Color { style.isFlat ? ClassicPalette.primaryText : .primary }
     private var secondary: Color { style.isFlat ? ClassicPalette.secondaryText : .secondary }
@@ -30,7 +32,7 @@ struct AccountWelcomeView: View {
                     header
                     advantages
                 }
-                .padding(.vertical, tight ? 12 : 24)
+                .padding(.vertical, tight ? 8 : 12)
                 .frame(maxWidth: .infinity)
             }
             // In the middle while it fits, scrolling when the text is large.
@@ -64,12 +66,14 @@ struct AccountWelcomeView: View {
 
     private var header: some View {
         VStack(spacing: 14) {
-            Image("Logo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: tight ? 64 : 92, height: tight ? 64 : 92)
-                .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
-                .accessibilityHidden(true)
+            if showsLogo {
+                Image("Logo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: tight ? 64 : 92, height: tight ? 64 : 92)
+                    .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
+                    .accessibilityHidden(true)
+            }
             Text("Crea il tuo account Seaglass")
                 .font(.title.weight(.bold))
                 .foregroundStyle(primary)
