@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Motore Seaglass in the Mac app, for real (LaunchScene "engine"): three songs made by the app, two of AutoMix's
-# mixes in a row, a pause, seeks, the tempo, the karaoke's parts and "Avanti", each looked at in the player. What
+# mixes in a row, a pause, seeks, the tempo, the karaoke's parts and "Avanti", each looked at in the player; then
+# (LaunchScene "engine:more") what only this engine does. What
 # comes out is recorded (a file for each time the engine is set up), with the songs and the mixes to compare it
 # to. With a video id, songs streamed from YouTube too: only reported, as YouTube may refuse CI's machines.
 # Usage: bash Tools/EngineScene/run.sh <Seaglass.app> <output folder> [video id]
@@ -38,6 +39,12 @@ fi
 IFS='|' read -r songs stems mixes < <(sed -n 's/^engine-scene: files \(.*\) | \(.*\) | \(.*\)$/\1|\2|\3/p' "$out/engine-scene.log")
 mkdir -p "$out/files"
 [ -n "${songs:-}" ] && cp "$songs"/SeaglassEngineDemo* "$stems"/SeaglassEngineDemo* "$mixes"/*.caf "$out/files/" 2>/dev/null
+# What only this engine does: AutoMix at another tempo and with the karaoke, the key, loops, effects, the queue round.
+mkdir -p "$out/recording-more" "$out/files-more"
+run engine-more engine:more 540 -SeaglassEngineRecording "$out/recording-more"
+grep -q "^engine-more: PASS" "$out/engine-more.log" || { echo "::error::Motore Seaglass's own functions didn't pass"; tail -30 "$out/engine-more.log"; failed=1; }
+if grep -q "^engine-recording: .* lost" "$out/engine-more.log"; then echo "The recording has gaps: see the log"; fi
+[ -n "${songs:-}" ] && cp "$songs"/SeaglassEngineDemo* "$stems"/SeaglassEngineDemo* "$mixes"/*.caf "$out/files-more/" 2>/dev/null
 if [ -n "${3:-}" ]; then
   run engine-live "engine:$3" 420
   echo "On Apple's engine:"

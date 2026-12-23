@@ -1742,7 +1742,8 @@ final class PlayerController: ObservableObject {
         prefetchTask?.cancel()
         lyricsPrefetchTask?.cancel()
         karaokeTask?.cancel()
-        StemSeparator.focus(on: [])
+        // With the karaoke on, this song's separation may have begun during the one before: it goes on.
+        StemSeparator.focus(on: karaokeMode == .off ? [] : [current?.videoId].compactMap { $0 })
         karaokeTrackID = nil
         requestedSeek = nil
         localFile = nil
@@ -2931,7 +2932,7 @@ final class PlayerController: ObservableObject {
                                 segue: RenderedSegue(plan: segue, result: rendered, stage: stage), whole: true,
                                 file: incomingFile.url, label: incomingFile.label, incomingGain: incomingGain,
                                 outgoingFile: outgoingFile, outgoingGain: outgoingGain,
-                                voiceMix: voiceMix, incomingParts: parts?.incoming)
+                                voiceMix: voiceMix, incomingParts: parts?.incoming, engineOnly: rest != nil)
                             UserDefaults.standard.set("\(track.title) → \(next.title)\nSegue: \(Self.describe(segue))\(why)\n"
                                                       + String(format: "SegueRender: %.1f s, gains %.2f/%.2f", rendered.length,
                                                                Double(outgoingGain), Double(incomingGain)),
@@ -3382,7 +3383,7 @@ final class PlayerController: ObservableObject {
     /// The AutoMix plan from the current song into the next, unless its moment was missed.
     private func plannedTransition() -> PlannedTransition? {
         guard let autoMix, !autoMix.missed, mixesTransitions, karaokeMode == .off || autoMix.isParted,
-              autoMix.isParted == (engineSong?.isParts ?? false),
+              autoMix.isParted == (engineSong?.isParts ?? false), onEngine || !autoMix.engineOnly,
               autoMix.trackID == current?.id, nextTrack?.id == autoMix.nextID
         else { return nil }
         return autoMix
@@ -4578,6 +4579,7 @@ private extension PlayerController {
             startupMetrics.playing(requests.loadGeneration)
             noteStartupDetails(requests.loadGeneration)
             startDeferredPreparation()
+            followBeat()
         }
         updateNowPlayingInfo()
     }
@@ -5065,6 +5067,8 @@ private struct PlannedTransition {
     var voiceMix: URL? = nil
     var incomingParts: EngineParts? = nil
     var isParted: Bool { voiceMix != nil }
+    /// The mix's file ends a few seconds after it, not with the song: only for Seaglass's engine.
+    var engineOnly = false
     /// Its moment passed without the mix.
     var missed = false
 }

@@ -375,7 +375,13 @@ enum LaunchScene {
             // CI (Tools/EngineScene): Motore Seaglass with AutoMix, a pause, a seek, the tempo and the karaoke on
             // songs made here; with a video id, on that song's radio, streamed.
             router.openPlayer()
-            Task { if value.isEmpty { await engineCheck() } else { await engineLiveCheck(value) } }
+            Task {
+                switch value {
+                case "": await engineCheck()
+                case "more": await engineMoreCheck()
+                default: await engineLiveCheck(value)
+                }
+            }
         case "local":
             // CI (Tools/LocalScene/run.sh): the songs the script put in Documents/Musica, as a person copies
             // them there with Files. What the app finds in them, then each played for a few seconds: the log
@@ -814,6 +820,143 @@ enum LaunchScene {
                "nothing was left to Apple's engine: \(defaults.string(forKey: Preferences.lastEngineFallback) ?? "-")")
         print(failed ? "engine-scene: FAIL" : "engine-scene: PASS")
         print("engine-scene: done")
+    }
+
+    /// What only Motore Seaglass does, on the same three songs, each with its two parts: AutoMix at another tempo,
+    /// the key, loops, the effects and the presets, AutoMix with the karaoke on, and from the queue's last song
+    /// to its first.
+    private static func engineMoreCheck() async {
+        let player = PlayerController.shared, defaults = UserDefaults.standard
+        var failed = false
+        func expect(_ condition: Bool, _ text: String) {
+            print("engine-more: \(condition ? "ok" : "FAIL") \(text) (\(player.current?.title ?? "-") at \(String(format: "%.2f", player.progress.currentTime)) s, "
+                  + "\(player.streamInfo ?? "-"), \(player.isOnSeaglassEngine ? "Seaglass" : "Apple"), \(player.autoMixNote ?? "-"))")
+            if !condition { failed = true }
+        }
+        func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+        func until(_ seconds: Double, _ condition: () -> Bool) async -> Bool {
+            for _ in 0..<Int(seconds * 20) {
+                if condition() { return true }
+                await wait(0.05)
+            }
+            return condition()
+        }
+        /// The next mix is made (every note that ends in "…" says that something is still under way), and the
+        /// song goes on from shortly before it to the next.
+        func mix(to next: Track, _ text: String) async {
+            let made = await until(60) {
+                guard let mark = player.progress.transitionMark, mark.beat != nil else { return false }
+                return mark.end > player.progress.currentTime + 5 && player.autoMixNote?.hasSuffix("…") == false
+            }
+            expect(made, "\(text): the mix is planned")
+            player.seek(to: (player.progress.transitionMark?.start ?? player.progress.duration - 40) - 8)
+            let came = await until(80) { player.current?.id == next.id }
+            await wait(1)
+            expect(came && player.isPlaying && player.isOnSeaglassEngine && player.streamInfo == "AutoMix", "\(text): \(next.title) comes in with AutoMix")
+        }
+        func afterMix(_ text: String) async {
+            let own = await until(90) { player.streamInfo != "AutoMix" }
+            await wait(1.5)
+            expect(own && player.isPlaying && player.isOnSeaglassEngine, "\(text): and goes on after it")
+        }
+        /// `seconds` later the song is that much further, times `speed`.
+        func goesOn(_ seconds: Double, speed: Double = 1, _ text: String) async {
+            let from = player.progress.currentTime
+            await wait(seconds)
+            expect(player.isPlaying && player.isOnSeaglassEngine && abs(player.progress.currentTime - from - seconds * speed) < 0.7, text)
+        }
+        let ids = ["A", "B", "C"].map { "SeaglassEngineDemo\($0)" }
+        let songs = zip(ids, ["A", "B", "C"]).map { Track(videoId: $0, title: "Engine \($1)", artists: ["Seaglass Demo"], duration: 120) }
+        await Task.detached(priority: .userInitiated) {
+            for (id, (bpm, root, intro)) in zip(ids, [(124.0, 57, 0), (126.0, 60, 4), (128.0, 62, 4)]) {
+                _ = try? DemoSongs.write(to: Storage.audioFile(for: id), bpm: bpm, root: root, introBars: intro, seconds: 120)
+                // As if it had been separated: together the two parts are the song.
+                let parts = StemSeparator.stemFiles(for: id)
+                _ = try? DemoSongs.write(to: parts.vocals, bpm: bpm, root: root, introBars: intro, seconds: 120, alac: true, level: 0.24)
+                _ = try? DemoSongs.write(to: parts.instrumental, bpm: bpm, root: root, introBars: intro, seconds: 120, alac: true, level: 0.56)
+            }
+        }.value
+        defaults.set(SongTransition.autoMix.rawValue, forKey: Preferences.songTransition)
+        defaults.set(true, forKey: Preferences.liveMix)
+        defaults.set(true, forKey: Preferences.normalizeVolume)
+        defaults.set(AudioEngineKind.seaglass.rawValue, forKey: Preferences.audioEngine)
+        defaults.removeObject(forKey: Preferences.lastEngineFallback)
+        for (id, loudness) in zip(ids, [6.0, 3.0, 8.0]) { await Loudness.shared.remember(loudness, for: id) }
+        print("engine-more: files \(Storage.audioFile(for: ids[0]).deletingLastPathComponent().path) | \(Storage.stems.path) | "
+              + AutoMixLibrary.newMixFile().deletingLastPathComponent().path)
+        player.resetTempo()
+        player.setKeyLock(true)
+        while player.repeatMode != .all { player.cycleRepeat() }
+
+        // AutoMix 6 % faster.
+        player.setSongTempo(0.06)
+        player.play(songs, source: "Engine demo")
+        let started = await until(10) { player.isPlaying && player.progress.currentTime > 0.3 }
+        expect(started && player.isOnSeaglassEngine, "a song starts at +6%")
+        await goesOn(3, speed: 1.06, "and is 6% faster")
+        await mix(to: songs[1], "at +6%")
+        await afterMix("at +6%")
+        player.setSongTempo(0)
+        await goesOn(3, "its own tempo again")
+
+        player.setSongKey(3)
+        await goesOn(3, "three semitones up, as fast as before")
+        player.setSongKey(0)
+        await goesOn(2, "and back")
+
+        // Two bars at 126 BPM are 3.8 s.
+        player.seek(to: 50)
+        await wait(1)
+        player.setLoop(2)
+        let looping = await until(30) { player.loopState == .playing(2) }
+        let loopedFrom = player.progress.currentTime
+        await wait(9)
+        expect(looping && abs(player.progress.currentTime - loopedFrom) < 4.2 && player.isPlaying, "two bars go round (from \(String(format: "%.2f", loopedFrom)) s)")
+        player.setLoop(1)
+        await wait(5)
+        expect(player.loopState == .playing(1) && abs(player.progress.currentTime - loopedFrom) < 4.2, "then one")
+        player.setLoop(1)
+        await wait(7)
+        expect(player.loopState == .off && player.progress.currentTime > loopedFrom + 3, "and the song goes on")
+
+        player.setEffects(reverb: 0.5)
+        await goesOn(3, "with the reverb")
+        player.setEffects(reverb: 0, echo: 0.5)
+        await goesOn(3, "with the echo")
+        player.setEffects(echo: 0)
+        await goesOn(3, "without them")
+        player.setPreset(.nightcore)
+        expect(player.preset == .nightcore, "Nightcore is on")
+        await goesOn(3, speed: 1.25, "Nightcore is 25% faster")
+        player.setPreset(.slowed)
+        await goesOn(4, speed: 0.85, "Slowed + reverb is 15% slower")
+        player.setPreset(nil)
+        await goesOn(3, "and the song as it was")
+        expect(player.keyLock && player.songTempo == 0 && player.reverb == 0 && player.preset == nil, "nothing of them is left")
+
+        // Without the voices: the mix is made of the two backings.
+        player.seek(to: 30)
+        player.setKaraoke(.noVocals)
+        let singing = await until(30) { player.karaokeStatus == .ready }
+        expect(singing && player.isPlaying, "the karaoke plays")
+        await mix(to: songs[2], "karaoke")
+        expect(player.karaokeStatus == .ready, "the next song comes in without its voice")
+        await afterMix("karaoke")
+        expect(player.streamInfo == String(localized: "Karaoke AI") && player.karaokeStatus == .ready, "still without its voice")
+        player.setKaraokeAmount(0.5)
+        await wait(1.5)
+        player.setKaraoke(.off)
+        await goesOn(2, "and the song as it is again")
+
+        // The queue goes round.
+        await mix(to: songs[0], "round to the first song")
+        await afterMix("round to the first song")
+        player.pause()
+        await wait(1)
+        expect(defaults.string(forKey: Preferences.lastEngineFallback) == nil,
+               "nothing was left to Apple's engine: \(defaults.string(forKey: Preferences.lastEngineFallback) ?? "-")")
+        print(failed ? "engine-more: FAIL" : "engine-more: PASS")
+        print("engine-more: done")
     }
 
     /// The same engine on real songs, streamed in Opus as they come in. Live: YouTube may refuse CI's machines.

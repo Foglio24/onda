@@ -81,7 +81,11 @@ final class EngineAudioOutput: EngineOutput {
             unit = nil
             throw NoOutput()
         }
-        if let folder = LaunchScene.engineRecording { Self.record(unit ?? source, format: format, in: folder) }
+        if let folder = LaunchScene.engineRecording {
+            // Through a tempo or a key too: what goes into it can be compared with the songs to the sample.
+            if unit != nil { Self.record(source, format: format, in: folder, as: "-before") }
+            Self.record(unit ?? source, format: format, in: folder)
+        }
         engine.prepare()
         // The route changed, or its format: the system stopped the engine, which has to be made for the new one.
         configurationObserver = NotificationCenter.default.addObserver(
@@ -133,14 +137,15 @@ final class EngineAudioOutput: EngineOutput {
     }
 
     /// CI (Tools/EngineScene) listens to what comes out: a file for each time the engine is set up.
-    nonisolated private static func record(_ node: AVAudioNode, format: AVAudioFormat, in folder: URL) {
-        let number = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.count ?? 0) + 1
-        guard let file = try? AVAudioFile(forWriting: folder.appending(path: String(format: "%03d.caf", number)), settings: format.settings,
+    nonisolated private static func record(_ node: AVAudioNode, format: AVAudioFormat, in folder: URL, as suffix: String = "") {
+        let made = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        let number = made.filter { !$0.contains("-") }.count + 1
+        guard let file = try? AVAudioFile(forWriting: folder.appending(path: String(format: "%03d", number) + suffix + ".caf"), settings: format.settings,
                                           commonFormat: .pcmFormatFloat32, interleaved: false) else { return }
         var expected: AVAudioFramePosition?
         node.installTap(onBus: 0, bufferSize: 4_096, format: format) { buffer, time in
             if let expected, time.sampleTime != expected {
-                print("engine-recording: \(number) lost \(time.sampleTime - expected) frames after \(file.length)")
+                print("engine-recording: \(number)\(suffix) lost \(time.sampleTime - expected) frames after \(file.length)")
             }
             expected = time.sampleTime + AVAudioFramePosition(buffer.frameLength)
             try? file.write(from: buffer)
