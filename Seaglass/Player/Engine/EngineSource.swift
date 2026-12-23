@@ -239,6 +239,30 @@ enum EngineAligner {
     static let reach = 0.06
     static let window = 0.09
 
+    /// How much later (seconds) the music of `song` is in `other`, another file of it or its two parts: looked
+    /// for near each of `times` until it is found. 0: they agree, or can't be told apart. Reads files: not to be
+    /// called where something waits.
+    static func offset(of song: EngineSegment, in other: EngineSegment, near times: [Double], rate: Double = 44_100) throws -> Double {
+        func mono(_ readers: [EngineReader], from time: Double, count: Int) throws -> [Float] {
+            var sum = [Float](repeating: 0, count: count)
+            for reader in readers {
+                try reader.seek(to: time)
+                let made = try reader.peek(count)
+                for i in made.left.indices { sum[i] += (made.left[i] + made.right[i]) / 2 }
+            }
+            return sum
+        }
+        let one = try song.open().map { EngineReader($0, outputRate: rate) }
+        let two = try other.open().map { EngineReader($0, outputRate: rate) }
+        let count = Int(window * rate), ahead = Int(reach * rate)
+        for time in times where time >= reach {
+            let expected = try mono(one, from: time, count: count)
+            let found = try mono(two, from: time - reach, count: count + 2 * ahead)
+            if let frames = offset(of: expected, in: found, reach: ahead) { return Double(frames) / rate }
+        }
+        return 0
+    }
+
     /// How many frames later `reference` is found in `candidate`, whose first `reach` frames come before
     /// where it is expected. Nil when it isn't clearly there.
     static func offset(of reference: [Float], in candidate: [Float], reach: Int) -> Int? {

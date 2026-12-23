@@ -22,7 +22,9 @@ enum EngineFollow: Equatable, Sendable {
         var end: Double
         /// Whether that is its file's very last sample (YouTube's files may go on in silence).
         var endsWithFile = true
-        /// Something may follow in the same sound: there is a next song, not another round of this one, no karaoke.
+        /// How fast it plays: what follows is put in place in the listener's time, not the song's.
+        var speed = 1.0
+        /// Something may follow in the same sound: there is a next song, not another round of this one.
         var follows = true
         /// Its time where AutoMix's mix takes over, once there is one.
         var mixAt: Double?
@@ -40,6 +42,7 @@ enum EngineFollow: Equatable, Sendable {
     /// `set`: what was put in place for this song, which stays unless something better came.
     static func decide(_ now: Moment, set: EngineFollow) -> EngineFollow {
         guard now.follows else { return .nothing }
+        let lead = lead * max(1, now.speed), patience = patience * max(1, now.speed)
         if let at = now.mixAt {
             // In place, it is only late when its moment has clearly gone by without it.
             return now.time > (set == .mix ? at + lead : at - lead) ? .missedMix : .mix

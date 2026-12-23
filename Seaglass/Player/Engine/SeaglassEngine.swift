@@ -1,5 +1,24 @@
 import Foundation
 
+/// How the listener has the songs: faster or slower, and higher or lower.
+struct EngineTone: Sendable, Equatable {
+    var speed: Float = 1
+    /// The songs in their own key whatever the speed; else faster is higher, as on a turntable.
+    var keepsPitch = true
+    /// Moved by that many semitones, at any speed.
+    var semitones = 0
+
+    /// What the sound goes through for it. Nothing at all as the songs are; from one to another the output
+    /// has to be set up again.
+    enum Path: Sendable { case none, stretch, turntable }
+    var path: Path {
+        if speed == 1, semitones == 0 { return .none }
+        return keepsPitch || semitones != 0 ? .stretch : .turntable
+    }
+    /// Hundredths of a semitone, for the unit that changes speed and pitch each on its own.
+    var cents: Float { Float(semitones * 100) + (keepsPitch ? 0 : 1_200 * log2f(max(0.01, speed))) }
+}
+
 /// Where the engine's sound goes: AVAudioEngine in the app (`EngineAudioOutput`), a stand-in in the checks.
 @MainActor
 protocol EngineOutput: AnyObject {
@@ -8,10 +27,10 @@ protocol EngineOutput: AnyObject {
     var isRunning: Bool { get }
     /// Seconds from when a frame is asked for to when it is heard.
     var latency: Double { get }
-    /// Set up for songs at `rate`, played at `speed`: called while stopped, before `start`.
-    func prepare(rate: Double, speed: Float, keepsPitch: Bool) throws
-    /// The speed while it runs; not to or from 1, which needs `prepare`.
-    func setSpeed(_ speed: Float)
+    /// Set up for songs at `rate`, played with `tone`: called while stopped, before `start`.
+    func prepare(rate: Double, tone: EngineTone) throws
+    /// Another tone while it runs; not to one with another `path`, which needs `prepare`.
+    func setTone(_ tone: EngineTone)
     func start() throws
     func stop()
 }
@@ -21,7 +40,10 @@ struct EngineSong: Sendable {
     let trackID: String
     /// Its file (or the karaoke's two), from the start.
     var segment: EngineSegment
-    var parts = 1
+    var parts: Int {
+        get { segment.parts }
+        set { segment.parts = newValue }
+    }
     /// The mix that brings it in, and the song's time from which it is its own file.
     var mix: (segment: EngineSegment, join: EngineJoin, until: Double)?
 
@@ -44,12 +66,16 @@ struct EngineNext: Sendable {
     /// Tells one plan from another: the same key is never set up twice.
     let key: String
     let song: EngineSong
+    /// How: `at` in the playing song's own time.
     let join: EngineJoin
     /// Where the song starts (its own time): a mix starts before the song does.
     var from = 0.0
 
-    var steps: [EngineStep] {
+    /// What to put in a feed that plays `playing`.
+    func steps(after playing: EngineSong) -> [EngineStep] {
         let made = song.steps(from: from)
+        var join = join
+        join.at = join.at.map { $0 + playing.segment.offset }
         return [EngineStep(join: join, segment: made.first, startsSong: true)] + made.then
     }
 }
@@ -84,9 +110,17 @@ final class SeaglassEngine {
     private(set) var song: EngineSong?
     private(set) var next: EngineNext?
     private(set) var rate = 44_100.0
-    private(set) var speed: Float = 1
-    private(set) var keepsPitch = true
+    private(set) var tone = EngineTone()
+    private var speed: Float { tone.speed }
     private var level: Float = 1
+    /// The stretch of the song that goes round, in its own time.
+    private(set) var loop: EngineLoop? {
+        didSet { if loop != oldValue { loopChanged?(loop) } }
+    }
+    /// The loop set, or gone with its song, a seek out of it, or no time left for it.
+    var loopChanged: ((EngineLoop?) -> Void)?
+    /// Seconds what is added to the songs (a reverb) goes on for after the last one's end.
+    var tail = 0.0
 
     /// Feeds the audio thread may still read, and what follows the song in each: as it was asked for, and
     /// as the feed really has it (it may be too late to change).
@@ -100,6 +134,8 @@ final class SeaglassEngine {
     private var turn = 0
     /// A feed being made ready or waiting for its frame: a seek (with where to), or a change ahead.
     private var pending: (id: Int, seek: Double?, attempt: Int)?
+    /// What the change ahead takes the place of, when that is another file of the song: lined up on it.
+    private var replaced: EngineSong?
     /// A feed that broke right after it was ready, while its song was still being put in place.
     private var broken: (id: Int, message: String)?
     private var wantsPlay = false
@@ -136,7 +172,7 @@ final class SeaglassEngine {
         clear()
         self.song = song
         pending = (0, time, 0)
-        let feed = makeFeed(rate: rate, parts: song.parts)
+        let feed = makeFeed(rate: rate, lanes: lanes(for: song))
         feed.startsClean = time <= 0
         pending = (feed.id, time, 0)
         let error: String? = await withCheckedContinuation { continuation in
@@ -193,6 +229,7 @@ final class SeaglassEngine {
         stopTimer()
         song = nil
         next = nil
+        loop = nil
         pending = nil
         ended = false
         currentID = 0
@@ -307,7 +344,7 @@ final class SeaglassEngine {
 
     /// The files that play, or are about to: not to be cleared.
     var files: [URL] {
-        ([song, next?.song] + plans.values.map(\.song)).compactMap { $0 }.flatMap { [$0.segment.file] + ($0.mix.map { [$0.segment.file] } ?? []) }
+        ([song, next?.song] + plans.values.map(\.song)).compactMap { $0 }.flatMap { $0.segment.files + ($0.mix?.segment.files ?? []) }
     }
 
     private var latencyFrames: Int {
@@ -321,6 +358,7 @@ final class SeaglassEngine {
             pending?.seek = max(0, time)
             return
         }
+        if let loop, time < loop.start - 0.01 || time >= loop.end { self.loop = nil }
         // The song's own file, wherever it goes (AutoMix's mix isn't the song).
         var own = song
         own.mix = nil
@@ -341,11 +379,16 @@ final class SeaglassEngine {
 
     private func followNext() {
         settle()
-        let next = follower
+        let next = next
         guard pending == nil, let feed = feeds[currentID], asked[currentID] != next?.key else { return }
         let id = currentID, turn = turn
         asked[id] = next?.key
-        feed.replaceNext(after: turn, with: next?.steps ?? []) { done in
+        // A song in one piece before one in two parts: what plays is made again with room for them.
+        if let song, feed.lanes < lanes(for: song) {
+            changeAhead()
+            return
+        }
+        feed.replaceNext(after: turn, with: song.flatMap { next?.steps(after: $0) } ?? []) { done in
             Task { @MainActor in
                 guard self.feeds[id] != nil, self.asked[id] == next?.key else { return }
                 if done {
@@ -357,16 +400,16 @@ final class SeaglassEngine {
         }
     }
 
-    /// The next song, when it can follow in the same sound: the karaoke's two parts end with their song.
-    private var follower: EngineNext? {
-        guard let next, song?.parts == 1, next.song.parts == 1 else { return nil }
-        return next
+    /// What a feed that plays `song`, and the one after it, needs.
+    private func lanes(for song: EngineSong) -> Int {
+        let segments = [song, next?.song].compactMap { $0 }.flatMap { [$0.segment] + ($0.mix.map { [$0.segment] } ?? []) }
+        return segments.allSatisfy { $0.parts == 1 } ? EngineFeed.whole : EngineFeed.parted
     }
 
     /// The same, when its join is still ahead of `time`.
     private func follower(of song: EngineSong, from time: Double) -> EngineNext? {
-        guard let next = follower else { return nil }
-        if let at = next.join.at, at < time + song.segment.offset + 0.05 { return nil }
+        guard let next else { return nil }
+        if let at = next.join.at, at < time + 0.05 { return nil }
         return next
     }
 
@@ -401,14 +444,14 @@ final class SeaglassEngine {
         if wantsPlay, !isChanging { renderer.setLevel(level) }
     }
 
-    func setSpeed(_ speed: Float, keepsPitch: Bool) {
-        guard speed != self.speed || keepsPitch != self.keepsPitch else { return }
-        // At its own speed the sound goes through nothing at all; another speed needs its unit in the way.
-        let same = (speed == 1) == (self.speed == 1) && (keepsPitch == self.keepsPitch || speed == 1)
-        self.speed = speed
-        self.keepsPitch = keepsPitch
+    func setTone(_ tone: EngineTone) {
+        guard tone != self.tone else { return }
+        // As the songs are the sound goes through nothing at all; otherwise it needs a unit in the way.
+        let same = tone.path == self.tone.path
+        self.tone = tone
         if same {
-            if speed != 1 { output.setSpeed(speed) }
+            // Not set up for it yet: it will be, with this one.
+            if tone.path != .none, !needsSetup { output.setTone(tone) }
             return
         }
         needsSetup = true
@@ -416,35 +459,70 @@ final class SeaglassEngine {
         if output.isRunning, wantsPlay, currentID != 0 { startSound() }
     }
 
+    /// Goes round a stretch of the song, its own time, from now until told otherwise (nil) or until a seek
+    /// out of it. A song already past the end goes back into it, in step. False: there is no time left for it.
+    @discardableResult
+    func setLoop(_ loop: EngineLoop?) -> Bool {
+        guard loop != self.loop else { return true }
+        guard var song, currentID != 0 else { return false }
+        if let loop {
+            guard loop.start >= 0, loop.length >= 0.1 else { return false }
+            if let mix = song.mix {
+                // The mix that brings it in isn't the song: once it is over, the song's own file from here on.
+                guard time >= mix.until || loop.start >= mix.until else { return false }
+                if time >= mix.until { song.mix = nil }
+                self.song = song
+            }
+        }
+        let before = self.loop
+        self.loop = loop
+        if let target = pending?.seek {
+            change(to: song, at: target)
+            return true
+        }
+        guard changeAhead() else {
+            self.loop = before
+            return false
+        }
+        return true
+    }
+
     /// Makes what plays again from a moment ahead, and crosses into it there. `old`: what plays now, when it
-    /// is another file, to line the new one up on.
-    private func changeAhead(from old: EngineSong? = nil, attempt: Int = 0) {
+    /// is another file, to line the new one up on. False: the next song is too near.
+    @discardableResult
+    private func changeAhead(from old: EngineSong? = nil, attempt: Int = 0) -> Bool {
         settle()
-        guard let song else { return }
+        guard let song else { return false }
+        // A change not yet heard gives way to this one, which has to be lined up on the same.
+        let old = (pending == nil ? nil : replaced) ?? old
+        replaced = old
         guard output.isRunning, wantsPlay, let feed = feeds[currentID], renderer.playingFeed == currentID else {
-            return change(to: song, at: time, isSeek: false)
+            change(to: song, at: time, isSeek: false)
+            return true
         }
         var frame = feed.position + Int(Self.changeLead * Double(attempt + 1) * rate * Double(max(1, speed)))
         guard let near = feed.place(at: frame), near.song == turn else {
             // The next song is about to start: this one is left as it is.
-            return
+            return false
         }
         // Not in the middle of the mix that brings it in: that isn't this song's file yet.
         if let mix = song.mix, old != nil, near.time < mix.until + 0.1 { frame += Int((mix.until + 0.1 - near.time) * rate) }
-        guard let place = feed.place(at: frame), place.song == turn, frame < feed.lastFrame ?? Int.max else { return }
-        let made = makeFeed(rate: rate, parts: song.parts)
+        guard let place = feed.place(at: frame), place.song == turn, frame < feed.lastFrame ?? Int.max else { return false }
+        // Past the end of the loop by then: in it, on the same beat.
+        let start = loop?.place(of: place.time) ?? place.time
+        let made = makeFeed(rate: rate, lanes: lanes(for: song))
         let id = made.id, playing = currentID
         pending = (id, nil, attempt)
-        let plan = song.steps(from: place.time)
+        let plan = song.steps(from: start)
         var twin: EngineSegment?
         if let old, old.segment.file != song.segment.file || old.parts != song.parts {
             twin = old.segment
-            twin?.from = place.time + old.segment.offset
+            twin?.from = start + old.segment.offset
         }
-        let next = follower(of: song, from: place.time)
+        let next = follower(of: song, from: start)
         plans[id] = next
-        asked[id] = follower?.key
-        made.start(plan.first, then: plan.then + (next?.steps ?? []), twin: twin, ready: {
+        asked[id] = self.next?.key
+        made.start(plan.first, then: plan.then + (next?.steps(after: song) ?? []), twin: twin, loop: loop(in: song), ready: {
             Task { @MainActor in
                 guard self.pending?.id == id, self.feeds[id] != nil else { return }
                 guard self.output.isRunning, self.wantsPlay else {
@@ -457,24 +535,34 @@ final class SeaglassEngine {
             }
         }, failed: { message in Task { @MainActor in self.feedFailed(id, message) } },
            nextFailed: { message in Task { @MainActor in self.nextFeedFailed(id, message) } })
+        return true
+    }
+
+    /// The loop in the times of a song's file.
+    private func loop(in song: EngineSong) -> EngineLoop? {
+        loop.map { EngineLoop(start: $0.start + song.segment.offset, end: $0.end + song.segment.offset) }
     }
 
     /// Plays `song` from `time`, crossing into it as soon as it is ready. Not a seek: from the moment it is
     /// paused at.
     private func change(to song: EngineSong, at time: Double, isSeek: Bool = true) {
-        let made = makeFeed(rate: rate, parts: song.parts)
+        let time = loop?.place(of: time) ?? time
+        let made = makeFeed(rate: rate, lanes: lanes(for: song))
         let id = made.id
         pending = (id, time, 0)
         let plan = song.steps(from: time)
         let next = follower(of: song, from: time)
         plans[id] = next
-        asked[id] = follower?.key
-        made.start(plan.first, then: plan.then + (next?.steps ?? []), ready: {
+        asked[id] = self.next?.key
+        made.start(plan.first, then: plan.then + (next?.steps(after: song) ?? []), loop: loop(in: song), ready: {
             Task { @MainActor in
                 guard self.pending?.id == id else { return }
                 self.pending = nil
                 // Playing again meanwhile: the same moment twice would be heard, so it goes in ahead.
-                if !isSeek, self.wantsPlay, !self.renderer.isSilent { return self.changeAhead() }
+                if !isSeek, self.wantsPlay, !self.renderer.isSilent {
+                    self.changeAhead()
+                    return
+                }
                 self.put(made)
                 if self.wantsPlay {
                     made.setFlowing(true)
@@ -502,13 +590,13 @@ final class SeaglassEngine {
         letGo()
     }
 
-    private func makeFeed(rate: Double, parts: Int) -> EngineFeed {
+    private func makeFeed(rate: Double, lanes: Int) -> EngineFeed {
         // One that waited to take over gives way.
         if let old = pending?.id, old != currentID, let feed = feeds[old] {
             feed.cancel()
         }
         lastID += 1
-        let feed = EngineFeed(id: lastID, rate: rate, lanes: parts)
+        let feed = EngineFeed(id: lastID, rate: rate, lanes: lanes)
         feeds[lastID] = feed
         return feed
     }
@@ -532,7 +620,7 @@ final class SeaglassEngine {
         guard !output.isRunning else { return }
         if needsSetup || preparedRate != rate {
             renderer.prepare(rate: rate)
-            try output.prepare(rate: rate, speed: speed, keepsPitch: keepsPitch)
+            try output.prepare(rate: rate, tone: tone)
             preparedRate = rate
             needsSetup = false
         }
@@ -541,16 +629,25 @@ final class SeaglassEngine {
         } catch {
             // Set up for a route that is gone: once more from the start.
             needsSetup = true
-            try output.prepare(rate: rate, speed: speed, keepsPitch: keepsPitch)
+            try output.prepare(rate: rate, tone: tone)
             needsSetup = false
             try output.start()
         }
     }
 
-    /// Stops the output once the sound has come down, unless it is wanted again.
-    private func rest(after seconds: Double) {
+    /// Stops the output once the sound has come down, unless it is wanted again. `fadingAt`: brought down
+    /// only then.
+    private func rest(after seconds: Double, fadingAt fading: Double? = nil) {
         stopToken += 1
         let token = stopToken
+        if let fading {
+            DispatchQueue.main.asyncAfter(deadline: .now() + fading) { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.stopToken == token, !self.wantsPlay else { return }
+                    self.renderer.setLevel(0)
+                }
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.stopToken == token, !self.wantsPlay else { return }
@@ -656,7 +753,7 @@ final class SeaglassEngine {
                 pending = nil
                 feeds[waiting.id]?.cancel()
                 if waiting.attempt < 3 {
-                    changeAhead(attempt: waiting.attempt + 1)
+                    changeAhead(from: replaced, attempt: waiting.attempt + 1)
                 } else if let song {
                     change(to: song, at: time)
                 }
@@ -675,6 +772,7 @@ final class SeaglassEngine {
             turn = place.song
             song = came.song
             if next?.key == came.key { next = nil }
+            loop = nil
             plans[currentID] = nil
             asked[currentID] = nil
             arrived?(came)
@@ -688,10 +786,13 @@ final class SeaglassEngine {
         if let last = feed.lastFrame, heard >= last {
             ended = true
             wantsPlay = false
-            renderer.setLevel(0)
             stopTimer()
             state = .paused
-            rest(after: 0.5)
+            // What a reverb still holds dies away by itself.
+            if tail > 0 { rest(after: tail + 0.1, fadingAt: tail) } else {
+                renderer.setLevel(0)
+                rest(after: 0.5)
+            }
             finished?()
             return
         }

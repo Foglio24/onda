@@ -259,6 +259,14 @@ enum Preferences {
     /// How far the tempo fader goes either way: 0.08, 0.15 (the default), 0.25 or 0.5.
     static let tempoRange = "playback.tempoRange"
     static let keyLock = "playback.keyLock"
+    /// On Seaglass's own engine: semitones up or down (-6…+6), and how much reverb and echo (0…1).
+    static let songKey = "playback.key"
+    static let reverb = "playback.reverb"
+    static let echo = "playback.echo"
+    /// The key lock as it was before "Slowed + reverb" or "Nightcore", which turn it off.
+    static let keyLockBefore = "playback.keyLock.beforePreset"
+    /// The fader's range as it was before "Nightcore", when that needed a wider one.
+    static let tempoRangeBefore = "playback.tempoRange.beforePreset"
     static let lyricsTranslate = "lyrics.translate"
     /// The translation has been turned on at least once: with it off, open lyrics are translated anyway in
     /// the background, so turning it on shows them at once (see `LyricsTranslator.prepare`).

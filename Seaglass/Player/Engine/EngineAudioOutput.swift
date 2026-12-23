@@ -4,14 +4,16 @@ import CoreAudio // UnsafeMutableAudioBufferListPointer: AVFoundation brings it 
 #endif
 import Foundation
 
-/// The engine's sound out of the device: AVAudioEngine, with the equalizer and Seaglass's own processing in
-/// the same callback as the songs, and the system's time stretching only when the tempo is changed. At its
-/// own speed the sound goes through nothing else.
+/// The engine's sound out of the device: AVAudioEngine, with the reverb and echo, the equalizer and Seaglass's
+/// own processing in the same callback as the songs, and the system's time stretching only when the tempo or
+/// the key is changed. As the songs are, the sound goes through nothing else.
 @MainActor
 final class EngineAudioOutput: EngineOutput {
     var stoppedByItself: (() -> Void)?
 
     private let renderer: EngineRenderer
+    /// Kept from one setup to the next: what a reverb holds goes on through a change of tempo.
+    private let effects = EngineEffects(parameters: .shared)
     private var engine: AVAudioEngine?
     private var unit: AVAudioUnit?
     /// The device's rate the engine was set up for.
@@ -52,31 +54,27 @@ final class EngineAudioOutput: EngineOutput {
         var errorDescription: String? { "no audio output" }
     }
 
-    func prepare(rate: Double, speed: Float, keepsPitch: Bool) throws {
+    func prepare(rate: Double, tone: EngineTone) throws {
         discard()
         followRate(rate)
         guard let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2) else { throw NoOutput() }
         let engine = AVAudioEngine()
-        let source = Self.makeSource(renderer, format: format)
+        effects.prepare(rate: rate)
+        let source = Self.makeSource(renderer, effects: effects, format: format)
         engine.attach(source)
-        if speed == 1 {
-            engine.connect(source, to: engine.mainMixerNode, format: format)
-        } else {
-            let unit: AVAudioUnit
-            if keepsPitch {
-                let stretch = AVAudioUnitTimePitch()
-                stretch.rate = speed
-                unit = stretch
-            } else {
-                // As a turntable: faster is higher.
-                let turntable = AVAudioUnitVarispeed()
-                turntable.rate = speed
-                unit = turntable
-            }
+        switch tone.path {
+        case .none: unit = nil
+        case .stretch: unit = AVAudioUnitTimePitch()
+        // As a turntable: faster is higher.
+        case .turntable: unit = AVAudioUnitVarispeed()
+        }
+        if let unit {
+            setTone(tone)
             engine.attach(unit)
             engine.connect(source, to: unit, format: format)
             engine.connect(unit, to: engine.mainMixerNode, format: format)
-            self.unit = unit
+        } else {
+            engine.connect(source, to: engine.mainMixerNode, format: format)
         }
         deviceRate = engine.outputNode.outputFormat(forBus: 0).sampleRate
         guard deviceRate > 0 else {
@@ -97,9 +95,12 @@ final class EngineAudioOutput: EngineOutput {
         measured.at = -1
     }
 
-    func setSpeed(_ speed: Float) {
-        (unit as? AVAudioUnitTimePitch)?.rate = speed
-        (unit as? AVAudioUnitVarispeed)?.rate = speed
+    func setTone(_ tone: EngineTone) {
+        if let stretch = unit as? AVAudioUnitTimePitch {
+            stretch.rate = tone.speed
+            stretch.pitch = tone.cents
+        }
+        (unit as? AVAudioUnitVarispeed)?.rate = tone.speed
     }
 
     func start() throws {
@@ -147,7 +148,7 @@ final class EngineAudioOutput: EngineOutput {
     }
 
     /// Made outside the main actor: the audio thread runs what is in here.
-    nonisolated private static func makeSource(_ renderer: EngineRenderer, format: AVAudioFormat) -> AVAudioSourceNode {
+    nonisolated private static func makeSource(_ renderer: EngineRenderer, effects: EngineEffects, format: AVAudioFormat) -> AVAudioSourceNode {
         let equalizer = EqualizerProcessor(parameters: .shared), sound = SoundProcessor(parameters: .shared)
         equalizer.prepare(format: format.streamDescription.pointee)
         sound.prepare(format: format.streamDescription.pointee)
@@ -157,6 +158,7 @@ final class EngineAudioOutput: EngineOutput {
                   let right = buffers[1].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
             let count = Int(frames)
             renderer.render(left, right, frames: count)
+            effects.process(left, right, frames: count)
             equalizer.process(buffers, frames: count)
             sound.process(buffers, frames: count)
             renderer.applyVolume(left, right, frames: count)
@@ -166,10 +168,14 @@ final class EngineAudioOutput: EngineOutput {
 }
 
 extension EngineSong {
-    /// A song played from the karaoke's two parts.
-    static func parts(_ stems: StemFiles, trackID: String, gain: Float) -> EngineSong {
-        EngineSong(trackID: trackID, segment: EngineSegment(file: stems.instrumental, open: {
-            [try open(stems.vocals), try open(stems.instrumental)]
-        }, gain: gain), parts: 2)
+    /// A song played from the karaoke's two parts. `offset`: how much later its music is in them than in the
+    /// song's own file (see `EngineAligner`).
+    static func parts(_ stems: StemFiles, trackID: String, gain: Float, offset: Double) -> EngineSong {
+        EngineSong(trackID: trackID, segment: parted(voice: stems.vocals, backing: stems.instrumental, gain: gain, offset: offset))
+    }
+
+    /// Two files heard together, each at its own volume.
+    static func parted(voice: URL, backing: URL, gain: Float = 1, offset: Double) -> EngineSegment {
+        EngineSegment(file: backing, open: { [try open(voice), try open(backing)] }, gain: gain, offset: offset, parts: 2, voice: voice)
     }
 }

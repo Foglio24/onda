@@ -30,6 +30,11 @@ struct VocalActivity: Codable, Equatable, Sendable {
     var version = VocalActivity.currentVersion
     var regions: [Region] = []
 
+    /// Nobody sings in it, from its start to its end: a song played without its voice.
+    static func silent(_ duration: Double) -> VocalActivity {
+        VocalActivity(regions: [Region(start: 0, values: [UInt8](repeating: 0, count: max(1, Int((duration / step).rounded(.up)) + 4)))])
+    }
+
     /// The chance a voice sings at a time of the song; nil where it wasn't measured.
     func presence(at time: Double) -> Double? {
         for region in regions where time >= region.start && time < region.end && !region.values.isEmpty {

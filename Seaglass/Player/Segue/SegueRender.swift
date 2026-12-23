@@ -512,9 +512,10 @@ enum SegueRender {
     /// next song to its end, at its gain: the player plays this one file from the take-over to the
     /// song's end, so nothing changes after the mix (no other file, no other level, no seam). At the
     /// next song's own rate (the playing song resampled to it if it differs), so its samples go on
-    /// exactly as decoded; 16-bit.
+    /// exactly as decoded; 16-bit. `rest`: only that many seconds of it after the mix, for a player that goes
+    /// on in the song's own file (Seaglass's engine).
     static func render(_ plan: SeguePlan, outgoing: URL, incoming: URL, outgoingGain: Float, incomingGain: Float,
-                       to destination: URL) async throws -> Result {
+                       to destination: URL, rest: Double? = nil) async throws -> Result {
         let outgoingSpan = outgoingRange(plan), incomingSpan = incomingRange(plan)
         let b = try await decode(incoming, from: incomingSpan.from, to: incomingSpan.to, sampleRate: nil)
         let a = try await decode(outgoing, from: outgoingSpan.from, to: outgoingSpan.to, sampleRate: b.sampleRate)
@@ -526,7 +527,8 @@ enum SegueRender {
         // From the first decoding (the mix's last frames are its samples) onto the second, over 50 ms.
         let firstKnown = Int(((result.join - b.origin) * b.sampleRate).rounded())
         result.restDifference = try await appendSong(of: incoming, from: result.join, sampleRate: b.sampleRate,
-                                                     gain: incomingGain, to: writer, blend: Int(0.05 * b.sampleRate)) { k in
+                                                     gain: incomingGain, to: writer, blend: Int(0.05 * b.sampleRate),
+                                                     limit: rest.map { Int(($0 * b.sampleRate).rounded()) } ?? .max) { k in
             let index = firstKnown + k
             return index >= 0 && index < b.frames ? (b.left[index] * incomingGain, b.right[index] * incomingGain) : nil
         }
@@ -540,9 +542,9 @@ enum SegueRender {
     /// last ones), already at its gain, nil past what is known: the first `blend` frames cross over from
     /// it to the new decoding, so a decoder that doesn't give the very same samples twice (a lossy one
     /// started elsewhere) is never heard as a step. Returns the largest difference between the two
-    /// where both are known (0: the song follows on exactly).
+    /// where both are known (0: the song follows on exactly). No more than `limit` frames.
     private static func appendSong(of url: URL, from start: Double, sampleRate: Double, gain: Float, to writer: Writer,
-                                   blend: Int, before: (Int) -> (Float, Float)?) async throws -> Float {
+                                   blend: Int, limit: Int = .max, before: (Int) -> (Float, Float)?) async throws -> Float {
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .audio).first else { throw RenderError.noAudio }
         let duration = try await asset.load(.duration).seconds
@@ -571,7 +573,7 @@ enum SegueRender {
         var known = true
         var difference: Float = 0
         let blendFrames = max(1, blend)
-        while let sample = output.copyNextSampleBuffer() {
+        while written < limit, let sample = output.copyNextSampleBuffer() {
             try Task.checkCancellation()
             guard let block = CMSampleBufferGetDataBuffer(sample) else { continue }
             let values = CMBlockBufferGetDataLength(block) / MemoryLayout<Float>.size
@@ -588,7 +590,7 @@ enum SegueRender {
             }
             guard status == noErr else { throw RenderError.unreadable }
             var index = 0
-            while index + 1 < values {
+            while index + 1 < values, written < limit {
                 if let remaining = skip, remaining > 0 {
                     skip = remaining - 1
                 } else {
@@ -617,7 +619,11 @@ enum SegueRender {
                 index += 2
             }
         }
-        guard reader.status == .completed else { throw reader.error ?? RenderError.unreadable }
+        if written >= limit {
+            reader.cancelReading()
+        } else {
+            guard reader.status == .completed else { throw reader.error ?? RenderError.unreadable }
+        }
         if count > 0 { try writer.write(left, right, count) }
         return difference
     }

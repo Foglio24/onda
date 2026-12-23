@@ -41,6 +41,8 @@ final class EngineRenderer: @unchecked Sendable {
         var feed: Unmanaged<EngineFeed>
         var left: Float = 0, right: Float = 0
         var sounds = false
+        /// How far it has come back from silence: its own, as it may be left for another before it is done.
+        var back: Float = 1
     }
     private var playing: Strand?
     private var leaving: Strand?
@@ -53,10 +55,11 @@ final class EngineRenderer: @unchecked Sendable {
     private var isFresh = false
     private var voiceNow: Float = 1
     private var backingNow: Float = 1
-    /// Where a feed runs out, its last frame dies away instead of stopping dead; and how far one that has
-    /// sound again has come back.
+    /// Where they are going, for the stretch being made.
+    private var voiceTarget: Float = 1
+    private var backingTarget: Float = 1
+    /// Where a feed runs out, its last frame dies away instead of stopping dead.
     private var restLeft: Float = 0, restRight: Float = 0
-    private var back: Float = 1
     private var step: Float = 0.001
     private let scratch: UnsafeMutablePointer<Float>
     private static let rampSeconds = 0.02
@@ -101,7 +104,6 @@ final class EngineRenderer: @unchecked Sendable {
         playingID.store(feed?.id ?? 0, ordering: .releasing)
         volume = 0
         isFresh = feed?.startsClean ?? false
-        back = 1
         restLeft = 0
         restRight = 0
         voiceNow = Float(bitPattern: voice.load(ordering: .relaxed))
@@ -219,7 +221,7 @@ final class EngineRenderer: @unchecked Sendable {
         isFresh = clean
         // Out of silence there is nothing to cross with: a song's first sample is heard as it is, any
         // other moment comes in ramped.
-        back = leaving == nil && !clean ? 0 : 1
+        if leaving == nil, !clean { playing?.back = 0 }
         playingID.store(playing?.feed._withUnsafeGuaranteedRef { $0.id } ?? 0, ordering: .releasing)
     }
 
@@ -227,7 +229,7 @@ final class EngineRenderer: @unchecked Sendable {
         guard let going = leaving else { return }
         going.feed._withUnsafeGuaranteedRef { $0.release() }
         leaving = nil
-        back = 1
+        playing?.back = 1
     }
 
     private func fill(_ left: UnsafeMutablePointer<Float>, _ right: UnsafeMutablePointer<Float>, count: Int) {
@@ -235,21 +237,19 @@ final class EngineRenderer: @unchecked Sendable {
         var hole = count, holeLeft: Float = 0, holeRight: Float = 0
         var otherHole = count, otherLeft: Float = 0, otherRight: Float = 0
 
+        voiceTarget = Float(bitPattern: voice.load(ordering: .relaxed))
+        backingTarget = Float(bitPattern: backing.load(ordering: .relaxed))
         let got = playing == nil ? 0 : read(&playing!, left, right, count: count)
         for i in got..<max(got, count) {
             left[i] = 0
             right[i] = 0
         }
-        if back < 1 {
-            for i in 0..<got {
-                back = min(1, back + step)
-                left[i] *= back
-                right[i] *= back
-            }
-        }
+        if playing != nil { comeBack(&playing!, left, right, got) }
+        defer { moveParts(by: count) }
         if leaving != nil {
             let wasLeft = scratch + 4 * Self.block, wasRight = wasLeft + Self.block
             let there = read(&leaving!, wasLeft, wasRight, count: count)
+            comeBack(&leaving!, wasLeft, wasRight, there)
             for i in 0..<got {
                 let up = crossing(fadeDone + i).up
                 left[i] *= up
@@ -276,8 +276,6 @@ final class EngineRenderer: @unchecked Sendable {
         } else if playing != nil, let ended = close(&playing!, left, right, got: got, of: count) {
             (hole, holeLeft, holeRight) = (got, ended.0, ended.1)
         }
-        // The song's end, or a feed that fell behind: it comes back from nothing.
-        if hole < count { back = 0 }
         guard restLeft != 0 || restRight != 0 || hole < count || otherHole < count else { return }
         for i in 0..<count {
             if i == hole {
@@ -292,6 +290,16 @@ final class EngineRenderer: @unchecked Sendable {
             restRight = abs(restRight) < 1e-6 ? 0 : restRight * Self.decay
             left[i] += restLeft
             right[i] += restRight
+        }
+    }
+
+    @inline(__always)
+    private func comeBack(_ strand: inout Strand, _ left: UnsafeMutablePointer<Float>, _ right: UnsafeMutablePointer<Float>, _ count: Int) {
+        guard strand.back < 1 else { return }
+        for i in 0..<count {
+            strand.back = min(1, strand.back + step)
+            left[i] *= strand.back
+            right[i] *= strand.back
         }
     }
 
@@ -312,28 +320,56 @@ final class EngineRenderer: @unchecked Sendable {
         }
         guard got < count, strand.sounds else { return nil }
         strand.sounds = false
+        // The song's end, or a feed that fell behind: it comes back from nothing.
+        strand.back = 0
         strand.feed._withUnsafeGuaranteedRef { if !$0.isOver { gaps.add(1, ordering: .relaxed) } }
         return (strand.left, strand.right)
+    }
+
+    /// The two parts of a loud song are encoded each on its own, and may go over full scale together, where
+    /// the output would cut them flat: the last three hundredths are rounded off instead. Below, untouched.
+    @inline(__always)
+    private static func rounded(_ x: Float) -> Float {
+        let size = abs(x)
+        guard size > 0.97 else { return x }
+        let held = 0.97 + 0.03 * tanhf((size - 0.97) / 0.03)
+        return x < 0 ? -held : held
+    }
+
+    @inline(__always)
+    private static func towards(_ target: Float, from value: Float, by step: Float) -> Float {
+        value < target ? min(target, value + step) : max(target, value - step)
+    }
+
+    /// The karaoke's volumes after `count` frames.
+    @inline(__always)
+    private func moveParts(by count: Int) {
+        voiceNow = Self.towards(voiceTarget, from: voiceNow, by: step * Float(count))
+        backingNow = Self.towards(backingTarget, from: backingNow, by: step * Float(count))
     }
 
     /// A feed's next frames, its parts together: how many there were.
     private func read(_ strand: inout Strand, _ left: UnsafeMutablePointer<Float>, _ right: UnsafeMutablePointer<Float>, count: Int) -> Int {
         strand.feed._withUnsafeGuaranteedRef { feed in
             let got = min(count, feed.available())
-            if feed.lanes == 1 {
+            if feed.lanes == EngineFeed.whole {
                 feed.copy(lane: 0, left, right, count: got)
             } else {
+                // A song in one piece is as it is; one in two parts has each at its volume.
+                feed.copy(lane: 2, left, right, count: got)
                 let voiceLeft = scratch, voiceRight = scratch + Self.block
                 let backingLeft = scratch + 2 * Self.block, backingRight = scratch + 3 * Self.block
                 feed.copy(lane: 0, voiceLeft, voiceRight, count: got)
                 feed.copy(lane: 1, backingLeft, backingRight, count: got)
-                let voiceTarget = Float(bitPattern: voice.load(ordering: .relaxed))
-                let backingTarget = Float(bitPattern: backing.load(ordering: .relaxed))
+                // Two feeds that cross have the same volumes at each frame: moved on after both (`moveParts`).
+                var voiceNow = voiceNow, backingNow = backingNow
                 for i in 0..<got {
-                    voiceNow = voiceNow < voiceTarget ? min(voiceTarget, voiceNow + step) : max(voiceTarget, voiceNow - step)
-                    backingNow = backingNow < backingTarget ? min(backingTarget, backingNow + step) : max(backingTarget, backingNow - step)
-                    left[i] = voiceLeft[i] * voiceNow + backingLeft[i] * backingNow
-                    right[i] = voiceRight[i] * voiceNow + backingRight[i] * backingNow
+                    voiceNow = Self.towards(voiceTarget, from: voiceNow, by: step)
+                    backingNow = Self.towards(backingTarget, from: backingNow, by: step)
+                    let l = voiceLeft[i] * voiceNow + backingLeft[i] * backingNow
+                    let r = voiceRight[i] * voiceNow + backingRight[i] * backingNow
+                    if l != 0 { left[i] = Self.rounded(left[i] + l) }
+                    if r != 0 { right[i] = Self.rounded(right[i] + r) }
                 }
             }
             feed.consume(got)

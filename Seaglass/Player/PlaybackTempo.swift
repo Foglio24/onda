@@ -27,6 +27,18 @@ enum PlaybackTempo {
         UserDefaults.standard.object(forKey: Preferences.keyLock) as? Bool ?? true
     }
 
+    /// Seaglass's own engine only: semitones up or down, and how much reverb and echo.
+    static let keyLimit = 6
+
+    static var key: Int { max(-keyLimit, min(keyLimit, UserDefaults.standard.integer(forKey: Preferences.songKey))) }
+    static var reverb: Float { amount(Preferences.reverb) }
+    static var echo: Float { amount(Preferences.echo) }
+
+    private static func amount(_ key: String) -> Float {
+        let value = UserDefaults.standard.float(forKey: key)
+        return value.isFinite ? max(0, min(1, value)) : 0
+    }
+
     /// The rate songs play at.
     static var rate: Float { Float(1 + tempo) }
 
@@ -42,4 +54,17 @@ enum PlaybackTempo {
         let rounded = (clamped * 1000).rounded() / 1000
         return abs(rounded) < 0.003 ? 0 : rounded
     }
+}
+
+/// Two ways of hearing a song that have a name of their own: its tempo as on a turntable (slower is lower,
+/// faster is higher), and the first in a large hall. On Seaglass's own engine only.
+enum TempoPreset: CaseIterable, Identifiable {
+    case slowed, nightcore
+
+    var id: Self { self }
+    var tempo: Double { self == .slowed ? -0.15 : 0.25 }
+    var reverb: Float { self == .slowed ? 0.45 : 0 }
+    /// Names, the same in every language.
+    var title: String { self == .slowed ? "Slowed + reverb" : "Nightcore" }
+    var symbol: String { self == .slowed ? "moon.stars" : "bolt" }
 }

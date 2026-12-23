@@ -9,8 +9,15 @@ struct EngineSegment: Sendable {
     /// Where it starts, in the file's seconds.
     var from = 0.0
     var gain: Float = 1
-    /// The file's time less the song's: 0 but for a mix, whose file starts before the song does.
+    /// The file's time less the song's: a mix's file starts before the song does, and the karaoke's two parts
+    /// may have been made from another file of the song.
     var offset = 0.0
+    /// How many `open` gives.
+    var parts = 1
+    /// The file of the first of two parts (`file` is the other's).
+    var voice: URL?
+
+    var files: [URL] { [file, voice].compactMap { $0 } }
 }
 
 /// How a segment follows the one before it.
@@ -33,6 +40,28 @@ struct EngineStep: Sendable {
     var startsSong = false
 }
 
+/// A stretch of the playing song that goes round and round, in its file's seconds. What follows the song
+/// waits until it is let go.
+struct EngineLoop: Sendable, Equatable {
+    var start: Double
+    var end: Double
+    /// The last moments before `end` cross into those before `start`: the beat at `start` is heard whole, and
+    /// every round is as long as the stretch, to the sample.
+    static let fade = 0.012
+    /// Frames of that before the end: none for a song's very first moments, which have nothing before them and
+    /// cross with what comes after the end.
+    func lead(rate: Double) -> Int { start >= Self.fade + 0.001 ? Int((Self.fade * rate).rounded()) : 0 }
+
+    var length: Double { end - start }
+
+    /// Where a song at `time` is in the stretch: as it is before its end; past it, as many beats into it as
+    /// it has gone beyond.
+    func place(of time: Double) -> Double {
+        guard time >= end, length > 0 else { return time }
+        return start + (time - start).truncatingRemainder(dividingBy: length)
+    }
+}
+
 /// A continuous stretch of sound: segments joined to the sample on a queue of its own, a few seconds
 /// ahead of what is heard, into a ring the audio thread reads without waiting. One writer (the queue),
 /// one reader (the audio thread).
@@ -45,8 +74,10 @@ final class EngineFeed: @unchecked Sendable {
 
     let id: Int
     let rate: Double
-    /// 1, or 2 for the karaoke: the voice and the backing, each at its volume as it is heard.
+    /// 1, or 3 with the karaoke: the voice and the backing, each at its volume as it is heard, and whole songs,
+    /// which come before or after a song in two parts and are heard as they are.
     let lanes: Int
+    static let whole = 1, parted = 3
     let capacity: Int
     private let mask: Int
     private let kept: Int
@@ -83,6 +114,8 @@ final class EngineFeed: @unchecked Sendable {
         let segment: EngineSegment
         let song: Int
         let readers: [EngineReader]
+        /// The feed's lane of the first reader; the others follow.
+        let firstLane: Int
         /// The file's time of its first frame, and the frames read since.
         var start: Double
         var frames = 0
@@ -91,7 +124,8 @@ final class EngineFeed: @unchecked Sendable {
             self.segment = segment
             self.song = song
             readers = try segment.open().map { EngineReader($0, outputRate: rate) }
-            guard readers.count == lanes else { throw EngineFeedError.lanes }
+            guard readers.count == 1 || (readers.count == 2 && lanes == EngineFeed.parted) else { throw EngineFeedError.lanes }
+            firstLane = readers.count == 1 ? lanes - 1 : 0
             start = segment.from
         }
 
@@ -103,8 +137,14 @@ final class EngineFeed: @unchecked Sendable {
     }
     private var voice: Voice?
     private var steps: [EngineStep] = []
-    /// A crossing of two different songs, made whole and then written as there is room.
-    private var crossed: (left: [Float], right: [Float], written: Int)?
+    private var loop: EngineLoop?
+    /// A crossing, made whole and then written as there is room: the lanes that sound in it.
+    private struct Crossing {
+        var lanes: [(lane: Int, left: [Float], right: [Float])]
+        let count: Int
+        var written = 0
+    }
+    private var crossed: Crossing?
     private var ended = false
     private var cancelled = false
     private var flowing = false
@@ -136,10 +176,11 @@ final class EngineFeed: @unchecked Sendable {
     // MARK: Making
 
     /// Starts making the sound: `first` from its `from`, then `steps`. `twin`, the same music in the file
-    /// playing now, from the same moment of the song: `first` is lined up on it. `ready` is called once,
+    /// playing now, from the same moment of the song: `first` is lined up on it. `loop`: the song's own file
+    /// goes round there, and `steps` wait. `ready` is called once,
     /// when there is enough to start; `failed` when the song can't be read (or the feed is cancelled before
     /// it is ready); `nextFailed` when only the song after it can't: this one plays on to its end.
-    func start(_ first: EngineSegment, then steps: [EngineStep], twin: EngineSegment? = nil,
+    func start(_ first: EngineSegment, then steps: [EngineStep], twin: EngineSegment? = nil, loop: EngineLoop? = nil,
                ready: @escaping @Sendable () -> Void, failed: @escaping @Sendable (String) -> Void,
                nextFailed: @escaping @Sendable (String) -> Void = { _ in }) {
         queue.async {
@@ -158,6 +199,11 @@ final class EngineFeed: @unchecked Sendable {
                 }
                 try voice.seek(to: first.from + Double(shift) / self.rate)
                 self.voice = voice
+                self.loop = loop.map { loop in
+                    // Lined up as the song is.
+                    let moved = Double(shift) / self.rate
+                    return EngineLoop(start: loop.start + moved, end: loop.end + moved)
+                }
                 self.mark(voice, at: 0, shift: shift)
                 try self.pump()
             } catch {
@@ -245,37 +291,48 @@ final class EngineFeed: @unchecked Sendable {
     /// Up to a chunk more of the sound.
     private func produce() throws {
         if var waiting = crossed {
-            let count = min(Self.chunk, waiting.left.count - waiting.written)
-            waiting.left.withUnsafeBufferPointer { left in
-                waiting.right.withUnsafeBufferPointer { right in
-                    write(left.baseAddress! + waiting.written, right.baseAddress! + waiting.written, count: count, lane: 0, offset: 0)
+            let count = min(Self.chunk, waiting.count - waiting.written)
+            for part in waiting.lanes {
+                part.left.withUnsafeBufferPointer { left in
+                    part.right.withUnsafeBufferPointer { right in
+                        write(left.baseAddress! + waiting.written, right.baseAddress! + waiting.written, count: count, lane: part.lane)
+                    }
                 }
             }
+            for lane in 0..<lanes where !waiting.lanes.contains(where: { $0.lane == lane }) { silence(count, lane: lane) }
             advance(count)
             waiting.written += count
-            crossed = waiting.written == waiting.left.count ? nil : waiting
+            crossed = waiting.written == waiting.count ? nil : waiting
             return
         }
         guard let voice else { return finish() }
         var count = Self.chunk
-        if let at = steps.first?.join.at {
+        // The song's own file, after the mix that brings it in, comes before the loop.
+        if let loop, steps.first?.startsSong ?? true {
+            let left = Int(((loop.end - voice.start) * rate).rounded()) - loop.lead(rate: rate) - voice.frames
+            if left <= 0 { return try goRound(loop, in: voice, late: -left) }
+            count = min(count, left)
+        } else if let at = steps.first?.join.at {
             let left = Int(((at - voice.start) * rate).rounded()) - voice.frames
             if left <= 0 { return try cross(from: voice) }
             count = min(count, left)
         }
         var got = 0
-        for lane in 0..<lanes {
-            let made = try read(voice, lane: lane, count: count)
+        for part in voice.readers.indices {
+            let made = try read(voice, part: part, count: count)
             // Two parts of a song may end a few frames apart: the shorter goes on in silence.
             got = max(got, made)
         }
         if got > 0 {
-            for lane in 0..<lanes {
-                bufferLeft[lane].withUnsafeBufferPointer { left in
-                    bufferRight[lane].withUnsafeBufferPointer { right in
-                        write(left.baseAddress!, right.baseAddress!, count: got, lane: lane, offset: 0)
+            for part in voice.readers.indices {
+                bufferLeft[part].withUnsafeBufferPointer { left in
+                    bufferRight[part].withUnsafeBufferPointer { right in
+                        write(left.baseAddress!, right.baseAddress!, count: got, lane: voice.firstLane + part)
                     }
                 }
+            }
+            for lane in 0..<lanes where !(voice.firstLane..<voice.firstLane + voice.readers.count).contains(lane) {
+                silence(got, lane: lane)
             }
             voice.frames += got
             advance(got)
@@ -287,6 +344,13 @@ final class EngineFeed: @unchecked Sendable {
         do {
             let next = try Voice(step.segment, song: voice.song + (step.startsSong ? 1 : 0), rate: rate, lanes: lanes)
             try next.seek(to: step.segment.from)
+            if step.segment.from > 0 {
+                // Not from its first sample: in the middle of its sound, it comes in over a moment.
+                let total = Int((EngineLoop.fade * rate).rounded())
+                let coming = try Self.stretch(of: next, count: total)
+                next.frames = coming.got
+                crossed = blend([], from: 0, into: coming.parts, from: next.firstLane, count: total, equalPower: false)
+            }
             mark(next, at: written.load(ordering: .relaxed), shift: 0)
             self.voice = next
         } catch {
@@ -312,16 +376,17 @@ final class EngineFeed: @unchecked Sendable {
     private func cross(from outgoing: Voice) throws {
         let step = steps.removeFirst()
         let total = Int((step.join.fade * rate).rounded())
-        var left = [Float](repeating: 0, count: total), right = left
-        var otherLeft = left, otherRight = left
         let incoming: Voice
+        var coming: [(left: [Float], right: [Float])] = []
         do {
             // Everything that can go wrong with the next one, before the playing one moves on.
             incoming = try Voice(step.segment, song: outgoing.song + (step.startsSong ? 1 : 0), rate: rate, lanes: lanes)
             var shift = 0
             if step.join.aligned { shift = try offset(of: outgoing.readers, in: incoming, near: step.segment.from) }
             try incoming.seek(to: step.segment.from + Double(shift) / rate)
-            if total > 0 { incoming.frames = try Self.fill(incoming.readers[0], &otherLeft, &otherRight) }
+            if total > 0 {
+                (coming, incoming.frames) = try Self.stretch(of: incoming, count: total)
+            }
             // A mix lined up on the song before it is that much off its own times; the song's own file,
             // after the mix, is where its times come from.
             mark(incoming, at: written.load(ordering: .relaxed), shift: step.startsSong ? shift : 0)
@@ -330,42 +395,104 @@ final class EngineFeed: @unchecked Sendable {
         }
         voice = incoming
         guard total > 0 else { return }
-        let gainOut = outgoing.segment.gain, gainIn = incoming.segment.gain
         // A song that ends within the crossing goes on in silence.
-        _ = try Self.fill(outgoing.readers[0], &left, &right)
-        for i in 0..<total {
-            let x = (Double(i) + 0.5) / Double(total)
-            let down = gainOut * Float(step.join.equalPower ? cos(x * .pi / 2) : 1 - x)
-            let up = gainIn * Float(step.join.equalPower ? sin(x * .pi / 2) : x)
-            left[i] = left[i] * down + otherLeft[i] * up
-            right[i] = right[i] * down + otherRight[i] * up
-        }
-        if step.join.equalPower { Self.hold(&left, &right, rate: rate) }
-        crossed = (left, right, 0)
+        let going = try Self.stretch(of: outgoing, count: total).parts
+        crossed = blend(going, from: outgoing.firstLane, into: coming, from: incoming.firstLane, count: total,
+                        equalPower: step.join.equalPower)
     }
 
-    private static func fill(_ reader: EngineReader, _ left: inout [Float], _ right: inout [Float]) throws -> Int {
-        let total = left.count
-        return try left.withUnsafeMutableBufferPointer { l in
-            try right.withUnsafeMutableBufferPointer { r in try reader.read(l.baseAddress!, r.baseAddress!, count: total) }
+    /// The loop's end: the song goes back to its start, `late` frames past the join.
+    private func goRound(_ loop: EngineLoop, in voice: Voice, late: Int) throws {
+        let total = max(1, Int((EngineLoop.fade * rate).rounded()))
+        let going = try Self.stretch(of: voice, count: total).parts
+        let from = loop.start + Double(late - loop.lead(rate: rate)) / rate
+        try voice.seek(to: from)
+        let coming = try Self.stretch(of: voice, count: total).parts
+        voice.frames = total
+        mark(voice, at: written.load(ordering: .relaxed), shift: 0)
+        crossed = blend(going, from: voice.firstLane, into: coming, from: voice.firstLane, count: total, equalPower: false)
+    }
+
+    /// The next frames of each of a voice's parts at its gain, silence after their end, and how many there were.
+    private static func stretch(of voice: Voice, count: Int) throws -> (parts: [(left: [Float], right: [Float])], got: Int) {
+        var parts: [(left: [Float], right: [Float])] = [], most = 0
+        let gain = voice.segment.gain
+        for reader in voice.readers {
+            var left = [Float](repeating: 0, count: count), right = left
+            if count > 0 {
+                most = max(most, try left.withUnsafeMutableBufferPointer { l in
+                    try right.withUnsafeMutableBufferPointer { r in try reader.read(l.baseAddress!, r.baseAddress!, count: count) }
+                })
+            }
+            if gain != 1 {
+                for i in 0..<count {
+                    left[i] *= gain
+                    right[i] *= gain
+                }
+            }
+            parts.append((left, right))
         }
+        return (parts, most)
+    }
+
+    /// Two stretches of the same length, the first giving way to the second, lane by lane.
+    private func blend(_ going: [(left: [Float], right: [Float])], from goingLane: Int,
+                       into coming: [(left: [Float], right: [Float])], from comingLane: Int, count: Int, equalPower: Bool) -> Crossing {
+        var made: [(lane: Int, left: [Float], right: [Float])] = []
+        for lane in 0..<lanes {
+            let old = going.indices.contains(lane - goingLane) ? going[lane - goingLane] : nil
+            let new = coming.indices.contains(lane - comingLane) ? coming[lane - comingLane] : nil
+            guard old != nil || new != nil else { continue }
+            var left = [Float](repeating: 0, count: count), right = left
+            for i in 0..<count {
+                let x = (Double(i) + 0.5) / Double(count)
+                let down = Float(equalPower ? cos(x * .pi / 2) : 1 - x), up = Float(equalPower ? sin(x * .pi / 2) : x)
+                if let old {
+                    left[i] += old.left[i] * down
+                    right[i] += old.right[i] * down
+                }
+                if let new {
+                    left[i] += new.left[i] * up
+                    right[i] += new.right[i] * up
+                }
+            }
+            made.append((lane, left, right))
+        }
+        if equalPower, let gains = Self.hold(made, count: count, rate: rate) {
+            for lane in made.indices {
+                for i in 0..<count {
+                    made[lane].left[i] *= gains[i]
+                    made[lane].right[i] *= gains[i]
+                }
+            }
+        }
+        return Crossing(lanes: made, count: count)
     }
 
     /// Two songs together may go over full scale, which the output would cut flat. The level comes down
     /// around such a peak instead, a few milliseconds before it and back after it, too slowly to be heard
-    /// as anything but the level; the stretch's two ends stay as they are, so it joins the rest.
-    private static func hold(_ left: inout [Float], _ right: inout [Float], rate: Double) {
-        let count = left.count
+    /// as anything but the level; the stretch's two ends stay as they are, so it joins the rest. The gain of
+    /// each frame, for all the lanes, which are counted all sounding; nil when nothing needs it.
+    private static func hold(_ lanes: [(lane: Int, left: [Float], right: [Float])], count: Int, rate: Double) -> [Float]? {
         let ceiling: Float = 0.985
-        guard (0..<count).contains(where: { max(abs(left[$0]), abs(right[$0])) > ceiling }) else { return }
-        let reach = max(8, Int(0.008 * rate))
         // The least gain needed within `reach` of each frame, by blocks, then smoothed over the same
         // reach: never above what a peak needs, never a corner.
         var needed = [Float](repeating: 1, count: count)
+        var goesOver = false
         for i in 0..<count {
-            let peak = max(abs(left[i]), abs(right[i]))
-            if peak > ceiling { needed[i] = ceiling / peak }
+            var left: Float = 0, right: Float = 0
+            for lane in lanes {
+                left += lane.left[i]
+                right += lane.right[i]
+            }
+            let peak = max(abs(left), abs(right))
+            if peak > ceiling {
+                needed[i] = ceiling / peak
+                goesOver = true
+            }
         }
+        guard goesOver else { return nil }
+        let reach = max(8, Int(0.008 * rate))
         var lowest = [Float](repeating: 1, count: count)
         var window: [Int] = []
         var head = 0
@@ -393,11 +520,9 @@ final class EngineFeed: @unchecked Sendable {
             lowest = smooth
         }
         let edge = max(1, min(count / 4, Int(0.02 * rate)))
-        for i in 0..<count {
+        return (0..<count).map { i in
             let inside = Float(min(edge, min(i, count - 1 - i))) / Float(edge)
-            let gain = 1 + (lowest[i] - 1) * inside
-            left[i] *= gain
-            right[i] *= gain
+            return 1 + (lowest[i] - 1) * inside
         }
     }
 
@@ -422,11 +547,11 @@ final class EngineFeed: @unchecked Sendable {
     }
 
     /// One part's next frames, at the segment's gain, silence after its end.
-    private func read(_ voice: Voice, lane: Int, count: Int) throws -> Int {
+    private func read(_ voice: Voice, part: Int, count: Int) throws -> Int {
         let gain = voice.segment.gain
-        return try bufferLeft[lane].withUnsafeMutableBufferPointer { left in
-            try bufferRight[lane].withUnsafeMutableBufferPointer { right in
-                let got = try voice.readers[lane].read(left.baseAddress!, right.baseAddress!, count: count)
+        return try bufferLeft[part].withUnsafeMutableBufferPointer { left in
+            try bufferRight[part].withUnsafeMutableBufferPointer { right in
+                let got = try voice.readers[part].read(left.baseAddress!, right.baseAddress!, count: count)
                 if gain != 1 {
                     for i in 0..<got {
                         left[i] *= gain
@@ -445,11 +570,25 @@ final class EngineFeed: @unchecked Sendable {
     private func mark(_ voice: Voice, at frame: Int, shift: Int) {
         // Lined up on the music, the song's time is where the music is, not where the files disagree.
         let time = voice.start - Double(shift) / rate - voice.segment.offset
-        marks.withLock { $0.append(Mark(frame: frame, song: voice.song, time: time)) }
+        // A loop leaves one at each round: those long gone by, further than the output can go back, go.
+        let gone = taken.load(ordering: .acquiring) - 4 * kept
+        marks.withLock { marks in
+            if marks.count > 64, let last = marks.lastIndex(where: { $0.frame <= gone }), last > 0 { marks.removeFirst(last) }
+            marks.append(Mark(frame: frame, song: voice.song, time: time))
+        }
     }
 
-    private func write(_ left: UnsafePointer<Float>, _ right: UnsafePointer<Float>, count: Int, lane: Int, offset: Int) {
-        let start = written.load(ordering: .relaxed) + offset
+    private func silence(_ count: Int, lane: Int) {
+        let start = written.load(ordering: .relaxed)
+        let l = samples + lane * 2 * capacity, r = l + capacity
+        for i in 0..<count {
+            l[(start + i) & mask] = 0
+            r[(start + i) & mask] = 0
+        }
+    }
+
+    private func write(_ left: UnsafePointer<Float>, _ right: UnsafePointer<Float>, count: Int, lane: Int) {
+        let start = written.load(ordering: .relaxed)
         let l = samples + lane * 2 * capacity, r = l + capacity
         var done = 0
         while done < count {
@@ -530,6 +669,9 @@ final class EngineFeed: @unchecked Sendable {
         }
     }
 
+    /// Places kept: few, however long a loop goes on.
+    var markCount: Int { marks.withLock { $0.count } }
+
     /// The last frame, once known.
     var lastFrame: Int? {
         let frame = end.load(ordering: .acquiring)
@@ -541,6 +683,6 @@ final class EngineFeed: @unchecked Sendable {
 }
 
 enum EngineFeedError: Error {
-    /// The file has another number of parts than the feed was made for.
+    /// The file has more parts than the feed was made for.
     case lanes
 }

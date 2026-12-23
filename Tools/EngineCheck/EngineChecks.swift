@@ -9,7 +9,8 @@ final class BenchOutput: EngineOutput {
     var latency = 0.02
     var failures = 0
     private(set) var preparations = 0
-    private(set) var speed: Float = 1
+    private(set) var tone = EngineTone()
+    var speed: Float { tone.speed }
     private var rate = 44_100.0
 
     let renderer: EngineRenderer
@@ -23,15 +24,16 @@ final class BenchOutput: EngineOutput {
 
     struct NoRoute: Error {}
 
-    func prepare(rate: Double, speed: Float, keepsPitch: Bool) throws {
+    func prepare(rate: Double, tone: EngineTone) throws {
         precondition(!isRunning, "set up while it runs")
         preparations += 1
         self.rate = rate
-        self.speed = speed
+        self.tone = tone
     }
 
-    func setSpeed(_ speed: Float) {
-        self.speed = speed
+    func setTone(_ tone: EngineTone) {
+        precondition(tone.path == self.tone.path, "the sound's path changed while it runs")
+        self.tone = tone
         worker?.speed = Double(speed)
     }
 
@@ -68,6 +70,8 @@ final class BenchOutput: EngineOutput {
     /// Everything heard so far, one run after another.
     var played: [Float] { runs.flatMap { $0 } + (worker?.soFar ?? []) }
     var all: [[Float]] { runs + (worker.map { [$0.soFar] } ?? []) }
+    /// The run going on (or to come), and how far it is.
+    var place: (run: Int, frame: Int) { (runs.count, worker?.count ?? 0) }
 
     private final class Worker: @unchecked Sendable {
         let renderer: EngineRenderer
@@ -92,12 +96,14 @@ final class BenchOutput: EngineOutput {
         /// the thread sanitizer.
         var soFar: [Float] {
             lock.withLock {
-                [Float](unsafeUninitializedCapacity: sound.count) { copy, count in
+                sound.isEmpty ? [] : [Float](unsafeUninitializedCapacity: sound.count) { copy, count in
                     for i in 0..<sound.count { copy[i] = sound[i] }
                     count = sound.count
                 }
             }
         }
+
+        var count: Int { lock.withLock { sound.count } }
 
         func start() {
             let thread = Thread { [self] in
@@ -167,13 +173,24 @@ final class Player {
             let x = [0, 0] + run + (goesOn ? [] : [0, 0])
             step = zip(x, x.dropFirst()).reduce(step) { max($0, Double(abs($1.0 - $1.1))) }
             let rough = roughness(x)
-            if rough.value > bend { place = "run \(index + 1) of \(output.all.count), frame \(rough.at) of \(run.count)" }
+            if rough.value > bend {
+                place = "run \(index + 1) of \(output.all.count), frame \(rough.at) of \(run.count)"
+                worstAt = (index, rough.at)
+            }
             bend = max(bend, rough.value)
         }
         return (step, bend)
     }
     /// Where the worst corner was.
     private(set) var place = ""
+    private var worstAt = (run: 0, frame: 0)
+    /// What was asked for, and where the sound was then: the last of it before the worst corner is likely why.
+    private var asked: [(run: Int, frame: Int, what: String)] = []
+    func note(_ what: @autoclosure () -> String) { asked.append((output.place.run, output.place.frame, what())) }
+    var story: String {
+        let before = asked.filter { ($0.run, $0.frame) <= (worstAt.run, worstAt.frame) }.suffix(24)
+        return before.map { "      run \($0.run + 1), \($0.frame): \($0.what)" }.joined(separator: "\n")
+    }
 }
 
 func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
@@ -201,7 +218,11 @@ func checkEngine() async {
         async let mixes: Void = checkMixes()
         async let parts: Void = checkParts()
         async let output: Void = checkOutput()
+        async let loops: Void = checkLoops()
+        async let singing: Void = checkSinging()
+        async let tones: Void = checkTones()
         _ = await (playing, joining, mixes, parts, output)
+        _ = await (loops, singing, tones)
     }
     if !CommandLine.arguments.contains("--steps-only") { await checkRandomly() }
 }
@@ -403,14 +424,14 @@ private func checkOutput() async {
     engine.play()
     // The tempo: faster, then back, and the song's time with it.
     let from = engine.time
-    engine.setSpeed(1.5, keepsPitch: true)
+    engine.setTone(EngineTone(speed: 1.5, keepsPitch: true))
     await pause(1)
     expect(abs(engine.time - from - 1.4) < 0.25 && player.output.speed == 1.5, "half as fast again: \(format(engine.time - from)) s of song in one")
-    engine.setSpeed(1.2, keepsPitch: true)
+    engine.setTone(EngineTone(speed: 1.2, keepsPitch: true))
     let preparations = player.output.preparations
     await pause(0.3)
     expect(player.output.preparations == preparations && player.output.speed == 1.2, "  moved while it plays, without a stop")
-    engine.setSpeed(1, keepsPitch: true)
+    engine.setTone(EngineTone(speed: 1, keepsPitch: true))
     await pause(0.4)
     engine.setLevel(0.4)
     await pause(0.3)
@@ -421,16 +442,220 @@ private func checkOutput() async {
     expect(player.errors.count == 1 && engine.state == .idle, "an output that never starts again is told")
 }
 
+/// A stretch of the song goes round while it plays, is changed, and let go.
+@MainActor
+private func checkLoops() async {
+    let a = Sound.music(seed: 51, amplitude: 0.35, seconds: 12).softened, b = Sound.music(seed: 52, amplitude: 0.35, seconds: 4).softened
+    let usual = max(roughness(a.left).value, roughness(b.left).value)
+    let player = Player()
+    let engine = player.engine
+    var told: [EngineLoop?] = []
+    engine.loopChanged = { told.append($0) }
+    try? await engine.load(song("a", a), rate: 44_100, at: 1)
+    engine.setNext(EngineNext(key: "a>b", song: song("b", b), join: EngineJoin(at: 11, fade: 0.5, equalPower: true)))
+    engine.play()
+    await pause(0.5)
+    // Asked for at 1.5 s, inside it: round and round.
+    let loop = EngineLoop(start: 1.2, end: 2.4)
+    expect(engine.setLoop(loop) && engine.loop == loop, "a loop, while the song plays")
+    var times: [Double] = []
+    for _ in 0..<30 { await pause(0.1); times.append(engine.time) }
+    expect(times.allSatisfy { $0 > 1.15 && $0 < 2.45 } && zip(times, times.dropFirst()).filter { $0 > $1 }.count >= 2, "  the song's time goes round with it")
+    let turns = player.output.played
+    let piece = Array(a.left[Int(1.5 * 44_100)..<Int(1.9 * 44_100)])
+    var found: [Int] = [], from = 0
+    while let at = find(piece[...], in: Array(turns[from...])) { found.append(from + at); from += at + piece.count }
+    let gaps = zip(found, found.dropFirst()).map { $1 - $0 }
+    expect(found.count >= 2 && gaps.allSatisfy { $0 == Int((1.2 * 44_100).rounded()) }, "  each round \(Int((1.2 * 44_100).rounded())) frames after the one before (\(gaps))")
+    // Halved: the song may be past the new end, and comes back in step.
+    engine.setLoop(EngineLoop(start: 1.2, end: 1.8))
+    await pause(1.6)
+    times = []
+    for _ in 0..<12 { times.append(engine.time); await pause(0.05) }
+    expect(times.allSatisfy { $0 > 1.15 && $0 < 1.85 }, "  halved while it plays: the shorter one (\(format(times.min() ?? 0, 2))–\(format(times.max() ?? 0, 2)) s)")
+    // A seek inside keeps it, a pause too; one out of it lets it go.
+    engine.seek(to: 1.4)
+    expect(engine.loop != nil, "  a seek inside keeps it")
+    engine.pause()
+    await pause(0.2)
+    engine.play()
+    await pause(1)
+    expect(engine.time > 1.15 && engine.time < 1.85, "  so does a pause")
+    let before = engine.time
+    engine.setLoop(nil)
+    await pause(1)
+    expect(engine.loop == nil && engine.time > 1.9 && engine.time - before < 1.2, "  let go: the song goes on from where it is (\(format(before, 2)) → \(format(engine.time, 2)) s)")
+    engine.setLoop(EngineLoop(start: 2, end: 4))
+    engine.seek(to: 9)
+    expect(engine.loop == nil && told.last == .some(nil), "  a seek out of it lets it go, and says so")
+    // Asked for after its end: back into it on the beat.
+    await pause(0.5)
+    engine.setLoop(EngineLoop(start: 8, end: 9))
+    await pause(1)
+    expect(engine.time >= 7.98 && engine.time < 9.02, "  asked for when the song has just gone past it: back in it (\(format(engine.time, 2)) s)")
+    // Paused, let go, and the next song still comes.
+    engine.pause()
+    await pause(0.2)
+    engine.setLoop(nil)
+    await pause(0.2)
+    engine.play()
+    engine.seek(to: 10.4)
+    await pause(1.4)
+    expect(player.arrivals.map(\.key) == ["a>b"] && engine.loop == nil, "  and the next song comes in as it was to")
+    engine.setLoop(EngineLoop(start: 0.4, end: 1))
+    await pause(0.3)
+    try? await engine.load(song("a", a), rate: 44_100)
+    expect(engine.loop == nil && told.last == .some(nil), "  another song: no loop")
+    expect(!engine.setLoop(EngineLoop(start: 3, end: 3.05)), "  too short to be one: refused")
+    let worst = player.worst
+    expect(worst.bend < usual * 1.6 + 0.0015 && player.renderer.gapCount == 0, "  no click anywhere (\(format(worst.bend, 5)), the songs' own \(format(usual, 5)), \(player.place))")
+
+    // On the karaoke's parts, turned on and off while it goes round.
+    let voice = Sound.music(seed: 53, amplitude: 0.15, seconds: 8).softened, backing = Sound.music(seed: 54, amplitude: 0.3, seconds: 8).softened
+    var whole = backing
+    for i in 0..<whole.count { whole.left[i] += voice.left[i]; whole.right[i] += voice.right[i] }
+    let singer = Player()
+    // The song's own file starts 700 frames later than the parts made from it.
+    try? await singer.engine.load(song("s", Sound.silence(700) + whole), rate: 44_100, at: 1)
+    singer.engine.play()
+    await pause(0.3)
+    singer.engine.setLoop(EngineLoop(start: 1, end: 2))
+    await pause(0.8)
+    var parts = EngineSong(trackID: "s", segment: EngineSegment(file: URL(fileURLWithPath: "/parts"), open: { [SoundSource(voice), SoundSource(backing)] }))
+    parts.parts = 2
+    singer.engine.setParts(voice: 1, backing: 1)
+    singer.engine.replaceSong(with: parts)
+    await pause(1.4)
+    singer.engine.setParts(voice: 0, backing: 1)
+    await pause(1.2)
+    let sung = singer.output.played
+    let middle = Array(backing.left[Int(1.3 * 44_100)..<Int(1.6 * 44_100)])
+    expect(singer.engine.loop != nil && singer.engine.time < 2.05 && find(middle[...], in: sung) != nil, "a loop with the karaoke turned on in it: round again, without the voice")
+    let own = roughness(whole.left).value
+    expect(singer.worst.bend < own * 1.6 + 0.0015, "  no click (\(format(singer.worst.bend, 5)), the song's own \(format(own, 5)), \(singer.place))")
+
+    // Parts whose file starts 25 ms before the song's own: its times, its loops and its level stay the song's.
+    let early = Player()
+    var late = EngineSong(trackID: "s", segment: EngineSegment(file: URL(fileURLWithPath: "/late"), open: {
+        [SoundSource(Sound.silence(1_103) + voice), SoundSource(Sound.silence(1_103) + backing)]
+    }, offset: 1_103.0 / 44_100, parts: 2))
+    try? await early.engine.load(song("s", whole), rate: 44_100, at: 1)
+    early.engine.play()
+    await pause(0.3)
+    early.engine.replaceSong(with: late)
+    await pause(0.8)
+    late.segment.gain = 0.98
+    early.engine.setGain(0.98)
+    await pause(0.8)
+    early.engine.setLoop(EngineLoop(start: 3, end: 4))
+    await pause(3)
+    let heard = early.output.played
+    let start = find(whole.left[Int(1.05 * 44_100)..<Int(1.25 * 44_100)], in: heard) ?? 0
+    // A second and a half on, after two changes: the song hasn't moved.
+    let there = start + Int(1.75 * 44_100), song = Int(1.05 * 44_100) + Int(1.75 * 44_100)
+    expect(largestDifference(heard[there..<(there + 3_000)], whole.times(0.98).left[song..<(song + 3_000)]) < 1e-4,
+           "parts from another file of the song: another level and a loop later, on the same samples (\(decibels(largestDifference(heard[there..<(there + 3_000)], whole.times(0.98).left[song..<(song + 3_000)]))))")
+    let round = there + Int(0.2 * 44_100) + 44_100 + 600
+    let first = 3 * 44_100 + 600
+    expect(largestDifference(heard[round..<(round + 8_000)], whole.times(0.98).left[first..<(first + 8_000)]) < 1e-4, "  the loop where the song has it")
+    expect(early.worst.bend < own * 1.6 + 0.0015, "  no click (\(format(early.worst.bend, 5)), \(early.place))")
+}
+
+/// The karaoke from one song to the next, whichever of them is in two parts.
+@MainActor
+private func checkSinging() async {
+    func apart(_ name: String, _ seed: UInt64, seconds: Double) -> (song: EngineSong, backing: Sound) {
+        let voice = Sound.music(seed: seed, amplitude: 0.15, seconds: seconds).softened, backing = Sound.music(seed: seed + 1, amplitude: 0.3, seconds: seconds).softened
+        var song = EngineSong(trackID: name, segment: EngineSegment(file: URL(fileURLWithPath: "/" + name), open: { [SoundSource(voice), SoundSource(backing)] }))
+        song.parts = 2
+        return (song, backing)
+    }
+    let a = apart("a", 61, seconds: 2.5), c = apart("c", 65, seconds: 2)
+    let b = Sound.music(seed: 63, amplitude: 0.4, seconds: 2).softened
+    let player = Player()
+    let engine = player.engine
+    engine.setParts(voice: 0, backing: 1)
+    try? await engine.load(a.song, rate: 44_100)
+    engine.setNext(EngineNext(key: "a>b", song: song("b", b), join: EngineJoin()))
+    player.onArrival = { if $0.key == "a>b" { engine.setNext(EngineNext(key: "b>c", song: c.song, join: EngineJoin())) } }
+    engine.play()
+    await pause(7.3)
+    let heard = player.output.played
+    expect(player.arrivals.map(\.key) == ["a>b", "b>c"] && player.ends.count == 1
+           && find((a.backing.left + b.left + c.backing.left)[...], in: heard) != nil, "a karaoke song, a whole one, a karaoke song: no gap, no voice, every sample")
+    // A whole song that plays, and one in parts put after it: room is made for its parts.
+    let later = Player()
+    later.engine.setParts(voice: 0, backing: 1)
+    try? await later.engine.load(song("b", b), rate: 44_100)
+    later.engine.play()
+    await pause(0.4)
+    later.engine.setNext(EngineNext(key: "b>c", song: c.song, join: EngineJoin(at: 1.6, fade: 0.3, equalPower: true)))
+    await pause(1.7)
+    expect(later.arrivals.map(\.key) == ["b>c"] && find(c.backing.left[15_000..<19_000], in: later.output.played) != nil && later.worst.bend < 0.012,
+           "  put in after a whole one that plays: only its backing, and no click (\(format(later.worst.bend, 5)), \(later.place))")
+}
+
+/// The key and the speed: what the sound goes through for them, and when that has to be set up again.
+@MainActor
+private func checkTones() async {
+    expect(EngineTone().path == .none && EngineTone(keepsPitch: false).path == .none && EngineTone(speed: 1.1).path == .stretch
+           && EngineTone(speed: 1.1, keepsPitch: false).path == .turntable && EngineTone(semitones: -3).path == .stretch
+           && EngineTone(speed: 0.9, keepsPitch: false, semitones: 2).path == .stretch, "the song as it is goes through nothing; a key or a speed through what it needs")
+    expect(EngineTone(speed: 1.2, semitones: -3).cents == -300 && abs(EngineTone(speed: 2, keepsPitch: false, semitones: 1).cents - 1_300) < 0.01
+           && abs(EngineTone(speed: 0.85, keepsPitch: false, semitones: 0).cents + 281.36) < 0.1, "  the key moves by as much as asked, on top of a turntable's own change")
+    let a = Sound.tone([210, 300], seconds: 9).softened
+    let player = Player()
+    let engine = player.engine
+    try? await engine.load(song("a", a), rate: 44_100)
+    engine.setTone(EngineTone(semitones: 2))
+    engine.play()
+    await pause(0.5)
+    let set = player.output.preparations
+    expect(player.output.tone.semitones == 2, "a key set before the song starts")
+    for semitones in [3, 4, 5, 6, -6, -1] {
+        engine.setTone(EngineTone(semitones: semitones))
+        await pause(0.05)
+    }
+    engine.setTone(EngineTone(speed: 1.1, semitones: -1))
+    await pause(0.2)
+    expect(player.output.preparations == set && player.output.tone == EngineTone(speed: 1.1, semitones: -1), "  moved while it plays, without a stop")
+    engine.setTone(EngineTone(speed: 1.1, keepsPitch: false))
+    await pause(0.5)
+    expect(player.output.preparations == set + 1 && player.output.isRunning, "  a turntable's instead: set up again, and it goes on")
+    engine.setTone(EngineTone())
+    await pause(0.4)
+    expect(player.output.tone.path == .none && engine.state == .playing && player.worst.bend < 0.004, "  and as it is again: no click (\(format(player.worst.bend, 5)), \(player.place))")
+    // A reverb goes on after the last song's end; a song started meanwhile isn't cut by it.
+    let short = Sound.tone([210, 300], seconds: 0.8).softened
+    let ringing = Player()
+    ringing.engine.tail = 0.8
+    try? await ringing.engine.load(song("s", short), rate: 44_100)
+    ringing.engine.play()
+    await pause(1.2)
+    expect(ringing.ends.count == 1 && ringing.output.isRunning && !ringing.renderer.isSilent, "the last song's end: what a reverb holds goes on")
+    await pause(1)
+    expect(!ringing.output.isRunning, "  and then the output rests")
+    ringing.engine.seek(to: 0)
+    ringing.engine.play()
+    await pause(1.1)
+    ringing.engine.seek(to: 0)
+    ringing.engine.play()
+    await pause(0.6)
+    expect(ringing.output.isRunning && ringing.engine.state == .playing && abs(ringing.engine.time - 0.6) < 0.15, "  played again before that: it plays")
+}
+
 /// What people do, in no order: whatever happens, no click, one song at a time, and the times make sense.
 @MainActor
 private func checkRandomly() async {
     let rounds = CommandLine.arguments.contains("--long") ? 12 : 4
-    var place = ""
+    // Other orders than the usual ones: `--random-only --seed 7`.
+    let seed = CommandLine.arguments.firstIndex(of: "--seed").flatMap { CommandLine.arguments.dropFirst($0 + 1).first }.flatMap { UInt64($0) } ?? 0
+    var place = "", story = ""
     var bend = 0.0, step = 0.0, gaps = 0, wrong = 0, stuck = 0, orders = 0
     await withTaskGroup(of: Void.self) { group in
         for round in 0..<rounds {
             group.addTask { @MainActor in
-                var random = Random(seed: UInt64(round) * 77 + 5)
+                var random = Random(seed: (UInt64(round) + seed * 100) * 77 + 5)
                 let sounds = (0..<5).map { Sound.tone([150 + Double($0) * 31, 260 + Double($0) * 17], amplitude: 0.4, seconds: 3 + Double($0) * 0.7).softened }
                 let player = Player()
                 let engine = player.engine
@@ -452,9 +677,11 @@ private func checkRandomly() async {
                     case 1: join = EngineJoin(at: 1 + random.unit() * 1.8, fade: 0.05 + random.unit() * 0.5, equalPower: true)
                     default: join = EngineJoin(at: 1 + random.unit() * 1.8, fade: 0.08, aligned: true)
                     }
+                    player.note("next \(next.trackID) in \(next.parts), \(join)")
                     engine.setNext(random.unit() < 0.2 ? nil : EngineNext(key: "\(random.next())", song: next, join: join, from: random.unit() < 0.5 ? 0 : 0.7))
                 }
                 player.onArrival = { came in
+                    player.note("arrived \(came.song.trackID)")
                     if engine.song?.trackID != came.song.trackID { wrong += 1 }
                     follow()
                 }
@@ -463,7 +690,9 @@ private func checkRandomly() async {
                 engine.play()
                 for _ in 0..<160 {
                     orders += 1
-                    switch random.next() % 14 {
+                    let order = random.next() % 16
+                    player.note("order \(order) at \(format(engine.time)) of \(engine.song?.trackID ?? "-") in \(engine.song?.parts ?? 0), loop \(engine.loop.map { "\(format($0.start))–\(format($0.end))" } ?? "none"), \(engine.tone.path)")
+                    switch order {
                     case 0, 1, 2: engine.seek(to: random.unit() * 3.2)
                     case 3: engine.pause()
                     case 4, 5: engine.play()
@@ -471,7 +700,7 @@ private func checkRandomly() async {
                     case 8: engine.setGain(random.unit() < 0.5 ? 1 : 0.7)
                     case 9: engine.setParts(voice: Float(random.unit()), backing: Float(random.unit()))
                     case 10: if random.unit() < 0.4 { player.output.breakRoute() }
-                    case 11: engine.setSpeed([1, 1, 1.25, 0.8][Int(random.next() % 4)], keepsPitch: random.unit() < 0.5)
+                    case 11: engine.setTone(EngineTone(speed: [1, 1, 1.25, 0.8][Int(random.next() % 4)], keepsPitch: random.unit() < 0.5))
                     case 12:
                         let made = anySong()
                         Task { @MainActor in
@@ -479,6 +708,10 @@ private func checkRandomly() async {
                             follow()
                             engine.play()
                         }
+                    case 14:
+                        let start = random.unit() * 2
+                        engine.setLoop(random.unit() < 0.3 ? nil : EngineLoop(start: start, end: start + 0.15 + random.unit()))
+                    case 15: engine.setTone(EngineTone(semitones: Int(random.next() % 3) - 1))
                     default: engine.setLevel(Float(0.3 + 0.7 * random.unit()))
                     }
                     if engine.time < -0.01 || engine.time > 7 { wrong += 1 }
@@ -486,7 +719,8 @@ private func checkRandomly() async {
                     if player.ends.count > 0, engine.state == .paused { player.ends = []; engine.seek(to: 0); engine.play() }
                 }
                 // Left alone it plays on, at a pace that is the song's.
-                engine.setSpeed(1, keepsPitch: true)
+                engine.setLoop(nil)
+                engine.setTone(EngineTone(speed: 1, keepsPitch: true))
                 engine.setNext(nil)
                 try? await engine.load(anySong(), rate: 44_100)
                 engine.play()
@@ -496,7 +730,7 @@ private func checkRandomly() async {
                 await pause(0.7)
                 if player.output.isRunning || !player.errors.isEmpty { stuck += 1 }
                 let worst = player.worst
-                if worst.bend > bend { place = "round \(round), \(player.place)" }
+                if worst.bend > bend { (place, story) = ("round \(round), \(player.place)", player.story) }
                 bend = max(bend, worst.bend)
                 step = max(step, worst.step)
                 gaps += player.renderer.gapCount
@@ -506,4 +740,5 @@ private func checkRandomly() async {
     expect(wrong == 0 && stuck == 0, "\(orders) orders at random: the song heard is the one told, and it always plays on (\(wrong) wrong, \(stuck) stuck)")
     expect(gaps == 0, "  never without sound (\(gaps))")
     expect(step < 0.05 && bend < 0.006, "  no jump and no click (\(format(step, 5)), \(format(bend, 5)), \(place))")
+    if !(step < 0.05 && bend < 0.006) { print(story) }
 }

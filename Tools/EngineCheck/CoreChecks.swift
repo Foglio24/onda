@@ -104,6 +104,17 @@ func checkGapless() {
     expect(bench.renderer.gapCount == 0, "never without sound")
     let place = feed.place(at: a.count + 441)
     expect(place?.song == 1 && abs((place?.time ?? 0) - 0.01) < 1e-9 && feed.place(at: a.count - 1)?.song == 0, "the next song's time starts with its first sample")
+
+    // One that starts further on, right after the end of the song before it.
+    let tone = Sound.tone([200, 283], seconds: 2).softened
+    let midway = Bench()
+    let further = midway.feed(segment("a", tone), [EngineStep(join: EngineJoin(), segment: segment("b", tone, from: 0.7), startsSong: true)])
+    midway.renderer.play(further, fade: 1_000, equalPower: true)
+    midway.pull(tone.count + 40_000, waitingFor: further)
+    let rough = roughness(midway.out.left), in12 = Int(0.012 * 44_100) + 1, from = Int((0.7 * 44_100).rounded())
+    expect(rough.value < roughness(tone.left).value + 0.0015
+           && Array(midway.out.left[(tone.count + in12)..<(tone.count + 40_000)]) == Array(tone.left[(from + in12)..<(from + 40_000)]),
+           "one that starts further on, right after: at the exact frame, no click (\(format(rough.value, 5)) at \(rough.at))")
 }
 
 /// The song and a mix made from it: `handover` seconds in, the mix file goes on with the song, sample for
@@ -226,6 +237,22 @@ func checkSeekAndPause() {
     let own = zip(song.left, song.left.dropFirst()).reduce(0.0) { max($0, Double(abs($1.0 - $1.1))) }
     expect(steps < own * 1.2, "a seek as the song ends, or right after: no jump (\(format(steps, 5)), the song's own \(format(own, 5)))")
 
+    // Another song, and a moment of it asked for before it has come back from silence.
+    let hasty = Bench()
+    let before = hasty.feed(segment("a", song, from: 1))
+    hasty.renderer.play(before, fade: 1_000, equalPower: true)
+    hasty.pull(9_000, waitingFor: before)
+    hasty.renderer.play(nil, fade: 882, equalPower: false)
+    hasty.pull(1_500, block: 100, waitingFor: nil)
+    let other = hasty.feed(segment("a", song, from: 5), clean: false)
+    hasty.renderer.play(other, fade: 1_323, equalPower: true)
+    hasty.pull(400, block: 100, waitingFor: other)
+    let moved = hasty.feed(segment("a", song, from: 8), clean: false)
+    hasty.renderer.play(moved, fade: 1_323, equalPower: true)
+    hasty.pull(9_000, waitingFor: moved)
+    let hurried = roughness(hasty.out.left)
+    expect(hurried.value < usual + 0.0015, "another moment asked for while the song still comes back from silence: no click (\(format(hurried.value, 5)) at \(hurried.at))")
+
     // A change put on a frame that has gone by is refused, and said.
     let late = bench.feed(segment("a", song, from: 1), clean: false)
     bench.renderer.play(late, at: (last.id, last.position - 10), fade: 100, equalPower: false)
@@ -252,7 +279,7 @@ func checkKaraoke() {
     var from = parts, twin = segment("song", file)
     from.from = Double(at) / 44_100
     twin.from = from.from
-    let split = bench.feed(from, lanes: 2, clean: false, twin: twin)
+    let split = bench.feed(from, lanes: EngineFeed.parted, clean: false, twin: twin)
     bench.renderer.play(split, at: (song.id, at), fade: 1_323, equalPower: false)
     bench.pull(60_000, waitingFor: split)
     expect(bench.renderer.playingFeed == split.id && largestDifference(bench.out.left[700..<100_000], whole.left[0..<99_300]) < 2e-6,
@@ -338,6 +365,14 @@ func checkFollow() {
         expect(at + fade == 200 && fade < 3.9 && fade >= 1 && at - 196.1 >= EngineFollow.lead, "over \(format(fade, 1)) s, with the time to set it up")
     } else { expect(false, "over what is left") }
     expect(play(faded, from: 198.5).first?.follow == .song(at: nil, fade: 0), "a second and a half left: no crossfade")
+    // Half as fast again, the same seconds of the listener's: more of the song's.
+    var quick = faded
+    quick.speed = 1.5
+    quick.time = 197.4
+    faded.time = 197.4
+    expect(EngineFollow.decide(faded, set: .nothing) != .song(at: nil, fade: 0) && EngineFollow.decide(quick, set: .nothing) == .song(at: nil, fade: 0),
+           "played faster, a crossfade needs to be set up sooner")
+    faded.time = 0
     // AutoMix: waited for, put in place, played.
     var mixing = faded
     mixing.isPlanning = true
@@ -384,4 +419,163 @@ func checkFollow() {
     var short = faded
     short.end = 10
     expect(EngineFollow.decide(short, set: .nothing) == .song(at: nil, fade: 0), "a very short song isn't faded")
+}
+
+/// A stretch that goes round and round.
+func checkLoop() {
+    print("\nLoops")
+    let song = Sound.music(seed: 31, seconds: 14), usual = roughness(song.left).value
+    let rate = 44_100, fade = Int((EngineLoop.fade * 44_100).rounded())
+    // Three quarters of a second in, then round four times; what follows the song waits.
+    let bench = Bench()
+    let feed = EngineFeed(id: 1, rate: 44_100, lanes: 1)
+    let ready = DispatchSemaphore(value: 0)
+    feed.startsClean = true
+    let length = 2.0 * 60 / 124 * 4, frames = Int((length * 44_100).rounded())
+    let loop = EngineLoop(start: 3.217, end: 3.217 + length)
+    feed.start(segment("song", song, from: 2.5), then: [EngineStep(join: EngineJoin(at: 5, fade: 0.5), segment: segment("next", song), startsSong: true)],
+               loop: loop, ready: { ready.signal() }, failed: { _ in ready.signal() })
+    ready.wait()
+    bench.renderer.play(feed, fade: 1_000, equalPower: true)
+    let first = Int(((loop.end - 2.5) * 44_100).rounded()) - frames
+    bench.pull(first + 4 * frames, waitingFor: feed)
+    let start = Int((3.217 * 44_100).rounded())
+    var worst = 0.0
+    for round in 0..<4 {
+        // The end falls between two frames: the first round's start is where the song has it, a frame on.
+        let from = round == 0 ? start - Int(2.5 * 44_100) : first + round * frames
+        worst = max(worst, largestDifference(bench.out.left[from..<(from + frames - fade - 1)], song.left[start..<(start + frames - fade - 1)]))
+    }
+    expect(worst == 0, "\(format(length)) s of a song, four rounds: every sample of each, each \(frames) frames after the one before")
+    let rough = roughness(bench.out.left)
+    expect(rough.value < usual * 1.3, "  no click where it goes back (\(format(rough.value, 5)) at \(format(Double(rough.at) / 44_100)) s, the song's own \(format(usual, 5)))")
+    let place = feed.place(at: first + 2 * frames + 441)
+    expect(place?.song == 0 && abs((place?.time ?? 0) - 3.227) < 1.5 / 44_100, "  its time goes back with it, and the next song waits")
+    // Hours of it: what is kept of the rounds gone by doesn't grow.
+    let short = EngineFeed(id: 2, rate: 44_100, lanes: 1)
+    let brief = Bench()
+    short.start(segment("song", song, from: 0), then: [], loop: EngineLoop(start: 0, end: 0.1), ready: { ready.signal() }, failed: { _ in ready.signal() })
+    ready.wait()
+    brief.renderer.play(short, fade: 1_000, equalPower: true)
+    brief.pull(60 * rate, waitingFor: short)
+    let own = roughness(Array(brief.out.left[(rate / 5)...])).value
+    expect(short.markCount < 200 && own < usual * 1.5, "  600 rounds of the song's first tenth of a second: \(short.markCount) places kept, no click (\(format(own, 5)))")
+    // Taken up within its last moments, it keeps the beat.
+    let late = EngineFeed(id: 3, rate: 44_100, lanes: 1), last = Bench()
+    late.startsClean = true
+    late.start(segment("song", song, from: loop.end - 0.0051), then: [], loop: loop, ready: { ready.signal() }, failed: { _ in ready.signal() })
+    ready.wait()
+    last.renderer.play(late, fade: 1_000, equalPower: true)
+    last.pull(2 * rate, waitingFor: late)
+    let in5 = Int((0.0051 * 44_100).rounded()) + fade
+    expect(largestDifference(last.out.left[in5..<(in5 + rate)], song.left[(start + fade)..<(start + fade + rate)]) == 0, "  taken up in its last moments: still on the beat")
+    expect(EngineLoop(start: 10, end: 12).place(of: 12.5) == 10.5 && EngineLoop(start: 10, end: 12).place(of: 17) == 11 && EngineLoop(start: 10, end: 12).place(of: 9) == 9,
+           "  a song gone past the end comes back in step")
+    for feed in [feed, short, late] { feed.cancel() }
+}
+
+/// Where a loop goes in a song, from its beats.
+func checkBars() {
+    var random = Random(seed: 71)
+    // A song at 124 beats a minute, its beats found to the nearest 50th of a second, as the model gives them.
+    let beat = 60 / 124.0, beats = (0..<400).map { ((0.713 + Double($0) * beat) * 50).rounded() / 50 }
+    let starts = stride(from: 0, to: 400, by: 4).map { beats[$0] }
+    let steady = EngineBars(beats: beats, starts: starts, beat: beat, gridStart: 0.713, end: 195)
+    let loose = EngineBars(beats: beats, starts: starts, beat: beat * 1.004, gridStart: nil, end: 195)
+    var worst = 0.0, worstLength = 0.0, inside = true
+    for bars in EngineBars.lengths {
+        for _ in 0..<200 {
+            let time = 1 + random.unit() * 190
+            guard let loop = steady.loop(of: bars, at: time), let other = loose.loop(of: bars, at: time) else { inside = false; continue }
+            let length = Double(4 * bars) * beat
+            worstLength = max(worstLength, abs(loop.length - length))
+            // Right between two bars either will do.
+            let apart = (other.start - loop.start) / (4 * beat)
+            worst = max(worst, abs(other.length - length), abs(apart - apart.rounded()) * 4 * beat)
+            // The bar that plays, or the next one a moment before it starts; near the end, an earlier one.
+            if loop.start > time + beat / 2 + 0.05 || (loop.end < time && time < 195 - length - 4 * beat) || loop.end > 195 + beat { inside = false }
+        }
+    }
+    expect(worstLength < 1e-9 && inside, "bars found one by one to 20 ms: a loop is as long as they are together, around the moment it is asked for")
+    expect(worst < 0.006, "  without a tempo that holds throughout, from the beats around it: within \(format(worst * 1_000, 1)) ms")
+    let four = steady.loop(of: 4, at: 60)!, one = steady.loop(of: 1, at: 66, changing: four)!, eight = steady.loop(of: 8, at: 61, changing: one)!
+    expect(four.start == one.start && eight.start == one.start && abs(four.length / one.length - 4) < 1e-9, "  shorter or longer: from the same start")
+    let after = steady.loop(of: 2, at: 10, from: 30.2)
+    expect((after?.start ?? 0) >= 30.2 && (after?.start ?? 99) < 30.2 + 4 * beat + 0.05, "  while AutoMix brings the song in: from the first bar after the mix")
+    expect(steady.loop(of: 8, at: 3, from: 190) == nil && EngineBars(beats: [], starts: [], beat: beat, gridStart: nil, end: 100).loop(of: 1, at: 5) == nil,
+           "  none where there aren't that many bars, or no beat")
+    // The parts made from another file of the song: how far off they are.
+    let voice = Sound.music(seed: 72, amplitude: 0.2, seconds: 9), backing = Sound.music(seed: 73, amplitude: 0.3, seconds: 9)
+    var whole = backing
+    for i in 0..<whole.count { whole.left[i] += voice.left[i]; whole.right[i] += voice.right[i] }
+    let shifted = Sound.silence(1_323)
+    let parts = EngineSegment(file: URL(fileURLWithPath: "/p"), open: { [SoundSource(shifted + voice), SoundSource(shifted + backing)] }, parts: 2)
+    let same = EngineSegment(file: URL(fileURLWithPath: "/q"), open: { [SoundSource(voice), SoundSource(backing)] }, parts: 2)
+    let found = (try? EngineAligner.offset(of: segment("s", whole), in: parts, near: [0, 3, 5])) ?? -1
+    let none = (try? EngineAligner.offset(of: segment("s", whole), in: same, near: [3])) ?? -1
+    let quiet = (try? EngineAligner.offset(of: segment("s", Sound.silence(400_000)), in: same, near: [3])) ?? -1
+    expect(abs(found - 0.03) < 0.5 / 44_100 && none == 0 && quiet == 0, "a song's two parts, 30 ms later than the song in their files: found (\(format(found * 1_000, 2)) ms)")
+}
+
+/// Songs in one piece and in the karaoke's two, one after the other.
+func checkTwoAndOne() {
+    print("\nThe karaoke from song to song")
+    func parts(_ name: String, _ voice: Sound, _ backing: Sound, from: Double = 0, gain: Float = 1, offset: Double = 0) -> EngineSegment {
+        EngineSegment(file: URL(fileURLWithPath: "/" + name), open: { [SoundSource(voice), SoundSource(backing)] }, from: from, gain: gain, offset: offset)
+    }
+    func sum(_ a: Sound, _ b: Sound) -> Sound {
+        var made = a
+        for i in 0..<made.count { made.left[i] += b.left[i]; made.right[i] += b.right[i] }
+        return made
+    }
+    // One song in two parts, one whole, one in two parts again: no voice in those that have it apart.
+    let voice = Sound.music(seed: 41, amplitude: 0.2, seconds: 3.1), backing = Sound.music(seed: 42, amplitude: 0.3, seconds: 3.1)
+    let whole = Sound.music(seed: 43, amplitude: 0.5, seconds: 2.7)
+    let bench = Bench()
+    bench.renderer.setParts(voice: 0, backing: 1)
+    bench.renderer.prepare(rate: 44_100)
+    bench.renderer.replaceWhileStopped(with: nil)
+    let feed = bench.feed(parts("a", voice, backing), [
+        EngineStep(join: EngineJoin(), segment: segment("b", whole), startsSong: true),
+        EngineStep(join: EngineJoin(), segment: parts("c", voice, backing), startsSong: true),
+    ], lanes: EngineFeed.parted)
+    bench.renderer.play(feed, fade: 1_000, equalPower: true)
+    bench.pull(2 * backing.count + whole.count, waitingFor: feed)
+    let expected = backing.left + whole.left + backing.left
+    expect(largestDifference(bench.out.left[...], expected[...]) < 1e-6, "a backing, a whole song, a backing: every sample of each, no voice (\(decibels(largestDifference(bench.out.left[...], expected[...]))))")
+    // AutoMix's mix in two parts: the voices' and the backings', which together are the mix.
+    let made = mixPair(late: 529)
+    func apart(_ sound: Sound) -> (Sound, Sound) { (sound.times(0.3), sound.times(0.7)) }
+    let song = apart(made.song), mix = apart(made.mix), next = apart(made.next)
+    let mixing = Bench()
+    let join = mixing.feed(parts("song", song.0, song.1, gain: 0.7), [
+        EngineStep(join: EngineJoin(at: made.handover + 1, fade: 0.08, aligned: true), segment: parts("mix", mix.0, mix.1, from: 1, offset: 3), startsSong: true),
+        EngineStep(join: EngineJoin(at: 5.5, fade: 0.08, aligned: true), segment: parts("next", next.0, next.1, from: 2.5)),
+    ], lanes: EngineFeed.parted)
+    mixing.renderer.play(join, fade: 1_000, equalPower: true)
+    mixing.pull(made.ideal.count, waitingFor: join)
+    let off = largestDifference(mixing.out.left[...], made.ideal.left[...])
+    expect(off < 1e-5, "AutoMix with the parts of both songs: into the mix and out of it, the same sound throughout (\(decibels(off)))")
+    let silent = Bench()
+    silent.renderer.setParts(voice: 0, backing: 1)
+    silent.renderer.replaceWhileStopped(with: nil)
+    let without = silent.feed(parts("song", song.0, song.1, gain: 0.7), [
+        EngineStep(join: EngineJoin(at: made.handover + 1, fade: 0.08, aligned: true), segment: parts("mix", mix.0, mix.1, from: 1, offset: 3), startsSong: true),
+        EngineStep(join: EngineJoin(at: 5.5, fade: 0.08, aligned: true), segment: parts("next", next.0, next.1, from: 2.5)),
+    ], lanes: EngineFeed.parted)
+    silent.renderer.play(without, fade: 1_000, equalPower: true)
+    silent.pull(made.ideal.count, waitingFor: without)
+    let alone = largestDifference(silent.out.left[...], made.ideal.times(0.7).left[...])
+    expect(alone < 1e-5, "  without the voices: the backings alone, mixed the same (\(decibels(alone)))")
+    // Loud ones, crossed at equal power: held under full scale together.
+    let high = Sound.tone([220], amplitude: 0.98, seconds: 5), other = Sound.tone([330], amplitude: 0.98, seconds: 5)
+    let loud = Bench()
+    let crossing = loud.feed(parts("a", high.times(0.4), high.times(0.6)), [
+        EngineStep(join: EngineJoin(at: 3, fade: 1.5, equalPower: true), segment: segment("b", other), startsSong: true),
+    ], lanes: EngineFeed.parted)
+    loud.renderer.play(crossing, fade: 1_000, equalPower: true)
+    loud.pull(7 * 44_100, waitingFor: crossing)
+    let peak = loud.out.left.reduce(0.0) { max($0, Double(abs($1))) }
+    let rough = roughness(Array(loud.out.left[..<(6 * 44_100)])).value, usual = roughness(other.left).value
+    expect(peak < 0.999 && rough < usual * 2.2, "two loud songs, one in parts, crossing: never over full scale (\(format(peak))), no corner (\(format(rough, 5)), their own \(format(usual, 5)))")
 }
