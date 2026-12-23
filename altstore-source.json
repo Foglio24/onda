@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.52.0",
+          "buildVersion": "126",
+          "date": "2026-12-23T14:22:22Z",
+          "localizedDescription": "Added\n- Motore Seaglass (beta): Seaglass's own audio engine, beside Apple's. Choose it in Impostazioni › Audio › Motore audio; Apple's stays on until you do. If it can't go on with a song, Apple's takes it from the same point.\n  - Songs and AutoMix's mixes meet on the exact sample, and FLAC files are read as they are. Streaming is in Opus, at \"Alta\" too.\n  - AutoMix with the tempo changed and with the karaoke on. Apple's engine crossfades only at the normal tempo.\n  - New in the Tempo panel (Premium, as the tempo is): the key, from -6 to +6 semitones; reverb and echo, with the presets \"Slowed + reverb\" and \"Nightcore\"; loops of 1, 2, 4 or 8 bars on the beat.\n  - Podcasts and songs over 20 minutes start at once and jump at once to any point.\n  - Audio spaziale Seaglass as you listen, with no file to prepare first, together with AutoMix, the tempo and the karaoke. In another key songs play in stereo.\n  - Dolby, the \"Risparmio\" quality and the system's own spatial audio stay with Apple's engine.\n\nFixed\n- A song no longer goes silent after its first half minute with the player still going, as happened on the Mac. Now and then YouTube serves only the first part of a song: Seaglass now asks for the rest once more and the music goes on, or carries on in AAC from the same point. If YouTube refuses all of it, Seaglass says so and moves on to the next song.\n- A song that has to be loaded again goes on from where it was, not from its start.\n- Choosing another song no longer shows the last one's time for a moment.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.52.0/Seaglass.ipa",
+          "size": 49108990,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.51.0",
           "buildVersion": "125",
           "date": "2026-12-23T11:20:23Z",
@@ -568,6 +577,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.52.0",
+      "identifier": "release-1.52.0",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-23T14:22:22Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.52.0",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.51.0",
       "identifier": "release-1.51.0",
