@@ -428,4 +428,14 @@ object QueueOrder {
         }
         return restored
     }
+
+    /**
+     * "Mischia persistente": every song of [queue] again, each once, in a new random order that doesn't
+     * open with [last], the song that comes just before it. Nothing for a queue of a single song.
+     */
+    fun <T, K> anotherRound(queue: List<T>, last: K, random: kotlin.random.Random = kotlin.random.Random, key: (T) -> K): List<T> {
+        val round = queue.distinctBy(key).shuffled(random)
+        if (round.size < 2) return emptyList()
+        return if (key(round.first()) == last) round.drop(1) + round.first() else round
+    }
 }

@@ -32,6 +32,8 @@ class SeaglassApp : Application(), SingletonImageLoader.Factory {
         com.onda.seaglass.data.Downloads.init(this)
         // New versions of the app: the twice-daily check and the notifications' channel.
         com.onda.seaglass.data.SelfUpdate.init(this)
+        // "Nuove uscite": its daily look, only once the user turns it on.
+        com.onda.seaglass.data.NewReleases.init(this)
         // The phone's own music, read only if the user has allowed it.
         com.onda.seaglass.data.LocalMusic.init(this)
         Recommendations.init(this)

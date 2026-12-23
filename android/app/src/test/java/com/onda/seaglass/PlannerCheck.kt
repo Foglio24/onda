@@ -15,29 +15,8 @@ import kotlin.random.Random
 
 /** AutoMix's choices between two songs, on drum patterns made here. */
 class PlannerCheck {
-    /** [seconds] of a pattern at [bpm], with silence after [soundUntil] (song time from [offset]). */
-    private fun window(bpm: Double, offset: Double, seconds: Double = 60.0, soundFrom: Double = 0.0, soundUntil: Double = seconds): WindowAnalysis {
-        val rate = Analyzer.SAMPLE_RATE
-        val out = FloatArray((seconds * rate).toInt())
-        val random = Random(bpm.toInt())
-        val period = 60 / bpm
-        var t = soundFrom + 0.21
-        var beat = 0
-        while (t < soundUntil) {
-            val start = (t * rate).toInt()
-            for (k in 0 until (0.1 * rate).toInt()) {
-                val i = start + k
-                if (i >= out.size || (i.toDouble() / rate) > soundUntil) break
-                val time = k.toDouble() / rate
-                out[i] += (random.nextFloat() - 0.5f) * 0.5f * exp(-time * 60).toFloat()
-                if (beat % 4 == 0) out[i] += (0.9 * sin(2 * PI * 60 * time) * exp(-time * 18)).toFloat()
-            }
-            beat++
-            t += period
-        }
-        for (i in out.indices) if (i.toDouble() / rate in soundFrom..soundUntil) out[i] += (random.nextFloat() - 0.5f) * 0.02f
-        return Analyzer.analyze(out, offset)
-    }
+    private fun window(bpm: Double, offset: Double, seconds: Double = 60.0, soundFrom: Double = 0.0, soundUntil: Double = seconds) =
+        PatternSongs.window(bpm, offset, seconds, soundFrom, soundUntil)
 
     /** Through the mix, each outgoing beat lands on an incoming beat (played at the plan's rate). */
     private fun assertInStep(plan: TransitionPlan, outgoing: WindowAnalysis, incoming: WindowAnalysis) {
@@ -149,7 +128,7 @@ class PlannerCheck {
         val outgoing = window(124.0, 180.0, soundUntil = 56.0)
         val incoming = window(115.9, 0.0, soundFrom = 1.5)
         val normal = Planner.plan(outgoing, 240.0, incoming)
-        val gentle = Planner.plan(outgoing, 240.0, incoming, maxRateChange = 0.04)
+        val gentle = Planner.plan(outgoing, 240.0, incoming, com.onda.seaglass.playback.automix.MixOptions(maxRateChange = 0.04))
         println("124 → 115.9 BPM: normal ${normal.style} rate ${"%.4f".format(normal.incomingRate)}, gentle ${gentle.style}")
         assertEquals(TransitionPlan.Style.BEAT_MATCHED, normal.style)
         assertEquals(124.0 / 115.9, normal.incomingRate, 0.01)

@@ -65,6 +65,8 @@ import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.LocalMusic
 import com.onda.seaglass.data.Lyrics
 import com.onda.seaglass.data.LyricsState
+import com.onda.seaglass.data.LyricsVersion
+import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.LyricsTranslator
 import com.onda.seaglass.data.SongDetails
 import com.onda.seaglass.model.ArtistPage
@@ -80,7 +82,7 @@ import kotlinx.coroutines.launch
  * asked once per song).
  */
 @Stable
-internal class PlayerLyrics(private val scope: CoroutineScope) {
+internal class PlayerLyrics(private val scope: CoroutineScope, private val track: Track) {
     /** Null while LRCLIB answers. */
     var lyrics by mutableStateOf<LyricsState?>(null)
     /** "Mostra traduzione": each line with its translation below, made on the phone. */
@@ -91,6 +93,41 @@ internal class PlayerLyrics(private val scope: CoroutineScope) {
     /** What the translation is doing ("Traduzione…"), or why it failed. */
     var status by mutableStateOf<String?>(null)
         private set
+
+    /** "Fonte del testo" is open. */
+    var choosing by mutableStateOf(false)
+    /** Every version of the lyrics found for the song; null until they've been looked for. */
+    var versions by mutableStateOf<List<LyricsVersion>?>(null)
+        private set
+    /** The version picked for this song; null when Seaglass chooses. */
+    var chosen by mutableStateOf(Prefs.lyricsChoice(track.videoId))
+        private set
+
+    /** The version on screen, among those found. */
+    val current: LyricsVersion? get() = versions?.let { all -> all.firstOrNull { it.id == chosen } ?: all.firstOrNull { it.state == lyrics } }
+
+    fun openSources() {
+        choosing = true
+        if (versions == null) scope.launch { versions = attempt { Lyrics.versions(track) }.orEmpty() }
+    }
+
+    /** Shows [version] now and whenever the song plays; null: Seaglass chooses again. */
+    fun choose(version: LyricsVersion?) {
+        Lyrics.choose(track, version)
+        chosen = version?.id
+        // The translation was of the other lines.
+        translation = null
+        showTranslation = false
+        status = null
+        lyrics = version?.state
+        if (version == null) scope.launch { lyrics = attempt { Lyrics.lyrics(track) } ?: LyricsState.Unavailable }
+    }
+
+    /** "Prova un'altra fonte": the version after the one on screen, round and round. */
+    fun tryAnother() {
+        val all = versions?.takeIf { it.isNotEmpty() } ?: return
+        choose(all[(all.indexOf(current) + 1) % all.size])
+    }
 
     val lines: List<String>
         get() = when (val shown = lyrics) {
@@ -140,7 +177,7 @@ internal class PlayerLyrics(private val scope: CoroutineScope) {
 @Composable
 internal fun rememberPlayerLyrics(track: Track): PlayerLyrics {
     val scope = rememberCoroutineScope()
-    val holder = remember(track.videoId) { PlayerLyrics(scope) }
+    val holder = remember(track.videoId) { PlayerLyrics(scope, track) }
     LaunchedEffect(holder) { holder.lyrics = attempt { Lyrics.lyrics(track) } ?: LyricsState.Unavailable }
     return holder
 }

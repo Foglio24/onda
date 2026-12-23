@@ -19,8 +19,14 @@ import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.SeaglassDownloadService
 import com.onda.seaglass.playback.downloadDataSourceFactory
 import com.onda.seaglass.playback.streamUri
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -40,6 +46,8 @@ object Downloads {
     }
 
     const val CHANNEL = "downloads"
+    /** Free space "Salva i brani che ascolti" leaves alone. */
+    private const val ROOM_FOR_HEARD = 1_000_000_000L
 
     lateinit var cache: SimpleCache
         private set
@@ -56,6 +64,7 @@ object Downloads {
     private val completed = ConcurrentHashMap.newKeySet<String>()
     private val loudness = ConcurrentHashMap<String, Double>()
     private val handler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -67,14 +76,19 @@ object Downloads {
                 override fun onDownloadChanged(manager: DownloadManager, download: Download, finalException: Exception?) {
                     if (download.state == Download.STATE_COMPLETED) saveLoudness(download.request.id)
                     refresh()
+                    if (download.state == Download.STATE_COMPLETED) saveLyrics(download.request.id)
                 }
-                override fun onDownloadRemoved(manager: DownloadManager, download: Download) = refresh()
+                override fun onDownloadRemoved(manager: DownloadManager, download: Download) {
+                    Lyrics.saved?.remove(download.request.id)
+                    refresh()
+                }
                 override fun onInitialized(manager: DownloadManager) {
                     refresh()
                     resumeService()
                 }
             })
         }
+        Lyrics.saved = SavedLyrics(File(appContext.filesDir, "lyrics"))
         loudnessFile = File(appContext.filesDir, "download-loudness.json")
         runCatching {
             val json = JSONObject(loudnessFile.readText())
@@ -123,6 +137,23 @@ object Downloads {
         val value = Streams.loudness(videoId) ?: return
         loudness[videoId] = value
         runCatching { loudnessFile.writeText(JSONObject(loudness as Map<*, *>).toString()) }
+    }
+
+    /** One song's lyrics after the other: a playlist's downloads would ask LRCLIB for them all at once. */
+    private val lyricsQueue = Mutex()
+
+    /** "Scarica anche i testi": the lyrics of a song just downloaded, to have them offline too. */
+    private fun saveLyrics(videoId: String) {
+        val track = _items.value[videoId]?.track ?: return
+        if (!Prefs.saveLyrics.value || Lyrics.saved?.load(videoId) != null) return
+        // (Lyrics.lyrics keeps what it finds for a downloaded song.)
+        scope.launch { lyricsQueue.withLock { runCatching { Lyrics.lyrics(track) } } }
+    }
+
+    /** Downloads [track], which was listened to, on Wi-Fi and while the phone has room ("Salva i brani che ascolti"). */
+    fun keepHeard(track: Track) {
+        if (Network.isMetered || appContext.filesDir.usableSpace < ROOM_FOR_HEARD) return
+        download(listOf(track))
     }
 
     fun download(tracks: List<Track>) {

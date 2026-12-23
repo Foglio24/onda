@@ -99,6 +99,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,6 +116,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -127,6 +131,7 @@ import coil3.compose.AsyncImage
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.LyricLine
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsTranslator
 import com.onda.seaglass.data.Prefs
@@ -275,7 +280,7 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                     // with: the chevron takes them back to the cover, as on the iPhone.
                     TopBar(
                         onClose = if (flat && panel != Panel.ARTWORK) ({ panel = Panel.ARTWORK }) else onClose,
-                        track = track, source = state.source,
+                        track = track, source = state.source, lyrics = lyrics,
                     )
                     if (wide) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -457,7 +462,7 @@ private fun PlayerChrome(modifier: Modifier, corner: Dp, content: @Composable an
 }
 
 @Composable
-private fun TopBar(onClose: () -> Unit, track: Track, source: String, modifier: Modifier = Modifier) {
+private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: PlayerLyrics, modifier: Modifier = Modifier) {
     val app = LocalApp.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -491,6 +496,10 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, modifier: 
                 dismiss()
                 timerDialog = true
             })
+            MenuItem(Icons.Rounded.Lyrics, tr("Fonte del testo"), {
+                dismiss()
+                lyrics.openSources()
+            })
             MenuItem(Icons.Rounded.Equalizer, tr("Equalizzatore"), {
                 dismiss()
                 equalizerSheet = true
@@ -504,6 +513,7 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, modifier: 
     if (timerDialog) SleepTimerDialog { timerDialog = false }
     if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
     if (karaokeDialog) KaraokeDialog { karaokeDialog = false }
+    if (lyrics.choosing) LyricsSourceSheet(lyrics)
 }
 
 /** Closing the player and its menu: round glass in Seaglass's style, in Classico the bare symbol. */
@@ -931,7 +941,7 @@ private fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
         val shown = holder.shownTranslation
         when (lyrics) {
             null, LyricsState.Loading -> Loading(Modifier.align(Alignment.Center))
-            is LyricsState.Synced -> SyncedLyrics(lyrics, position, shown)
+            is LyricsState.Synced -> SyncedLyrics(lyrics, position, shown) { SourceButton(holder) }
             is LyricsState.Plain -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 56.dp)) {
                 lines.forEachIndexed { index, line ->
                     Text(line, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 30.sp)
@@ -939,8 +949,9 @@ private fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
                         Text(it, fontSize = 16.sp, color = Ink.copy(alpha = 0.6f), lineHeight = 22.sp)
                     }
                 }
+                SourceButton(holder)
             }
-            else -> Message(tr("Testo non disponibile"), tr("LRCLIB non ha il testo di questo brano."), Modifier.align(Alignment.Center))
+            else -> Message(tr("Testo non disponibile"), tr("Nessuna fonte ha il testo di questo brano."), Modifier.align(Alignment.Center))
         }
         if (LocalStyle.current == InterfaceStyle.SEAGLASS) {
             // The translation's button is in the header (see [TitleButton]); here only how it's going, and the
@@ -971,8 +982,44 @@ private fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
     }
 }
 
+/** Under the last line: where the lyrics come from, and the way to others. */
 @Composable
-private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, translation: List<String>?) {
+private fun SourceButton(holder: PlayerLyrics) {
+    Text(
+        tr("Fonte del testo"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink.copy(alpha = 0.7f),
+        modifier = Modifier
+            .padding(top = 28.dp, bottom = 28.dp)
+            .clip(CircleShape)
+            .background(Ink.copy(alpha = 0.1f))
+            .clickable { holder.openSources() }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    )
+}
+
+/**
+ * The line being sung, its words lighting up one by one as they're sung. The time is read often only
+ * here, only for a line timed by words and only while the music plays.
+ */
+@Composable
+private fun sungWords(line: LyricLine): AnnotatedString {
+    val state by PlayerController.state.collectAsStateWithLifecycle()
+    var sung by remember(line) { mutableIntStateOf(line.sungLength(PlayerController.positionMs / 1000.0)) }
+    LaunchedEffect(line, state.isPlaying) {
+        while (true) {
+            sung = line.sungLength(PlayerController.positionMs / 1000.0)
+            if (!state.isPlaying) break
+            delay(40)
+        }
+    }
+    val waiting = Ink.copy(alpha = 0.35f)
+    return buildAnnotatedString {
+        append(line.text)
+        if (sung < line.text.length) addStyle(SpanStyle(color = waiting), sung, line.text.length)
+    }
+}
+
+@Composable
+private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, translation: List<String>?, footer: @Composable () -> Unit) {
     // Changes only when the line does.
     val current by remember(lyrics) {
         derivedStateOf { lyrics.lines.indexOfLast { it.time <= position() / 1000.0 + 0.25 } }
@@ -996,7 +1043,7 @@ private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, trans
                         .padding(vertical = 10.dp, horizontal = 4.dp),
                 ) {
                     Text(
-                        line.text.ifEmpty { "♪" },
+                        if (active && line.words.isNotEmpty()) sungWords(line) else AnnotatedString(line.text.ifEmpty { "♪" }),
                         fontSize = 27.sp,
                         lineHeight = 34.sp,
                         fontWeight = FontWeight.Bold,
@@ -1010,6 +1057,7 @@ private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, trans
                     }
                 }
             }
+            item { footer() }
         }
     }
 }

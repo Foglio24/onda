@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        com.onda.seaglass.playback.PlaybackService.appClosed = false
         com.onda.seaglass.data.Downloads.setVisible(true)
         SelfUpdate.appOpened()
     }

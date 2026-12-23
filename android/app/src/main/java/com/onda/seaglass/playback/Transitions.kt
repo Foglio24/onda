@@ -5,7 +5,6 @@ import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -22,6 +21,7 @@ import com.onda.seaglass.data.SongTransition
 import com.onda.seaglass.playback.automix.AutoMixLibrary
 import com.onda.seaglass.playback.automix.MixFilter
 import com.onda.seaglass.playback.automix.MixInfo
+import com.onda.seaglass.playback.automix.MixOptions
 import com.onda.seaglass.playback.automix.Planner
 import com.onda.seaglass.playback.automix.TransitionPlan
 import com.onda.seaglass.playback.karaoke.KaraokeProcessor
@@ -183,10 +183,13 @@ class Transitions(
         // Songs through the player's own data source, rendered mixes from their files.
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, audioDataSourceFactory())))
         // No audio focus of its own: it would pause the main player.
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
+        .setAudioAttributes(SystemSound.attributes(), false)
         .setWakeMode(C.WAKE_MODE_NETWORK)
         .build()
-        .also { fader = it }
+        .also {
+            fader = it
+            SystemSound.opened(context, it.audioSessionId)
+        }
 
     private fun tick() {
         crossing?.let {
@@ -298,7 +301,10 @@ class Transitions(
             val out = AutoMixLibrary.analysis(outgoing)
             val into = AutoMixLibrary.analysis(incoming)
             if (planFor != target || out == null || into == null) return@launch
-            val made = Planner.plan(out.tail, out.duration, into.head, Prefs.autoMixTempoBend.value.maxRateChange).also {
+            val made = Planner.plan(
+                out.tail, out.duration, into.head,
+                MixOptions(Prefs.autoMixTempoBend.value.maxRateChange, Prefs.autoMixLength.value.maxBars, Prefs.autoMixBass.value),
+            ).also {
                 Log.i(TAG, "Plan $outgoing → $incoming: ${it.style} ${it.description}, out ${"%.2f".format(it.outStart)}–" +
                     "${"%.2f".format(it.outEnd)}, in ${"%.2f".format(it.inStart)}, rate ${"%.4f".format(it.incomingRate)}")
             }

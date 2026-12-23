@@ -95,6 +95,7 @@ object ListeningLog {
         flush()
         checkScrobble()
         scrobbleJob?.cancel()
+        keepHeard()
         current = null
         val skip = skipRequested
         skipRequested = false
@@ -105,6 +106,14 @@ object ListeningLog {
             replaceLast(last.copy(skipped = true))
             changed()
         }
+    }
+
+    /** "Salva i brani che ascolti": the song just heard, for real, is downloaded when the phone is on Wi-Fi. */
+    private fun keepHeard() {
+        val track = current ?: return
+        if (!Prefs.saveWhatPlays.value || !isOpen) return
+        val last = _events.value.lastOrNull()?.takeIf { it.videoId == track.videoId } ?: return
+        if (heard(last.listened, last.length ?: track.duration)) Downloads.keepHeard(track)
     }
 
     /** Forgets songs removed from the history (all of them when null). */
@@ -129,6 +138,9 @@ object ListeningLog {
         if (!isOpen) return
         replaceLast(last.copy(listened = last.listened + (now - since) / 1000.0))
     }
+
+    /** Whether [listened] seconds are a real listen of a song [length] long (Last.fm's rule, see [scrobbleMark]). */
+    fun heard(listened: Double, length: Double?): Boolean = scrobbleMark(length)?.let { listened >= it } ?: false
 
     /** Last.fm's rule: half the song or 4 minutes, whichever comes first; songs of 30 seconds or less never count. */
     fun scrobbleMark(length: Double?): Double? = length?.takeIf { it > 30 }?.let { minOf(it / 2, 240.0) }
