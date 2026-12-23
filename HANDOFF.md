@@ -44,7 +44,9 @@ much as possible about the app's use, and chose "counts per person, music only a
 songs a person plays. It is `/developer` on the account page (`server/account/src/developer.mjs`, `public/developer.*`),
 opened by `accounts.developer = 1` in the production database. Activity (`src/activity.mjs`) starts with migration 0007;
 the apps say platform, version and look in `X-Seaglass-App`, older ones are told apart by their User-Agent. Downloads by
-day and platform are kept by `Tools/count_downloads.py` in the `download-stats` branch. `/privacy` is the notice users
+day and platform are kept by `Tools/count_downloads.py` in the `download-stats` branch. The iPhone, iPad and
+Mac app sends the header from the first release after 1.52.0 (`Models/AppHeader.swift`): say so in its changelog, as in
+Android 0.13.1's. `/privacy` is the notice users
 read: keep it true. The design is `docs/superpowers/specs/2026-12-23-developer-dashboard-design.md`.
 
 **The domain and the service's emails (2026-12-23).** On Cloudflare the owner turned on "Always Use HTTPS" and set the

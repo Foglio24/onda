@@ -77,6 +77,11 @@ if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   shot browse-playlist-large-text en 6 library-playlist -theme.style seaglass -theme.mode light
   xcrun simctl ui "$device" content_size large
   shot browse-settings en 5 settings -theme.style seaglass
+  # The account's welcome screen, in the three looks.
+  shot browse-account-welcome it 7 account-welcome -theme.style seaglass -theme.mode dark
+  shot browse-account-welcome-light en 7 account-welcome -theme.style seaglass -theme.mode light
+  shot browse-account-welcome-classic it 7 account-welcome -theme.style classic -theme.mode dark
+  shot browse-account-welcome-onda de 7 account-welcome -theme.style onda -theme.mode light
   shot browse-widgets en 5 widgets -theme.style seaglass
   shot browse-player-regression en 6 player-demo -theme.style seaglass
   # The demo and "Ordina per il mix" make and analyse their songs as they open: slow in a Debug build, the

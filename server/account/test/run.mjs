@@ -257,6 +257,11 @@ try {
   const appBrowser = new Map();
   response = await call("GET", `/v1/auth/start?challenge=${challenge}&state=${appState}`, { cookies: appBrowser });
   check(response.status === 303 && response.headers.get("Location") === "/account?login=app", "app login start", response.status);
+  // "Crea account" in the app's welcome screen: the page opens on its sign-up; nothing else is passed on.
+  response = await call("GET", `/v1/auth/start?challenge=${challenge}&state=${appState}&view=register`, { cookies: new Map() });
+  check(response.headers.get("Location") === "/account?login=app&view=register", "app login start on the sign-up", response.headers.get("Location"));
+  response = await call("GET", `/v1/auth/start?challenge=${challenge}&state=${appState}&view=developer`, { cookies: new Map() });
+  check(response.headers.get("Location") === "/account?login=app", "app login start with another view", response.headers.get("Location"));
   response = await call("POST", "/v1/auth/login", { body: { email, password }, cookies: appBrowser });
   const callback = new URL(response.data?.redirect ?? "invalid:");
   check(callback.protocol === "com.onda.player.auth:" && callback.searchParams.get("state") === appState, "app callback", response.data);

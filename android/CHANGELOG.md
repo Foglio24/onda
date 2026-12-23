@@ -1,5 +1,11 @@
 # Changelog (Android)
 
+## 0.14.0 (2026-12-23)
+
+### Added
+- **A welcome screen for the Seaglass account**, as on the iPhone. Opened without an account, Seaglass shows what one gives (the library kept safe, the same on every device, Premium free for 7 days) with "Crea account", "Accedi" and "Più tardi". The account stays optional: music, downloads and the library work without one, and after "Più tardi" (or Back) the screen comes back a week later, never at every opening. It isn't shown offline, or when Seaglass is opened from its notification or a link.
+- "Crea account" opens the sign-up directly, and the screen links the privacy notice. The library already on the phone is merged with the account's, as before: nothing is lost.
+
 ## 0.13.1 (2026-12-23)
 
 ### Changed

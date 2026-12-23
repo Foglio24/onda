@@ -43,6 +43,8 @@ shot() {
   echo "$name: $(stat -c %s "$out/$name.png") bytes"
 }
 
+# The first opening, signed out: the account's welcome screen comes by itself; then no more.
+shot 01-welcome 20
 shot 01-home 20
 shot 02-search 15 --es scene search --es query "'Daft Punk'"
 shot 03-artist 15 --es scene artist --es query "'Daft Punk'"
@@ -110,6 +112,8 @@ shot 28-onda-home-light 25 --es scene mini --es style onda --es mode light
 shot 29-onda-search-light 15 --es scene search --es query "'Daft Punk'" --es style onda --es mode light
 shot 30-onda-appearance 14 --es scene settings/appearance --es style onda --es mode dark
 shot 31-onda-profile 14 --es scene profile --es style onda --es mode dark
+shot 31b-onda-welcome-light 14 --es scene account-welcome --es style onda --es mode light
+shot 31c-classic-welcome 14 --es scene account-welcome --es style classic --es mode dark
 shot 32-seaglass-home-light 20 --es scene home --es style seaglass --es mode light
 shot 33-seaglass-settings-light 14 --es scene settings --es style seaglass --es mode light
 # The pages that take their colours from a cover (ui/CoverPages.kt), beside the dark Seaglass ones above.
@@ -145,6 +149,7 @@ adb shell wm density 320
 sleep 3
 shot 40-tablet-home 20 --es scene home --es style seaglass --es mode dark
 shot 41-tablet-player 25 --es scene player --es query "'Daft Punk Get Lucky'"
+shot 41b-tablet-welcome 14 --es scene account-welcome --es style seaglass --es mode dark
 shot 42-tablet-updates 12 --es scene settings/updates
 shot 42b-tablet-album 20 --es scene album --es query "'Random Access Memories'" --es style seaglass --es mode dark
 shot 43-tablet-classic-home 25 --es scene mini --es style classic --es mode dark

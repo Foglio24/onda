@@ -1135,6 +1135,17 @@
 "Prova gratuita fino al" = "無料お試しの終了日時";
 "Accedi e prova gratis" = "ログインして無料で試す";
 "Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "Seaglassアカウントがあれば、Premiumを%lld日間無料で試せます。カード不要、自動更新なし。";
+"Crea il tuo account Seaglass" = "Seaglass アカウントを作成";
+"È gratis e facoltativo: Seaglass funziona anche senza." = "無料で任意です。アカウントがなくても Seaglass は使えます。";
+"La tua libreria al sicuro" = "ライブラリを安全に保存";
+"Preferiti, playlist e cronologia restano salvati, anche se cambi dispositivo." = "デバイスを替えても、お気に入り、プレイリスト、履歴はそのまま残ります。";
+"Uguale dappertutto" = "どこでも同じ";
+"La stessa libreria su iPhone, iPad, Mac, Android e Windows." = "iPhone、iPad、Mac、Android、Windows で同じライブラリを使えます。";
+"Premium gratis per %lld giorni" = "Premium を%lld日間無料で";
+"Lo provi quando vuoi: nessuna carta, nessun rinnovo." = "好きなときに試せます。カード不要、自動更新なし。";
+"Crea account" = "アカウントを作成";
+"Accedi" = "サインイン";
+"Informativa sulla privacy" = "プライバシーに関するお知らせ";
 "La prova non è partita. Controlla la connessione e riprova." = "お試しを開始できませんでした。接続を確認して、もう一度お試しください。";
 "La tua prova gratuita è finita." = "無料お試しは終了しました。";
 "Consiglia Seaglass" = "Seaglassをすすめる";

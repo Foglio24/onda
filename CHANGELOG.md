@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.53.0 (2026-12-23)
+
+### Added
+- **A welcome screen for the Seaglass account.** Opened without an account, Seaglass shows what one gives (the library kept safe, the same on every device, Premium free for 7 days) with "Crea account", "Accedi" and "Più tardi". The account stays optional: music, downloads and the library work without one, and after "Più tardi" the screen comes back a week later, never at every opening. It isn't shown offline or over the player.
+- "Crea account" opens the sign-up directly, and the screen links the privacy notice. The library already on the device is merged with the account's, as before: nothing is lost.
+
+### Changed
+- With an account, Seaglass tells the account service whether it runs on an iPhone, an iPad or a Mac, its version and the look in use, as Android and Windows do. Without an account nothing is recorded.
+
 ## 1.52.0 (2026-12-23)
 
 ### Added

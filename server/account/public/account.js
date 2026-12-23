@@ -806,9 +806,9 @@ for (const element of document.querySelectorAll("[data-go]")) {
     scope: ["noticeYouTubeScope", "bad"],
   }[params.get("youtube")];
   if (loginMode === "app") {
-    // The app's sign-in: always a fresh login, ending back in the app.
+    // The app's sign-in: always a fresh login (or a new account), ending back in the app.
     $("#login-app-hint").hidden = false;
-    show("login");
+    show(params.get("view") === "register" ? "register" : "login");
     return;
   }
   if (params.has("patreon") || params.has("youtube") || params.has("verify") || params.has("view") || loginMode) {

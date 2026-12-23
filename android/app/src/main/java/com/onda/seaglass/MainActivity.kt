@@ -3,6 +3,7 @@ package com.onda.seaglass
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -27,7 +28,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         L10n.load(this)
         PlayerController.connect()
-        if (!signInCallback(intent)) launch.value = Launch.from(intent)
+        askedFor = open(intent)
         allowScreenshots(launch.value)
         setContent { AppRoot(launch) }
         updateRequest(intent)
@@ -35,6 +36,13 @@ class MainActivity : ComponentActivity() {
         if (launch.value?.scene == null && SelfUpdate.shouldAskForNotifications()) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+    }
+
+    /** Whether the intent asks for something: a sign-in's answer, the player, a link or a scene. */
+    private fun open(intent: Intent?): Boolean {
+        if (signInCallback(intent)) return true
+        launch.value = Launch.from(intent)
+        return launch.value != null || intent?.getBooleanExtra(SelfUpdate.EXTRA_INSTALL, false) == true
     }
 
     /** The update notification's "tocca per aggiornare". */
@@ -48,7 +56,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (!signInCallback(intent)) launch.value = Launch.from(intent)
+        askedFor = open(intent)
         allowScreenshots(launch.value)
         updateRequest(intent)
     }
@@ -60,14 +68,21 @@ class MainActivity : ComponentActivity() {
         if (emulator) Account.screenshots = true
     }
 
+    /** What onResume tells the account's welcome screen: opened (not just back from the browser or a dialog of the system), and for nothing in particular. */
+    private var justOpened = false
+    private var askedFor = false
+    private var leftAt = 0L
+
     override fun onStart() {
         super.onStart()
+        if (leftAt == 0L || SystemClock.elapsedRealtime() - leftAt > 5 * 60_000) justOpened = true
         com.onda.seaglass.playback.PlaybackService.appClosed = false
         com.onda.seaglass.data.Downloads.setVisible(true)
         SelfUpdate.appOpened()
     }
 
     override fun onStop() {
+        leftAt = SystemClock.elapsedRealtime()
         com.onda.seaglass.data.Downloads.setVisible(false)
         SelfUpdate.appClosed()
         super.onStop()
@@ -80,6 +95,10 @@ class MainActivity : ComponentActivity() {
         returnedFromSignIn = false
         // Back from allowing Seaglass to install apps: the update the user asked for goes on.
         SelfUpdate.resumed()
+        // The player, a link or the account page's answer comes first: the welcome waits for another time.
+        if (justOpened && !askedFor) Account.appOpened()
+        justOpened = false
+        askedFor = false
     }
 
     /** The account page's hand-back after signing in (`com.onda.player.auth:/callback`). */
