@@ -21,7 +21,6 @@
 "La libreria è troppo grande per l'account." = "The library is too large for the account.";
 "Sincronizzazione non riuscita." = "Sync failed.";
 "Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su tutti i tuoi dispositivi e usare Premium." = "Sign in to save your playlists, favorites, history and preferences, find them on all your devices and use Premium.";
-"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium is the Seaglass membership on Patreon: it's activated and managed on the Seaglass website and works on all your devices.";
 "Classico è piatto, in verde, come le app di streaming più diffuse: Home, Cerca e La tua libreria in basso, con il mini player sopra e le impostazioni dietro il profilo." = "Classic is flat, in green, like the most popular streaming apps: Home, Search and Your Library along the bottom, with the mini player above them and the settings behind the profile.";
 
 /* Android 0.7.0: Impostazioni › Audio › Suono (Android Auto takes CarPlay's place; no Audio spaziale Seaglass). */

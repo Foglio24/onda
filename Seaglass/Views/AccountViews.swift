@@ -152,12 +152,29 @@ struct AccountSettingsView: View {
                 }
                 LabeledContent("Piano", value: account.hasPremium
                                ? String(localized: "Seaglass Premium") : String(localized: "Seaglass Free"))
+                if account.hasPremium, let trial = details.trial, trial.isActive, let end = trial.end {
+                    LabeledContent("Prova gratuita fino al", value: end.formatted(date: .long, time: .shortened))
+                }
                 LabeledContent("Su Seaglass dal", value: details.memberSince.formatted(date: .long, time: .omitted))
             }
         }
         // As in Spotify's app: Premium is bought on the website, the app only leads there.
-        if account.premiumEnabled, !account.hasPremium, account.premiumURL != nil {
+        // During the free trial too, for who wants to go on.
+        if account.premiumEnabled, !account.hasPremium || details?.trial?.isActive == true, account.premiumURL != nil {
             Section {
+                if let trial = details?.trial, trial.isAvailable {
+                    Button {
+                        Task { await account.startTrial() }
+                    } label: {
+                        HStack {
+                            Label("Prova gratis per \(trial.days ?? 7) giorni", systemImage: "gift.fill")
+                                .fontWeight(.semibold)
+                            Spacer()
+                            if account.isStartingTrial { ProgressView() }
+                        }
+                    }
+                    .disabled(account.isStartingTrial)
+                }
                 Button {
                     account.expectPremium()
                     openPage(premium: true)
@@ -166,7 +183,12 @@ struct AccountSettingsView: View {
                         .fontWeight(.semibold)
                 }
             } footer: {
-                Text("Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo.")
+                VStack(alignment: .leading, spacing: 6) {
+                    if let error = account.trialError { Text(error).foregroundStyle(.red) }
+                    if let trial = details?.trial, trial.isAvailable { TrialTerms(days: trial.days ?? 7) }
+                    if !account.hasPremium, details?.trial?.hasEnded == true { Text("La tua prova gratuita è finita.") }
+                    premiumFeatures
+                }
             }
         }
         Section {
@@ -218,6 +240,10 @@ struct AccountSettingsView: View {
                     Text("La libreria resta su questo dispositivo, ma non si sincronizza più.")
                 }
         }
+    }
+
+    private var premiumFeatures: some View {
+        Text("Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo.")
     }
 
     /// The account page in the browser, signed in as in the app.
@@ -314,7 +340,7 @@ struct PremiumView: View {
                     .padding(18)
                     .background(.thinMaterial, in: .rect(cornerRadius: 18))
                     actions
-                    Text("Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su iPhone, iPad e Mac.")
+                    Text("Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -332,18 +358,57 @@ struct PremiumView: View {
         .onChange(of: account.hasPremium) { _, premium in
             if premium { dismiss() }
         }
+        .task {
+            await account.refreshStatus()
+            await account.refresh()
+        }
+    }
+
+    private func openPremiumPage() {
+        account.expectPremium()
+        Task {
+            if let url = await account.signedInPage(premium: true) { openURL(url) }
+        }
     }
 
     @ViewBuilder private var actions: some View {
         VStack(spacing: 12) {
             if account.isSignedIn {
-                if account.premiumURL != nil {
+                let trial = account.details?.trial
+                if let trial, trial.isAvailable {
                     Button {
-                        account.expectPremium()
-                        Task {
-                            if let url = await account.signedInPage(premium: true) { openURL(url) }
-                        }
+                        Task { await account.startTrial() }
                     } label: {
+                        Group {
+                            if account.isStartingTrial {
+                                ProgressView()
+                            } else {
+                                Text("Prova gratis per \(trial.days ?? 7) giorni").fontWeight(.semibold)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(accent.color)
+                    .disabled(account.isStartingTrial)
+                    TrialTerms(days: trial.days ?? 7)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    if let error = account.trialError {
+                        Text(error).font(.footnote).foregroundStyle(.red)
+                    }
+                    if account.premiumURL != nil {
+                        Button("Passa a Premium", action: openPremiumPage)
+                    }
+                } else if account.premiumURL != nil {
+                    if trial?.hasEnded == true {
+                        Text("La tua prova gratuita è finita.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(action: openPremiumPage) {
                         Text("Passa a Premium")
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
@@ -367,7 +432,13 @@ struct PremiumView: View {
                     Task { await account.signIn(using: webAuthenticationSession) }
                 } label: {
                     Group {
-                        if account.isSigningIn { ProgressView() } else { Text("Accedi per usare Premium").fontWeight(.semibold) }
+                        if account.isSigningIn {
+                            ProgressView()
+                        } else if account.trialDays > 0 {
+                            Text("Accedi e prova gratis").fontWeight(.semibold)
+                        } else {
+                            Text("Accedi per usare Premium").fontWeight(.semibold)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
@@ -375,11 +446,26 @@ struct PremiumView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(accent.color)
                 .disabled(account.isSigningIn)
+                if account.trialDays > 0 {
+                    Text("Con un account Seaglass provi Premium gratis per \(account.trialDays) giorni: nessuna carta, nessun rinnovo.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
                 if let error = account.signInError {
                     Text(error).font(.footnote).foregroundStyle(.red)
                 }
             }
         }
+    }
+}
+
+/// What the free trial costs: nothing, then or later.
+private struct TrialTerms: View {
+    let days: Int
+
+    var body: some View {
+        Text("Nessuna carta, nessun rinnovo: dopo \(days) giorni la prova finisce da sola.")
     }
 }
 

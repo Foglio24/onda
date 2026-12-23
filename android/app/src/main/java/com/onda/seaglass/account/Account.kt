@@ -54,7 +54,10 @@ object Account {
     const val ORIGIN = "https://account.mystudioappweb.com"
     const val CALLBACK = "com.onda.player.auth:/callback"
 
-    data class Details(val email: String, val name: String?, val plan: String?, val premium: Boolean, val emailVerified: Boolean = true)
+    data class Details(val email: String, val name: String?, val plan: String?, val confirmedPremium: Boolean, val emailVerified: Boolean = true, val trial: PremiumTrial? = null) {
+        /** Premium now: a free trial's ends at its time, also when the service can't be asked again. */
+        val premium: Boolean get() = PremiumTrial.premiumHolds(confirmedPremium, trial)
+    }
 
     sealed interface Sync {
         data object Idle : Sync
@@ -79,6 +82,14 @@ object Account {
     private val _premiumEnabled = MutableStateFlow(false)
     /** Premium can be bought (the service says so): only then are Premium features locked, as on the iPhone. */
     val premiumEnabled: StateFlow<Boolean> = _premiumEnabled
+    private val _trialDays = MutableStateFlow(0)
+    /** The free trial's days, for who has no account yet (0: none offered, or not known yet). */
+    val trialDays: StateFlow<Int> = _trialDays
+    private val _startingTrial = MutableStateFlow(false)
+    val startingTrial: StateFlow<Boolean> = _startingTrial
+    private val _trialError = MutableStateFlow<String?>(null)
+    /** Shown by the trial's button when it couldn't start. */
+    val trialError: StateFlow<String?> = _trialError
     private val _youtubeEnabled = MutableStateFlow(false)
     /** The service can link a YouTube account (its Google sign-in is set up): only then is the import from it offered. */
     val youtubeEnabled: StateFlow<Boolean> = _youtubeEnabled
@@ -105,7 +116,7 @@ object Account {
         // The last answers, so an offline launch locks and unlocks as before.
         _premiumEnabled.value = stored.optBoolean("premiumEnabled", false)
         if (stored.optBoolean("premium", false) && _signedIn.value && recent(stored.optLong("refreshedAt"))) {
-            _details.value = Details("", null, null, premium = true)
+            _details.value = Details("", null, null, confirmedPremium = true, trial = storedTrial(stored))
         }
         scope.launch { refreshStatus() }
         if (_signedIn.value) {
@@ -116,6 +127,10 @@ object Account {
         }
         watchLibrary()
     }
+
+    /** The free trial running when the service last answered: its Premium ends at its time. */
+    private fun storedTrial(stored: JSONObject): PremiumTrial? =
+        stored.optLong("trialEndsAt", 0L).takeIf { it > 0 }?.let { PremiumTrial(available = false, active = true, endsAt = it, days = 0) }
 
     // MARK: Signing in
 
@@ -194,6 +209,7 @@ object Account {
         runCatching {
             val status = JSONObject(send("v1/status", "GET", null, null))
             val enabled = status.optBoolean("premiumEnabled", false)
+            _trialDays.value = status.optInt("trialDays", 0)
             _premiumEnabled.value = enabled
             _youtubeEnabled.value = status.optBoolean("youtubeEnabled", false)
             writeState(readState().put("premiumEnabled", enabled))
@@ -206,6 +222,7 @@ object Account {
             val account = JSONObject(send("v1/account", "GET", null, token))
             val profile = account.optJSONObject("profile")
             val membership = account.optJSONObject("membership")
+            val trial = PremiumTrial.read(membership)
             val name = profile?.optString("displayName")?.takeIf { it.isNotBlank() }
                 ?: listOfNotNull(profile?.optString("firstName"), profile?.optString("lastName"))
                     .filter { it.isNotBlank() }.joinToString(" ").ifBlank { null }
@@ -213,10 +230,12 @@ object Account {
                 email = account.optString("email"),
                 name = name,
                 plan = membership?.optString("status")?.takeIf { it.isNotBlank() },
-                premium = membership?.optBoolean("premium") == true,
+                confirmedPremium = membership?.optBoolean("premium") == true,
+                trial = trial,
                 emailVerified = account.optBoolean("emailVerified", true),
             )
-            writeState(readState().put("premium", _details.value?.premium == true).put("refreshedAt", System.currentTimeMillis()))
+            writeState(readState().put("premium", _details.value?.confirmedPremium == true)
+                .put("trialEndsAt", trial?.takeIf { it.active }?.endsAt ?: 0L).put("refreshedAt", System.currentTimeMillis()))
         } catch (e: HttpException) {
             if (e.status == 401) endSession()
         } catch (_: Exception) {
@@ -227,6 +246,32 @@ object Account {
         scope.launch {
             refreshStatus()
             refresh()
+        }
+    }
+
+    /**
+     * Starts the account's free trial. Refused by the service when it was already used (on another
+     * device, say): reading the account again shows how things are.
+     */
+    fun startTrial() {
+        val token = token ?: return
+        if (!_startingTrial.compareAndSet(false, true)) return
+        _trialError.value = null
+        scope.launch {
+            try {
+                send("v1/premium/trial", "POST", "{}", token)
+                refresh()
+            } catch (e: HttpException) {
+                when (e.status) {
+                    401 -> endSession()
+                    409 -> refresh()
+                    else -> _trialError.value = tr("La prova non è partita. Controlla la connessione e riprova.")
+                }
+            } catch (e: Exception) {
+                _trialError.value = tr("La prova non è partita. Controlla la connessione e riprova.")
+            } finally {
+                _startingTrial.value = false
+            }
         }
     }
 

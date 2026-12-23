@@ -43,6 +43,12 @@ const strings = {
     patreonFormer: "Abbonamento terminato",
     premiumLifetime: "Premium a vita", premiumLifetimeDetail: "Premium è incluso nel tuo account, senza abbonamento.", patreonDeclined: "Pagamento non riuscito",
     patreonUpdated: "Aggiornato il %s.",
+    startTrial: "Prova gratis per 7 giorni", trialOffer: "Prova Premium gratis per 7 giorni",
+    trialOfferDetail: "Tutte le funzioni di Premium, senza carta e senza rinnovo: dopo 7 giorni la prova finisce da sola. Una volta per account.",
+    trialActive: "Prova gratuita attiva", trialActiveDetail: "Hai Premium gratis fino al %s. Poi la prova finisce da sola: non paghi nulla.",
+    trialEnded: "La prova gratuita è finita", trialEndedDetail: "È finita il %s. Per continuare con Premium, abbonati a Seaglass su Patreon e collega qui il tuo account Patreon.",
+    noticeTrial: "Prova iniziata: torna all'app, Premium è già attivo.", errTrialUsed: "Questo account ha già usato la prova gratuita.",
+    errPremiumActive: "Hai già Premium.",
     memberSince: "Su Seaglass dal %s", syncedAt: "Ultima sincronizzazione: %s", neverSynced: "La libreria non è ancora stata sincronizzata: accedi dall'app.",
     emailUnverified: "Email non confermata",
     noticeLinked: "Patreon collegato.", noticeLinkFailed: "Non è stato possibile collegare Patreon. Riprova.",
@@ -72,7 +78,7 @@ const strings = {
     benefitTranslation: "Traduci i testi mentre ascolti",
     benefitKaraoke: "Karaoke AI: togli la voce o ascolta solo quella",
     benefitTempo: "Tempo: brani più veloci o più lenti, con il key lock",
-    premiumHow: "Abbonati su Patreon e collega qui il tuo account Patreon: Premium si attiva nell'app su iPhone, iPad e Mac.",
+    premiumHow: "Abbonati su Patreon e collega qui il tuo account Patreon: Premium si attiva nell'app su iPhone, iPad, Mac, Android e Windows.",
     youtubeTitle: "Playlist di YouTube",
     youtubeLead: "Collega il tuo account YouTube per vedere nell'app le tue playlist di YouTube e YouTube Music e importarle nella libreria. Seaglass le legge soltanto: non cambia nulla sul tuo account.",
     youtubeSoon: "Il collegamento con YouTube arriverà presto.", youtubeNotLinked: "YouTube non collegato",
@@ -127,6 +133,12 @@ const strings = {
     patreonFormer: "Membership ended",
     premiumLifetime: "Premium for life", premiumLifetimeDetail: "Premium comes with your account, without a membership.", patreonDeclined: "Payment declined",
     patreonUpdated: "Updated on %s.",
+    startTrial: "Try it free for 7 days", trialOffer: "Try Premium free for 7 days",
+    trialOfferDetail: "Every Premium feature, with no card and no renewal: after 7 days the trial ends by itself. Once per account.",
+    trialActive: "Free trial active", trialActiveDetail: "You have Premium free until %s. Then the trial ends by itself: you pay nothing.",
+    trialEnded: "Your free trial has ended", trialEndedDetail: "It ended on %s. To keep Premium, join Seaglass on Patreon and link your Patreon account here.",
+    noticeTrial: "Trial started: go back to the app, Premium is already on.", errTrialUsed: "This account has already used its free trial.",
+    errPremiumActive: "You already have Premium.",
     memberSince: "On Seaglass since %s", syncedAt: "Last synced: %s", neverSynced: "Your library hasn't synced yet: log in from the app.",
     emailUnverified: "Email not confirmed",
     noticeLinked: "Patreon linked.", noticeLinkFailed: "Patreon couldn't be linked. Try again.",
@@ -156,7 +168,7 @@ const strings = {
     benefitTranslation: "Translate lyrics as you listen",
     benefitKaraoke: "AI karaoke: remove the vocals or hear only them",
     benefitTempo: "Tempo: songs faster or slower, with key lock",
-    premiumHow: "Join on Patreon and link your Patreon account here: Premium turns on in the app on iPhone, iPad and Mac.",
+    premiumHow: "Join on Patreon and link your Patreon account here: Premium turns on in the app on iPhone, iPad, Mac, Android and Windows.",
     youtubeTitle: "YouTube playlists",
     youtubeLead: "Link your YouTube account to see your YouTube and YouTube Music playlists in the app and import them into your library. Seaglass only reads them: it never changes anything on your account.",
     youtubeSoon: "Linking YouTube is coming soon.", youtubeNotLinked: "YouTube not linked",
@@ -182,6 +194,7 @@ const errorMessages = {
   login_rate_limited: "errRateLimited", weak_password: "errWeakPassword", invalid_email: "errInvalidEmail",
   invalid_reset: "errInvalidReset", too_many_attempts: "errTooManyAttempts", email_failed: "errGeneric",
   email_unconfigured: "errEmailUnavailable", revision_conflict: "errConflict",
+  trial_used: "errTrialUsed", premium_active: "errPremiumActive",
   patreon_unconfigured: "errPatreonUnavailable", youtube_unconfigured: "errYouTubeUnavailable", network: "errNetwork",
 };
 
@@ -460,7 +473,8 @@ function renderOverview() {
   plan.classList.toggle("premium", Boolean(membership.premium));
   if (membership.premium) {
     $("#plan-name").textContent = t("planSupporter");
-    $("#plan-detail").textContent = t("planSupporterDetail");
+    $("#plan-detail").textContent = membership.trial?.active
+      ? t("trialActiveDetail", formatDateTime(membership.trial.endsAt)) : t("planSupporterDetail");
     actions.append(button(t("managePatreon"), () => show("membership"), "secondary"));
   } else if (membership.status === "declined_patron") {
     $("#plan-name").textContent = t("planDeclined");
@@ -469,7 +483,10 @@ function renderOverview() {
   } else {
     $("#plan-name").textContent = t("planFree");
     $("#plan-detail").textContent = t("planFreeDetail");
-    if (membership.available) actions.append(button(t("becomeSupporter"), () => show("membership"), "primary"));
+    if (membership.trial?.available) actions.append(button(t("startTrial"), startTrial, "primary"));
+    if (membership.available) {
+      actions.append(button(t("becomeSupporter"), () => show("membership"), membership.trial?.available ? "secondary" : "primary"));
+    }
   }
 
   const records = account.records ?? {};
@@ -543,6 +560,7 @@ function renderMembership() {
   const actions = $("#membership-actions");
   actions.replaceChildren();
   $("#membership-error").hidden = true;
+  $("#trial-card").hidden = true;
   const updated = membership.updatedAt ? " " + t("patreonUpdated", formatDate(membership.updatedAt)) : "";
   if (membership.lifetime) {
     $("#membership-state").textContent = t("premiumLifetime");
@@ -554,6 +572,7 @@ function renderMembership() {
     $("#membership-detail").textContent = "";
     return;
   }
+  renderTrial(membership);
   if (!membership.linked) {
     $("#membership-state").textContent = t("patreonNotLinked");
     $("#membership-detail").textContent = t("patreonNotLinkedDetail");
@@ -576,6 +595,35 @@ function renderMembership() {
     actions.append(link(t("becomeSupporter"), membership.joinURL, "primary"));
   }
   actions.append(button(t("unlinkPatreon"), disconnectPatreon, "secondary"));
+}
+
+/** The free trial: offered once, then until when it runs, then that it ended (not to who pays). */
+function renderTrial(membership) {
+  const trial = membership.trial;
+  if (!trial || (membership.premium && !trial.active) || (!trial.available && !trial.endsAt)) return;
+  const [state, detail] = trial.available ? ["trialOffer", "trialOfferDetail"]
+    : trial.active ? ["trialActive", "trialActiveDetail"] : ["trialEnded", "trialEndedDetail"];
+  $("#trial-state").textContent = t(state);
+  $("#trial-detail").textContent = t(detail, trial.endsAt ? formatDateTime(trial.endsAt) : "");
+  $("#trial-actions").replaceChildren(...(trial.available ? [button(t("startTrial"), startTrial, "primary")] : []));
+  $("#trial-card").hidden = false;
+}
+
+async function startTrial(event) {
+  const target = event.currentTarget;
+  target.disabled = true;
+  let failure = null;
+  try {
+    await api("POST", "/v1/premium/trial", {});
+  } catch (error) {
+    failure = error;
+  }
+  // Read again either way: another device may have started it meanwhile.
+  try { account = await api("GET", "/v1/account"); } catch (error) { failure ??= error; }
+  renderOverview();
+  renderMembership();
+  if (failure) notice(errorMessages[failure.code] ?? "errGeneric", "bad");
+  else notice("noticeTrial");
 }
 
 async function connectPatreon(event) {

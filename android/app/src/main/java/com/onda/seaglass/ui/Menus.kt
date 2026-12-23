@@ -143,8 +143,13 @@ fun TrackMenu(
 
 /** Shares the song's link through the system's share sheet. */
 fun shareTrack(context: android.content.Context, track: Track) {
+    shareText(context, "${track.title} – ${track.artist}\n${track.shareUrl}")
+}
+
+/** Shares a text through the system's share sheet. */
+fun shareText(context: android.content.Context, text: String) {
     val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-        .putExtra(android.content.Intent.EXTRA_TEXT, "${track.title} – ${track.artist}\n${track.shareUrl}")
+        .putExtra(android.content.Intent.EXTRA_TEXT, text)
     context.startActivity(android.content.Intent.createChooser(send, tr("Condividi")))
 }
 

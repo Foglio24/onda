@@ -4,7 +4,7 @@ import {
 } from "./auth.mjs";
 import { HttpError, json, readJson, respond, unix } from "./http.mjs";
 import { artistEvents } from "./events.mjs";
-import { disconnectPatreon, finishPatreon, patreonConfigured, patreonWebhook, startPatreon, membership } from "./patreon.mjs";
+import { disconnectPatreon, finishPatreon, patreonConfigured, patreonWebhook, premiumOnSale, startPatreon, startTrial, trialOffer, membership } from "./patreon.mjs";
 import { pullLibrary, pullSync, writeSync } from "./sync.mjs";
 import { translateLyrics } from "./translate.mjs";
 import {
@@ -12,7 +12,7 @@ import {
 } from "./youtube.mjs";
 
 // Seaglass's account service: sign-in for the app and the account page, the library and
-// preferences the app syncs, and Seaglass Premium (a Patreon membership). Everything about the
+// preferences the app syncs, and Seaglass Premium (a Patreon membership, or its free trial). Everything about the
 // account is managed on the page (as on Spotify): the app only signs in, shows it and signs out.
 // It also looks up artists' concerts for the classic player (events.mjs), signed in or not, and
 // translates lyrics for the Windows app (translate.mjs), for Premium members. A YouTube account linked
@@ -23,7 +23,7 @@ const youtubePlaylistPath = /^\/v1\/youtube\/playlists\/([A-Za-z0-9_-]{2,64})$/;
 const authenticated = new Set([
   "GET /v1/account", "DELETE /v1/account", "POST /v1/account/password", "DELETE /v1/session", "DELETE /v1/sessions",
   "POST /v1/auth/web-link",
-  "GET /v1/sync", "GET /v1/sync/library", "GET /v1/premium", "POST /v1/patreon/connect", "POST /v1/patreon/disconnect",
+  "GET /v1/sync", "GET /v1/sync/library", "GET /v1/premium", "POST /v1/premium/trial", "POST /v1/patreon/connect", "POST /v1/patreon/disconnect",
   "POST /v1/translate",
   "GET /v1/youtube", "POST /v1/youtube/connect", "POST /v1/youtube/disconnect", "GET /v1/youtube/playlists",
 ]);
@@ -102,7 +102,7 @@ async function route(request, env, context) {
   if (path === "GET /v1/status") {
     // premiumEnabled: the app locks the Premium features only when Premium can be bought.
     return json({ accountLoginEnabled: true, emailEnabled: emailReady(env), patreonEnabled: patreonConfigured(env),
-      premiumEnabled: patreonConfigured(env) && Boolean(env.PATREON_URL), youtubeEnabled: youtubeConfigured(env),
+      premiumEnabled: premiumOnSale(env), trialDays: trialOffer(env), youtubeEnabled: youtubeConfigured(env),
       supportEmail: supportEmail(env) });
   }
   if (!url.pathname.startsWith("/v1/")) {
@@ -146,6 +146,7 @@ async function route(request, env, context) {
     case "GET /v1/sync": return pullSync(url, env.DB, session.accountId);
     case "GET /v1/account": return accountOverview(env, session);
     case "GET /v1/premium": return json(await membership(env, session.accountId));
+    case "POST /v1/premium/trial": return startTrial(env, session.accountId);
     case "POST /v1/account/password": return changePassword(request, env, session);
     case "POST /v1/auth/web-link": return createWebLink(request, env, session);
     case "POST /v1/patreon/connect": return startPatreon(env, session.accountId);

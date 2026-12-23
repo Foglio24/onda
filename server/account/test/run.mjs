@@ -438,12 +438,45 @@ try {
   check(response.status === 403 && response.data.error === "premium_required", "translations need Premium", response.data);
   response = await call("POST", "/v1/translate", { origin: null, body: { lines: lyrics, target: "it" } });
   check(response.status === 401, "translations need an account", response.status);
+
+  // The free trial: seven days of Premium, once for each account, started by its owner.
+  response = await call("GET", "/v1/status");
+  check(response.data.trialDays === 7, "the trial is offered", response.data);
+  response = await call("GET", "/v1/premium", { bearer: token });
+  check(response.data.trial?.available === true && response.data.trial.active === false && response.data.trial.endsAt === null,
+    "trial available", response.data);
+  response = await call("POST", "/v1/premium/trial", { origin: null, body: {} });
+  check(response.status === 401, "a trial needs an account", response.status);
+  response = await call("POST", "/v1/premium/trial", { cookies: browser, origin: "https://evil.test", body: {} });
+  check(response.status === 403, "a trial from another origin refused", response.status);
+  const attempts = await Promise.all([1, 2, 3].map(() => call("POST", "/v1/premium/trial", { bearer: token, origin: null, body: {} })));
+  const trialStarted = attempts.find((attempt) => attempt.status === 200);
+  const trialLeft = (trialStarted?.data.trial?.endsAt ?? 0) - Date.now() / 1000;
+  check(attempts.filter((attempt) => attempt.status === 200).length === 1 &&
+    attempts.filter((attempt) => attempt.status === 409).length === 2, "a trial starts once", attempts.map((attempt) => attempt.status));
+  check(trialStarted?.data.premium === true && trialStarted.data.trial.active === true && trialStarted.data.trial.available === false &&
+    Math.abs(trialLeft - 7 * 86_400) < 60, "the trial is Premium for seven days", trialStarted?.data);
+  response = await call("GET", "/v1/account", { bearer: token });
+  check(response.data.membership?.premium === true && response.data.membership.trial?.active === true, "the account shows the trial", response.data.membership);
+  response = await call("POST", "/v1/translate", { bearer: token, origin: null, body: { lines: ["na na na"], target: "it" } });
+  check(response.status === 422, "the trial opens Premium's features", response.data);
+  sql(`UPDATE accounts SET premium_trial_started_at = premium_trial_started_at - 7 * 86400 WHERE id = '${accountId}'`);
+  response = await call("GET", "/v1/premium", { bearer: token });
+  check(response.data.premium === false && response.data.trial?.active === false && response.data.trial.available === false &&
+    response.data.trial.endsAt > 0, "the trial ends by itself", response.data);
+  response = await call("POST", "/v1/premium/trial", { bearer: token, origin: null, body: {} });
+  check(response.status === 409 && response.data.error === "trial_used", "no second trial", response.data);
   response = await call("POST", "/v1/patreon/disconnect", { cookies: browser, body: {} });
   check(response.status === 204, "patreon unlinked", response.status);
   sql(`UPDATE accounts SET premium_lifetime = 1 WHERE id = '${accountId}'`);
   response = await call("GET", "/v1/premium", { bearer: token });
   check(response.data.premium === true && response.data.lifetime === true && response.data.linked === false,
     "premium for life without Patreon", response.data);
+  sql(`UPDATE accounts SET premium_trial_started_at = NULL WHERE id = '${accountId}'`);
+  response = await call("GET", "/v1/premium", { bearer: token });
+  check(response.data.trial?.available === false, "no trial offered to who has Premium", response.data);
+  response = await call("POST", "/v1/premium/trial", { bearer: token, origin: null, body: {} });
+  check(response.status === 409 && response.data.error === "premium_active", "a trial isn't spent on Premium", response.data);
   response = await call("POST", "/v1/translate", { bearer: token, origin: null, body: { lines: lyrics, target: "it" } });
   check(response.status === 200 && response.data.source === "en" && response.data.target === "it" &&
     JSON.stringify(response.data.lines) === JSON.stringify(["[it] I love you baby", "", "[it] and you know it's true", "[it] I love you baby",

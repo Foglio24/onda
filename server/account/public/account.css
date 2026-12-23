@@ -182,6 +182,7 @@ form .primary, form .secondary, form .destructive { width: 100%; margin-top: 6px
 .stats span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 @media (max-width: 420px) { .stats strong { font-size: 22px; } }
 .list + .small { margin-top: 8px; }
+#trial-card { margin: 4px 0 20px; }
 .benefits { list-style: none; padding: 0; margin: 4px 0 20px; display: grid; gap: 10px; }
 .benefits li { display: flex; gap: 12px; align-items: center; background: var(--surface); border-radius: 10px; padding: 12px 14px; }
 .panel .small { margin-top: 12px; }

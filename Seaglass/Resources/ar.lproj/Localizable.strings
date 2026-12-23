@@ -728,7 +728,6 @@
 "Passa a Premium" = "الترقية إلى Premium";
 "Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo." = "يفتح Premium ميزة AutoMix (تجريبي)، وميكس قوائم التشغيل (تجريبي)، واستيراد قوائم التشغيل من الروابط، والتعرّف على الأغاني، وترجمة الكلمات، والكاريوكي بالذكاء الاصطناعي، والإيقاع.";
 "%@ fa parte di Premium." = "%@ جزء من Premium.";
-"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su iPhone, iPad e Mac." = "Premium هو اشتراك Seaglass على Patreon: يُفعَّل ويُدار على موقع Seaglass ويعمل على iPhone وiPad وMac.";
 "Ho già Premium" = "لدي Premium بالفعل";
 "Accedi per usare Premium" = "سجّل الدخول لاستخدام Premium";
 "Importa playlist da link" = "استيراد قوائم التشغيل من الروابط";
@@ -885,7 +884,6 @@
 "I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "تُنشأ الأغاني التجريبية على جهازك: يعمل العرض دون حساب ودون Premium ودون اتصال، ولا يظهر في السجل.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "ما كنت تستمع إليه متوقف مؤقتًا، وسيُستأنف من حيث توقف عند الإغلاق.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "بإعدادات AutoMix الخاصة بك لا تُمزج هاتان الأغنيتان: يستخدم العرض الإعدادات الافتراضية.";
-"AutoMix sui tuoi brani fa parte di Premium: la prova gratuita vale solo per i brani demo." = "AutoMix على أغانيك جزء من Premium: العرض المجاني يقتصر على الأغاني التجريبية.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "الانتقال نفسه، عاديًا وممزوجًا. حتى دون اتصال.";
 
 /* Ordina per il mix (playlists) */
@@ -1125,3 +1123,16 @@
 "Volume basso" = "منخفض";
 "Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono." = "مع «مستوى الصوت» تنخفض الأغاني الأعلى صوتًا إلى -11 LUFS (مرتفع) أو إلى -14 LUFS كما في YouTube (عادي) أو إلى -19 LUFS (منخفض)، وتبقى الأخفض كما هي.";
 "Ripeti" = "تكرار";
+"Premium è l'abbonamento a Seaglass su Patreon: si attiva e si gestisce sul sito di Seaglass e vale su tutti i tuoi dispositivi." = "Premium هو اشتراك Seaglass على Patreon: يُفعَّل ويُدار من موقع Seaglass ويعمل على جميع أجهزتك.";
+"Prova gratis per %lld giorni" = "جرّبه مجانًا لمدة %lld أيام";
+"Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola." = "بلا بطاقة وبلا تجديد: تنتهي التجربة تلقائيًا بعد %lld أيام.";
+"Prova gratuita fino al" = "التجربة المجانية حتى";
+"Accedi e prova gratis" = "سجّل الدخول وجرّبه مجانًا";
+"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "مع حساب Seaglass تجرّب Premium مجانًا لمدة %lld أيام: بلا بطاقة وبلا تجديد.";
+"La prova non è partita. Controlla la connessione e riprova." = "لم تبدأ التجربة. تحقّق من الاتصال وحاول مرة أخرى.";
+"La tua prova gratuita è finita." = "انتهت تجربتك المجانية.";
+"Consiglia Seaglass" = "أوصِ بتطبيق Seaglass";
+"Prova Seaglass: fa scorrere una playlist come un DJ, con testi e karaoke. %@" = "جرّب Seaglass: يجعل قائمة التشغيل تنساب كأن منسّق أغانٍ يمزجها، مع الكلمات والكاريوكي. %@";
+"Ascoltata con Seaglass: %@" = "أستمع إليها عبر Seaglass: %@";
+"e altri %lld" = "و%lld أخرى";
+"AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app." = "AutoMix على أغانيك جزء من Premium: يستخدم هذا العرض الأغاني التي ينشئها التطبيق فقط.";

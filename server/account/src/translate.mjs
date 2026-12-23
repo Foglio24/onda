@@ -6,7 +6,7 @@
 // in Cloudflare's cache for a week, so a song translated again costs nothing.
 
 import { HttpError, json, readJson } from "./http.mjs";
-import { membership, patreonConfigured } from "./patreon.mjs";
+import { membership, premiumOnSale } from "./patreon.mjs";
 
 const MODEL = "@cf/meta/m2m100-1.2b";
 /** The languages lyrics can be translated into: the apps' "Traduci in" list. */
@@ -100,7 +100,7 @@ async function translateLine(env, text, source, target) {
 /** POST /v1/translate {lines, target}: {source, target, lines} with one translation per line. */
 export async function translateLyrics(request, env, session) {
   // Premium only when Premium can be bought (as /v1/status's premiumEnabled says to the apps).
-  if (patreonConfigured(env) && env.PATREON_URL && !(await membership(env, session.accountId)).premium) {
+  if (premiumOnSale(env) && !(await membership(env, session.accountId)).premium) {
     throw new HttpError(403, "premium_required");
   }
   const body = await readJson(request, 64_000);

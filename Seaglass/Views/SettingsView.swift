@@ -1148,6 +1148,12 @@ private struct AboutSettingsView: View {
             }
 
             Section {
+                ShareLink(item: SeaglassSite.invitation) {
+                    Label("Consiglia Seaglass", systemImage: "square.and.arrow.up")
+                }
+            }
+
+            Section {
                 NavigationLink { DiagnosticsSettingsView() } label: {
                     Label("Diagnostica", systemImage: "stethoscope")
                 }
