@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -81,17 +82,18 @@ fun AccountWelcomeScreen(onClose: () -> Unit) {
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp, vertical = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // A small phone: less air, so that everything fits.
-                val tight = maxHeight < 720.dp
+                // Less air on most phones, so that everything fits without scrolling; on the small ones the
+                // badge gives its place to the text.
+                val badge = if (maxHeight < 776.dp) 0.dp else if (maxHeight < 860.dp) 64.dp else 92.dp
                 // A phone on its side has no height for both: the buttons go beside the text.
                 if (maxHeight < 480.dp) {
                     Row(Modifier.widthIn(max = 820.dp).fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Advantages(title, tight) }
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Advantages(title, badge) }
                         Actions(onClose, Modifier.widthIn(max = 280.dp))
                     }
                 } else {
                     Column(Modifier.widthIn(max = 480.dp).heightIn(max = 820.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Advantages(title, tight) }
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Advantages(title, badge) }
                         Actions(onClose)
                     }
                 }
@@ -101,25 +103,26 @@ fun AccountWelcomeScreen(onClose: () -> Unit) {
 }
 
 @Composable
-private fun Advantages(title: String, tight: Boolean) {
+private fun Advantages(title: String, badge: Dp) {
     val trialDays by Account.trialDays.collectAsStateWithLifecycle()
     val premiumEnabled by Account.premiumEnabled.collectAsStateWithLifecycle()
+    val tight = badge < 92.dp
+    val air = if (badge > 0.dp) 20.dp else 16.dp
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = if (tight) 8.dp else 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (tight) 18.dp else 28.dp),
+        verticalArrangement = Arrangement.spacedBy(if (tight) air - 2.dp else 28.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             // The icon's badge without the margin an adaptive icon has around it (204 of its 432 pixels).
-            val badge = if (tight) 64.dp else 92.dp
-            Box(Modifier.size(badge), contentAlignment = Alignment.Center) {
+            if (badge > 0.dp) Box(Modifier.size(badge), contentAlignment = Alignment.Center) {
                 Image(painterResource(R.mipmap.ic_launcher_foreground), null, Modifier.requiredSize(badge * (432f / 204f)))
             }
             Text(title, color = Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
             Text(tr("È gratis e facoltativo: Seaglass funziona anche senza."), color = Secondary, fontSize = 17.sp, textAlign = TextAlign.Center)
         }
         GlassSurface(Modifier.fillMaxWidth(), corner = 24.dp) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.padding(air), verticalArrangement = Arrangement.spacedBy(air)) {
                 Advantage(Icons.Rounded.LibraryMusic, tr("La tua libreria al sicuro"), tr("Preferiti, playlist e cronologia restano salvati, anche se cambi dispositivo."))
                 Advantage(Icons.Rounded.Devices, tr("Uguale dappertutto"), tr("La stessa libreria su iPhone, iPad, Mac, Android e Windows."))
                 if (premiumEnabled && trialDays > 0) {

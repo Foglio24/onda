@@ -139,6 +139,9 @@ if [ "${3:-}" = "browse" ]; then
   shot mac-browse-player-regression 8 player-demo -theme.style seaglass
   # Dark, set by the app (the runner's Mac is light): the wash behind the sidebar and the pages.
   shot mac-browse-home-dark 8 home -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1440x900
+  # The account's welcome screen: over the whole window, and in a low one with its buttons at the side.
+  shot mac-browse-account-welcome 7 account-welcome -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1280x820
+  shot mac-browse-account-welcome-small 7 account-welcome -theme.style classic -theme.mode light -SeaglassWindowSize 980x640
   shot mac-browse-playlist-dark 8 library-playlist -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1440x900
   shot mac-browse-search-dark 6 search -theme.style seaglass -theme.mode dark
   shot mac-browse-automix-demo 75 automix-demo -theme.style seaglass -SeaglassWindowSize 1440x900
