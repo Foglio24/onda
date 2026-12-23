@@ -5,7 +5,7 @@
 <h1 align="center">Seaglass — Make every playlist flow</h1>
 
 <p align="center"><strong>More than press play.</strong><br>
-A hands-on music player for iPhone, iPad, <strong>Mac</strong>, Android and <strong>Windows</strong>, built for beat-aware transitions, tempo control, lyrics and a library you can shape.</p>
+An unofficial YouTube Music player for iPhone, iPad, <strong>Mac</strong>, Android and <strong>Windows</strong>, built for beat-aware transitions, tempo control, lyrics and a library you can shape.</p>
 
 <p align="center">
   <a href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass.ipa"><img src="https://img.shields.io/badge/DOWNLOAD-Seaglass.ipa-EC3F8E?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download Seaglass.ipa"></a>
@@ -65,7 +65,7 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - Discover radio stations and personalised mixes; connect Last.fm for scrobbling.
 - **Podcasts** from YouTube Music (iPhone, iPad and Mac): follow shows, pick up each episode where you left it, change the speed, skip 15/30 seconds and jump between chapters.
 - **A Seaglass account** (optional) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.
-- **Seaglass Premium**, a subscription on Patreon linked to the account, unlocks AutoMix and playlist Mixes (both beta features), importing playlists from links, lyrics translation, AI karaoke and Tempo and, on iPhone, iPad and Mac, song recognition.
+- **Seaglass Premium**, a subscription on Patreon linked to the account, unlocks AutoMix and playlist Mixes (both beta features), importing playlists from links, lyrics translation, AI karaoke and Tempo and, on iPhone, iPad and Mac, song recognition. **Try it free for 7 days** with a Seaglass account: no card, no renewal, once for each account.
 
 ### Follow along and sing
 
@@ -117,6 +117,8 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 <sub>Screenshots taken on the Android emulator in CI, where the glass is drawn without a GPU.</sub>
 
 ## Installation
+
+Step-by-step guides on the website: [iPhone and iPad](https://seaglass.mystudioappweb.com/install/iphone) · [Mac](https://seaglass.mystudioappweb.com/install/mac) · [Android](https://seaglass.mystudioappweb.com/install/android) · [Windows](https://seaglass.mystudioappweb.com/install/windows).
 
 **Requirements:** an iPhone running iOS 26 or later, or an iPad running iPadOS 26 or later (the same IPA installs on both). The IPA is **unsigned**: you need to sign and install it with a sideloading tool such as Sideloadly, AltStore Classic or SideStore.
 

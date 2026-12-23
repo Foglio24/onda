@@ -3,17 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Seaglass — Make every playlist flow</title>
-  <meta name="description" content="Seaglass is a hands-on music player for iPhone, iPad, Mac, Android and Windows: beat-aware AutoMix transitions, tempo control, synced lyrics, AI karaoke, three looks and a library you can shape.">
+  <title>Seaglass: unofficial YouTube Music player with AutoMix and lyrics</title>
+  <meta name="description" content="Seaglass is an unofficial YouTube Music player for iPhone, iPad, Mac, Android and Windows, free to use: AutoMix transitions on the beat, tempo control, synced lyrics, AI karaoke and three looks.">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Seaglass — Make every playlist flow">
-  <meta property="og:description" content="A hands-on music player for iPhone, iPad, Mac, Android and Windows: beat-aware transitions, tempo control, synced lyrics and a library you can shape.">
+  <meta property="og:description" content="An unofficial YouTube Music player for iPhone, iPad, Mac, Android and Windows: beat-aware transitions, tempo control, synced lyrics and a library you can shape.">
   <meta property="og:image" content="assets/social.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Seaglass",
+    "description": "Seaglass is an unofficial YouTube Music player for iPhone, iPad, Mac, Android and Windows, free to use: AutoMix transitions on the beat, tempo control, synced lyrics, AI karaoke and three looks.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "iOS 26, iPadOS 26, macOS 26, Android 10, Windows 10",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+  }
+  </script>
   <script src="boot.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -71,7 +82,7 @@
       <div class="wrap">
         <p class="kicker">Seaglass</p>
         <h1 id="hero-title">Make every playlist <em>flow</em>.</h1>
-        <p class="lead">The music player that mixes like a DJ, sings along with you and looks the way you like.</p>
+        <p class="lead">The unofficial YouTube Music player that mixes like a DJ, sings along with you and looks the way you like.</p>
         <div class="cta">
           <a class="btn" href="#install">Get Seaglass</a>
           <a class="link" href="assets/film/seaglass.mp4" data-film><span>Watch the film</span><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></a>
@@ -331,9 +342,9 @@
       <div class="wrap narrow head reveal">
         <p class="eyebrow"><span class="grad">Seaglass Premium</span></p>
         <h2 id="premium-title">Free to play. More to play with.</h2>
-        <p class="lead">Premium adds AutoMix, the playlist Mix, Tempo, AI karaoke, lyrics translation, song recognition and playlist imports. <b>One subscription on Patreon, linked to your Seaglass account.</b></p>
+        <p class="lead">Premium adds AutoMix, the playlist Mix, Tempo, AI karaoke, lyrics translation, song recognition and playlist imports. <b>Try it all 7 days free with a Seaglass account: no card, and it ends by itself.</b></p>
         <p class="cta"><a class="btn" id="accountLink" href="#premium" data-stamp="account" hidden>Open the account page</a></p>
-        <p class="fine">Each app has the Premium features listed for it below. You manage your name, password and subscription on the account page. You can also support the project on <a href="https://github.com/sponsors/Foglio24">GitHub Sponsors</a> or <a href="https://buymeacoffee.com/foglio">Buy Me a Coffee</a>.</p>
+        <p class="fine">Premium is one subscription on Patreon, linked to your Seaglass account. Each app has the Premium features listed for it below. You manage your name, password and subscription on the account page. You can also support the project on <a href="https://github.com/sponsors/Foglio24">GitHub Sponsors</a> or <a href="https://buymeacoffee.com/foglio">Buy Me a Coffee</a>.</p>
       </div>
     </section>
 
@@ -399,6 +410,7 @@
               <h3>With another tool</h3>
               <ol><li>Download the unsigned IPA.</li><li>Open it in Sideloadly or SideStore and follow its steps.</li><li>If asked, turn on Developer Mode and trust the profile in Settings.</li></ol>
               <a class="btn plain" href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass.ipa">Download the IPA</a>
+              <a class="link" href="/install/iphone"><span>The iPhone and iPad guide</span><svg class="ic arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             </article>
           </div>
           <div class="panel get one" role="tabpanel" id="get-panel-mac" aria-labelledby="get-mac">
@@ -407,6 +419,7 @@
               <p>Apple silicon (M1 or later), macOS 26 Tahoe or later.</p>
               <ol><li>Open Seaglass-mac.zip and drag Seaglass to Applications.</li><li>The first time, go to System Settings → Privacy &amp; Security and click Open Anyway.</li><li>From then on, updates install themselves.</li></ol>
               <a class="btn" href="https://github.com/Foglio24/onda/releases/latest/download/Seaglass-mac.zip">Download for Mac</a>
+              <a class="link" href="/install/mac"><span>The Mac guide</span><svg class="ic arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             </article>
           </div>
           <div class="panel get one" role="tabpanel" id="get-panel-android" aria-labelledby="get-android">
@@ -415,6 +428,7 @@
               <p>Android 10 or later.</p>
               <ol><li>Download the APK and open it.</li><li>Allow installs from your browser when Android asks.</li><li>From then on, Seaglass finds its own updates and keeps your library.</li></ol>
               <a class="btn" href="https://github.com/Foglio24/onda/releases?q=android-v&amp;expanded=true" data-android-download>Download for Android</a>
+              <a class="link" href="/install/android"><span>The Android guide</span><svg class="ic arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
               <p class="fine">An older 32-bit phone? Choose the 32-bit APK from <a href="https://github.com/Foglio24/onda/releases?q=android&amp;expanded=true">all the Android releases</a>.</p>
             </article>
           </div>
@@ -424,6 +438,7 @@
               <p>Windows 10 (1809) or 11, 64-bit.</p>
               <ol><li>Open Seaglass-Setup.exe.</li><li>If Windows doesn’t recognise the app, choose More info, then Run anyway.</li><li>From then on, updates install themselves.</li></ol>
               <a class="btn" href="https://github.com/Foglio24/onda/releases?q=windows-v&amp;expanded=true" data-windows-download>Download for Windows</a>
+              <a class="link" href="/install/windows"><span>The Windows guide</span><svg class="ic arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             </article>
           </div>
         </div>
@@ -436,6 +451,8 @@
         <h2 id="faq-title" class="reveal">Questions? Answers.</h2>
         <div class="faq reveal">
           <details><summary>Is Seaglass free?</summary><p>Yes. Playing, downloading, lyrics, the equaliser, the three looks and library sync cost nothing. Premium, a subscription on Patreon, unlocks the features marked Premium on this page.</p></details>
+          <details><summary>How does the free trial work?</summary><p>Sign in to the app with a Seaglass account and tap Try it free. For 7 days you have every Premium feature on all your devices, AutoMix included. It asks for no card, never renews, and is there once for each account.</p></details>
+          <details><summary>Is it an official YouTube Music app?</summary><p>No. Seaglass is an independent project that plays music from YouTube Music’s catalogue. It isn’t made, approved or supported by Google or YouTube, and it can stop working when YouTube changes something.</p></details>
           <details><summary>Do I need an account?</summary><p>No. An account keeps favourites, playlists, history and listening preferences in sync between your devices, and carries your Premium.</p></details>
           <details><summary>Why are AutoMix and the playlist Mix called beta?</summary><p>They are still being tuned on many kinds of music: the choice of a transition and its timing can still be off for some songs. AutoMix favours transitions in time, but picks another kind when the rhythms or the voices would make a mix sound wrong.</p></details>
           <details><summary>How good is the audio?</summary><p>You choose the quality for Wi-Fi, mobile data and downloads. Maximum can use Opus, or Dolby Digital Plus and AAC where they’re available. It varies by song and device.</p></details>
@@ -451,11 +468,15 @@
     <div class="wrap">
       <p class="disclaimer">Seaglass is an independent personal project, not affiliated with or endorsed by Google, YouTube, YouTube Music, Spotify, Apple, Patreon, Last.fm or LRCLIB. Music, artwork, lyrics and trademarks belong to their respective rights holders. Use of unofficial clients and downloading songs may be subject to the terms of the services used.</p>
       <ul class="foot-links">
+        <li><a href="/install/iphone">Install on iPhone and iPad</a></li>
+        <li><a href="/install/mac">On Mac</a></li>
+        <li><a href="/install/android">On Android</a></li>
+        <li><a href="/install/windows">On Windows</a></li>
         <li><a href="https://github.com/Foglio24/onda">Source on GitHub</a></li>
         <li><a href="https://github.com/Foglio24/onda/releases">Releases</a></li>
         <li><a href="https://github.com/Foglio24/onda/blob/main/CHANGELOG.md">What’s new on iPhone and Mac</a></li>
-        <li><a href="https://github.com/Foglio24/onda/blob/main/android/CHANGELOG.md">On Android</a></li>
-        <li><a href="https://github.com/Foglio24/onda/blob/windows/windows/CHANGELOG.md">On Windows</a></li>
+        <li><a href="https://github.com/Foglio24/onda/blob/main/android/CHANGELOG.md">What’s new on Android</a></li>
+        <li><a href="https://github.com/Foglio24/onda/blob/windows/windows/CHANGELOG.md">What’s new on Windows</a></li>
         <li><a href="https://github.com/Foglio24/onda/issues">Report a problem</a></li>
         <li><a href="https://github.com/Foglio24/onda/blob/main/LICENSE">Licence</a></li>
       </ul>

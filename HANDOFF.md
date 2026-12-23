@@ -31,13 +31,22 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-20
+## 2. State on 2026-12-23
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.49.1 (build 123) | `v1.49.1`, the repository's "Latest"; AltStore source at 1.49.1 / 123 | `main` |
-| Android | 0.11.0 (versionCode 18), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.11.0` (not Latest) | `main`, `android/` |
-| Windows | 1.12.1 | `windows-v1.12.1` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.50.0 (build 124) | `v1.50.0`, the repository's "Latest"; AltStore source at 1.50.0 / 124 | `main` |
+| Android | 0.12.0 (versionCode 19), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.12.0` (not Latest) | `main`, `android/` |
+| Windows | 1.13.0 | `windows-v1.13.0` (not Latest) | branch **`windows`**, `windows/` |
+
+**Being found, and the free trial (2026-12-23).** The owner asked for more visibility. An account can have Premium
+free for 7 days, once (`premium_trial_started_at`, `POST /v1/premium/trial`, `server/account/src/patreon.mjs`): the
+service decides, the apps end it at `endsAt` even offline (`Models/PremiumTrial.swift`, `account/PremiumTrial.kt` on
+Android and Windows). Apps before 1.50.0 / 0.12.0 / 1.13.0 can't start it but honour one started on the page. A shared
+playlist lists its songs and the website (`PlaylistShare.swift`, `core/Sharing.kt`), the recap's image carries the
+address, and Settings can recommend the app. The website says "unofficial YouTube Music player" in its title and
+description, has structured data and a guide for each device (`site/install/`). Avoid "free YouTube Music" and "no ads"
+in any text: they invite a takedown.
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
