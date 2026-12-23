@@ -1,5 +1,10 @@
 # Seaglass for Windows changelog
 
+## 1.14.1 (2026-12-23)
+
+### Changed
+- **Signed in to a Seaglass account, the app tells the account service its version and the look you use**, with the requests it already makes: no new ones, no device identifiers. The service also notes the days you use Seaglass. What is kept, why and for how long is in the privacy notice on the account page, and "Scarica i tuoi dati" includes it. Without an account nothing is sent. Not on the iPhone and Mac yet, whose requests already say the build.
+
 ## 1.14.0 (2026-12-23)
 
 ### Added

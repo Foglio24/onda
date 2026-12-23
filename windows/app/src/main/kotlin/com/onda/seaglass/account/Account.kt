@@ -1,8 +1,10 @@
 package com.onda.seaglass.account
 
+import com.onda.seaglass.BuildConfig
 import com.onda.seaglass.core.Http
 import com.onda.seaglass.core.HttpException
 import com.onda.seaglass.core.Paths
+import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
 import com.sun.jna.platform.win32.Crypt32Util
@@ -382,8 +384,7 @@ object Account {
     fun translate(lines: List<String>, target: String): Pair<Int, JSONObject?> {
         val token = token ?: return 0 to null
         val body = JSONObject().put("lines", org.json.JSONArray(lines)).put("target", target).toString()
-        val request = Request.Builder().url("$ORIGIN/v1/translate").header("Accept", "application/json")
-            .header("Authorization", "Bearer $token").post(body.toRequestBody("application/json".toMediaType())).build()
+        val request = request("v1/translate", token).post(body.toRequestBody("application/json".toMediaType())).build()
         Http.client.newCall(request).execute().use { response ->
             return response.code to runCatching { JSONObject(response.body.string()) }.getOrNull()
         }
@@ -397,8 +398,7 @@ object Account {
     /** A GET for the signed-in account, off the main thread and cancellable; a refusal is a [ServiceException]. */
     suspend fun get(path: String): JSONObject {
         val token = token ?: throw ServiceException(401, null)
-        val request = Request.Builder().url("$ORIGIN/$path").header("Accept", "application/json")
-            .header("Authorization", "Bearer $token").build()
+        val request = request(path, token).build()
         return Http.send(request) { response ->
             val text = response.body.string()
             if (!response.isSuccessful) {
@@ -411,9 +411,20 @@ object Account {
         }
     }
 
-    private fun send(path: String, method: String, body: String?, token: String?): String {
+    /** "windows/1.2.3; look=onda": the version and the look in use, for the account's activity (server/account/src/activity.mjs). */
+    internal fun appHeader(version: String, look: String) =
+        "windows/$version" + if (look in setOf("seaglass", "classic", "onda")) "; look=$look" else ""
+
+    private fun request(path: String, token: String?): Request.Builder {
         val builder = Request.Builder().url("$ORIGIN/$path").header("Accept", "application/json")
-        if (token != null) builder.header("Authorization", "Bearer $token")
+        if (token != null) {
+            builder.header("Authorization", "Bearer $token").header("X-Seaglass-App", appHeader(BuildConfig.VERSION, Prefs.style.value))
+        }
+        return builder
+    }
+
+    private fun send(path: String, method: String, body: String?, token: String?): String {
+        val builder = request(path, token)
         val requestBody = body?.toRequestBody("application/json".toMediaType())
         builder.method(method, requestBody ?: if (method == "POST" || method == "PUT") "".toRequestBody() else null)
         Http.client.newCall(builder.build()).execute().use { response ->
