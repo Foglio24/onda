@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.51.0 (build 125) | `v1.51.0`, the repository's "Latest"; AltStore source at 1.51.0 / 125 | `main` |
+| iPhone, iPad, Mac | 1.52.0 (build 126) | `v1.52.0`, the repository's "Latest"; AltStore source at 1.52.0 / 126 | `main` |
 | Android | 0.13.0 (versionCode 20), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.13.0` (not Latest) | `main`, `android/` |
 | Windows | 1.14.0 | `windows-v1.14.0` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -624,11 +624,11 @@ on Android, nothing on Windows).
 - [ ] Song recognition (microphone), podcasts, Spotify sync, saved albums and artists, "what's new", the
   playlists' Mix.
 
-## 10. Motore Seaglass: a second audio engine on iOS (beta, not published)
+## 10. Motore Seaglass: a second audio engine on iOS (beta, published in 1.52.0)
 
-The owner asked for it on 2026-12-22, with these rules: chosen in the settings beside Apple's, **nothing
-published on GitHub** (no push, release or CI run) until they say so, AutoMix, Tempo and Karaoke all working
-on it, and no jump, distortion or bug between one mix and the next.
+The owner asked for it on 2026-12-22, with these rules: chosen in the settings beside Apple's, AutoMix, Tempo and
+Karaoke all working on it, and no jump, distortion or bug between one mix and the next. It was kept off GitHub until
+the owner asked, on 2026-12-23, for one release with everything (1.52.0). It is still marked "Beta" and Apple's is the default.
 
 - **Where.** `Seaglass/Player/Engine/`: `EngineFeed` puts the sound together some five seconds ahead on its
   own queue, `EngineRenderer` is the audio thread, `SeaglassEngine` is the player, `EngineFiles` reads files and
@@ -667,20 +667,19 @@ on it, and no jump, distortion or bug between one mix and the next.
   engine's part of `Tools/OpusStreamCheck` (macOS). `Tools/EngineScene` plays it in the Mac app and records it
   (`ONLY=around` for the spatial audio alone). A gap of 15 to 20 ms in a recording, with the song going on from the very
   next sample, is CI's machine skipping a beat: the engine takes 0.2 ms of the 10 it has. Record it again to be sure.
-- **A song silent after its first half minute, not paused** (the owner, on the Mac, 2026-12-23; fixed in the beta, on
-  Apple's engine too: **the public version still has it**). Now and then YouTube gives a link that serves only the first
+- **A song silent after its first half minute, not paused** (the owner, on the Mac, 2026-12-23; fixed in 1.52.0, on
+  both engines). Now and then YouTube gives a link that serves only the first
   part of a song and answers 403 to the rest: seen once in some forty tries, on "Despacito", with the app's own request.
   At the Opus qualities the first range (512 KB) is 32 s of music. The stream gave up, but AVPlayer reports no error for a
   song it has started: it waited for ever, and `watchStall` left Opus streams out. Now `StreamAddress` asks for another
   address **once, in the same way as the first** (never another client: SECURITY.md) and the song goes on from the same
   byte, unheard. Refused again, the item ends where what is decoded does and AAC goes on from there (`follow(opus:)`,
   `playAAC`); when nothing comes at all, after 8 s (`watchStall`, `watchEngineStall`). AAC from the start ("Alta") has its
-  copy made by another link too (`prepareCopy`), and a song nothing serves says so. A retry keeps the song's place
+  copy made by another link too (`prepareCopy`), and a song nothing serves says so: `ChunkedDownload` tells a refusal from a
+  lost network, which is waited for. A retry keeps the song's place
   (`takenOver`). Checks: `Tools/OpusStreamCheck` (the stream, against a server that cuts it) and `Tools/CutScene` (the Mac
   app on both engines). Which of these the owner's Mac met isn't known: Impostazioni › Diagnostica says when AAC took over.
-- **The beta's builds** come from the owner's private repository `seaglass-beta` (the owner agreed to it): `main` plays
-  the scenes, `ipa` builds the IPA. It must stay private, and its macOS minutes are few.
-  On 2026-12-23 the beta was put on top of 1.51.0, with build 126 in the private repository only: the updater goes by the
-  version, so a beta older than the latest release would be offered it, without this engine. Merge `main` after each one.
+- **A private repository**, `seaglass-beta` (the owner agreed to it), built the engine before it was published. It must stay
+  private, its macOS minutes are few, and since 1.52.0 nothing needs it.
 - **Never tried on a device yet**: calls, headphones pulled out, AirPlay, Bluetooth, a USB converter, the battery, and the
   spatial audio on real AirPods (the Mac's scene records what the system is given, not what it makes of it).
