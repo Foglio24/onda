@@ -4889,7 +4889,8 @@ private extension PlayerController {
     }
 
     /// The next song's parts, separated while this one plays (which has its own by then), so it comes in with
-    /// the karaoke already on, or with its voice in the centre. When they aren't there in time it comes in whole, and has them later.
+    /// the karaoke already on, or with its voice in the centre. When they aren't there in time it comes in whole, and
+    /// has them later.
     func prepareNextParts(_ next: Track) {
         guard engineNextPartsAsked != next.id, onEngine, isPlayingStems, StemSeparator.isAvailable, let videoId = next.videoId,
               !next.isPodcastEpisode, (next.duration ?? 0) <= AutoMixLibrary.lengthLimit,
@@ -5001,13 +5002,13 @@ private extension PlayerController {
             return
         }
         let ends = engineEnd(length)
-        // The next song's voice is taking long to separate: the two are mixed whole.
-        if karaokeMode == .off, isSurrounding, autoMixPair == nil, mixesTransitions, isNearEnd { prepareAutoMix() }
         var now = EngineFollow.Moment(time: seconds, end: ends.end, endsWithFile: ends.isFileEnd)
         now.speed = Double(playbackRate)
         now.follows = nextIndex != nil && repeatMode != .one && sleepTimer != .endOfTrack && playWhenReady
             && !involvesEpisode && !wantsSeaglassSpatial
         guard now.follows, let next = nextTrack else { return follow(with: nil) }
+        // The next song's voice is taking long to separate: the two are mixed whole.
+        if karaokeMode == .off, isSurrounding, autoMixPair == nil, mixesTransitions, next.id != playing.trackID, isNearEnd { prepareAutoMix() }
         let pair = "\(playing.trackID)>\(next.id)"
         if engineNext != nil, engineNext?.pair != pair { follow(with: nil) }
         let planned = plannedTransition()
