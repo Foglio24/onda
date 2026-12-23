@@ -171,7 +171,6 @@
 "%lld pezzi in %lld s per %@ di brano (%@)" = "%3$@ şarkı için %2$lld sn’de %1$lld parça (%4$@)";
 "Testo non disponibile" = "Şarkı sözü yok";
 "♪ Brano strumentale" = "♪ Enstrümantal";
-"LRCLIB non ha il testo di questo brano." = "LRCLIB’de bu şarkının sözleri yok.";
 "Nascondi traduzione" = "Çeviriyi gizle";
 "Mostra traduzione" = "Çeviriyi göster";
 "Scarica %@ per tradurre" = "Çevirmek için %@ dilini indir";
@@ -1158,3 +1157,25 @@
 "Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Seaglass motoruyla AutoMix, değiştirilmiş Tempo ve karaoke ile de çalışır; Tempo paneline döngüler, ton, yankılanım ve eko eklenir.";
 "Karaoke: preparo il prossimo brano…" = "Karaoke: sonraki şarkı hazırlanıyor…";
 "Audio spaziale: preparo il prossimo brano…" = "Uzamsal ses: sonraki şarkı hazırlanıyor…";
+
+"Parola per parola" = "Kelime kelime";
+"Riga per riga" = "Satır satır";
+"Solo testo" = "Yalnızca metin";
+"Fonte del testo" = "Şarkı sözünün kaynağı";
+"Attuale: %@" = "Şu anki: %@";
+"Prova un'altra fonte" = "Başka bir kaynak dene";
+"Passa alla versione successiva, se questa non va bene" = "Bu uygun değilse sonraki sürüme geçer";
+"La migliore trovata" = "Bulunanların en iyisi";
+"Nessuna fonte ha il testo di questo brano." = "Hiçbir kaynakta bu şarkının sözleri yok.";
+"Fonte dei testi" = "Şarkı sözlerinin kaynağı";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player." = "Otomatik, önce kelime kelime olanlar dahil şarkıyla eşzamanlı sözlerin bulunduğu LRCLIB'de, sonra YouTube Music'te arar. Tek bir şarkı için oynatıcının ··· menüsünden başka bir sürüm seçebilirsin.";
+"Scarica anche i testi" = "Şarkı sözlerini de indir";
+"I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione." = "İndirilen şarkıların sözleri cihazda kalır ve bağlantı olmadan da okunur.";
+"Salva i brani che ascolti" = "Dinlediğin şarkıları kaydet";
+"Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "En az yarısını dinlediğin şarkıları yalnızca Wi-Fi'da indirir. Yer kaplarlar: onları indirilen şarkılar arasında bulup silebilirsin.";
+"Pausa quando il volume è a zero" = "Ses sıfırken duraklat";
+"Mette in pausa quando abbassi del tutto il volume. Con Seaglass aperta, riprende quando lo rialzi." = "Sesi tamamen kıstığında duraklatır. Seaglass açıkken, sesi yeniden açınca devam eder.";
+"Nuove uscite" = "Yeni çıkanlar";
+"Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno." = "En çok dinlediğin sanatçıların albümü veya single'ı çıktığında bildirim. Seaglass sayfalarına günde bir kez bakar.";
+"Nuova uscita di %@" = "Yeni çıktı: %@";
+"Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "Bunları almak için cihazın ayarlarında Seaglass bildirimlerine izin ver.";

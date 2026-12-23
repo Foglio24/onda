@@ -171,7 +171,6 @@
 "%lld pezzi in %lld s per %@ di brano (%@)" = "%lld partes en %lld s para %@ de canción (%@)";
 "Testo non disponibile" = "Letra no disponible";
 "♪ Brano strumentale" = "♪ Instrumental";
-"LRCLIB non ha il testo di questo brano." = "LRCLIB no tiene la letra de esta canción.";
 "Nascondi traduzione" = "Ocultar traducción";
 "Mostra traduzione" = "Mostrar traducción";
 "Scarica %@ per tradurre" = "Descargar %@ para traducir";
@@ -1158,3 +1157,25 @@
 "Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "Con el motor Seaglass, AutoMix funciona también con el Tempo cambiado y con el karaoke, y el panel Tempo añade bucles, tonalidad, reverberación y eco.";
 "Karaoke: preparo il prossimo brano…" = "Karaoke: preparando la siguiente canción…";
 "Audio spaziale: preparo il prossimo brano…" = "Audio espacial: preparando la siguiente canción…";
+
+"Parola per parola" = "Palabra por palabra";
+"Riga per riga" = "Línea por línea";
+"Solo testo" = "Solo texto";
+"Fonte del testo" = "Fuente de la letra";
+"Attuale: %@" = "Actual: %@";
+"Prova un'altra fonte" = "Probar otra fuente";
+"Passa alla versione successiva, se questa non va bene" = "Pasa a la versión siguiente, si esta no va bien";
+"La migliore trovata" = "La mejor encontrada";
+"Nessuna fonte ha il testo di questo brano." = "Ninguna fuente tiene la letra de esta canción.";
+"Fonte dei testi" = "Fuente de las letras";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player." = "Automático busca en LRCLIB, que tiene letras sincronizadas, incluso palabra por palabra, y después en YouTube Music. Para una canción concreta puedes elegir otra versión en el menú ··· del reproductor.";
+"Scarica anche i testi" = "Descargar también las letras";
+"I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione." = "Las letras de las canciones descargadas se quedan en el dispositivo y se leen también sin conexión.";
+"Salva i brani che ascolti" = "Guardar las canciones que escuchas";
+"Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "Descarga las canciones que escuchas al menos hasta la mitad, solo con Wi-Fi. Ocupan espacio: están entre las canciones descargadas, donde puedes eliminarlas.";
+"Pausa quando il volume è a zero" = "Pausar cuando el volumen está a cero";
+"Mette in pausa quando abbassi del tutto il volume. Con Seaglass aperta, riprende quando lo rialzi." = "Pausa cuando bajas del todo el volumen. Con Seaglass abierta, sigue cuando lo vuelves a subir.";
+"Nuove uscite" = "Nuevos lanzamientos";
+"Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno." = "Una notificación cuando sale un álbum o un sencillo de los artistas que más escuchas. Seaglass mira sus páginas una vez al día.";
+"Nuova uscita di %@" = "Nuevo lanzamiento de %@";
+"Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "Para recibirlos, permite las notificaciones de Seaglass en los ajustes del dispositivo.";

@@ -177,7 +177,10 @@ enum LaunchScene {
         return ["Under a neon sky", "We follow where the water glows", "Every wave becomes a rhythm",
                 "Every street will lead us home", "Let the city fade behind us", "Keep the night inside this song",
                 "With the tide we move together", "Let the morning come along"].enumerated().map {
-            LyricLine(id: $0.offset, time: Double($0.offset) * 22, text: $0.element)
+            // Timed word by word, a word every two seconds, as LRCLIB's best lyrics.
+            let start = Double($0.offset) * 22
+            let words = $0.element.split(separator: " ").enumerated().map { LyricWord(time: start + Double($0.offset) * 2, text: ($0.offset == 0 ? "" : " ") + $0.element) }
+            return LyricLine(id: $0.offset, time: start, text: $0.element, words: words)
         }
     }
 

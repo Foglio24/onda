@@ -4,6 +4,7 @@ import Translation
 
 struct LyricsView: View {
     @EnvironmentObject private var player: PlayerController
+    @ObservedObject private var chooser = LyricsChooser.shared
     @Environment(\.playerTextScale) private var textScale
 
     var body: some View {
@@ -15,7 +16,7 @@ struct LyricsView: View {
     }
 
     @ViewBuilder private var lyricsContent: some View {
-        switch player.lyrics {
+        switch chooser.lyrics(for: player.current, player.lyrics) {
         case .idle, .loading:
             ProgressView()
                 .tint(.white)
@@ -24,16 +25,19 @@ struct LyricsView: View {
             LyricsClock(lines: lines, textScale: textScale)
         case .plain(let text):
             ScrollView {
-                Text(text)
-                    .font(textScale == 1 ? .title3.weight(.semibold) : .system(size: 20 * textScale, weight: .semibold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 32)
+                VStack(alignment: .leading, spacing: 28) {
+                    Text(text)
+                        .font(textScale == 1 ? .title3.weight(.semibold) : .system(size: 20 * textScale, weight: .semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    LyricsSourceButton()
+                }
+                .padding(.vertical, 32)
             }
             .scrollIndicators(.hidden)
             .mask { LyricsView.edgeFade }
         case .unavailable:
             ContentUnavailableView("Testo non disponibile", systemImage: "quote.bubble",
-                                   description: Text("LRCLIB non ha il testo di questo brano."))
+                                   description: Text("Nessuna fonte ha il testo di questo brano."))
         }
     }
 
@@ -137,7 +141,13 @@ private struct SyncedLyrics: View, Equatable {
                         // Onda sings the current line in the wave's colours.
                         let onda = interfaceStyle == .onda && active
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(line.text.isEmpty ? "♪" : line.text)
+                            Group {
+                                if active, !line.words.isEmpty {
+                                    SungWords(line: line, waiting: classic ? upcoming : Color.white.opacity(inactiveOpacity + 0.08))
+                                } else {
+                                    Text(line.text.isEmpty ? "♪" : line.text)
+                                }
+                            }
                                 .font(.system(size: size.points * textScale, weight: .bold, design: design))
                                 .foregroundStyle(onda ? AnyShapeStyle(OndaColors.linear)
                                                  : classic ? AnyShapeStyle(sung ? Color.white : upcoming)
@@ -160,6 +170,7 @@ private struct SyncedLyrics: View, Equatable {
                         .animation(.spring(duration: 0.5, bounce: 0.2), value: active)
                         .id(line.id)
                     }
+                    LyricsSourceButton()
                 }
                 .padding(.vertical, 160)
             }
@@ -241,6 +252,31 @@ private struct SyncedLyrics: View, Equatable {
         } else {
             configuration = TranslationSession.Configuration(source: source, target: target)
         }
+    }
+}
+
+/// The line being sung, its words lighting up one by one as they're sung. Only this line redraws, and only
+/// while the music plays: between the player's own ticks (four a second) the time goes on by itself.
+private struct SungWords: View {
+    let line: LyricLine
+    let waiting: Color
+    @EnvironmentObject private var progress: PlaybackProgress
+    @EnvironmentObject private var player: PlayerController
+    @State private var lastTick = Date.now
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: !player.isPlaying)) { context in
+            // No further than a tick ahead: a song that stalls doesn't run away from its words.
+            let since = player.isPlaying ? min(0.3, max(0, context.date.timeIntervalSince(lastTick))) : 0
+            Text(lit(line.sungLength(at: progress.currentTime + since)))
+        }
+        .onChange(of: progress.currentTime) { _, _ in lastTick = .now }
+    }
+
+    private func lit(_ sung: Int) -> AttributedString {
+        var waitingText = AttributedString(String(line.text.dropFirst(sung)))
+        waitingText.foregroundColor = waiting
+        return AttributedString(String(line.text.prefix(sung))) + waitingText
     }
 }
 

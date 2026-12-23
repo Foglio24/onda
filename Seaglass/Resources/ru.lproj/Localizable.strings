@@ -171,7 +171,6 @@
 "%lld pezzi in %lld s per %@ di brano (%@)" = "%lld частей за %lld с для %@ песни (%@)";
 "Testo non disponibile" = "Текст недоступен";
 "♪ Brano strumentale" = "♪ Инструментал";
-"LRCLIB non ha il testo di questo brano." = "В LRCLIB нет текста этой песни.";
 "Nascondi traduzione" = "Скрыть перевод";
 "Mostra traduzione" = "Показать перевод";
 "Scarica %@ per tradurre" = "Загрузить язык «%@» для перевода";
@@ -1158,3 +1157,25 @@
 "Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "С движком Seaglass AutoMix работает и при изменённом темпе, и с караоке, а на панели «Темп» появляются лупы, тональность, реверберация и эхо.";
 "Karaoke: preparo il prossimo brano…" = "Караоке: подготовка следующей песни…";
 "Audio spaziale: preparo il prossimo brano…" = "Пространственное аудио: подготовка следующей песни…";
+
+"Parola per parola" = "Слово за словом";
+"Riga per riga" = "Строка за строкой";
+"Solo testo" = "Только текст";
+"Fonte del testo" = "Источник текста";
+"Attuale: %@" = "Сейчас: %@";
+"Prova un'altra fonte" = "Попробовать другой источник";
+"Passa alla versione successiva, se questa non va bene" = "Переходит к следующей версии, если эта не подходит";
+"La migliore trovata" = "Лучшая из найденных";
+"Nessuna fonte ha il testo di questo brano." = "Текста этой песни нет ни в одном источнике.";
+"Fonte dei testi" = "Источник текстов";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player." = "«Автоматически» ищет в LRCLIB, где есть синхронизированные тексты, даже слово за словом, а затем в YouTube Music. Для отдельной песни можно выбрать другую версию в меню ··· плеера.";
+"Scarica anche i testi" = "Загружать и тексты";
+"I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione." = "Тексты загруженных песен остаются на устройстве и доступны без подключения.";
+"Salva i brani che ascolti" = "Сохранять прослушанные песни";
+"Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "Загружает песни, прослушанные хотя бы наполовину, только по Wi-Fi. Они занимают место: вы найдёте их среди загруженных песен, где их можно удалить.";
+"Pausa quando il volume è a zero" = "Пауза при нулевой громкости";
+"Mette in pausa quando abbassi del tutto il volume. Con Seaglass aperta, riprende quando lo rialzi." = "Ставит на паузу, когда вы полностью убираете громкость. Если Seaglass открыт, воспроизведение продолжится, когда вы её прибавите.";
+"Nuove uscite" = "Новые релизы";
+"Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno." = "Уведомление, когда у исполнителей, которых вы слушаете чаще всего, выходит альбом или сингл. Seaglass смотрит их страницы раз в день.";
+"Nuova uscita di %@" = "Новый релиз: %@";
+"Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "Чтобы получать их, разрешите уведомления Seaglass в настройках устройства.";

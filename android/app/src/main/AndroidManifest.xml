@@ -19,6 +19,9 @@
     <!-- The twice-daily look for a new version stays scheduled after the phone restarts. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- "Vibrazione a tempo": the phone's own vibration that follows the music. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:name=".SeaglassApp"
         android:allowBackup="true"
@@ -73,6 +76,11 @@
              Android's word that the app was updated. -->
         <service
             android:name=".data.UpdateJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".data.NewReleasesJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 

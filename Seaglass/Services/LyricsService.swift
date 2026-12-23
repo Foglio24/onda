@@ -1,79 +1,105 @@
 import Foundation
 
-struct LyricLine: Identifiable, Hashable {
-    let id: Int
-    let time: TimeInterval
-    let text: String
-}
-
-enum LyricsState: Equatable {
-    case idle
-    case loading
-    case unavailable
-    case synced([LyricLine])
-    case plain(String)
-}
-
-/// Lyrics from LRCLIB (https://lrclib.net), a free and open lyrics database.
+/// Lyrics from LRCLIB (https://lrclib.net), a free and open lyrics database, and from the song's own
+/// lyrics tab on YouTube Music (see `LyricsText`, which reads them and picks the best).
 struct LyricsService {
     static let shared = LyricsService()
 
-    private struct Record: Decodable {
-        let duration: Double?
-        let instrumental: Bool?
-        let plainLyrics: String?
-        let syncedLyrics: String?
-    }
+    /// The lyrics kept with the downloads.
+    let saved = SavedLyrics(folder: Storage.support.appending(path: "Lyrics", directoryHint: .isDirectory))
 
     func lyrics(for track: Track) async -> LyricsState {
-        var record: Record?
-        // The exact-match endpoint needs album and duration.
-        if let album = track.album, let duration = track.duration {
-            record = try? await fetch("get", query: [
-                "artist_name": track.primaryArtist,
-                "track_name": track.title,
-                "album_name": album,
-                "duration": String(Int(duration.rounded())),
-            ], as: Record.self)
-        }
-        if record?.syncedLyrics == nil {
-            let results = (try? await fetch("search", query: [
-                "artist_name": track.primaryArtist,
-                "track_name": Self.cleanTitle(track.title),
-            ], as: [Record].self)) ?? []
-            let best = results.min { rank($0, for: track) < rank($1, for: track) }
-            if best?.syncedLyrics != nil || record == nil { record = best ?? record }
-        }
-
-        guard let record else { return .unavailable }
-        if record.instrumental == true { return .plain(String(localized: "♪ Brano strumentale")) }
-        if let synced = record.syncedLyrics {
-            let lines = Self.parseLRC(synced)
-            if !lines.isEmpty { return .synced(lines) }
-        }
-        if let plain = record.plainLyrics, !plain.isEmpty { return .plain(plain) }
-        return .unavailable
+        let kept = track.videoId.flatMap(saved.load)
+        // Kept plain text can still find timed lyrics added later; the timed ones play from the device.
+        if let kept, case .synced = kept { return kept }
+        let found = await find(track)
+        if found == .unavailable { return kept ?? found }
+        // Skipped meanwhile: what came back may be cut short.
+        if !Task.isCancelled { keep(found, for: track) }
+        return found
     }
 
-    private func fetch<T: Decodable>(_ path: String, query: [String: String], as type: T.Type) async throws -> T {
-        var components = URLComponents(string: "https://lrclib.net/api/\(path)")!
-        components.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+    private func find(_ track: Track) async -> LyricsState {
+        if let chosen = await chosen(track) { return chosen.state }
+        let source = Preferences.lyricsSourceSetting
+        if source != .youtube, let best = LyricsText.ranked(await records(track, all: false), duration: track.duration).first {
+            return best.state
+        }
+        guard source != .lrclib, let version = await youTube(track) else { return .unavailable }
+        return version.state
+    }
+
+    /// Keeps `state` with the song when it's downloaded ("Scarica anche i testi").
+    private func keep(_ state: LyricsState, for track: Track) {
+        guard Preferences.savesLyrics, !track.isLocal, let videoId = track.videoId, Storage.audioFileExists(videoId: videoId) else { return }
+        saved.save(state, for: videoId)
+    }
+
+    // MARK: Versions
+
+    /// Every version of the song's lyrics, the best first.
+    func versions(of track: Track) async -> [LyricsVersion] {
+        let found = LyricsText.ranked(await records(track, all: true), duration: track.duration)
+        return found + [await youTube(track)].compactMap { $0 }
+    }
+
+    /// Uses `version` for this song from now on (nil: Seaglass chooses again).
+    func choose(_ version: LyricsVersion?, for track: Track) {
+        Preferences.setLyricsChoice(version?.id, for: track.id)
+        if let videoId = track.videoId { saved.remove(videoId) }
+        if let version { keep(version.state, for: track) }
+    }
+
+    /// The version picked for this song, when there is one and it still exists.
+    private func chosen(_ track: Track) async -> LyricsVersion? {
+        guard let id = Preferences.lyricsChoice(for: track.id) else { return nil }
+        if id == LyricsSource.youtube.rawValue { return await youTube(track) }
+        guard id.hasPrefix("lrclib:"), let record = Int64(id.dropFirst("lrclib:".count)),
+              let json = try? await fetch("get/\(record)", query: [:]) as? [String: Any] else { return nil }
+        return LyricsText.ranked([json], duration: track.duration).first
+    }
+
+    private func youTube(_ track: Track) async -> LyricsVersion? {
+        // The user's own songs aren't on YouTube.
+        guard !track.isLocal, let videoId = track.videoId, let text = try? await InnerTube.shared.lyrics(for: videoId) else { return nil }
+        return LyricsVersion(id: LyricsSource.youtube.rawValue, source: .youtube, timing: .none, state: .plain(text), duration: track.duration)
+    }
+
+    // MARK: LRCLIB
+
+    /// LRCLIB's records of the song: the exact match and, unless it's timed word by word, what a search finds.
+    private func records(_ track: Track, all: Bool) async -> [[String: Any]] {
+        var records: [[String: Any]] = []
+        // The exact-match endpoint needs album and duration.
+        if let album = track.album, let duration = track.duration, duration.isFinite,
+           let exact = try? await fetch("get", query: [
+               "artist_name": track.primaryArtist,
+               "track_name": track.title,
+               "album_name": album,
+               "duration": String(Int(duration.rounded())),
+           ]) as? [String: Any] {
+            records.append(exact)
+            if !all, LyricsText.ranked(records, duration: duration).first?.timing == .words { return records }
+        }
+        let found = try? await fetch("search", query: [
+            "artist_name": track.primaryArtist,
+            "track_name": Self.cleanTitle(track.title),
+        ])
+        return records + J.array(found).compactMap(J.dict)
+    }
+
+    private func fetch(_ path: String, query: [String: String]) async throws -> Any {
+        var components = URLComponents(string: "https://lrclib.net/api/\(path)")
+        if !query.isEmpty { components?.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) } }
         // URLComponents leaves "+" alone, which servers read as a space.
-        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-        var request = URLRequest(url: components.url!)
+        let encoded = components?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        components?.percentEncodedQuery = encoded
+        guard let url = components?.url else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
         request.setValue("Seaglass/1.0 (personal iOS build)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.fileDoesNotExist) }
-        return try JSONDecoder().decode(T.self, from: data)
-    }
-
-    /// Lower is better: synced lyrics first, then the closest duration.
-    private func rank(_ record: Record, for track: Track) -> Double {
-        var score = 0.0
-        if record.syncedLyrics == nil { score += 1_000 }
-        if record.syncedLyrics == nil && record.plainLyrics == nil { score += 10_000 }
-        if let a = record.duration, let b = track.duration { score += abs(a - b) } else { score += 30 }
-        return score
+        return try JSONSerialization.jsonObject(with: data)
     }
 
     /// "Song (feat. X) [Remastered]" -> "Song", which LRCLIB matches more reliably.
@@ -83,27 +109,12 @@ struct LyricsService {
             .trimmingCharacters(in: .whitespaces)
         return cleaned.isEmpty ? title : cleaned
     }
+}
 
-    /// Parses "[mm:ss.xx] text" lines; a line may carry several timestamps.
-    static func parseLRC(_ lrc: String) -> [LyricLine] {
-        guard let regex = try? NSRegularExpression(pattern: #"\[(\d+):(\d+(?:[.:]\d+)?)\]"#) else { return [] }
-        var timed: [(TimeInterval, String)] = []
-        for raw in lrc.components(separatedBy: .newlines) {
-            let line = raw as NSString
-            let matches = regex.matches(in: raw, range: NSRange(location: 0, length: line.length))
-            guard let last = matches.last else { continue }
-            let text = line.substring(from: last.range.location + last.range.length)
-                .trimmingCharacters(in: .whitespaces)
-            for match in matches {
-                let minutes = Double(line.substring(with: match.range(at: 1))) ?? 0
-                let seconds = Double(line.substring(with: match.range(at: 2))
-                    .replacingOccurrences(of: ":", with: ".")) ?? 0
-                timed.append((minutes * 60 + seconds, text))
-            }
-        }
-        return timed
-            .sorted { $0.0 < $1.0 }
-            .enumerated()
-            .map { LyricLine(id: $0.offset, time: $0.element.0, text: $0.element.1) }
+extension InnerTube {
+    /// The words YouTube Music shows in the song's lyrics tab, not timed; nil when it has none.
+    func lyrics(for videoId: String) async throws -> String? {
+        guard let page = LyricsText.page(in: try await post("next", ["videoId": videoId, "isAudioOnly": true])) else { return nil }
+        return LyricsText.text(in: try await post("browse", ["browseId": page]))
     }
 }

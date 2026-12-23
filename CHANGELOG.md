@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.51.0 (2026-12-23)
+
+### Added
+- **Lyrics word by word.** When LRCLIB has a song's lyrics timed word by word, the words of the line being sung light up one after the other, in the three looks.
+- **Choose where a song's lyrics come from.** "Fonte del testo", in the player's ··· menu and at the end of the lyrics, lists every version found, with its length and how closely it follows the voice; "Prova un'altra fonte" goes on to the next one. The choice shows at once and is remembered for that song.
+- **Lyrics from YouTube Music too**, when LRCLIB has none. Impostazioni › Testi › Fonte dei testi chooses between the two, or lets Seaglass pick the best.
+- **Lyrics kept with the downloads**: a downloaded song's lyrics stay on the device and open without a connection (Impostazioni › Testi › Scarica anche i testi, on from the start). They go when the download goes.
+- **Pause when the volume is at zero** (Impostazioni › Riproduzione, off from the start). It resumes when you raise the volume with Seaglass open; with the iPhone locked, iOS keeps it paused. On a Mac it follows Seaglass's own volume.
+- **New releases** (Impostazioni › Riproduzione, off from the start): a notification when an album or single comes out by the artists you listen to most. Seaglass reads their pages once a day, when you open it or when iOS wakes it.
+- **Save the songs you listen to** (Impostazioni › Spazio, off from the start): a song listened to at least halfway is downloaded, on Wi-Fi and while there is room. Only you delete them.
+
+### Changed
+- Between two versions of a song's lyrics, the ones written for a recording of the same length win, even when another edit's follow the voice more closely.
+
 ## 1.50.0 (2026-12-23)
 
 ### Added

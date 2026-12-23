@@ -37,7 +37,8 @@ Out of scope:
 - **Network.** The apps talk only to:
   - YouTube Music (`music.youtube.com`, and `www.youtube.com` and Google's media hosts for
     streams);
-  - LRCLIB (`lrclib.net`) for lyrics;
+  - LRCLIB (`lrclib.net`) for lyrics (and the song's own lyrics tab on YouTube Music, in the
+    first item);
   - Last.fm (`ws.audioscrobbler.com`, `www.last.fm`), only when the user connects it with their
     own API key;
   - Spotify's and Apple Music's public pages (`open.spotify.com`, `music.apple.com` and their
@@ -105,6 +106,12 @@ Out of scope:
   stored or logged. A concert opens its ticket page in the browser.
 - **Lyrics translation.** It runs on the device: Apple's Translation framework on iOS, ML Kit on
   Android.
+- **New releases.** Off until the user turns it on. Once a day the app reads from YouTube Music the
+  pages of the (at most 12) artists listened to most, and compares their albums with a file on the
+  device (`known-releases.json`). The notifications are made on the device: there is no push
+  service, and nobody else learns who the artists are.
+- **Lyrics kept with downloads** are one `.lrc` file per song in the app's own folder, named by the
+  video ID, which is checked (`[A-Za-z0-9_-]`) before it becomes a file name.
 - **Song recognition.** The microphone is requested only after a tap on the recognition control.
   A short recording stays in the app's private temporary folder and is deleted after generating
   its fingerprint, on cancellation and on errors. Capturing stops on dismissal, backgrounding,

@@ -171,7 +171,6 @@
 "%lld pezzi in %lld s per %@ di brano (%@)" = "%lld 段用时 %lld 秒，处理 %@ 歌曲（%@）";
 "Testo non disponibile" = "暂无歌词";
 "♪ Brano strumentale" = "♪ 纯音乐";
-"LRCLIB non ha il testo di questo brano." = "LRCLIB 没有这首歌曲的歌词。";
 "Nascondi traduzione" = "隐藏翻译";
 "Mostra traduzione" = "显示翻译";
 "Scarica %@ per tradurre" = "下载%@以进行翻译";
@@ -1158,3 +1157,25 @@
 "Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "使用 Seaglass 引擎时，AutoMix 在改变速度和卡拉 OK 时也能使用，“速度”面板还增加了循环、音调、混响和回声。";
 "Karaoke: preparo il prossimo brano…" = "卡拉 OK：正在准备下一首歌…";
 "Audio spaziale: preparo il prossimo brano…" = "空间音频：正在准备下一首歌…";
+
+"Parola per parola" = "逐字";
+"Riga per riga" = "逐行";
+"Solo testo" = "仅文本";
+"Fonte del testo" = "歌词来源";
+"Attuale: %@" = "当前：%@";
+"Prova un'altra fonte" = "试试其他来源";
+"Passa alla versione successiva, se questa non va bene" = "如果这个版本不合适，切换到下一个版本";
+"La migliore trovata" = "找到的最佳版本";
+"Nessuna fonte ha il testo di questo brano." = "没有来源提供这首歌曲的歌词。";
+"Fonte dei testi" = "歌词来源";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player." = "“自动”先在 LRCLIB 查找同步歌词（包括逐字歌词），再在 YouTube Music 查找。对于单首歌曲，可在播放器的 ··· 菜单中选择其他版本。";
+"Scarica anche i testi" = "同时下载歌词";
+"I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione." = "已下载歌曲的歌词保存在设备上，没有网络也能阅读。";
+"Salva i brani che ascolti" = "保存你听过的歌曲";
+"Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "下载你至少听到一半的歌曲，仅限 Wi-Fi。它们会占用空间：可在已下载的歌曲中找到并删除。";
+"Pausa quando il volume è a zero" = "音量为零时暂停";
+"Mette in pausa quando abbassi del tutto il volume. Con Seaglass aperta, riprende quando lo rialzi." = "将音量调到最低时暂停。Seaglass 处于打开状态时，调高音量后会继续播放。";
+"Nuove uscite" = "新发行";
+"Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno." = "你最常听的艺人发行专辑或单曲时通知你。Seaglass 每天查看一次他们的页面。";
+"Nuova uscita di %@" = "%@ 的新作品";
+"Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "要接收通知，请在设备设置中允许 Seaglass 的通知。";

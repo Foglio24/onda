@@ -171,7 +171,6 @@
 "%lld pezzi in %lld s per %@ di brano (%@)" = "%lld أجزاء في %lld ث لـ %@ من الأغنية (%@)";
 "Testo non disponibile" = "الكلمات غير متاحة";
 "♪ Brano strumentale" = "♪ موسيقى بلا كلمات";
-"LRCLIB non ha il testo di questo brano." = "لا تتوفر كلمات هذه الأغنية في LRCLIB.";
 "Nascondi traduzione" = "إخفاء الترجمة";
 "Mostra traduzione" = "إظهار الترجمة";
 "Scarica %@ per tradurre" = "تنزيل %@ للترجمة";
@@ -1158,3 +1157,25 @@
 "Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco." = "مع محرك Seaglass يعمل AutoMix أيضًا مع تغيير الإيقاع ومع الكاريوكي، وتضيف لوحة الإيقاع التكرار والمقام والصدى والرجع.";
 "Karaoke: preparo il prossimo brano…" = "كاريوكي: جارٍ تحضير الأغنية التالية…";
 "Audio spaziale: preparo il prossimo brano…" = "الصوت المكاني: جارٍ تحضير الأغنية التالية…";
+
+"Parola per parola" = "كلمة بكلمة";
+"Riga per riga" = "سطرًا بسطر";
+"Solo testo" = "نص فقط";
+"Fonte del testo" = "مصدر الكلمات";
+"Attuale: %@" = "الحالي: %@";
+"Prova un'altra fonte" = "جرّب مصدرًا آخر";
+"Passa alla versione successiva, se questa non va bene" = "ينتقل إلى النسخة التالية إذا لم تكن هذه مناسبة";
+"La migliore trovata" = "أفضل ما عُثر عليه";
+"Nessuna fonte ha il testo di questo brano." = "لا يتوفر أي مصدر لكلمات هذه الأغنية.";
+"Fonte dei testi" = "مصدر كلمات الأغاني";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player." = "يبحث «تلقائي» في LRCLIB، الذي يضم كلمات متزامنة مع الأغنية، حتى كلمة بكلمة، ثم في YouTube Music. ولأغنية معيّنة يمكنك اختيار نسخة أخرى من قائمة ··· في المشغّل.";
+"Scarica anche i testi" = "تنزيل الكلمات أيضًا";
+"I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione." = "تبقى كلمات الأغاني المنزّلة على الجهاز ويمكن قراءتها دون اتصال.";
+"Salva i brani che ascolti" = "حفظ الأغاني التي تستمع إليها";
+"Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "ينزّل الأغاني التي تستمع إلى نصفها على الأقل، عبر Wi-Fi فقط. تشغل مساحة: تجدها بين الأغاني المنزّلة حيث يمكنك حذفها.";
+"Pausa quando il volume è a zero" = "إيقاف مؤقت عندما يكون الصوت صفرًا";
+"Mette in pausa quando abbassi del tutto il volume. Con Seaglass aperta, riprende quando lo rialzi." = "يوقف التشغيل مؤقتًا عندما تخفض الصوت تمامًا. وإذا كان Seaglass مفتوحًا، يستأنف عندما ترفعه.";
+"Nuove uscite" = "الإصدارات الجديدة";
+"Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno." = "إشعار عند صدور ألبوم أو أغنية منفردة للفنانين الذين تستمع إليهم أكثر. يتفقّد Seaglass صفحاتهم مرة في اليوم.";
+"Nuova uscita di %@" = "إصدار جديد من %@";
+"Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "لتلقيها، اسمح بإشعارات Seaglass في إعدادات الجهاز.";

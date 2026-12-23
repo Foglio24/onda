@@ -1,0 +1,81 @@
+import Combine
+import Foundation
+
+/// "Fonte del testo": the versions of the playing song's lyrics, and the one the user picked. The pick is
+/// remembered (`LyricsService.choose`) and used by the player from the song's next lookup; until then it is
+/// shown in place of the lyrics the player already loaded.
+@MainActor
+final class LyricsChooser: ObservableObject {
+    static let shared = LyricsChooser()
+
+    /// The sheet with the versions is open.
+    @Published var isOpen = false
+    /// Every version found of `track`'s lyrics; nil while they are looked for.
+    @Published private(set) var versions: [LyricsVersion]?
+    /// The version picked for `track`; nil when Seaglass chooses.
+    @Published private(set) var chosen: String?
+    /// Picked since launch, by song.
+    @Published private var picked: [String: LyricsState] = [:]
+
+    private(set) var track: Track?
+    private var search: Task<Void, Never>?
+
+    private init() {}
+
+    /// The lyrics to show for `track`, for which the player loaded `loaded`.
+    func lyrics(for track: Track?, _ loaded: LyricsState) -> LyricsState {
+        track.flatMap { picked[$0.id] } ?? loaded
+    }
+
+    /// Opens the sheet for `track`, looking for its versions unless they're known already. None found is
+    /// looked for again: the connection may have been missing.
+    func open(for track: Track) {
+        isOpen = true
+        guard self.track?.id != track.id || (versions?.isEmpty != false && search == nil) else { return }
+        self.track = track
+        versions = nil
+        chosen = Preferences.lyricsChoice(for: track.id)
+        search?.cancel()
+        search = Task {
+            let found = await LyricsService.shared.versions(of: track)
+            guard !Task.isCancelled else { return }
+            versions = found
+            search = nil
+        }
+    }
+
+    /// Shows `version` now and whenever the song plays; nil: Seaglass chooses again.
+    func choose(_ version: LyricsVersion?) {
+        guard let track else { return }
+        chosen = version?.id
+        LyricsService.shared.choose(version, for: track)
+        if let version {
+            show(version.state, for: track)
+        } else {
+            Task {
+                let found = await LyricsService.shared.lyrics(for: track)
+                // Something else was picked meanwhile.
+                if self.track?.id != track.id || chosen == nil { show(found, for: track) }
+            }
+        }
+    }
+
+    /// The version shown, given the lyrics on screen.
+    func current(showing state: LyricsState) -> LyricsVersion? {
+        versions?.first { $0.id == chosen } ?? versions?.first { $0.state == state }
+    }
+
+    /// "Prova un'altra fonte": the version after the one shown, round and round.
+    func tryAnother(showing state: LyricsState) {
+        guard let versions, !versions.isEmpty else { return }
+        let position = versions.firstIndex { $0 == current(showing: state) } ?? -1
+        choose(versions[(position + 1) % versions.count])
+    }
+
+    private func show(_ state: LyricsState, for track: Track) {
+        picked[track.id] = state
+        // The translation is of the lyrics on screen.
+        guard PlayerController.shared.current?.id == track.id else { return }
+        if case .synced(let lines) = state { LyricsTranslator.shared.show(lines) } else { LyricsTranslator.shared.show([]) }
+    }
+}

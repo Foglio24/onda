@@ -273,6 +273,31 @@ enum Preferences {
     static let lyricsTranslateUsed = "lyrics.translateUsed"
     /// The line being sung (and the next) under the player's cover, besides the preview under the page.
     static let lyricsInPlayer = "lyrics.inPlayer"
+    /// "Fonte dei testi" (see `LyricsSource`).
+    static let lyricsSource = "lyrics.source"
+    static var lyricsSourceSetting: LyricsSource {
+        UserDefaults.standard.string(forKey: lyricsSource).flatMap(LyricsSource.init(rawValue:)) ?? .auto
+    }
+    /// "Scarica anche i testi": lyrics are kept with the downloaded songs.
+    static let saveLyrics = "lyrics.saveWithDownloads"
+    static var savesLyrics: Bool { flag(saveLyrics, default: true) }
+    /// The versions of the lyrics picked ("Fonte del testo"), "song <tab> version" each, the last 500.
+    private static let lyricsChoices = "lyrics.choices"
+    static func lyricsChoice(for songID: String) -> String? {
+        UserDefaults.standard.stringArray(forKey: lyricsChoices)?.first { $0.hasPrefix(songID + "\t") }.map { String($0.dropFirst(songID.count + 1)) }
+    }
+    static func setLyricsChoice(_ version: String?, for songID: String) {
+        var choices = (UserDefaults.standard.stringArray(forKey: lyricsChoices) ?? []).filter { !$0.hasPrefix(songID + "\t") }
+        if let version { choices.append("\(songID)\t\(version)") }
+        UserDefaults.standard.set(Array(choices.suffix(500)), forKey: lyricsChoices)
+    }
+    /// "Pausa quando il volume è a zero" (see `VolumeWatcher`).
+    static let pauseAtZeroVolume = "playback.pauseAtZeroVolume"
+    /// "Salva i brani che ascolti": downloaded once really listened to (see `HeardSongs`).
+    static let saveWhatPlays = "downloads.saveWhatPlays"
+    /// "Nuove uscite" (see `NewReleases`), and when the artists' pages were last looked at.
+    static let newReleases = "notifications.newReleases"
+    static let newReleasesChecked = "notifications.newReleasesChecked"
     static let updateMode = "updates.mode"
 
     static var updateModeSetting: UpdateMode {

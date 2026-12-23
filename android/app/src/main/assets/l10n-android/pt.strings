@@ -64,3 +64,17 @@
 "Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "Atualizam-se sozinhas no dispositivo: abra uma para ver a regra dela.";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Suas audições do mês em um cartão no formato de story, para salvar ou compartilhar.";
 "Indietro" = "Voltar";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "Pausa quando você abaixa todo o volume e continua quando você aumenta de novo.";
+"Mischia persistente" = "Aleatório contínuo";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "Com o aleatório ligado, quando a fila acaba as músicas recomeçam em uma nova ordem, no lugar da rádio automática.";
+"Breve: fino a 8 battute. Normale: fino a 16. Lunga: fino a 32, quando i due brani tengono il tempo così a lungo." = "Curta: até 8 compassos. Normal: até 16. Longa: até 32, quando as duas músicas mantêm o andamento por tanto tempo.";
+"Nei mix a tempo i bassi passano da un brano all'altro a metà del mix, come fa un DJ." = "Nos mixes no tempo, os graves passam de uma música para a outra no meio do mix, como faz um DJ.";
+"Ferma la musica quando chiudi l'app" = "Parar a música ao fechar o app";
+"Se la spegni, la musica continua anche quando togli Seaglass dalle app recenti: si ferma dalla notifica." = "Se você desligar, a música continua mesmo quando você tira o Seaglass dos apps recentes: pare pela notificação.";
+"Vibrazione a tempo" = "Vibração no ritmo";
+"Il telefono vibra seguendo la musica." = "O telefone vibra acompanhando a música.";
+"Questo telefono non può vibrare seguendo la musica: serve Android 12 o successivo e un telefono che lo preveda." = "Este telefone não pode vibrar acompanhando a música: é preciso ter o Android 12 ou posterior e um telefone compatível.";
+"Effetti audio del telefono" = "Efeitos de áudio do telefone";
+"Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo." = "Deixa o equalizador e os efeitos do telefone, como o Dolby Atmos, atuarem também na música do Seaglass. Eles se somam aos do Seaglass: se o som ficar carregado demais, use só um.";
+"Apri gli effetti del telefono" = "Abrir os efeitos do telefone";
+"Questo telefono non ha una pagina per gli effetti audio." = "Este telefone não tem uma página de efeitos de áudio.";

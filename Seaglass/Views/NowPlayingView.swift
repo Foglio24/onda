@@ -53,6 +53,8 @@ struct NowPlayingView: View {
     @State private var draggingDown = false
     @State private var showEqualizer = false
     @State private var showTempo = false
+    /// "Fonte del testo": the picked versions of the lyrics, and its sheet.
+    @ObservedObject private var chooser = LyricsChooser.shared
     @ObservedObject private var account = AccountService.shared
     /// A Premium feature tapped without Premium (where Premium can be bought).
     @State private var paywall: PremiumFeature?
@@ -104,6 +106,19 @@ struct NowPlayingView: View {
                     }
             }
             .appEnvironment()
+        }
+        .sheet(isPresented: $chooser.isOpen) {
+            NavigationStack {
+                LyricsSourceView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Fine") { chooser.isOpen = false }
+                        }
+                    }
+            }
+            .appEnvironment()
+            .modifier(OndaSheetBackground(onda: style == .onda))
+            .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showTempo) {
             NavigationStack {
@@ -295,7 +310,7 @@ struct NowPlayingView: View {
     /// so the cover shrank and grew at every line and from one song to the next, which glitched.
     @ViewBuilder private var playerLyricLines: some View {
         if lyricsInPlayer, !Self.isMac {
-            let lyrics = LaunchScene.playerPreviewLyrics.map { LyricsState.synced($0) } ?? player.lyrics
+            let lyrics = LaunchScene.playerPreviewLyrics.map { LyricsState.synced($0) } ?? lyrics
             Group {
                 if !isEpisode, case .synced(let lines) = lyrics {
                     PlayerLyricLines(lines: lines)
@@ -717,7 +732,7 @@ struct NowPlayingView: View {
                 .accessibilityLabel(translateLyrics ? "Nascondi traduzione" : "Mostra traduzione")
             }
             // The CI's demo song has its lyrics from `LaunchScene`, as the lyrics page does.
-            ClassicLyricsPeek(lyrics: LaunchScene.playerPreviewLyrics.map { .synced($0) } ?? player.lyrics,
+            ClassicLyricsPeek(lyrics: LaunchScene.playerPreviewLyrics.map { .synced($0) } ?? lyrics,
                               translates: translateLyrics && account.unlocks(.lyricsTranslation))
             Button { withAnimation { panel = .lyrics } } label: {
                 // Onda: white on the wave's gradient, as its play buttons.
@@ -857,6 +872,11 @@ struct NowPlayingView: View {
     @ViewBuilder private var moreMenu: some View {
         if let track = player.current { TrackMenu(track: track, inPlayer: true) }
         Divider()
+        if let track = player.current, !isEpisode {
+            Button { chooser.open(for: track) } label: {
+                Label("Fonte del testo", systemImage: "quote.bubble")
+            }
+        }
         sleepTimerMenu
         Button { showEqualizer = true } label: {
             Label("Equalizzatore", systemImage: "slider.vertical.3")
@@ -946,9 +966,12 @@ struct NowPlayingView: View {
 
     private var hasSyncedLyrics: Bool {
         if LaunchScene.playerPreviewLyrics != nil { return true }
-        if case .synced = player.lyrics { return true }
+        if case .synced = lyrics { return true }
         return false
     }
+
+    /// The song's lyrics: the version picked in "Fonte del testo", or the player's.
+    private var lyrics: LyricsState { chooser.lyrics(for: player.current, player.lyrics) }
 
     private var likeButton: some View {
         Button {
