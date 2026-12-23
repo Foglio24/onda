@@ -51,7 +51,7 @@ final class EngineAudioFile: EngineSource {
         }
         let rate = file.processingFormat.sampleRate
         guard file.length > 0, rate > 0 else { throw EngineError.unreadable(url.lastPathComponent) }
-        return Info(rate: rate, seconds: Double(file.length) / rate, format: name(of: file), bits: depth(of: file))
+        return Info(rate: rate, seconds: Double(file.length) / rate, format: name(of: file), bits: flacDepth(of: url) ?? depth(of: file))
     }
 
     /// Mono and stereo. Dolby is the system player's: it has more channels, and places them in space.
@@ -72,6 +72,16 @@ final class EngineAudioFile: EngineSource {
         case kAudioFormatMPEG4AAC, kAudioFormatMPEG4AAC_HE, kAudioFormatMPEG4AAC_HE_V2, kAudioFormatMPEG4AAC_LD: return "AAC"
         default: return "Audio"
         }
+    }
+
+    /// A FLAC file's own word for its depth, in its first block (STREAMINFO).
+    static func flacDepth(of url: URL) -> Int? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let head = try? handle.read(upToCount: 22), head.count == 22, head.prefix(4) == Data("fLaC".utf8),
+              head[4] & 0x7F == 0 else { return nil }
+        // Five bits, across two bytes, after the rate (20 bits) and the channels (3).
+        return Int((head[20] & 1) << 4 | head[21] >> 4) + 1
     }
 
     private static func depth(of file: AVAudioFile) -> Int? {

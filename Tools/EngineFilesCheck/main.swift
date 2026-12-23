@@ -33,6 +33,39 @@ func write(_ buffer: AVAudioPCMBuffer, to url: URL, settings: [String: Any]) thr
     try file.write(from: buffer)
 }
 
+/// A 16-bit 44.1 kHz FLAC as a CD's rip is, written by hand (each sample as it is, no compression):
+/// the depth the system's encoder gives a file made from floating point isn't the one asked for here.
+func flac16(_ buffer: AVAudioPCMBuffer) -> Data {
+    let frames = Int(buffer.frameLength), block = 4_096
+    func big(_ value: Int, _ bytes: Int) -> [UInt8] { (0..<bytes).map { UInt8(truncatingIfNeeded: value >> (8 * (bytes - 1 - $0))) } }
+    var out: [UInt8] = Array("fLaC".utf8) + [0x80] + big(34, 3) + big(block, 2) + big(block, 2) + big(0, 6)
+    // 20 bits of rate, 3 of channels - 1, 5 of depth - 1, 36 of length; then no checksum of the samples.
+    out += big(44_100 << 44 | 1 << 41 | 15 << 36 | frames, 8) + [UInt8](repeating: 0, count: 16)
+    for (number, start) in stride(from: 0, to: frames, by: block).enumerated() {
+        let count = min(block, frames - start)
+        var frame: [UInt8] = [0xFF, 0xF8, count == block ? 0xC9 : 0x79, 0x18]
+        frame += number < 0x80 ? [UInt8(number)] : [0xC0 | UInt8(number >> 6), 0x80 | UInt8(number & 0x3F)]
+        if count != block { frame += big(count - 1, 2) }
+        var crc8: UInt8 = 0
+        for byte in frame {
+            crc8 ^= byte
+            for _ in 0..<8 { crc8 = crc8 & 0x80 != 0 ? crc8 << 1 ^ 0x07 : crc8 << 1 }
+        }
+        frame.append(crc8)
+        for channel in 0..<2 {
+            frame.append(0x02)
+            for i in start..<(start + count) { frame += big(Int(buffer.floatChannelData![channel][i] * 32_768), 2) }
+        }
+        var crc16: UInt16 = 0
+        for byte in frame {
+            crc16 ^= UInt16(byte) << 8
+            for _ in 0..<8 { crc16 = crc16 & 0x8000 != 0 ? crc16 << 1 ^ 0x8005 : crc16 << 1 }
+        }
+        out += frame + big(Int(crc16), 2)
+    }
+    return Data(out)
+}
+
 /// Everything from `start` on (at most `limit` frames), read in uneven pieces.
 func read(_ source: EngineSource, from start: Int, limit: Int = .max) throws -> [[Float]] {
     try source.seek(to: start)
@@ -61,7 +94,7 @@ struct EngineFilesCheck {
         defer { try? FileManager.default.removeItem(at: folder) }
 
         let lossless: [(name: String, rate: Double, bits: Int, label: String, settings: [String: Any])] = [
-            ("cd.flac", 44_100, 16, "FLAC 16 bit / 44.1 kHz", [AVFormatIDKey: kAudioFormatFLAC, AVEncoderBitDepthHintKey: 16]),
+            ("cd.flac", 44_100, 16, "FLAC 16 bit / 44.1 kHz", [:]),
             ("studio.flac", 96_000, 24, "FLAC 24 bit / 96 kHz", [AVFormatIDKey: kAudioFormatFLAC, AVEncoderBitDepthHintKey: 24]),
             ("studio.m4a", 48_000, 24, "ALAC 24 bit / 48 kHz", [AVFormatIDKey: kAudioFormatAppleLossless, AVEncoderBitDepthHintKey: 24]),
             ("cd.wav", 44_100, 16, "PCM 16 bit / 44.1 kHz", [AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 16,
@@ -70,7 +103,7 @@ struct EngineFilesCheck {
         for kind in lossless {
             do {
                 let url = folder.appending(path: kind.name), made = signal(rate: kind.rate, seconds: 3, bits: kind.bits)
-                try write(made, to: url, settings: kind.settings)
+                if kind.settings.isEmpty { try flac16(made).write(to: url) } else { try write(made, to: url, settings: kind.settings) }
                 let frames = Int(made.frameLength)
                 let wanted = (0..<2).map { Array(UnsafeBufferPointer(start: made.floatChannelData![$0], count: frames)) }
                 let source = try EngineAudioFile(url)
