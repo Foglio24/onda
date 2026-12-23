@@ -173,3 +173,8 @@
 "Copia messaggio" = "复制消息";
 "Copiato: incollalo dove vuoi." = "已复制：可粘贴到任意位置。";
 "Copia l'elenco dei brani" = "复制歌曲列表";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione sotto il suo testo." = "“自动”先在 LRCLIB 查找同步歌词（包括逐字歌词），再在 YouTube Music 查找。对于单首歌曲，可在其歌词下方选择其他版本。";
+"Scarica i brani che ascolti per almeno metà. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "下载你至少听到一半的歌曲。它们会占用空间：可在已下载的歌曲中找到并删除。";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "将音量调到最低时暂停，调高后继续播放。";
+"Mischia persistente" = "持续随机播放";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "开启随机播放时，队列结束后歌曲会以新的顺序重新开始，而不是播放自动电台。";

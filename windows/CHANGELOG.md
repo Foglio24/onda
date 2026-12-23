@@ -1,5 +1,17 @@
 # Seaglass for Windows changelog
 
+## 1.14.0 (2026-12-23)
+
+### Added
+- **Lyrics word by word**, as on the iPhone: when LRCLIB has them timed that way, the words of the line being sung light up one after the other.
+- **Choose where a song's lyrics come from.** "Fonte del testo", at the end of the lyrics, lists every version found; "Prova un'altra fonte" goes on to the next one. The choice is remembered for that song.
+- **Lyrics from YouTube Music too**, when LRCLIB has none (Impostazioni › Testi › Fonte dei testi).
+- **Lyrics kept with the downloads**, to read without a connection (Impostazioni › Testi › Scarica anche i testi, on from the start).
+- **Mischia persistente**: with shuffle on, a queue that ends starts over in a new order, instead of the automatic radio. Off from the start.
+- **Pause when the volume is at zero**, resuming when you raise it. It follows Seaglass's own volume, not Windows's. Off from the start.
+- **New releases**: a notification beside the clock when an album or single comes out by the artists you listen to most, looked for once a day while Seaglass runs. Off from the start.
+- **Save the songs you listen to**: a song listened to at least halfway is downloaded, while there is room. Off from the start; only you delete them.
+
 ## 1.13.0 (2026-12-23)
 
 ### Added

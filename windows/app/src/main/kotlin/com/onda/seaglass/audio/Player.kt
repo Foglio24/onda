@@ -577,10 +577,15 @@ object Player {
     private fun prepareNext() {
         prepareJob?.cancel()
         if (_state.value.current == null) return
-        if (_state.value.repeat != Repeat.ONE && _state.value.queue.size - _state.value.index <= 2) shuffleAgain()
+        val left = _state.value.run { queue.size - 1 - index }
+        val shuffles = Prefs.persistentShuffle.value && _state.value.shuffle
+        when (QueueOrder.more(left, _state.value.repeat, shuffles, Prefs.autoRadio.value)) {
+            QueueOrder.More.NOTHING -> Unit
+            // A single song can't be shuffled: the radio follows it.
+            QueueOrder.More.SHUFFLE -> if (!shuffleAgain() && Prefs.autoRadio.value && _state.value.repeat == Repeat.OFF) extendWithRadio(andPlay = false)
+            QueueOrder.More.RADIO -> extendWithRadio(andPlay = false)
+        }
         val current = _state.value
-        // Fewer than three songs left: the radio of the last one is added, as on the Mac.
-        if (Prefs.autoRadio.value && current.repeat == Repeat.OFF && current.queue.size - current.index <= 3) extendWithRadio(andPlay = false)
         val entry = following()
         // The karaoke separates the playing song and the next one.
         Karaoke.songs(current.current, entry?.track)

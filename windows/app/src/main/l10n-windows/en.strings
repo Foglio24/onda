@@ -173,3 +173,8 @@
 "Copia messaggio" = "Copy message";
 "Copiato: incollalo dove vuoi." = "Copied: paste it where you like.";
 "Copia l'elenco dei brani" = "Copy the list of songs";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione sotto il suo testo." = "Automatic looks on LRCLIB, which has lyrics in time with the song, even word by word, and then on YouTube Music. For a single song you can choose another version under its lyrics.";
+"Scarica i brani che ascolti per almeno metà. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "Downloads the songs you listen to at least halfway. They take up space: find them among the downloaded songs, where you can delete them.";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "Pauses when you turn the volume all the way down, and resumes when you turn it back up.";
+"Mischia persistente" = "Endless shuffle";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "With shuffle on, when the queue ends its songs start again in a new order, instead of the automatic radio.";

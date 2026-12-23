@@ -173,3 +173,8 @@
 "Copia messaggio" = "Nachricht kopieren";
 "Copiato: incollalo dove vuoi." = "Kopiert: Füge es ein, wo du möchtest.";
 "Copia l'elenco dei brani" = "Songliste kopieren";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione sotto il suo testo." = "Automatisch sucht bei LRCLIB, das synchronisierte Songtexte hat, auch Wort für Wort, und dann bei YouTube Music. Für einen einzelnen Song kannst du unter seinem Text eine andere Version wählen.";
+"Scarica i brani che ascolti per almeno metà. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "Lädt die Songs, die du mindestens zur Hälfte hörst. Sie brauchen Speicherplatz: Du findest sie unter den geladenen Songs, wo du sie löschen kannst.";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "Pausiert, wenn du die Lautstärke ganz herunterdrehst, und spielt weiter, wenn du sie wieder erhöhst.";
+"Mischia persistente" = "Endloses Mischen";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "Bei Zufallswiedergabe beginnen die Songs am Ende der Warteschlange in neuer Reihenfolge von vorn, statt des automatischen Radios.";

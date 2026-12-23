@@ -173,3 +173,8 @@
 "Copia messaggio" = "نسخ الرسالة";
 "Copiato: incollalo dove vuoi." = "تم النسخ: الصقه حيث تشاء.";
 "Copia l'elenco dei brani" = "نسخ قائمة الأغاني";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione sotto il suo testo." = "يبحث «تلقائي» في LRCLIB، الذي يضم كلمات متزامنة مع الأغنية، حتى كلمة بكلمة، ثم في YouTube Music. ولأغنية معيّنة يمكنك اختيار نسخة أخرى أسفل كلماتها.";
+"Scarica i brani che ascolti per almeno metà. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "ينزّل الأغاني التي تستمع إلى نصفها على الأقل. تشغل مساحة: تجدها بين الأغاني المنزّلة حيث يمكنك حذفها.";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "يوقف التشغيل مؤقتًا عندما تخفض الصوت تمامًا، ويستأنف عندما ترفعه.";
+"Mischia persistente" = "تشغيل عشوائي مستمر";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "مع التشغيل العشوائي، عندما تنتهي قائمة الانتظار تبدأ أغانيها من جديد بترتيب مختلف بدلًا من الراديو التلقائي.";

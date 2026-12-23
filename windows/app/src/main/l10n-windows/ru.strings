@@ -173,3 +173,8 @@
 "Copia messaggio" = "Скопировать сообщение";
 "Copiato: incollalo dove vuoi." = "Скопировано: вставьте куда угодно.";
 "Copia l'elenco dei brani" = "Скопировать список песен";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione sotto il suo testo." = "«Автоматически» ищет в LRCLIB, где есть синхронизированные тексты, даже слово за словом, а затем в YouTube Music. Для отдельной песни можно выбрать другую версию под её текстом.";
+"Scarica i brani che ascolti per almeno metà. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "Загружает песни, прослушанные хотя бы наполовину. Они занимают место: вы найдёте их среди загруженных песен, где их можно удалить.";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "Ставит на паузу, когда вы полностью убираете громкость, и продолжает, когда вы её прибавляете.";
+"Mischia persistente" = "Бесконечное перемешивание";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "При перемешивании, когда очередь заканчивается, её песни начинаются снова в новом порядке — вместо автоматического радио.";

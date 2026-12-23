@@ -1,5 +1,7 @@
 package com.onda.seaglass.audio
 
+import com.onda.seaglass.audio.Player.Repeat
+
 /**
  * "Pausa quando il volume è a zero": pauses the music when Seaglass's volume goes to zero and plays it
  * again when it's raised, but only music this paused (not what the user paused), and only for a while:
@@ -35,6 +37,20 @@ class VolumePause {
 
 /** The order of the queue's songs. */
 object QueueOrder {
+    /** What a queue gets before it ends. */
+    enum class More { NOTHING, SHUFFLE, RADIO }
+
+    /**
+     * What to add to a queue with [left] songs after the one playing: all of them again when it's shuffled
+     * with "Mischia persistente" ([shuffleAgain]), else the radio, three songs from the end as on the Mac.
+     */
+    fun more(left: Int, repeat: Repeat, shuffleAgain: Boolean, autoRadio: Boolean): More = when {
+        repeat == Repeat.ONE -> More.NOTHING
+        shuffleAgain -> if (left <= 1) More.SHUFFLE else More.NOTHING
+        autoRadio && repeat == Repeat.OFF && left <= 2 -> More.RADIO
+        else -> More.NOTHING
+    }
+
     /**
      * "Mischia persistente": every song of [queue] again, each once, in a new random order that doesn't
      * open with [last], the song that comes just before it. Nothing for a queue of a single song.

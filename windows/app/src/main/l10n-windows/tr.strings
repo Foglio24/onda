@@ -173,3 +173,8 @@
 "Copia messaggio" = "Mesajı kopyala";
 "Copiato: incollalo dove vuoi." = "Kopyalandı: istediğin yere yapıştır.";
 "Copia l'elenco dei brani" = "Şarkı listesini kopyala";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione sotto il suo testo." = "Otomatik, önce kelime kelime olanlar dahil şarkıyla eşzamanlı sözlerin bulunduğu LRCLIB'de, sonra YouTube Music'te arar. Tek bir şarkı için sözlerinin altından başka bir sürüm seçebilirsin.";
+"Scarica i brani che ascolti per almeno metà. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "En az yarısını dinlediğin şarkıları indirir. Yer kaplarlar: onları indirilen şarkılar arasında bulup silebilirsin.";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "Sesi tamamen kıstığında duraklatır, yeniden açtığında devam eder.";
+"Mischia persistente" = "Kesintisiz karıştırma";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "Karışık çalarken sıra bittiğinde, otomatik radyo yerine şarkılar yeni bir sırayla baştan başlar.";

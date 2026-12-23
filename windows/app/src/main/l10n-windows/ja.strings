@@ -173,3 +173,8 @@
 "Copia messaggio" = "メッセージをコピー";
 "Copiato: incollalo dove vuoi." = "コピーしました。好きな場所に貼り付けてください。";
 "Copia l'elenco dei brani" = "曲のリストをコピー";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione sotto il suo testo." = "「自動」は、曲に合わせて表示される歌詞（単語ごとのものも含む）がある LRCLIB を探し、次に YouTube Music を探します。曲ごとに、歌詞の下から別の候補を選べます。";
+"Scarica i brani che ascolti per almeno metà. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "半分以上聴いた曲をダウンロードします。容量を使います。ダウンロードした曲の一覧で確認・削除できます。";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "音量を最小まで下げると一時停止し、上げると再開します。";
+"Mischia persistente" = "エンドレスシャッフル";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "シャッフル中にキューが終わると、自動ステーションの代わりに、同じ曲を新しい順番で最初から再生します。";

@@ -173,3 +173,8 @@
 "Copia messaggio" = "Copiar mensagem";
 "Copiato: incollalo dove vuoi." = "Copiado: cole onde quiser.";
 "Copia l'elenco dei brani" = "Copiar a lista de músicas";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione sotto il suo testo." = "Automático procura no LRCLIB, que tem letras sincronizadas, até palavra por palavra, e depois no YouTube Music. Para uma música específica, você pode escolher outra versão abaixo da letra.";
+"Scarica i brani che ascolti per almeno metà. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "Baixa as músicas que você ouve pelo menos até a metade. Elas ocupam espaço: ficam entre as músicas baixadas, onde você pode apagá-las.";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "Pausa quando você abaixa todo o volume e continua quando você aumenta de novo.";
+"Mischia persistente" = "Aleatório contínuo";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "Com o aleatório ligado, quando a fila acaba as músicas recomeçam em uma nova ordem, no lugar da rádio automática.";

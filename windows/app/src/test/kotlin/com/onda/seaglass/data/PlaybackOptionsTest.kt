@@ -1,6 +1,7 @@
 package com.onda.seaglass.data
 
 import com.onda.seaglass.audio.QueueOrder
+import com.onda.seaglass.audio.Player.Repeat
 import com.onda.seaglass.audio.VolumePause
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,6 +56,21 @@ class PlaybackOptionsTest {
         }
         assertEquals("each once, however often it was queued", listOf(1, 2), QueueOrder.anotherRound(listOf(1, 2, 1, 2, 2), 9) { it }.sorted())
         assertEquals("a single song is the repeat button's business", emptyList<Int>(), QueueOrder.anotherRound(listOf(1), 1) { it })
+    }
+
+    @Test
+    fun theRadioLeavesAShuffledQueueToItself() {
+        fun more(left: Int, shuffleAgain: Boolean, repeat: Repeat = Repeat.OFF, radio: Boolean = true) =
+            QueueOrder.more(left, repeat, shuffleAgain = shuffleAgain, autoRadio = radio)
+        // Three songs from the end the radio is added, unless the queue starts over.
+        assertEquals(QueueOrder.More.RADIO, more(left = 2, shuffleAgain = false))
+        assertEquals(QueueOrder.More.NOTHING, more(left = 2, shuffleAgain = true))
+        assertEquals(QueueOrder.More.SHUFFLE, more(left = 1, shuffleAgain = true))
+        assertEquals(QueueOrder.More.SHUFFLE, more(left = 1, shuffleAgain = true, repeat = Repeat.ALL, radio = false))
+        assertEquals("far from the end", QueueOrder.More.NOTHING, more(left = 9, shuffleAgain = false))
+        assertEquals("one song on repeat", QueueOrder.More.NOTHING, more(left = 0, shuffleAgain = true, repeat = Repeat.ONE))
+        assertEquals("the whole queue on repeat", QueueOrder.More.NOTHING, more(left = 0, shuffleAgain = false, repeat = Repeat.ALL))
+        assertEquals("radio off", QueueOrder.More.NOTHING, more(left = 0, shuffleAgain = false, radio = false))
     }
 
     // "Salva i brani che ascolti"
