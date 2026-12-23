@@ -101,6 +101,11 @@ final class SeaglassEngine {
     var failed: ((String, Double) -> Void)?
     /// The next song's file can't be read: the one playing goes on to its end.
     var nextFailed: ((String) -> Void)?
+    /// Playing, but with nothing to play: the song comes from the network, which is late.
+    private(set) var isWaiting = false {
+        didSet { if isWaiting != oldValue { waitingChanged?(isWaiting) } }
+    }
+    var waitingChanged: ((Bool) -> Void)?
     /// Whether the output may start again after it stopped by itself: not on the speaker when the headphones
     /// have just gone, for one.
     var mayRecover: (() -> Bool)?
@@ -155,6 +160,8 @@ final class SeaglassEngine {
     /// A crossing after a seek, and one between two versions of the same moment.
     private static let seekFade = 0.03
     private static let changeFade = 0.03
+    /// A place not ready within this is waited for in silence: the one left behind doesn't go on meanwhile.
+    private static let seekPatience = 0.25
     /// How far ahead of what is read a change is put, so its feed is ready by then.
     private static let changeLead = 0.35
 
@@ -232,6 +239,7 @@ final class SeaglassEngine {
         loop = nil
         pending = nil
         ended = false
+        isWaiting = false
         currentID = 0
         turn = 0
         renderer.setLevel(0)
@@ -283,6 +291,7 @@ final class SeaglassEngine {
     func pause() {
         guard song != nil else { return }
         wantsPlay = false
+        isWaiting = false
         renderer.setLevel(0)
         stopTimer()
         state = .paused
@@ -293,6 +302,7 @@ final class SeaglassEngine {
     func interrupt() {
         guard song != nil else { return }
         wantsPlay = false
+        isWaiting = false
         stopTimer()
         stopToken += 1
         renderer.setLevel(0)
@@ -558,6 +568,7 @@ final class SeaglassEngine {
             Task { @MainActor in
                 guard self.pending?.id == id else { return }
                 self.pending = nil
+                self.isWaiting = false
                 // Playing again meanwhile: the same moment twice would be heard, so it goes in ahead.
                 if !isSeek, self.wantsPlay, !self.renderer.isSilent {
                     self.changeAhead()
@@ -572,6 +583,18 @@ final class SeaglassEngine {
             }
         }, failed: { message in Task { @MainActor in self.feedFailed(id, message) } },
            nextFailed: { message in Task { @MainActor in self.nextFeedFailed(id, message) } })
+        if isSeek { hush(for: id) }
+    }
+
+    /// The place asked for is still on its way: what plays from the old one goes down.
+    private func hush(for id: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.seekPatience) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.pending?.id == id, self.pending?.seek != nil, self.wantsPlay else { return }
+                self.isWaiting = true
+                if self.output.isRunning { self.renderer.play(nil, fade: Int(Self.seekFade * self.rate), equalPower: false) }
+            }
+        }
     }
 
     /// Hands a feed to the audio thread, to play at once.
@@ -763,6 +786,9 @@ final class SeaglassEngine {
         }
         letGo()
         if output.isRunning { lastLatency = max(0, output.latency) }
+        if pending?.seek == nil {
+            isWaiting = wantsPlay && !isChanging && feeds[currentID].map { $0.available() == 0 && $0.lastFrame == nil } ?? false
+        }
         guard let feed = feeds[currentID], pending?.seek == nil, renderer.playingFeed == currentID else { return }
         let heard = feed.heard(latency: latencyFrames)
         guard let place = feed.place(at: heard) else { return }

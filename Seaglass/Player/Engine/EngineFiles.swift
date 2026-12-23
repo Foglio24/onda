@@ -294,7 +294,10 @@ final class EngineStreamFile: EngineSource {
     }
 }
 
-/// What a song plays from on the engine: its file on the device, or its Opus stream.
+extension OpusPacketDecoder: OpusDecoding {}
+
+/// What a song plays from on the engine: its file on the device, or its Opus stream, decoded whole as it comes
+/// in or, for an episode or a long song, as it is heard.
 struct EnginePlayable: Sendable {
     /// The file, or the stream's address (see `PlayerController.playingSource`).
     let url: URL
@@ -303,6 +306,13 @@ struct EnginePlayable: Sendable {
     /// Seconds of music, when known.
     let seconds: Double?
     let stream: OpusStream?
+    var long: LongOpusStream?
+
+    /// Its stream, if it is one, stops downloading.
+    func cancel() {
+        stream?.cancel()
+        long?.cancel()
+    }
 
     /// A file, once its header is read. Throws when the engine doesn't play it.
     static func file(_ url: URL, label: String?) async throws -> EnginePlayable {
@@ -329,7 +339,17 @@ struct EnginePlayable: Sendable {
         EnginePlayable(url: stream.playbackURL, label: label, rate: Double(OpusStream.sampleRate), seconds: nil, stream: stream)
     }
 
+    /// Its head is there already (`LongOpusStream.open`).
+    static func long(_ stream: LongOpusStream, label: String) -> EnginePlayable {
+        EnginePlayable(url: stream.id, label: label, rate: 48_000, seconds: stream.seconds, stream: nil, long: stream)
+    }
+
     func song(trackID: String, gain: Float) -> EngineSong {
+        if let long {
+            return EngineSong(trackID: trackID, segment: EngineSegment(file: url, open: {
+                [EngineLongFile(long) { try OpusPacketDecoder(channels: $0, preSkip: $1, framesPerPacket: $2) }]
+            }, gain: gain))
+        }
         guard let stream else { return .file(url, trackID: trackID, gain: gain) }
         return EngineSong(trackID: trackID, segment: EngineSegment(file: url, open: { [EngineStreamFile(stream)] }, gain: gain))
     }

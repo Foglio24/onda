@@ -80,59 +80,6 @@ func encode(_ pcm: AVAudioPCMBuffer) -> (packets: [Data], preSkip: Int)? {
     return (packets, Int(converter.primeInfo.leadingFrames))
 }
 
-// MARK: A WebM like YouTube's
-
-func vint(_ value: Int) -> [UInt8] {
-    // Eight-byte sizes: valid EBML, and simple.
-    [0x01] + (0..<7).map { UInt8((value >> (8 * (6 - $0))) & 0xFF) }
-}
-
-func element(_ id: UInt32, _ body: [UInt8]) -> [UInt8] {
-    var bytes: [UInt8] = []
-    var started = false
-    for shift in stride(from: 24, through: 0, by: -8) {
-        let byte = UInt8((id >> UInt32(shift)) & 0xFF)
-        if byte != 0 || started || shift == 0 {
-            bytes.append(byte)
-            started = true
-        }
-    }
-    return bytes + vint(body.count) + body
-}
-
-func uint(_ id: UInt32, _ value: Int, bytes count: Int = 4) -> [UInt8] {
-    element(id, (0..<count).map { UInt8((value >> (8 * (count - 1 - $0))) & 0xFF) })
-}
-
-func webm(_ packets: [Data], preSkip: Int, duration: Double) -> Data {
-    let ebml = element(0x1A45_DFA3, uint(0x4286, 1, bytes: 1) + uint(0x42F7, 1, bytes: 1) + uint(0x42F2, 4, bytes: 1)
-                       + uint(0x42F3, 8, bytes: 1) + element(0x4282, Array("webm".utf8))
-                       + uint(0x4287, 4, bytes: 1) + uint(0x4285, 2, bytes: 1))
-    let info = element(0x1549_A966, uint(0x2A_D7B1, 1_000_000)
-                       + element(0x4489, withUnsafeBytes(of: (duration * 1000).bitPattern.bigEndian) { Array($0) }))
-    var opusHead = Array("OpusHead".utf8) + [1, 2, UInt8(preSkip & 0xFF), UInt8(preSkip >> 8)]
-    opusHead += [0x80, 0xBB, 0, 0, 0, 0, 0]
-    let track = element(0xAE, uint(0xD7, 1, bytes: 1) + uint(0x83, 2, bytes: 1) + element(0x86, Array("A_OPUS".utf8))
-                        + element(0x63A2, opusHead))
-    let tracks = element(0x1654_AE6B, track)
-    // An index the parser has to skip.
-    let cues = element(0x1C53_BB6B, Array(repeating: 0xEC, count: 300))
-    var clusters: [UInt8] = []
-    let perCluster = 250 // five seconds
-    for first in stride(from: 0, to: packets.count, by: perCluster) {
-        let time = first * 20
-        var body = uint(0xE7, time)
-        for index in first..<min(packets.count, first + perCluster) {
-            let relative = UInt16(index * 20 - time)
-            body += element(0xA3, [0x81, UInt8(relative >> 8), UInt8(relative & 0xFF), 0x80] + [UInt8](packets[index]))
-        }
-        clusters += element(0x1F43_B675, body)
-    }
-    // The segment's size unknown, as in a stream.
-    let segment: [UInt8] = [0x18, 0x53, 0x80, 0x67, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]
-    return Data(ebml + segment + info + tracks + cues + clusters)
-}
-
 func samples(of url: URL) -> [Int16]? {
     guard let file = try? AVAudioFile(forReading: url),
           let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
@@ -275,6 +222,39 @@ struct OpusStreamCheck {
         left.cancel()
         for _ in 0..<100 where !told.value { try? await Task.sleep(for: .milliseconds(10)) }
         expect(told.value, "a stream cancelled while the engine waits for it lets the engine go")
+
+        // An episode or a long song, decoded as it is heard: from its start the finished file's own samples, and
+        // from any other place the same music on the same sample, with what the decoder makes of its run-up.
+        let finishedURL = folder.appending(path: "stream-997.caf"), all = samples(of: finishedURL) ?? []
+        let long = LongOpusStream { range in
+            (file.subdata(in: min(range.lowerBound, file.count)..<min(range.upperBound, file.count)), file.count)
+        }
+        do {
+            let index = try await long.open()
+            expect(index.cues.count == 3 && abs((long.seconds ?? 0) - (seconds - Double(encoded.preSkip) / rate)) < 0.001,
+                   "a long stream's index: \(index.cues.count) places, \(format(long.seconds ?? 0, 3)) s")
+        } catch {
+            expect(false, "a long stream opens (\(error))")
+        }
+        for start in [0, 1, 47_999, 240_100, Int(7.3 * rate), Int(11.5 * rate)] {
+            let read = await withCheckedContinuation { (continuation: CheckedContinuation<[Int16], Never>) in
+                DispatchQueue.global().async {
+                    let source = EngineLongFile(long) { try OpusPacketDecoder(channels: $0, preSkip: $1, framesPerPacket: $2) }
+                    var got: [Int16] = []
+                    var left = [Float](repeating: 0, count: 4_096), right = left
+                    try? source.seek(to: start)
+                    while let count = try? source.read(&left, &right, count: 4_096), count > 0 {
+                        for i in 0..<count { got += [Int16(left[i] * 32_768), Int16(right[i] * 32_768)] }
+                    }
+                    continuation.resume(returning: got)
+                }
+            }
+            let expected = all.dropFirst(2 * start)
+            let worst = zip(read, expected).reduce(0) { max($0, abs(Int($1.0) - Int($1.1))) }
+            expect(read.count == expected.count && worst <= (start == 0 ? 0 : 60),
+                   "from \(format(Double(start) / rate, 3)) s: \(read.count / 2) of \(expected.count / 2) frames, at most \(worst) of 32768 off")
+        }
+        long.cancel()
 
         // A cancelled stream gives up, and says so.
         let cancelled = OpusStream(source: .local(file, chunk: 512), destination: nil, duration: nil, firstRange: 64 << 10)

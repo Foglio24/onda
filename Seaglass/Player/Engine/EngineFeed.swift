@@ -108,6 +108,14 @@ final class EngineFeed: @unchecked Sendable {
     }
     private let marks = Mutex<[Mark]>([])
 
+    /// What the feed reads, to be told when nobody wants it any more: it may be waiting for the network.
+    private struct Opened {
+        struct Source { weak var source: EngineSource? }
+        var sources: [Source] = []
+        var isCancelled = false
+    }
+    private let opened = Mutex(Opened())
+
     // The queue's own.
     private let queue: DispatchQueue
     private final class Voice {
@@ -120,10 +128,11 @@ final class EngineFeed: @unchecked Sendable {
         var start: Double
         var frames = 0
 
-        init(_ segment: EngineSegment, song: Int, rate: Double, lanes: Int) throws {
+        init(_ segment: EngineSegment, song: Int, in feed: EngineFeed) throws {
             self.segment = segment
             self.song = song
-            readers = try segment.open().map { EngineReader($0, outputRate: rate) }
+            let lanes = feed.lanes
+            readers = try feed.open(segment)
             guard readers.count == 1 || (readers.count == 2 && lanes == EngineFeed.parted) else { throw EngineFeedError.lanes }
             firstLane = readers.count == 1 ? lanes - 1 : 0
             start = segment.from
@@ -190,10 +199,10 @@ final class EngineFeed: @unchecked Sendable {
             self.nextFailed = nextFailed
             self.steps = steps
             do {
-                let voice = try Voice(first, song: 0, rate: self.rate, lanes: self.lanes)
+                let voice = try Voice(first, song: 0, in: self)
                 var shift = 0
                 if let twin {
-                    let readers = try twin.open().map { EngineReader($0, outputRate: self.rate) }
+                    let readers = try self.open(twin)
                     for reader in readers { try reader.seek(to: twin.from) }
                     shift = try self.offset(of: readers, in: voice, near: first.from)
                 }
@@ -244,6 +253,11 @@ final class EngineFeed: @unchecked Sendable {
     }
 
     func cancel() {
+        let sources = opened.withLock { opened -> [EngineSource] in
+            opened.isCancelled = true
+            return opened.sources.compactMap(\.source)
+        }
+        sources.forEach { $0.stopWaiting() }
         queue.async {
             if self.ready != nil { self.failed?("cancelled") }
             self.cancelled = true
@@ -256,8 +270,25 @@ final class EngineFeed: @unchecked Sendable {
         }
     }
 
+    /// A segment's sources, read at the feed's rate.
+    private func open(_ segment: EngineSegment) throws -> [EngineReader] {
+        let sources = try segment.open()
+        let isCancelled = opened.withLock { opened in
+            opened.sources.removeAll { $0.source == nil }
+            opened.sources += sources.map { Opened.Source(source: $0) }
+            return opened.isCancelled
+        }
+        // Too late to be told by `cancel`.
+        if isCancelled { sources.forEach { $0.stopWaiting() } }
+        return sources.map { EngineReader($0, outputRate: rate) }
+    }
+
+    /// Nobody wants it any more: what goes wrong from here on isn't the song's fault.
+    private var isUnwanted: Bool { opened.withLock { $0.isCancelled } }
+
     private func fail(_ error: Error) {
-        guard !cancelled else { return }
+        // `cancel` says the rest.
+        guard !cancelled, !isUnwanted else { return }
         let failed = failed
         self.failed = nil
         nextFailed = nil
@@ -342,7 +373,7 @@ final class EngineFeed: @unchecked Sendable {
         guard !steps.isEmpty else { return finish() }
         let step = steps.removeFirst()
         do {
-            let next = try Voice(step.segment, song: voice.song + (step.startsSong ? 1 : 0), rate: rate, lanes: lanes)
+            let next = try Voice(step.segment, song: voice.song + (step.startsSong ? 1 : 0), in: self)
             try next.seek(to: step.segment.from)
             if step.segment.from > 0 {
                 // Not from its first sample: in the middle of its sound, it comes in over a moment.
@@ -362,7 +393,7 @@ final class EngineFeed: @unchecked Sendable {
     /// A segment that can't be opened: the next song is left out, and the one playing goes on to its end.
     /// The song's own file, after the mix that brought it in, can't be done without.
     private func giveUp(on step: EngineStep, after voice: Voice, _ error: Error) throws {
-        guard step.startsSong else { throw error }
+        guard step.startsSong, !isUnwanted else { throw error }
         steps.removeAll()
         nextFailed?(String(describing: error))
     }
@@ -380,7 +411,7 @@ final class EngineFeed: @unchecked Sendable {
         var coming: [(left: [Float], right: [Float])] = []
         do {
             // Everything that can go wrong with the next one, before the playing one moves on.
-            incoming = try Voice(step.segment, song: outgoing.song + (step.startsSong ? 1 : 0), rate: rate, lanes: lanes)
+            incoming = try Voice(step.segment, song: outgoing.song + (step.startsSong ? 1 : 0), in: self)
             var shift = 0
             if step.join.aligned { shift = try offset(of: outgoing.readers, in: incoming, near: step.segment.from) }
             try incoming.seek(to: step.segment.from + Double(shift) / rate)

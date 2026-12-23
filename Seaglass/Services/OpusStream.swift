@@ -652,6 +652,50 @@ extension OpusStream: AVAssetResourceLoaderDelegate {
     }
 }
 
+extension LongOpusStream {
+    /// From YouTube. An address lasts a few hours: `renewed` gives another one when it is refused.
+    static func remote(_ url: URL, renewed: @escaping @Sendable () async throws -> URL) -> LongOpusStream {
+        let address = Address(url, renewed: renewed)
+        return LongOpusStream { range in
+            var isRenewed = false
+            while true {
+                let url = await address.url
+                var request = URLRequest(url: url)
+                request.setValue("bytes=\(range.lowerBound)-\(range.upperBound - 1)", forHTTPHeaderField: "Range")
+                // Someone may be listening to what is left: better asked again than waited for a minute.
+                request.timeoutInterval = 15
+                let (data, response) = try await OpusStream.session.data(for: request)
+                let answer = response as? HTTPURLResponse
+                if let code = answer?.statusCode, [403, 404, 410].contains(code), !isRenewed {
+                    isRenewed = true
+                    try await address.renew(url)
+                    continue
+                }
+                guard answer?.statusCode == 206, let total = answer?.value(forHTTPHeaderField: "Content-Range")?
+                    .split(separator: "/").last.flatMap({ Int($0) }) else { throw OpusStream.StreamError.badResponse }
+                return (data, total)
+            }
+        }
+    }
+
+    private actor Address {
+        private(set) var url: URL
+        private let renewed: @Sendable () async throws -> URL
+
+        init(_ url: URL, renewed: @escaping @Sendable () async throws -> URL) {
+            self.url = url
+            self.renewed = renewed
+        }
+
+        /// Once for all the requests the old one was refused to.
+        func renew(_ old: URL) async throws {
+            guard url == old else { return }
+            let new = try await renewed()
+            if url == old { url = new }
+        }
+    }
+}
+
 /// Hands each streaming task's callbacks to its `RangeReceiver`.
 private final class SessionDispatcher: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     static let shared = SessionDispatcher()

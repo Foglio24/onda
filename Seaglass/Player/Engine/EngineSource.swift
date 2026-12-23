@@ -15,6 +15,14 @@ protocol EngineSource: AnyObject {
     func seek(to frame: Int) throws
     /// Up to `count` frames from where the last read stopped; 0 at the end.
     func read(_ left: UnsafeMutablePointer<Float>, _ right: UnsafeMutablePointer<Float>, count: Int) throws -> Int
+    /// What it reads isn't wanted any more: a read that waits for the network throws, and so do those after it.
+    /// Unlike the rest, called from any thread.
+    func stopWaiting()
+}
+
+extension EngineSource {
+    /// A file on the device keeps nobody waiting.
+    func stopWaiting() {}
 }
 
 /// Reads a source at the engine's rate. At the source's own rate the samples are the file's, untouched;

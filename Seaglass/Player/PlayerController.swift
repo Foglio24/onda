@@ -637,7 +637,8 @@ final class PlayerController: ObservableObject {
 
     /// The playing song's tempo, measured by AutoMix's analysis (made once per song), for the fader.
     func measureSongBPM() {
-        guard let track = current, !track.isPodcastEpisode, let videoId = track.videoId,
+        // Not a long song Seaglass's engine streams: it would be downloaded whole for a number.
+        guard let track = current, !track.isPodcastEpisode, let videoId = track.videoId, engineSong?.playable.long == nil,
               songBPM?.trackID != track.id, measuringBPM != track.id else { return }
         bpmTask?.cancel()
         measuringBPM = track.id
@@ -1870,7 +1871,16 @@ final class PlayerController: ObservableObject {
                 let opus = try await self.opusStart(for: playable)
                 guard !Task.isCancelled, self.requests.isCurrentLoad(generation), self.index == position else {
                     if case .stream(let stream, _) = opus { stream.cancel() }
+                    if case .long(let stream, _) = opus { stream.cancel() }
                     return
+                }
+                if case .long(let stream, let label) = opus {
+                    self.startupMetrics.resolved(generation, source: source == .resolvedURL ? .opusResolvedURL : .opusNetwork)
+                    self.streamInfo = label
+                    if !crossfading, await self.startOnEngine(.long(stream, label: label), track: playable,
+                                                              generation: generation) { return }
+                    // AVPlayer plays it from AAC.
+                    stream.cancel()
                 }
                 if case .stream(let stream, let label) = opus {
                     self.startupMetrics.resolved(generation, source: source == .resolvedURL ? .opusResolvedURL : .opusNetwork)
@@ -1916,6 +1926,8 @@ final class PlayerController: ObservableObject {
         case none
         /// Opus from its first seconds, while it downloads.
         case stream(OpusStream, label: String)
+        /// The same for an episode or a long song, decoded as it is heard: Seaglass's engine only.
+        case long(LongOpusStream, label: String)
         /// Opus can't play now: AAC does, and says why.
         case unavailable(String)
     }
@@ -1929,6 +1941,15 @@ final class PlayerController: ObservableObject {
               Storage.localAudio(for: track) == nil else { return .none }
         // Decoded Opus from an earlier listen plays as a file.
         if let cached = OpusPipeline.cachedFile(videoId: videoId), cached.label.hasPrefix("Opus") { return .none }
+        if isLong(track), wantsEngine(for: track), OpusPipeline.cachedFile(videoId: videoId) == nil {
+            do {
+                guard let long = try await longStream(for: track) else { return .none }
+                return .long(long.stream, label: long.label)
+            } catch {
+                noteEngine(String(describing: error))
+                return noteOpusFallback(String(localized: "non riuscito (\(error.localizedDescription))"))
+            }
+        }
         if (track.duration ?? 0) > Preferences.opusLengthLimit {
             return noteOpusFallback(String(localized: "brano oltre 20 minuti"))
         }
@@ -1941,6 +1962,27 @@ final class PlayerController: ObservableObject {
                               duration: track.duration)
         opus.start()
         return .stream(opus, label: stream.label)
+    }
+
+    /// Too long to be decoded whole ahead of time: over 20 minutes, or an episode nobody knows the length of.
+    private func isLong(_ track: Track) -> Bool {
+        track.duration.map { $0 > Preferences.opusLengthLimit } ?? track.isPodcastEpisode
+    }
+
+    /// An episode's or a long song's Opus stream, its head read. Nil when its best rendition isn't Opus.
+    private func longStream(for track: Track) async throws -> (stream: LongOpusStream, label: String)? {
+        let quality = Preferences.streamingQuality
+        guard let videoId = track.videoId, quality.usesOpus, Preferences.playsOpusFromStart else { return nil }
+        let found = try await StreamResolver.shared.stream(for: videoId, quality: quality)
+        guard found.format == .opus else { return nil }
+        let stream = LongOpusStream.remote(found.url) {
+            await StreamResolver.shared.invalidate(videoId)
+            let fresh = try await StreamResolver.shared.stream(for: videoId, quality: quality)
+            guard fresh.format == .opus else { throw OpusStream.StreamError.badResponse }
+            return fresh.url
+        }
+        try await stream.open()
+        return (stream, found.label)
     }
 
     /// AAC plays where Opus should have: kept, with the reason, for Settings → Diagnostica.
@@ -2263,7 +2305,7 @@ final class PlayerController: ObservableObject {
         if rejoining {
             // The same listen, going on on the other engine.
             rejoining = false
-            loadLyrics(for: track)
+            if track.isPodcastEpisode { lyrics = .unavailable } else { loadLyrics(for: track) }
         } else if track.isPodcastEpisode {
             beginEpisode(track)
         } else {
@@ -4380,16 +4422,16 @@ private struct EngineArrival {
 
 /// Seaglass's own engine in the player's place (Impostazioni › Audio › Motore audio). It plays what is on
 /// the device and the Opus streams, and joins the songs itself, on the exact sample: AutoMix's mixes, the
-/// crossfade, or one song after the other. What it can't play (Dolby, five channels, podcasts, AAC streams)
+/// crossfade, or one song after the other. What it can't play (Dolby, five channels, AAC streams)
 /// and what goes wrong is AVPlayer's, as ever.
 private extension PlayerController {
     var onEngine: Bool { engineSong != nil }
 
     /// Music is coming out, whatever plays it.
-    var isSounding: Bool { onEngine ? engine?.state == .playing : player.timeControlStatus == .playing }
+    var isSounding: Bool { onEngine ? engine?.state == .playing && engine?.isWaiting == false : player.timeControlStatus == .playing }
 
     func wantsEngine(for track: Track) -> Bool {
-        Preferences.audioEngineSetting == .seaglass && !track.isPodcastEpisode && engineFailures < 3
+        Preferences.audioEngineSetting == .seaglass && engineFailures < 3
     }
 
     func ownEngine() -> SeaglassEngine {
@@ -4400,6 +4442,12 @@ private extension PlayerController {
         made.timeChanged = { time in
             guard self.onEngine else { return }
             self.tick(time)
+        }
+        // Its stream is late: as a song still loading.
+        made.waitingChanged = { waits in
+            guard self.onEngine else { return }
+            self.isLoading = waits
+            self.updateNowPlayingInfo()
         }
         made.arrived = { self.engineArrived($0) }
         made.loopChanged = { self.engineLoopChanged($0) }
@@ -4467,7 +4515,7 @@ private extension PlayerController {
     /// asked for meanwhile: there is nothing left to do for this one.
     func startOnEngine(_ playable: EnginePlayable?, track: Track, generation: UUID) async -> Bool {
         guard !Task.isCancelled, requests.isCurrentLoad(generation) else {
-            playable?.stream?.cancel()
+            playable?.cancel()
             return true
         }
         guard let playable, wantsEngine(for: track) else { return false }
@@ -4484,6 +4532,7 @@ private extension PlayerController {
             return true
         }
         engine.setTone(engineTone)
+        applyEffects()
         do {
             try await engine.load(song, rate: playable.rate, at: max(0, pendingStartTime ?? 0))
         } catch {
@@ -4537,7 +4586,7 @@ private extension PlayerController {
         dropEngineNext()
         guard let left = engineSong else { return }
         engineSong = nil
-        if !keepingStream { left.playable.stream?.cancel() }
+        if keepingStream { left.playable.long?.cancel() } else { left.playable.cancel() }
         engine?.unload()
     }
 
@@ -4545,7 +4594,7 @@ private extension PlayerController {
     /// is taken up by it when it plays again.
     func changeEngine() {
         engineFailures = 0
-        guard let track = current, !track.isPodcastEpisode, recognitionAudio == nil,
+        guard let track = current, recognitionAudio == nil,
               onEngine || player.currentItem != nil || isLoading else { return }
         let time = progress.currentTime
         guard playWhenReady else {
@@ -4859,6 +4908,14 @@ private extension PlayerController {
         engineNextTask?.cancel()
         engineNextTask = Task {
             guard let videoId = next.videoId else { return }
+            if self.isLong(next), !next.isLocal, Storage.localAudio(for: next) == nil, OpusPipeline.cachedFile(videoId: videoId) == nil,
+               let long = try? await self.longStream(for: next) {
+                // Not downloaded whole: its first moments, the rest as it is heard.
+                let gain = await self.volumeGain(for: next)
+                guard !Task.isCancelled, self.engineNextAsked == next.id else { return }
+                self.engineNextFile = (next.id, .long(long.stream, label: long.label), gain)
+                return
+            }
             var file: (url: URL, label: String)?
             if next.isLocal {
                 file = (try? await LocalMusic.shared.playableFile(for: next)).map { ($0, "") }
@@ -4962,18 +5019,24 @@ private extension PlayerController {
 
     // MARK: Key, effects and loops
 
-    /// How the songs are heard: the tempo, the key lock and the key.
-    var engineTone: EngineTone { EngineTone(speed: playbackRate, keepsPitch: keyLock, semitones: songKey) }
+    /// How the songs are heard: the tempo, the key lock and the key. An episode has a speed of its own, and
+    /// always the voice's own pitch.
+    var engineTone: EngineTone {
+        if current?.isPodcastEpisode == true { return EngineTone(speed: episodeSpeed) }
+        return EngineTone(speed: playbackRate, keepsPitch: keyLock, semitones: songKey)
+    }
 
+    /// The reverb and the echo are for music: an episode has none.
     func applyEffects() {
-        EffectParameters.shared.set(reverb: reverb, echo: echo)
+        let isTalk = current?.isPodcastEpisode == true
+        EffectParameters.shared.set(reverb: isTalk ? 0 : reverb, echo: isTalk ? 0 : echo)
         engine?.tail = EffectParameters.shared.tail
         followBeat()
     }
 
     /// The echo repeats on the playing song's beat, looked for when it is on and nothing has found it yet.
     func followBeat() {
-        guard onEngine, let track = current else { return }
+        guard onEngine, let track = current, !track.isPodcastEpisode else { return }
         let bars = playingBars?.trackID == track.id ? playingBars?.bars : nil
         EffectParameters.shared.setEchoTime(EffectParameters.echoTime(beat: bars?.beat))
         guard echo > 0, playWhenReady, playingGrid?.trackID != track.id, beatSoughtFor != track.id else { return }
@@ -5021,7 +5084,7 @@ extension PlayerController {
     func setLoop(_ bars: Int?) {
         loopTask?.cancel()
         loopTask = nil
-        guard let bars, loopState != .playing(bars), onEngine, let track = current else {
+        guard let bars, loopState != .playing(bars), onEngine, let track = current, !track.isPodcastEpisode else {
             loopState = .off
             engine?.setLoop(nil)
             return
