@@ -108,7 +108,7 @@ final class EngineQueue: @unchecked Sendable {
     var holeCount: Int { lock.withLock { holes } }
 
     private var waitingFrames: Int {
-        let made = lock.withLock { made }
+        let made = lock.withLock { self.made }
         return max(0, made - Int(max(0, sink.heard) * rate))
     }
 
@@ -126,7 +126,7 @@ final class EngineQueue: @unchecked Sendable {
 
     private func topUp() {
         let now = Int(max(0, sink.heard) * rate)
-        var next = lock.withLock { made }
+        var next = lock.withLock { self.made }
         if now > next || (now == next && now > 0) {
             // The machine was busy for longer than what was ready: silence, then on from the same moment.
             next = now + Int(Self.restart * rate)
