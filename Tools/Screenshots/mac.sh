@@ -123,7 +123,7 @@ if [ "${3:-}" = "engine" ]; then
   shot mac-engine-1-tempo 7 player-demo -SeaglassPanel tempo -audio.engine seaglass -theme.style seaglass -theme.mode dark
   shot mac-engine-2-effects 7 player-demo -SeaglassPanel tempo-end -audio.engine seaglass -playback.tempo 0.25 -playback.tempoRange 0.25 -playback.keyLock NO -theme.style seaglass -theme.mode dark
   shot mac-engine-3-effects-onda 7 player-demo -SeaglassPanel tempo-end -audio.engine seaglass -playback.key 2 -playback.echo 0.3 -theme.style onda -theme.mode dark
-  shot mac-engine-4-effects-light 7 player-demo -SeaglassPanel tempo-end -audio.engine seaglass -playback.reverb 0.6 -theme.style seaglass -theme.mode light
+  shot mac-engine-4-effects-light 7 player-demo -SeaglassPanel tempo-end -audio.engine seaglass -playback.reverb 0.45 -playback.tempo 0.045 -theme.style seaglass -theme.mode light
   pkill -x Seaglass 2>/dev/null
   exit 0
 fi

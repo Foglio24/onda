@@ -28,7 +28,11 @@ struct TempoView: View {
                 // CI's picture of what is below the fader.
                 guard LaunchScene.playerPanel == "tempo-end" else { return }
                 try? await Task.sleep(for: .seconds(1))
-                reader.scrollTo("end", anchor: .bottom)
+                // Its last rows are made as they come up: the first time it stops short of them.
+                for _ in 0..<3 {
+                    reader.scrollTo("end", anchor: .bottom)
+                    try? await Task.sleep(for: .seconds(0.4))
+                }
             }
         }
     }
@@ -205,8 +209,15 @@ struct TempoView: View {
     }
 
     private func amount(_ title: LocalizedStringKey, symbol: String, value: Float, set: @escaping (Float) -> Void) -> some View {
-        HStack(spacing: 14) {
-            Label(title, systemImage: symbol)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Label(title, systemImage: symbol)
+                Spacer()
+                Text(verbatim: Double(value).formatted(.percent.precision(.fractionLength(0))))
+                    .monospacedDigit()
+                    .foregroundStyle(value == 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(tint))
+            }
+            .accessibilityHidden(true)
             Slider(value: Binding(get: { value }, set: { set($0 < 0.02 ? 0 : $0) }), in: 0...1) { Text(title) }
                 .tint(tint)
         }
