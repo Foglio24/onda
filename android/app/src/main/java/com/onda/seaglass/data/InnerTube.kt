@@ -83,6 +83,20 @@ object InnerTube {
         return J.findAll("playlistPanelVideoRenderer", json.opt("contents")).mapNotNull(::parsePanelItem).uniqued()
     }
 
+    /** The words YouTube Music shows in the song's lyrics tab, not timed; null when it has none. */
+    suspend fun lyrics(videoId: String): String? {
+        val page = lyricsPage(post("next", jsonOf("videoId" to videoId, "isAudioOnly" to true))) ?: return null
+        return lyricsText(post("browse", jsonOf("browseId" to page)))
+    }
+
+    /** The lyrics tab's page, among the tabs beside a song (its ID starts with "MPLYt"). */
+    fun lyricsPage(next: JSONObject): String? = J.findAll("tabRenderer", next.opt("contents"))
+        .firstNotNullOfOrNull { tab -> J.string(tab, "endpoint", "browseEndpoint", "browseId")?.takeIf { it.startsWith("MPLYt") } }
+
+    fun lyricsText(page: JSONObject): String? =
+        J.text(J.value(J.first("musicDescriptionShelfRenderer", page.opt("contents")), "description"))
+            ?.replace("\r\n", "\n")?.trim()?.takeIf { it.isNotEmpty() }
+
     /** Songs of a public YouTube / YouTube Music playlist, following up to 10 pages of results. */
     suspend fun playlist(playlistId: String): PlaylistPage {
         val id = playlistId.removePrefix("VL")

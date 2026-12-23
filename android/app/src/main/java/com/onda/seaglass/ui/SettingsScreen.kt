@@ -1,5 +1,7 @@
 package com.onda.seaglass.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.LocalTextStyle
@@ -294,6 +296,23 @@ private fun AudioSettings() {
             )
         }
     }
+    val effects by Prefs.systemEffects.flow.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    Group(
+        footer = tr("Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo."),
+    ) {
+        ToggleRow(tr("Effetti audio del telefono"), effects) { Prefs.systemEffects.set(it) }
+        if (effects) {
+            Divider()
+            ValueRow(tr("Apri gli effetti del telefono"), "") {
+                // (Asked for with a result, or the phone's page doesn't know who opened it.)
+                val opened = runCatching {
+                    (context as android.app.Activity).startActivityForResult(com.onda.seaglass.playback.SystemSound.panel(context), 2)
+                }.isSuccess
+                if (!opened) app.toast(tr("Questo telefono non ha una pagina per gli effetti audio."))
+            }
+        }
+    }
 
     picking?.let { choice ->
         val options = if (choice === Prefs.downloadQuality) {
@@ -476,6 +495,22 @@ private fun PlaybackSettings() {
             }
         }
     }
+    if (transition == SongTransition.AUTOMIX) {
+        val length by Prefs.autoMixLength.flow.collectAsStateWithLifecycle()
+        val bass by Prefs.autoMixBass.flow.collectAsStateWithLifecycle()
+        Group(
+            tr("Durata del mix"),
+            footer = tr("Breve: fino a 8 battute. Normale: fino a 16. Lunga: fino a 32, quando i due brani tengono il tempo così a lungo."),
+        ) {
+            com.onda.seaglass.data.AutoMixLength.entries.forEachIndexed { index, option ->
+                if (index > 0) Divider()
+                ChoiceRow(option.title, length == option) { Prefs.autoMixLength.set(option) }
+            }
+        }
+        Group(footer = tr("Nei mix a tempo i bassi passano da un brano all'altro a metà del mix, come fa un DJ.")) {
+            ToggleRow(tr("Passaggio dei bassi"), bass) { Prefs.autoMixBass.set(it) }
+        }
+    }
     last?.let {
         Group {
             ValueRow(tr("Ultimo passaggio AutoMix"), it) {}
@@ -490,8 +525,35 @@ private fun PlaybackSettings() {
     Group(footer = tr("Quando la coda finisce, continua con brani simili.")) {
         ToggleRow(tr("Radio automatica"), autoRadio, onChange = Prefs::setAutoRadio)
     }
+    val persistent by Prefs.persistentShuffle.flow.collectAsStateWithLifecycle()
+    Group(footer = tr("Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica.")) {
+        ToggleRow(tr("Mischia persistente"), persistent) { Prefs.persistentShuffle.set(it) }
+    }
     Group(footer = tr("Tiene fuori da radio e consigli i video di oltre 15 minuti.")) {
         ToggleRow(tr("Salta le compilation lunghe"), skipLongMixes, onChange = Prefs::setSkipLongMixes)
+    }
+    val atZero by Prefs.pauseAtZeroVolume.flow.collectAsStateWithLifecycle()
+    Group(footer = tr("Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi.")) {
+        ToggleRow(tr("Pausa quando il volume è a zero"), atZero) { Prefs.pauseAtZeroVolume.set(it) }
+    }
+    val stops by Prefs.stopWhenClosed.flow.collectAsStateWithLifecycle()
+    Group(footer = tr("Se la spegni, la musica continua anche quando togli Seaglass dalle app recenti: si ferma dalla notifica.")) {
+        ToggleRow(tr("Ferma la musica quando chiudi l'app"), stops) { Prefs.stopWhenClosed.set(it) }
+    }
+    val haptics by Prefs.musicHaptics.flow.collectAsStateWithLifecycle()
+    val canVibrate = com.onda.seaglass.playback.SystemSound.hapticsAvailable
+    Group(
+        footer = if (canVibrate) tr("Il telefono vibra seguendo la musica.") else tr("Questo telefono non può vibrare seguendo la musica: serve Android 12 o successivo e un telefono che lo preveda."),
+    ) {
+        ToggleRow(tr("Vibrazione a tempo"), haptics && canVibrate, enabled = canVibrate) { Prefs.musicHaptics.set(it) }
+    }
+    val releases by Prefs.newReleases.flow.collectAsStateWithLifecycle()
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    Group(footer = tr("Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno.")) {
+        ToggleRow(tr("Nuove uscite"), releases) { on ->
+            com.onda.seaglass.data.NewReleases.set(on)
+            if (on && android.os.Build.VERSION.SDK_INT >= 33) askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 }
 
@@ -502,6 +564,20 @@ private fun LyricsSettings() {
     var picking by remember { mutableStateOf(false) }
     Group(footer = tr("La riga che si sta cantando, e la prossima, sotto la copertina del player. L'anteprima sotto il player resta.")) {
         ToggleRow(tr("Anteprima nel player"), inPlayer) { Prefs.lyricsInPlayer.set(it) }
+    }
+    val source by Prefs.lyricsSource.flow.collectAsStateWithLifecycle()
+    Group(
+        tr("Fonte dei testi"),
+        footer = tr("Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player."),
+    ) {
+        com.onda.seaglass.data.LyricsSource.entries.forEachIndexed { index, option ->
+            if (index > 0) Divider()
+            ChoiceRow(option.title, source == option) { Prefs.lyricsSource.set(option) }
+        }
+    }
+    val save by Prefs.saveLyrics.flow.collectAsStateWithLifecycle()
+    Group(footer = tr("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione.")) {
+        ToggleRow(tr("Scarica anche i testi"), save) { Prefs.saveLyrics.set(it) }
     }
     Group(tr("Traduci i testi"), footer = tr("La traduzione avviene sul dispositivo, anche offline.")) {
         ValueRow(tr("Traduci in"), LyricsTranslator.languageName(target.ifEmpty { LyricsTranslator.target() })) { picking = true }
@@ -607,6 +683,10 @@ private fun StorageSettings() {
             Divider()
             ValueRow(tr("Elimina tutti i download"), "", tint = Destructive) { confirm = true }
         }
+    }
+    val heard by Prefs.saveWhatPlays.flow.collectAsStateWithLifecycle()
+    Group(footer = tr("Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli.")) {
+        ToggleRow(tr("Salva i brani che ascolti"), heard) { Prefs.saveWhatPlays.set(it) }
     }
     Group {
         ValueRow(tr("Cancella ricerche recenti"), "") {

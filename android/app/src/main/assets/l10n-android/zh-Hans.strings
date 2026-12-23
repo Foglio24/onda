@@ -64,3 +64,17 @@
 "Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "它们会在设备上自动更新：打开即可查看各自的规则。";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "把本月收听做成快拍尺寸的卡片，可保存或分享。";
 "Indietro" = "返回";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "将音量调到最低时暂停，调高后继续播放。";
+"Mischia persistente" = "持续随机播放";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "开启随机播放时，队列结束后歌曲会以新的顺序重新开始，而不是播放自动电台。";
+"Breve: fino a 8 battute. Normale: fino a 16. Lunga: fino a 32, quando i due brani tengono il tempo così a lungo." = "短：最多 8 小节。普通：最多 16 小节。长：最多 32 小节（两首歌能保持节拍这么久时）。";
+"Nei mix a tempo i bassi passano da un brano all'altro a metà del mix, come fa un DJ." = "在踩拍的混音中，低音会在混音中途从一首歌交接到另一首，就像 DJ 那样。";
+"Ferma la musica quando chiudi l'app" = "关闭应用时停止音乐";
+"Se la spegni, la musica continua anche quando togli Seaglass dalle app recenti: si ferma dalla notifica." = "关闭此项后，即使从最近使用的应用中移除 Seaglass，音乐也会继续：可在通知中停止。";
+"Vibrazione a tempo" = "随音乐振动";
+"Il telefono vibra seguendo la musica." = "手机会随音乐振动。";
+"Questo telefono non può vibrare seguendo la musica: serve Android 12 o successivo e un telefono che lo preveda." = "此手机无法随音乐振动：需要 Android 12 或更高版本，且手机支持该功能。";
+"Effetti audio del telefono" = "手机的音效";
+"Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo." = "让手机自带的均衡器和音效（如杜比全景声）也作用于 Seaglass 的音乐。它们会与 Seaglass 的音效叠加：如果声音过重，只用其中一种。";
+"Apri gli effetti del telefono" = "打开手机音效";
+"Questo telefono non ha una pagina per gli effetti audio." = "此手机没有音效页面。";

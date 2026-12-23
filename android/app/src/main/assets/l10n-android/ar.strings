@@ -64,3 +64,17 @@
 "Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "تتحدّث تلقائيًا على الجهاز: افتح إحداها لترى قاعدتها.";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "استماعك هذا الشهر في بطاقة بحجم القصص، لحفظها أو مشاركتها.";
 "Indietro" = "رجوع";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "يوقف التشغيل مؤقتًا عندما تخفض الصوت تمامًا، ويستأنف عندما ترفعه.";
+"Mischia persistente" = "تشغيل عشوائي مستمر";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "مع التشغيل العشوائي، عندما تنتهي قائمة الانتظار تبدأ أغانيها من جديد بترتيب مختلف بدلًا من الراديو التلقائي.";
+"Breve: fino a 8 battute. Normale: fino a 16. Lunga: fino a 32, quando i due brani tengono il tempo così a lungo." = "قصير: حتى 8 مازورات. عادي: حتى 16. طويل: حتى 32 عندما تحافظ الأغنيتان على الإيقاع طوال ذلك.";
+"Nei mix a tempo i bassi passano da un brano all'altro a metà del mix, come fa un DJ." = "في المزج على الإيقاع تنتقل الجهير من أغنية إلى أخرى في منتصف المزج، كما يفعل الدي جي.";
+"Ferma la musica quando chiudi l'app" = "إيقاف الموسيقى عند إغلاق التطبيق";
+"Se la spegni, la musica continua anche quando togli Seaglass dalle app recenti: si ferma dalla notifica." = "عند إيقاف هذا الخيار تستمر الموسيقى حتى عند إزالة Seaglass من التطبيقات الأخيرة: أوقفها من الإشعار.";
+"Vibrazione a tempo" = "الاهتزاز مع الموسيقى";
+"Il telefono vibra seguendo la musica." = "يهتز الهاتف متابعًا الموسيقى.";
+"Questo telefono non può vibrare seguendo la musica: serve Android 12 o successivo e un telefono che lo preveda." = "لا يمكن لهذا الهاتف الاهتزاز مع الموسيقى: يلزم Android 12 أو أحدث وهاتف يدعم ذلك.";
+"Effetti audio del telefono" = "مؤثرات الصوت في الهاتف";
+"Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo." = "يتيح لمعادل الهاتف ومؤثراته، مثل Dolby Atmos، العمل على موسيقى Seaglass أيضًا. تُضاف إلى مؤثرات Seaglass: إذا أصبح الصوت مثقلًا فاستخدم واحدًا فقط.";
+"Apri gli effetti del telefono" = "فتح مؤثرات الهاتف";
+"Questo telefono non ha una pagina per gli effetti audio." = "لا توجد في هذا الهاتف صفحة لمؤثرات الصوت.";

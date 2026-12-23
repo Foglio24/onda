@@ -2,10 +2,11 @@ package com.onda.seaglass.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.annotation.OptIn
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -42,8 +43,10 @@ import com.onda.seaglass.playback.karaoke.KaraokeProcessor
 import com.onda.seaglass.account.Account
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -87,6 +90,13 @@ object PlaybackEvents {
  */
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
+    companion object {
+        /** The app was swiped away and the music went on ("Ferma la musica quando chiudi l'app" off). */
+        @Volatile var appClosed = false
+        /** How long a paused song stays in the notifications once the app is closed. */
+        private const val SILENT_WITHOUT_APP_MS = 5 * 60_000L
+    }
+
     private var session: MediaSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var extending = false
@@ -94,6 +104,9 @@ class PlaybackService : MediaSessionService() {
     /** Songs that failed in a row: after a few, playback stops instead of running through the queue. */
     private var failures = 0
     private var transitions: Transitions? = null
+    private val volumePause = VolumePause()
+    /** The service's end, once the music has stopped with the app closed. */
+    private var closing: Job? = null
     /** The main player's AutoMix filters (the next song's bass while the two play together). */
     private val mainFilter = com.onda.seaglass.playback.automix.MixFilter()
     /** The karaoke in the main player's audio. */
@@ -105,14 +118,25 @@ class PlaybackService : MediaSessionService() {
         val resolving = audioDataSourceFactory()
         val player = ExoPlayer.Builder(this, FilteredRenderers(this, mainFilter, karaokeProcessor))
             .setMediaSourceFactory(DefaultMediaSourceFactory(resolving))
-            .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-                true,
-            )
+            .setAudioAttributes(SystemSound.attributes(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
+            // The phone's volume, for "Pausa quando il volume è a zero".
+            .setDeviceVolumeControlEnabled(true)
             .build()
         player.addListener(listener)
+        SystemSound.opened(this, player.audioSessionId)
+        scope.launch {
+            Prefs.systemEffects.flow.collect { SystemSound.apply(this@PlaybackService) }
+        }
+        scope.launch {
+            Prefs.musicHaptics.flow.collect {
+                // Setting them again, even the same, would start the sound's output over.
+                val attributes = SystemSound.attributes()
+                if (player.audioAttributes != attributes) player.setAudioAttributes(attributes, true)
+                SystemSound.apply(this@PlaybackService)
+            }
+        }
         // Karaoke plays one song's parts, and a changed tempo plays the songs one after the other:
         // transitions wait until they're off (as on the iPhone).
         transitions = Transitions(
@@ -173,7 +197,38 @@ class PlaybackService : MediaSessionService() {
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
         saveResumeState()
-        pauseAllPlayersAndStopSelf()
+        val player = session?.player
+        // "Ferma la musica quando chiudi l'app" off: what plays goes on, from its notification.
+        if (Prefs.stopWhenClosed.value || player == null || !player.playWhenReady || player.playbackState == Player.STATE_ENDED) {
+            return pauseAllPlayersAndStopSelf()
+        }
+        appClosed = true
+    }
+
+    /** With the app closed, music that stops takes the service and its notification away a few minutes later. */
+    private fun stopWhenSilent() {
+        closing?.cancel()
+        val player = session?.player ?: return
+        if (!appClosed || (player.playWhenReady && player.playbackState != Player.STATE_ENDED)) return
+        closing = scope.launch {
+            delay(SILENT_WITHOUT_APP_MS)
+            if (appClosed) {
+                saveResumeState()
+                pauseAllPlayersAndStopSelf()
+            }
+        }
+    }
+
+    /** "Pausa quando il volume è a zero". */
+    private fun volumeChanged(level: Int) {
+        val player = session?.player ?: return
+        if (!Prefs.pauseAtZeroVolume.value) return
+        when (volumePause.changed(level, player.playWhenReady, SystemClock.elapsedRealtime())) {
+            VolumePause.Action.PAUSE -> player.pause()
+            // Another app may have raised it, for its own sound.
+            VolumePause.Action.RESUME -> if (getSystemService(AudioManager::class.java)?.isMusicActive != true) player.play()
+            VolumePause.Action.NONE -> Unit
+        }
     }
 
     /** Music playing, or loading to play: an automatic update of the app waits for it to stop. */
@@ -185,6 +240,8 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         SelfUpdate.playbackEnded()
+        appClosed = false
+        SystemSound.closed(this)
         saveResumeState()
         ListeningLog.close()
         ListeningLog.save()
@@ -235,9 +292,16 @@ class PlaybackService : MediaSessionService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) extendIfNeeded(resume = true)
             noteMusic()
+            stopWhenSilent()
         }
 
-        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = noteMusic()
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            noteMusic()
+            volumePause.playbackChanged(playWhenReady)
+            stopWhenSilent()
+        }
+
+        override fun onDeviceVolumeChanged(volume: Int, muted: Boolean) = volumeChanged(if (muted) 0 else volume)
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             noteMusic()
@@ -288,6 +352,7 @@ class PlaybackService : MediaSessionService() {
     /** Similar songs after the last one, when "Radio automatica" is on and the queue is about to end. */
     private fun extendIfNeeded(resume: Boolean = false) {
         val player = session?.player ?: return
+        if (shuffleAgain(player, resume)) return
         if (extending || !Prefs.autoRadio.value || player.repeatMode != Player.REPEAT_MODE_OFF) return
         val remaining = if (player.shuffleModeEnabled) {
             if (player.hasNextMediaItem()) 2 else 0
@@ -319,6 +384,23 @@ class PlaybackService : MediaSessionService() {
             extending = false
             PlaybackEvents.radioLoading.value = false
         }
+    }
+
+    /** "Mischia persistente": a shuffled queue about to end goes on with all its songs in a new order. */
+    private fun shuffleAgain(player: Player, resume: Boolean): Boolean {
+        if (!Prefs.persistentShuffle.value || !PlayerController.state.value.shuffle || player.repeatMode == Player.REPEAT_MODE_ONE) return false
+        val count = player.mediaItemCount
+        if (count - 1 - player.currentMediaItemIndex >= 2) return true
+        val queue = (0 until count).map { player.getMediaItemAt(it) }
+        val round = QueueOrder.anotherRound(queue, queue.lastOrNull()?.mediaId) { it.mediaId }
+        if (round.isEmpty()) return false
+        player.addMediaItems(round)
+        if (resume && player.playbackState == Player.STATE_ENDED) {
+            player.seekToNextMediaItem()
+            player.prepare()
+            player.play()
+        }
+        return true
     }
 
     /** The queue and where it stood, for "Riprendi da dove eri". */

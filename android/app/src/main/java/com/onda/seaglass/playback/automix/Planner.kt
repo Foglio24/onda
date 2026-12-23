@@ -105,6 +105,16 @@ data class TransitionPlan(
         }
 }
 
+/** What the user chose for AutoMix (Impostazioni › Riproduzione), read once when a mix is planned. */
+data class MixOptions(
+    /** How far the next song's speed may change ("Variazione di tempo"). */
+    val maxRateChange: Double = Planner.DEFAULT_RATE_CHANGE,
+    /** The most bars a beat-matched mix takes ("Durata del mix"): 8, 16 or 32. */
+    val maxBars: Int = 8,
+    /** The bass passes from one song to the other half way through a mix on the beat ("Passaggio dei bassi"). */
+    val bassHandover: Boolean = true,
+)
+
 /**
  * Chooses the transition between two songs from the end of one and the start of the other, as the
  * iPhone app's planner does in its main lines: beats matched over 8 or 4 bars when both have a
@@ -134,11 +144,11 @@ object Planner {
         outgoing: WindowAnalysis,
         duration: Double,
         incoming: WindowAnalysis,
-        maxRateChange: Double = DEFAULT_RATE_CHANGE,
+        options: MixOptions = MixOptions(),
     ): TransitionPlan {
         val soundEnd = min(outgoing.soundEnd, duration)
         val soundStart = max(0.0, incoming.soundStart)
-        beatMatched(outgoing, duration, soundEnd, incoming, soundStart, maxRateChange)?.let { return it }
+        beatMatched(outgoing, duration, soundEnd, incoming, soundStart, options)?.let { return it }
 
         val fade = fadeOut(outgoing, soundEnd)
         if (fade != null) {
@@ -170,8 +180,9 @@ object Planner {
         soundEnd: Double,
         incoming: WindowAnalysis,
         soundStart: Double,
-        maxRateChange: Double,
+        options: MixOptions,
     ): TransitionPlan? {
+        val maxRateChange = options.maxRateChange
         if (!outgoing.hasBeat || !incoming.hasBeat) return null
         // The next song's tempo as heard against this one's (a song at half or double tempo has the same pulse).
         val (windowRate, multiple) = rateFor(outgoing, incoming, maxRateChange) ?: return null
@@ -182,13 +193,15 @@ object Planner {
         if (downbeats.size < 5) return null
         // The next song's first downbeat with sound, and enough of its beats to keep in step.
         val entry = incoming.downbeats.firstOrNull { it >= soundStart - beat * 0.25 } ?: return null
-        for (endIndex in downbeats.indices.reversed()) for (bars in listOf(8, 4)) {
+        for (endIndex in downbeats.indices.reversed()) for (bars in listOf(32, 16, 8, 4).filter { it <= options.maxBars }) {
             val startIndex = endIndex - bars
             if (startIndex < 0) continue
             val outStart = downbeats[startIndex]
             val outEnd = downbeats[endIndex]
             // Ending early never cuts deep into the song, nor into the first part of a short one.
             if (endIndex < downbeats.size - 1 && (outEnd < soundEnd - LONGEST_SKIP || outStart < max(30.0, duration * 0.45))) continue
+            // A long mix leaves the song at least its first half.
+            if (bars > 8 && outStart < duration * 0.5) continue
             // The whole mix inside the analysed minute, and the next song's part too.
             if (outStart < outgoing.start + 2 || outEnd - outStart < bar * bars * 0.9) continue
             // The speed from the beats the two play together (a line through each song's beats there):
@@ -207,7 +220,7 @@ object Planner {
                 style = TransitionPlan.Style.BEAT_MATCHED,
                 outStart = outStart, outEnd = outEnd, inStart = entry, incomingRate = incomingRate,
                 bars = bars,
-                swapStart = 0.45, swapEnd = 0.6,
+                swapStart = if (options.bassHandover) 0.45 else null, swapEnd = if (options.bassHandover) 0.6 else null,
                 filterOut = 0.75,
                 beatLength = beat,
             )

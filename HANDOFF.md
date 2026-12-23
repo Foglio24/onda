@@ -35,9 +35,9 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.50.0 (build 124) | `v1.50.0`, the repository's "Latest"; AltStore source at 1.50.0 / 124 | `main` |
-| Android | 0.12.0 (versionCode 19), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.12.0` (not Latest) | `main`, `android/` |
-| Windows | 1.13.0 | `windows-v1.13.0` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.51.0 (build 125) | `v1.51.0`, the repository's "Latest"; AltStore source at 1.51.0 / 125 | `main` |
+| Android | 0.13.0 (versionCode 20), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.13.0` (not Latest) | `main`, `android/` |
+| Windows | 1.14.0 | `windows-v1.14.0` (not Latest) | branch **`windows`**, `windows/` |
 
 **Being found, and the free trial (2026-12-23).** The owner asked for more visibility. An account can have Premium
 free for 7 days, once (`premium_trial_started_at`, `POST /v1/premium/trial`, `server/account/src/patreon.mjs`): the
@@ -47,6 +47,20 @@ playlist lists its songs and the website (`PlaylistShare.swift`, `core/Sharing.k
 address, and Settings can recommend the app. The website says "unofficial YouTube Music player" in its title and
 description, has structured data and a guide for each device (`site/install/`). Avoid "free YouTube Music" and "no ads"
 in any text: they invite a takedown.
+
+**LastWave's settings (2026-12-23).** The owner sent photos of LastWave for Android's settings and asked for the same
+in every app, where possible. LastWave is GPL-3.0: nothing of it was read or copied, the features were written from the
+photos. Done: lyrics sources (LRCLIB with its word timing, YouTube Music's lyrics tab), a version per song, lyrics kept
+with downloads, pause at volume zero, new releases, save what plays (all apps); mix length and bass handover on Android
+(`MixOptions`), endless shuffle on Android and Windows, music haptics, the phone's effects and "stop when closed" on
+Android. The logic is the same in `Services/LyricsText.swift` + `ListeningOptions.swift` (`Tools/LyricsCheck`,
+`Tools/ListeningOptionsCheck`) and in `data/Lyrics.kt`, `data/NewReleases.kt`, `VolumePause.kt` on the other two.
+Not done, on purpose: LastWave's other lyrics providers (Apple Music, QQ, lrc.red, BetterLyrics: no permission to use
+them), a USB driver, direct/Qualcomm outputs, DSD and a DAC volume mode (YouTube's audio is Opus or AAC at 44.1/48 kHz:
+nothing to gain; Android 14's own bit-perfect USB is there already). On the iPhone and Mac, endless shuffle and haptics
+wait for the engine (`Seaglass/Player`), which another session was working on: that release didn't touch the folder.
+Android's haptics and effects panel, and the iPhone's background look for new releases, were never seen on a real
+device: ask the owner.
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one

@@ -138,6 +138,23 @@ enum class AutoMixTempoBend(val key: String, val maxRateChange: Double) {
         }
 }
 
+/**
+ * "Durata del mix": the most bars AutoMix takes for a mix on the beat, as on the iPhone. Here "Breve" is
+ * the default, so AutoMix keeps mixing as it did before there was a choice.
+ */
+enum class AutoMixLength(val key: String, val maxBars: Int) {
+    SHORT("short", 8),
+    NORMAL("normal", 16),
+    LONG("long", 32);
+
+    val title: String
+        get() = when (this) {
+            SHORT -> tr("Breve")
+            NORMAL -> tr("Normale")
+            LONG -> tr("Lunga")
+        }
+}
+
 /** What happens between songs (Riproduzione → transitions), as on the iPhone. */
 enum class SongTransition(val key: String) {
     /** Like the iPhone's: matched beats, or a blend or fade suited to the two songs. */
@@ -243,6 +260,50 @@ object Prefs {
     /** "Segna il mix sulla barra": where the transition will happen, on the player's bar as it nears. */
     val transitionMark = Flag("player.transitionMark", true)
 
+    /** "Durata del mix". */
+    val autoMixLength = Choice("automix.length", AutoMixLength.SHORT, { k -> AutoMixLength.entries.firstOrNull { it.key == k } ?: AutoMixLength.SHORT }, { it.key })
+    /** "Passaggio dei bassi" in the mixes on the beat. */
+    val autoMixBass = Flag("automix.lab.bass", true)
+    /** "Pausa quando il volume è a zero". */
+    val pauseAtZeroVolume = Flag("playback.pauseAtZeroVolume", false)
+    /** "Ferma la musica quando chiudi l'app". */
+    val stopWhenClosed = Flag("playback.stopWhenClosed", true)
+    /** "Mischia persistente": a shuffled queue starts over in a new order instead of ending. */
+    val persistentShuffle = Flag("playback.persistentShuffle", false)
+    /** "Salva i brani che ascolti": downloaded on Wi-Fi once really listened to. */
+    val saveWhatPlays = Flag("downloads.saveWhatPlays", false)
+    /** "Nuove uscite": a notification when an artist the user listens to has a new record out. */
+    val newReleases = Flag("notifications.newReleases", false)
+    /** "Vibrazione a tempo": the phone's own vibration that follows the music (Android 12 and later, some phones). */
+    val musicHaptics = Flag("playback.musicHaptics", false)
+    /** "Effetti audio del telefono": the phone's equalizer and effects may work on Seaglass's sound. */
+    val systemEffects = Flag("audio.systemEffects", false)
+
+    /** "Fonte dei testi": where lyrics come from (see [Lyrics]). */
+    val lyricsSource = Choice("lyrics.source", LyricsSource.AUTO, { k -> LyricsSource.entries.firstOrNull { it.key == k } ?: LyricsSource.AUTO }, { it.key })
+    /** "Scarica anche i testi": lyrics are kept with the downloaded songs. */
+    val saveLyrics = Flag("lyrics.saveWithDownloads", true)
+    /** The version of the lyrics picked for a song ("Fonte del testo"), by video ID: the last [MOST_LYRICS_CHOICES]. */
+    private val lyricsChoices = LinkedHashMap<String, String>()
+    private const val MOST_LYRICS_CHOICES = 500
+
+    fun lyricsChoice(videoId: String): String? = synchronized(lyricsChoices) { lyricsChoices[videoId] }
+
+    fun setLyricsChoice(videoId: String, version: String?) {
+        val text = synchronized(lyricsChoices) {
+            lyricsChoices.remove(videoId)
+            if (version != null) lyricsChoices[videoId] = version
+            while (lyricsChoices.size > MOST_LYRICS_CHOICES) lyricsChoices.remove(lyricsChoices.keys.first())
+            lyricsChoices.entries.joinToString("\n") { "${it.key}\t${it.value}" }
+        }
+        prefs?.edit()?.putString("lyrics.choices", text)?.apply()
+    }
+
+    private fun loadLyricsChoices(text: String?) = synchronized(lyricsChoices) {
+        lyricsChoices.clear()
+        text.orEmpty().lines().map { it.split('\t') }.filter { it.size == 2 }.forEach { (id, version) -> lyricsChoices[id] = version }
+    }
+
     /** "Anteprima nel player": the line being sung and the next under the player's cover. */
     val lyricsInPlayer = Flag("lyrics.inPlayer", false)
 
@@ -254,8 +315,10 @@ object Prefs {
     fun init(context: Context) {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
-        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid).forEach { it.load(prefs) }
-        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel).forEach { it.load(prefs) }
+        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, saveLyrics, autoMixBass,
+            pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects).forEach { it.load(prefs) }
+        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength).forEach { it.load(prefs) }
+        loadLyricsChoices(prefs.getString("lyrics.choices", null))
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
         tempoLimitState.value = com.onda.seaglass.playback.PlaybackTempo.limitOf(prefs.getFloat("playback.tempoRange", 0f).toDouble())
         tempoState.value = com.onda.seaglass.playback.PlaybackTempo.snapped(prefs.getFloat("playback.tempo", 0f).toDouble(), tempoLimitState.value)

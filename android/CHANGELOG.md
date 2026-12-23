@@ -1,5 +1,21 @@
 # Changelog (Android)
 
+## 0.13.0 (2026-12-23)
+
+### Added
+- **Lyrics word by word**, as on the iPhone: when LRCLIB has them timed that way, the words of the line being sung light up one after the other.
+- **Choose where a song's lyrics come from.** "Fonte del testo", in the player's ··· menu and under the lyrics, lists every version found; "Prova un'altra fonte" goes on to the next one. The choice is remembered for that song.
+- **Lyrics from YouTube Music too**, when LRCLIB has none (Impostazioni › Testi › Fonte dei testi).
+- **Lyrics kept with the downloads**, to read without a connection (Impostazioni › Testi › Scarica anche i testi, on from the start).
+- **AutoMix: Durata del mix and Passaggio dei bassi**, as on the iPhone. The length starts on Breve, which is how AutoMix has mixed on Android until now (the iPhone starts on Normale).
+- **Mischia persistente**: with shuffle on, a queue that ends starts over in a new order, instead of the automatic radio. Off from the start. Not on the iPhone and Mac yet.
+- **Pause when the volume is at zero**, resuming when you raise it. Off from the start.
+- **Ferma la musica quando chiudi l'app** can now be turned off: the music goes on when Seaglass is removed from the recent apps, and stops from its notification.
+- **Vibrazione a tempo**: the phone vibrates along with the music, where it can (Android 12 or later, on the phones that support it). Off from the start.
+- **The phone's own audio effects** (Impostazioni › Audio): its equalizer or Dolby Atmos can work on Seaglass's music too, with a button that opens them. Off from the start.
+- **New releases**: a notification when an album or single comes out by the artists you listen to most, looked for once a day. Off from the start.
+- **Save the songs you listen to**: a song listened to at least halfway is downloaded, on Wi-Fi and while there is room. Off from the start; only you delete them.
+
 ## 0.12.0 (2026-12-23)
 
 ### Added

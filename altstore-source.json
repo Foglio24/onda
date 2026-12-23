@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.50.0",
+          "buildVersion": "124",
+          "date": "2026-12-23T09:57:37Z",
+          "localizedDescription": "Added\n- Try Premium free for 7 days. With a Seaglass account, once: every Premium feature, AutoMix included, with no card and no renewal. It starts with a tap from any Premium feature or from Impostazioni › Account, works on all your devices, and ends by itself. The account shows until when it runs.\n- Recommend Seaglass (Impostazioni › Informazioni): a message with the website's address, to send to a friend.\n\nChanged\n- A shared playlist lists its songs (the first 30) and says where Seaglass is. It used to be only a name and a number.\n- The monthly recap's image shows Seaglass's website beside the name.\n- The AutoMix demo says more clearly that it uses only the songs the app makes.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.50.0/Seaglass.ipa",
+          "size": 48469403,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.49.1",
           "buildVersion": "123",
           "date": "2026-12-22T10:33:15Z",
@@ -550,6 +559,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.50.0",
+      "identifier": "release-1.50.0",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-23T09:57:37Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.50.0",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.49.1",
       "identifier": "release-1.49.1",

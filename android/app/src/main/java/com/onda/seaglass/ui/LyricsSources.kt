@@ -1,0 +1,113 @@
+package com.onda.seaglass.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.onda.seaglass.model.formatDuration
+import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.LyricsTiming
+
+/**
+ * "Fonte del testo": every version of the playing song's lyrics that was found, how closely each follows
+ * the voice, and the one in use. The choice is remembered for the song.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LyricsSourceSheet(lyrics: PlayerLyrics) {
+    val versions = lyrics.versions
+    val current = lyrics.current
+    ModalBottomSheet(
+        onDismissRequest = { lyrics.choosing = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DialogColor.copy(alpha = 0.97f),
+        dragHandle = null,
+    ) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars).verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+            Column(Modifier.padding(20.dp)) {
+                Text(tr("Fonte del testo"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                if (current != null) Text(tr("Attuale: %@", current.source.title), color = Secondary, fontSize = 14.sp)
+            }
+            HorizontalDivider(color = LocalPalette.current.separator)
+            if ((versions?.size ?: 0) > 1) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { lyrics.tryAnother() }.padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.Refresh, null, Modifier.size(24.dp), tint = Ink.copy(alpha = 0.9f))
+                    Column(Modifier.padding(start = 18.dp)) {
+                        Text(tr("Prova un'altra fonte"), fontSize = 16.sp)
+                        Text(tr("Passa alla versione successiva, se questa non va bene"), color = Secondary, fontSize = 13.sp)
+                    }
+                }
+                HorizontalDivider(color = LocalPalette.current.separator)
+            }
+            SourceRow(tr("Automatica"), tr("La migliore trovata"), null, lyrics.chosen == null) { lyrics.choose(null) }
+            when {
+                versions == null -> Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(24.dp), color = LocalAccent.current, strokeWidth = 2.5.dp)
+                }
+                versions.isEmpty() -> Text(
+                    tr("Nessuna fonte ha il testo di questo brano."), Modifier.padding(horizontal = 20.dp, vertical = 14.dp), color = Secondary, fontSize = 15.sp,
+                )
+                else -> versions.forEach { version ->
+                    SourceRow(version.source.title, version.duration?.let(::formatDuration), version.timing, lyrics.chosen == version.id) { lyrics.choose(version) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourceRow(title: String, detail: String?, timing: LyricsTiming?, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).semantics { this.selected = selected }.padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+            if (detail != null) Text(detail, color = Secondary, fontSize = 13.sp)
+        }
+        if (timing != null) {
+            Text(
+                timing.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (timing == LyricsTiming.WORDS) LocalAccent.current.copy(alpha = 0.28f) else Ink.copy(alpha = 0.1f))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+        }
+        Box(Modifier.padding(start = 12.dp).size(22.dp)) {
+            if (selected) Icon(Icons.Rounded.Check, null, tint = LocalAccent.current)
+        }
+    }
+}

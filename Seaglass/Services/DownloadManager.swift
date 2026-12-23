@@ -290,6 +290,7 @@ final class DownloadManager: ObservableObject {
             }
             Self.recordFormat(stream.label, for: videoId)
             Library.shared.addDownload(playable)
+            saveLyrics(of: playable)
         } catch {
             if let destination { try? FileManager.default.removeItem(at: destination) }
             // Stopped by the user: not a failure.
@@ -301,6 +302,35 @@ final class DownloadManager: ObservableObject {
         guard let videoId = (Library.shared.resolvedTrack(matching: track) ?? track).videoId else { return }
         try? FileManager.default.removeItem(at: Storage.audioFile(for: videoId))
         try? FileManager.default.removeItem(at: Storage.artworkFile(for: videoId))
+        LyricsService.shared.saved.remove(videoId)
+    }
+
+    // MARK: Lyrics and listened songs
+
+    /// The lyrics being fetched for the last download.
+    private var lyricsTask: Task<Void, Never>?
+
+    /// "Scarica anche i testi": the lyrics of a song just downloaded, to have them offline too. One song
+    /// after the other: a playlist's downloads would ask LRCLIB for them all at once.
+    private func saveLyrics(of track: Track) {
+        guard Preferences.savesLyrics, let videoId = track.videoId, LyricsService.shared.saved.load(videoId) == nil else { return }
+        let previous = lyricsTask
+        lyricsTask = Task {
+            await previous?.value
+            // It keeps what it finds for a downloaded song.
+            _ = await LyricsService.shared.lyrics(for: track)
+        }
+    }
+
+    /// "Salva i brani che ascolti": downloads `track`, which was listened to, on a connection that isn't
+    /// metered, while the device has room and isn't saving energy.
+    func keepHeard(_ track: Track) {
+        guard !track.isLocal, !track.isPodcastEpisode, !isDownloaded(track), !NetworkMonitor.shared.isExpensive, !NetworkMonitor.shared.isOffline,
+              EnergyPolicy.current.allowsSpeculativeWork else { return }
+        let free = (try? Storage.downloads.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
+            .volumeAvailableCapacityForImportantUsage ?? 0
+        guard free > 1_000_000_000 else { return }
+        download(track)
     }
 
     private static func recordFormat(_ label: String, for videoId: String) {

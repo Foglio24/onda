@@ -198,7 +198,6 @@
 /* Lyrics */
 "Testo non disponibile" = "Lyrics not available";
 "♪ Brano strumentale" = "♪ Instrumental";
-"LRCLIB non ha il testo di questo brano." = "LRCLIB doesn't have the lyrics of this song.";
 "Nascondi traduzione" = "Hide translation";
 "Mostra traduzione" = "Show translation";
 "Scarica %@ per tradurre" = "Download %@ to translate";
@@ -1215,3 +1214,24 @@
 "Ascoltata con Seaglass: %@" = "Played with Seaglass: %@";
 "e altri %lld" = "and %lld more";
 "AutoMix sui tuoi brani fa parte di Premium: questa demo usa solo i brani creati dall'app." = "AutoMix on your own songs is part of Premium: this demo uses only the songs the app makes.";
+"Parola per parola" = "Word by word";
+"Riga per riga" = "Line by line";
+"Solo testo" = "Text only";
+"Fonte del testo" = "Lyrics source";
+"Attuale: %@" = "Current: %@";
+"Prova un'altra fonte" = "Try another source";
+"Passa alla versione successiva, se questa non va bene" = "Moves on to the next version, if this one isn't right";
+"La migliore trovata" = "The best one found";
+"Nessuna fonte ha il testo di questo brano." = "No source has the lyrics of this song.";
+"Fonte dei testi" = "Lyrics source";
+"Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player." = "Automatic looks on LRCLIB, which has lyrics in time with the song, even word by word, and then on YouTube Music. For a single song you can choose another version from the player's ··· menu.";
+"Scarica anche i testi" = "Download lyrics too";
+"I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione." = "The lyrics of downloaded songs stay on the device and can be read without a connection.";
+"Salva i brani che ascolti" = "Save the songs you listen to";
+"Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli." = "Downloads the songs you listen to at least halfway, on Wi-Fi only. They take up space: find them among the downloaded songs, where you can delete them.";
+"Pausa quando il volume è a zero" = "Pause when the volume is at zero";
+"Mette in pausa quando abbassi del tutto il volume. Con Seaglass aperta, riprende quando lo rialzi." = "Pauses when you turn the volume all the way down. With Seaglass open, it resumes when you turn it back up.";
+"Nuove uscite" = "New releases";
+"Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno." = "A notification when an album or single by the artists you listen to most comes out. Seaglass looks at their pages once a day.";
+"Nuova uscita di %@" = "New release by %@";
+"Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "To get them, allow Seaglass's notifications in the device's settings.";

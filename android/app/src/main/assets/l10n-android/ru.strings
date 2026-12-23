@@ -64,3 +64,17 @@
 "Si aggiornano da sole sul dispositivo: aprile per vedere la regola di ciascuna." = "Обновляются сами на устройстве: откройте любую, чтобы увидеть её правило.";
 "I tuoi ascolti del mese in una scheda in formato storia, da salvare o condividere." = "Ваши прослушивания за месяц на карточке в формате сторис — сохраните или поделитесь.";
 "Indietro" = "Назад";
+"Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi." = "Ставит на паузу, когда вы полностью убираете громкость, и продолжает, когда вы её прибавляете.";
+"Mischia persistente" = "Бесконечное перемешивание";
+"Con la riproduzione casuale, quando la coda finisce i suoi brani ricominciano in un ordine nuovo, al posto della radio automatica." = "При перемешивании, когда очередь заканчивается, её песни начинаются снова в новом порядке — вместо автоматического радио.";
+"Breve: fino a 8 battute. Normale: fino a 16. Lunga: fino a 32, quando i due brani tengono il tempo così a lungo." = "Короткий: до 8 тактов. Обычный: до 16. Длинный: до 32, если оба трека так долго держат темп.";
+"Nei mix a tempo i bassi passano da un brano all'altro a metà del mix, come fa un DJ." = "В миксах в такт басы переходят от одного трека к другому в середине микса, как у диджея.";
+"Ferma la musica quando chiudi l'app" = "Останавливать музыку при закрытии приложения";
+"Se la spegni, la musica continua anche quando togli Seaglass dalle app recenti: si ferma dalla notifica." = "Если выключить, музыка продолжит играть, даже когда вы уберёте Seaglass из недавних приложений: остановить её можно из уведомления.";
+"Vibrazione a tempo" = "Вибрация в такт";
+"Il telefono vibra seguendo la musica." = "Телефон вибрирует вместе с музыкой.";
+"Questo telefono non può vibrare seguendo la musica: serve Android 12 o successivo e un telefono che lo preveda." = "Этот телефон не может вибрировать под музыку: нужен Android 12 или новее и телефон с такой поддержкой.";
+"Effetti audio del telefono" = "Аудиоэффекты телефона";
+"Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo." = "Позволяет эквалайзеру и эффектам телефона, например Dolby Atmos, работать и с музыкой Seaglass. Они добавляются к эффектам Seaglass: если звук перегружен, используйте что-то одно.";
+"Apri gli effetti del telefono" = "Открыть эффекты телефона";
+"Questo telefono non ha una pagina per gli effetti audio." = "На этом телефоне нет страницы аудиоэффектов.";
