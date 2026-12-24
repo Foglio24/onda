@@ -34,8 +34,11 @@ App Store Connect → Apps → Seaglass → TestFlight.
 > - A complete version, distributed outside Apple's channels, is on the project's GitHub page; it has downloads and an
 >   optional paid membership, which are not part of this build.
 
-**Then** → Groups: "+" beside External Testing, a group name, add the build, Submit for Review. Once Apple approves it,
-the group's page has "Create Public Link" (up to 10,000 testers; a lower limit can be set).
+**Then**, in the same tab: "+" beside External Testing, a group name, Create; Add Builds, the version and the build,
+What to Test. Leave "Automatically notify testers" off: the approved build then reaches nobody until "Notify Testers" is
+clicked. Submit Review. One build of each version can be in review at a time; a corrected build of the same version may
+need no full review. Once approved: the group's Testers → Create Public Link → Open to Anyone (10,000 testers at most; a
+lower limit can be set, and the link can be turned off).
 
 ## CarPlay
 
