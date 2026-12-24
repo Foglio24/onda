@@ -20,6 +20,15 @@ expect(!AppVersion.isNewer("1.5", than: "1.5.0"), "missing parts count as zero")
 expect(!AppVersion.isNewer("1.4.9", than: "1.5.0"), "an older release is not an update")
 expect(AppVersion.components("V1.6.0-beta") == [1, 6, 0], "suffixes after the number are ignored")
 
+// Who updates the app: itself, except where TestFlight does (testflight.yml's build).
+expect(Distribution(info: ["SeaglassDistribution": "github"]) == .github, "the published IPA and Mac app say github")
+expect(Distribution(info: ["SeaglassDistribution": "testflight"]) == .testFlight, "TestFlight's build says so")
+expect(Distribution(info: [:]) == .github && Distribution(info: nil) == .github
+       && Distribution(info: ["SeaglassDistribution": "$(SEAGLASS_DISTRIBUTION)"]) == .github,
+       "without the entry the app keeps looking for its updates")
+expect(Distribution.github.updatesItself && !Distribution.testFlight.updatesItself,
+       "only the GitHub versions look for updates on GitHub")
+
 let body = """
 A new Home.\r
 \r

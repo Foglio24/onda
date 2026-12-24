@@ -11,6 +11,6 @@ python3 Tools/release_manifest.py v1.38.1 "$work/notes.md" "$work/Seaglass.ipa" 
 if python3 Tools/release_manifest.py main "$work/notes.md" "$work/Seaglass.ipa" > /dev/null 2>&1; then
   echo "FAIL: release_manifest.py accepted a tag that isn't a version"; exit 1
 fi
-swiftc -O Seaglass/Services/ReleaseNotes.swift Tools/UpdateCheck/main.swift -o "$work/check"
+swiftc -O Seaglass/Services/ReleaseNotes.swift Seaglass/Services/Distribution.swift Tools/UpdateCheck/main.swift -o "$work/check"
 "$work/check" "$work/manifest.json"
 bash Tools/UpdateDownloadCheck/run.sh

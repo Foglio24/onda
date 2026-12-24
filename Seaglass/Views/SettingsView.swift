@@ -70,9 +70,11 @@ struct SettingsView: View {
                         SettingsRow("Spazio", symbol: "internaldrive.fill", tint: .gray,
                                     value: ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file))
                     }
-                    NavigationLink { UpdatesSettingsView() } label: {
-                        SettingsRow("Aggiornamenti", symbol: "arrow.down.app.fill", tint: .green,
-                                    value: updater.status == .available ? String(localized: "Nuova versione") : nil)
+                    if Distribution.current.updatesItself {
+                        NavigationLink { UpdatesSettingsView() } label: {
+                            SettingsRow("Aggiornamenti", symbol: "arrow.down.app.fill", tint: .green,
+                                        value: updater.status == .available ? String(localized: "Nuova versione") : nil)
+                        }
                     }
                 }
                 .classicSettingsSection(classic)

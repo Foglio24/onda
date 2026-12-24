@@ -37,6 +37,10 @@ jobs:
       - name: Check images
         run: python3 Tools/check_images.py
 
+      # What TestFlight needs declared (testflight.yml), kept true to the code as it changes.
+      - name: Check the privacy manifests
+        run: python3 Tools/check_privacy.py
+
       - name: List installed Xcodes
         run: ls -d /Applications/Xcode* || true
 
@@ -194,6 +198,9 @@ jobs:
           widgets="$app/PlugIns/SeaglassWidgets.appex"
           test -x "$widgets/SeaglassWidgets" || { echo "::error::The widgets aren't in the app"; exit 1; }
           test "$(/usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$widgets/Info.plist")" = com.apple.widgetkit-extension
+          # This IPA is the one that looks for its updates on GitHub (Seaglass/Services/Distribution.swift).
+          test "$(/usr/libexec/PlistBuddy -c "Print :SeaglassDistribution" "$app/Info.plist")" = github
+          python3 Tools/check_privacy.py "$app"
           ldid -SEntitlements/SeaglassWidgets.entitlements "$widgets/SeaglassWidgets"
           ldid -SEntitlements/Seaglass.entitlements "$app/Seaglass"
           for binary in "$app/Seaglass" "$widgets/SeaglassWidgets"; do

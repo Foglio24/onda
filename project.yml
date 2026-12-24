@@ -16,6 +16,8 @@ settings:
     SWIFT_STRICT_CONCURRENCY: minimal
     MARKETING_VERSION: "1.53.0"
     CURRENT_PROJECT_VERSION: "127"
+    # Where the build goes (Seaglass/Services/Distribution.swift): testflight.yml says "testflight".
+    SEAGLASS_DISTRIBUTION: github
     # Lists the localizable strings of each Swift file, for Tools/check_localization.py.
     SWIFT_EMIT_LOC_STRINGS: YES
 
@@ -121,6 +123,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # Where a Mac files it (Finder, Launchpad).
         LSApplicationCategoryType: public.app-category.music
+        SeaglassDistribution: "$(SEAGLASS_DISTRIBUTION)"
         # The account service's address (server/account, on the Cloudflare account's domain).
         # build.yml replaces it with what Cloudflare or SEAGLASS_ACCOUNT_ORIGIN says, when it can ask.
         SeaglassAccountOrigin: "https://account.mystudioappweb.com"
