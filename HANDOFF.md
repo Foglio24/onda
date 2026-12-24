@@ -44,7 +44,9 @@ that 1.53.1 goes out everywhere, the current TestFlight included, while "la vers
 la devo testare prima io", then "ok, carica la 1.54 su TestFlight dopo la 1.53.1". So `main` holds 1.54.0 (TestFlight is
 uploaded from there, and the account page Apple looks at is deployed from there) but **nobody releases it**: no `build.yml`
 with `release=true`, no AltStore, until the owner says that 1.54.0 can go out to everyone. This wins over `AGENTS.md`
-("Publishing"). The owner tries it themselves and submits it to Apple's review for the public link.
+("Publishing"). The owner says that build 130 is in Apple's review for the public link since 2026-12-24 (external group
+"Pubblico"). Next: if approved, Create Public Link in that group; if rejected, start from Apple's message. The quick-play
+widget hasn't been tried on a real iPhone or in a car yet, as far as we know.
 
 **TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
 for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.
