@@ -187,6 +187,55 @@ struct NowPlayingWidgetView: View {
     }
 }
 
+/// The quick-play widget: three wide buttons that start music, to hit at a glance while driving. In CarPlay
+/// (and in StandBy) the system takes the background away: the buttons then wear the system's own colours.
+struct QuickPlayWidgetView: View {
+    let tint: Color
+    @Environment(\.showsWidgetContainerBackground) private var hasBackground
+
+    var body: some View {
+        QuickPlayButtons(hasBackground: hasBackground)
+            .containerBackground(for: .widget) { Self.background(tint) }
+    }
+
+    static func background(_ tint: Color) -> some View {
+        LinearGradient(colors: [tint.mix(with: .black, by: 0.2), tint.mix(with: .black, by: 0.6)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+private struct QuickPlayButtons: View {
+    let hasBackground: Bool
+
+    var body: some View {
+        VStack(spacing: 7) {
+            button("Preferiti", symbol: "heart.fill", intent: PlayFavouritesIntent())
+            button("Ultima playlist", symbol: "music.note.list", intent: PlayLastPlaylistIntent())
+            button("Radio", symbol: "dot.radiowaves.left.and.right", intent: PlayRadioIntent())
+        }
+    }
+
+    private func button(_ title: LocalizedStringKey, symbol: String, intent: some AppIntent) -> some View {
+        Button(intent: intent) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .frame(width: 24)
+                Text(title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Spacer(minLength: 0)
+            }
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(hasBackground ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(hasBackground ? AnyShapeStyle(.white.opacity(0.2)) : AnyShapeStyle(.fill.secondary),
+                        in: .rect(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// CI's look at the widgets inside the app (the scene "widgets": see `LaunchScene`), at their sizes on
 /// an iPhone, with and without a song, so they can be checked in a screenshot.
 struct WidgetGalleryPreview: View {
@@ -196,6 +245,19 @@ struct WidgetGalleryPreview: View {
                 HStack(spacing: 18) {
                     face(.systemSmall, WidgetSnapshot.sample, width: 170, height: 170)
                     face(.systemSmall, nil, width: 170, height: 170)
+                }
+                HStack(spacing: 18) {
+                    QuickPlayButtons(hasBackground: true)
+                        .padding(16)
+                        .frame(width: 170, height: 170)
+                        .background { QuickPlayWidgetView.background(WidgetSnapshot.sample.tintColor) }
+                        .clipShape(.rect(cornerRadius: 24, style: .continuous))
+                    // As in CarPlay, where the system draws what is behind the buttons.
+                    QuickPlayButtons(hasBackground: false)
+                        .padding(10)
+                        .frame(width: 170, height: 170)
+                        .background(.black, in: .rect(cornerRadius: 24, style: .continuous))
+                        .environment(\.colorScheme, .dark)
                 }
                 face(.systemMedium, WidgetSnapshot.sample, width: 364, height: 170)
                 face(.systemMedium, nil, width: 364, height: 170)

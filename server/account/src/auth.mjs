@@ -67,6 +67,15 @@ async function limited(request, env) {
   }
 }
 
+/** What the app may ask of the page, passed on in its address: the part it opens at, and that it is
+ * TestFlight's version, which has no Premium to buy, so the page leaves it out. Anything else is dropped. */
+function pageQuery(view, views, edition) {
+  const query = new URLSearchParams();
+  if (views.includes(view)) query.set("view", view);
+  if (edition === "testflight") query.set("edition", edition);
+  return query.toString();
+}
+
 export async function startLogin(request, url, env) {
   origin(env);
   const appChallenge = url.searchParams.get("challenge") ?? "";
@@ -83,8 +92,8 @@ export async function startLogin(request, url, env) {
     .bind(await hash(state + proof), appChallenge, appState, client, unix() + attemptLifetime).run();
   // The page tells the app's sign-in from the browser's: the app's one ends back in the app. It opens on its
   // sign-up for the app's "Crea account".
-  const signUp = url.searchParams.get("view") === "register" ? "&view=register" : "";
-  return redirect(`/account?login=${client === "native" ? "app" : "web"}${signUp}`, attemptCookie(state, proof, attemptLifetime));
+  const query = pageQuery(url.searchParams.get("view"), ["register"], url.searchParams.get("edition"));
+  return redirect(`/account?login=${client === "native" ? "app" : "web"}${query && "&" + query}`, attemptCookie(state, proof, attemptLifetime));
 }
 
 // PBKDF2-SHA256 with 100,000 iterations: the most Cloudflare's Web Crypto allows (it refuses
@@ -448,6 +457,8 @@ export async function changePassword(request, env, session) {
 // codes, marked "web-link" (never a hash, so they can't be exchanged as one).
 const webLinkLifetime = 60;
 const webLinkMark = "web-link";
+// The Premium section, YouTube's (to link the account for importing playlists) and deleting the account.
+const webLinkViews = ["premium", "youtube", "delete"];
 
 export async function createWebLink(request, env, session) {
   if (!request.headers.has("Authorization")) throw new HttpError(403, "app_only");
@@ -458,15 +469,15 @@ export async function createWebLink(request, env, session) {
     .bind(await hash(code), session.accountId, webLinkMark, unix() + webLinkLifetime).run();
   const url = new URL("/v1/auth/web", origin(env));
   url.searchParams.set("code", code);
-  // The page opens at the Premium section, or at YouTube's (to link the account for importing playlists).
-  if (body.view === "premium" || body.view === "youtube") url.searchParams.set("view", body.view);
+  // Where the page opens: `webLinkViews`.
+  for (const [name, value] of new URLSearchParams(pageQuery(body.view, webLinkViews, body.edition))) url.searchParams.set(name, value);
   return json({ url: url.href, expiresIn: webLinkLifetime });
 }
 
 export async function openWebLink(url, env) {
   const code = url.searchParams.get("code") ?? "";
-  const view = url.searchParams.get("view");
-  const target = view === "premium" || view === "youtube" ? `/account?view=${view}` : "/account";
+  const query = pageQuery(url.searchParams.get("view"), webLinkViews, url.searchParams.get("edition"));
+  const target = `/account${query && "?" + query}`;
   if (!secretPattern.test(code)) return redirect(target);
   const now = unix();
   const row = await env.DB.prepare(`DELETE FROM login_codes WHERE code_hash = ? AND app_challenge = ? AND expires_at > ?
