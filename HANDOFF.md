@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.1 (build 128) | `v1.53.1`, the repository's "Latest"; AltStore source at 1.53.1 / 128 | `main` |
+| iPhone, iPad, Mac | 1.53.2 (build 129) | `v1.53.2`, the repository's "Latest"; AltStore source at 1.53.2 / 129 | `main` |
 | Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
 | Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
 
