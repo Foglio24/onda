@@ -228,9 +228,9 @@
   },
   {
    "day": "2026-12-24",
-   "total": 930,
+   "total": 932,
    "platforms": {
-    "iphone": 497,
+    "iphone": 499,
     "mac": 116,
     "android": 77,
     "windows": 70
@@ -248,7 +248,7 @@
    "platform": "iphone",
    "version": "1.53.0",
    "day": "2026-12-23",
-   "downloads": 10
+   "downloads": 12
   },
   {
    "platform": "mac",
