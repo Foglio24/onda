@@ -1193,6 +1193,7 @@
 "Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno." = "Eine Mitteilung, wenn ein Album oder eine Single der Künstler erscheint, die du am meisten hörst. Seaglass schaut einmal am Tag auf ihre Seiten.";
 "Nuova uscita di %@" = "Neu von %@";
 "Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "Um sie zu erhalten, erlaube die Mitteilungen von Seaglass in den Einstellungen des Geräts.";
+"Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova." = "Sucht die nicht gefundenen Songs und die mit fehlgeschlagener Suche und fügt die gefundenen hinzu.";
 
 /* The quick-play widget, and Apple's own version of the app */
 "Avvio rapido" = "Schnellstart";

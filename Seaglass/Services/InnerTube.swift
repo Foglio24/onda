@@ -51,6 +51,36 @@ struct InnerTube {
             .uniqued()
     }
 
+    /// A song or video of the unfiltered search.
+    struct Recording {
+        let track: Track
+        /// A song of the catalog or an artist's own video, not one uploaded by a user.
+        let isOfficial: Bool
+    }
+
+    /// The unfiltered search, its top result first. The songs' filter leaves some songs out, even famous
+    /// ones that are there only as the artist's video.
+    func searchRecordings(_ query: String) async throws -> [Recording] {
+        Self.recordings(in: try await post("search", ["query": query]))
+    }
+
+    static func recordings(in json: [String: Any]) -> [Recording] {
+        var seen = Set<String>()
+        func recording(_ track: Track?, _ titleRun: Any?) -> Recording? {
+            guard let track, let videoId = track.videoId, seen.insert(videoId).inserted else { return nil }
+            let type = J.string(J.value(titleRun, "navigationEndpoint", "watchEndpoint", "watchEndpointMusicSupportedConfigs",
+                                        "watchEndpointMusicConfig", "musicVideoType"))
+            return Recording(track: track, isOfficial: ["MUSIC_VIDEO_TYPE_ATV", "MUSIC_VIDEO_TYPE_OMV"].contains(type))
+        }
+        let top = J.findAll("musicCardShelfRenderer", in: json["contents"]).first.flatMap { card in
+            recording(parseTopResult(card), J.value(card, "title", "runs", 0))
+        }
+        let rows = J.findAll("musicResponsiveListItemRenderer", in: json["contents"]).compactMap { row in
+            recording(parseListItem(row), J.value(row, "flexColumns", 0, "musicResponsiveListItemFlexColumnRenderer", "text", "runs", 0))
+        }
+        return [top].compactMap { $0 } + rows
+    }
+
     /// The radio YouTube Music builds when you start a song: the song itself followed by similar ones.
     func radio(for videoId: String) async throws -> [Track] {
         let json = try await post("next", [
@@ -127,12 +157,67 @@ struct InnerTube {
         return best.0
     }
 
+    /// The unfiltered search brings covers, lyric videos and users' uploads: only an official recording
+    /// with the same title, by the same artist and of a known, compatible length is taken by itself. What
+    /// the titles say in brackets or after a dash must agree too, unless it is known not to change the
+    /// song: official videos call their live versions in every language ("En Vivo", "Dal vivo").
+    static func bestWiderCandidate(in recordings: [Recording], wanted: Track) -> Track? {
+        let artist = importKey(wanted.primaryArtist), title = importKey(baseTitle(wanted.title))
+        let sure = recordings.filter { recording in
+            let guests = [wanted, recording.track].flatMap { track in
+                track.artist.dropFirst(track.primaryArtist.count).components(separatedBy: ", ").map(normalized)
+            }
+            return recording.isOfficial && importKey(recording.track.primaryArtist) == artist
+                && importKey(baseTitle(recording.track.title)) == title
+                && wanted.duration != nil && recording.track.duration != nil
+                && titleNotes(recording.track.title).symmetricDifference(titleNotes(wanted.title))
+                    .allSatisfy { isNeutralNote($0, guests: guests) }
+        }
+        return bestImportCandidate(in: sure.map(\.track), wanted: wanted)
+    }
+
+    /// What `baseTitle` leaves out: "Song (feat. X) - Remastered 2011" -> "feat. x", "remastered 2011".
+    private static func titleNotes(_ title: String) -> Set<String> {
+        var rest = normalized(title).folding(options: .widthInsensitive, locale: nil)
+        var notes: [String] = []
+        while let range = rest.range(of: #"[\(\[][^\)\]]*[\)\]]"#, options: .regularExpression) {
+            notes.append(String(rest[range].dropFirst().dropLast()))
+            rest.replaceSubrange(range, with: " ")
+        }
+        if let range = rest.range(of: #"\s+-\s+.*$"#, options: .regularExpression) {
+            notes.append(rest[range].trimmingCharacters(in: CharacterSet(charactersIn: "- ")))
+        }
+        return Set(notes.map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }.filter { !$0.isEmpty })
+    }
+
+    /// Words that name the same recording: who features in it, that it is the official video, a remaster.
+    private static func isNeutralNote(_ note: String, guests: [String]) -> Bool {
+        // Who else is in it, whatever the language of the word before the name ("avec X", "part. X"). "Feat."
+        // is enough by itself; "with" and "con" also say what plays ("Con Banda"), so they need a known guest.
+        // The name comes last: before another word it is a remixer's ("X Edit").
+        if note.range(of: #"^(feat|ft|featuring)\b"#, options: .regularExpression) != nil
+            || guests.contains(where: { !$0.isEmpty && note.hasSuffix($0) }) {
+            // "feat. X, En Vivo" is a concert all the same.
+            let version = #"[\(\)\[\]]|\s-\s|\b(live|vivo|concert|concierto|concerto|session|sessions|unplugged|version|versione|remix|mix|edit|rework|dub|acoustic|acustic[oa]|acoustique)\b"#
+            return note.range(of: version, options: .regularExpression) == nil
+        }
+        let patterns = [
+            #"(the )?(official )?((music|lyrics?|hd|4k) )*(video|videoclip|audio|visuali[sz]er)( (hd|4k))?"#,
+            #"(video|videoclip|clip|audio) (ufficiale|oficial|officiel)"#,
+            #"(\d{4} )?remaster(ed)?( \d{4})?( version)?"#,
+            "explicit|hd|4k",
+        ]
+        return patterns.contains { note.range(of: "^(\($0))$", options: .regularExpression) != nil }
+    }
+
     /// Suggestions are not automatic matches: the user can choose an alternate recording.
     func importSuggestions(for wanted: Track, query: String? = nil) async throws -> [Track] {
         let typed = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let search = typed.isEmpty ? "\(wanted.primaryArtist) \(wanted.title)" : typed
-        let results = try await searchSongs(search)
-        return results.filter { $0.videoId != nil }.sorted { Self.matchScore($0, wanted) > Self.matchScore($1, wanted) }
+        let songs = try await searchSongs(search)
+        // The wider search is a bonus: without it, the songs found are still shown.
+        let others = (try? await searchRecordings(search))?.map(\.track) ?? []
+        return (songs + others).uniqued().filter { $0.videoId != nil }.sorted { Self.matchScore($0, wanted) > Self.matchScore($1, wanted) }
     }
 
     static func bestImportCandidate(in results: [Track], wanted: Track) -> Track? {
@@ -189,10 +274,10 @@ struct InnerTube {
         return score
     }
 
-    /// "Song (feat. X) - Remastered 2011" -> "Song"
+    /// "Song (feat. X) - Remastered 2011" -> "Song". In Chinese and Japanese the brackets are the wide ones.
     static func baseTitle(_ title: String) -> String {
         let cleaned = title
-            .replacingOccurrences(of: #"\s*[\(\[][^\)\]]*[\)\]]"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s*[\(\[（][^\)\]）]*[\)\]）]"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"\s+-\s+.*$"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
         return cleaned.isEmpty ? title : cleaned
@@ -247,7 +332,11 @@ struct InnerTube {
         var albumID: String?
     }
 
-    static let kindLabels: Set<String> = ["Song", "Brano", "Canzone", "Video"]
+    /// What a byline of the unfiltered search starts with, in the languages of the app.
+    static let kindLabels: Set<String> = [
+        "Song", "Brano", "Canzone", "Titre", "Canción", "Titel", "Música", "歌曲", "曲", "Композиция", "Şarkı", "أغنية",
+        "Video", "Vidéo", "Vídeo", "视频", "動画", "Видео", "فيديو",
+    ]
 
     /// A row of search results.
     static func parseListItem(_ item: [String: Any]) -> Track? {
@@ -269,6 +358,16 @@ struct InnerTube {
         let thumbnails = J.value(item, "thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails")
         return Track(videoId: videoId, title: title, artists: byline.artists, album: byline.album,
                      duration: byline.duration, artworkURL: lastThumbnail(thumbnails),
+                     artistID: byline.artistID, albumID: byline.albumID)
+    }
+
+    /// The search's top result, when it is a song or a video.
+    private static func parseTopResult(_ card: [String: Any]) -> Track? {
+        guard let titleRun = J.value(card, "title", "runs", 0), let title = J.string(J.value(titleRun, "text")),
+              let videoId = J.string(J.value(titleRun, "navigationEndpoint", "watchEndpoint", "videoId")) else { return nil }
+        let byline = parseByline(J.array(J.value(card, "subtitle", "runs")))
+        return Track(videoId: videoId, title: title, artists: byline.artists, album: byline.album, duration: byline.duration,
+                     artworkURL: lastThumbnail(J.value(card, "thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails")),
                      artistID: byline.artistID, albumID: byline.albumID)
     }
 

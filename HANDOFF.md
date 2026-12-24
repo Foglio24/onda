@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.1 (build 128); 1.54.0 (130) goes to TestFlight only, see below | `v1.53.1`, the repository's "Latest"; AltStore source at 1.53.1 / 128 | `main` |
+| iPhone, iPad, Mac | 1.53.2 (build 129); 1.54.0 (130) goes to TestFlight only, see below | `v1.53.2`, the repository's "Latest"; AltStore source at 1.53.2 / 129 | `main` |
 | Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
 | Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -162,7 +162,9 @@ the message lists the queries tried. If it still fails, the next screenshot name
 from about the 134th song on, and the import kept asking. Imports now go through
 `ImportPace` (`Services/ImportSearch.swift`: 100 searches at once, then one a second, five minutes'
 rest after a 403 or 429); the numbers come from that one recording, not from anything YouTube
-documents. Don't answer a refusal with retries or another client (SECURITY.md). Android and Windows still
+documents. Don't answer a refusal with retries or another client (SECURITY.md). 1.53.2: a song the songs' filter
+leaves out is looked up once more without it, and only an official recording with the same title, artist and
+length is taken (`InnerTube.bestWiderCandidate`). Android and Windows still
 import the old way.
 1.40.0 (the owner asked for "a Dolby Atmos made by you", then for anything that improves the sound):
 real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Audio spaziale Seaglass**
