@@ -39,19 +39,20 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
 | Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
 
-**TestFlight, for internal testers only (2026-12-24).** The owner joined the Apple Developer Program (ordered on
-2026-12-24; Apple activates it) and chose TestFlight for themselves and a few people they trust, with AltStore unchanged
+**TestFlight, for internal testers only (2026-12-24).** The owner joined the Apple Developer Program (active from
+2026-12-24) and chose TestFlight for themselves and a few people they trust, with AltStore unchanged
 for everyone else. They know that a public link needs App Review, which would very likely refuse Seaglass (YouTube Music
 without permission, downloads, Premium outside In-App Purchase); if they try it one day, nothing gets hidden from Apple.
 - `testflight.yml`: run by hand on `main`; `archive` builds and checks, `upload` signs with the App Store Connect key and
   uploads, marked "TestFlight internal only" (Apple then refuses to send that build to external testers or the store). A
   push that changes it runs `archive` alone. The build number is `project.yml`'s, the run's number and its attempt
   (127.4.1): App Store Connect takes each only once. It doesn't publish on its own: after an iOS release, run it too
-  once the owner has testers. **The signing and the upload have never run yet**: they need the active account.
+  once the owner has testers. The first signing and upload ran on 2026-12-24 (run 51585269490, both jobs green, build
+  1.53.0); Apple then processes the build for a few minutes before it shows in TestFlight.
 - The app is `build.yml`'s, with `SeaglassDistribution` = `testflight` in its Info.plist: no "Aggiornamenti" in Settings
   and no look at GitHub's releases (`Distribution.swift`). It installs beside AltStore's (another identifier and
   signature), so its library starts empty: signing in to the Seaglass account brings it over, not the downloaded files.
-- **Waiting on the owner**, in this order, once Apple has activated the membership:
+- **Set-up, done on 2026-12-24** (kept as the record; `APPLE_TEAM_ID` had to be a Secret, not a Variable):
   1. developer.apple.com/account → Certificates, Identifiers & Profiles → Identifiers: the App Group
      `group.com.onda.player`; the App IDs `com.onda.player` and `com.onda.player.widgets`, both with App Groups, set to
      that group. If `com.onda.player` is taken by someone else, stop: it needs another identifier in `project.yml` for this
