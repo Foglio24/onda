@@ -39,8 +39,12 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
 | Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
 
-**Hold (2026-12-24).** While 1.54.0 was being checked the owner wrote: "non pubblicare nulla su github o altstore". So no
-release, no AltStore refresh and no merge into `main` of 1.54.0 until they say so, whatever `AGENTS.md` ("Publishing") says.
+**1.54.0 waits for the owner's own test (2026-12-24).** The owner first wrote "non pubblicare nulla su github o altstore",
+then: 1.53.1 (the Spotify import's fix, from the other session) goes out everywhere, the current TestFlight included, while
+"la versione 1.54 invece deve essere a parte perché la devo testare prima io". So 1.54.0 stays on the working branch: no
+merge into `main`, no release, no AltStore, and no upload to TestFlight either, where a group with automatic distribution
+would give it to the other testers. The owner gets the IPAs CI builds on the branch. This wins over `AGENTS.md`
+("Publishing") until they say it can go.
 
 **TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
 for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.
