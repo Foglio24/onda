@@ -15,7 +15,7 @@ settings:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     MARKETING_VERSION: "1.54.0"
-    CURRENT_PROJECT_VERSION: "128"
+    CURRENT_PROJECT_VERSION: "129"
     # Where the build goes (Seaglass/Services/Distribution.swift): testflight.yml says "testflight", and
     # the app is compiled with TESTFLIGHT, without the code that downloads songs.
     SEAGLASS_DISTRIBUTION: github
