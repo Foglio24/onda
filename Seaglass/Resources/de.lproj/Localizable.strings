@@ -360,6 +360,7 @@
 "Nessun brano della playlist è stato trovato su YouTube Music." = "Keiner der Songs der Playlist wurde in YouTube Music gefunden.";
 "C'è già un'importazione in corso." = "Es läuft bereits ein Import.";
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music hat nicht korrekt geantwortet (%lld).";
+"YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music nimmt gerade keine weiteren Anfragen an (%lld). Versuche es in ein paar Minuten erneut.";
 "Nessun brano trovato." = "Keine Songs gefunden.";
 "Equalizzatore" = "Equalizer";
 "Disattivato" = "Aus";
@@ -559,6 +560,8 @@
 "Riepilogo non disponibile" = "Übersicht nicht verfügbar";
 "Non trovato: scegli un'alternativa" = "Nicht gefunden: wähle eine Alternative";
 "Ricerca non riuscita: riprova" = "Suche fehlgeschlagen: erneut versuchen";
+"Cerca di nuovo i brani mancanti" = "Fehlende Titel erneut suchen";
+"YouTube Music ha smesso di rispondere durante l'importazione. Aspetta qualche minuto, poi cercali di nuovo tutti insieme." = "YouTube Music hat während des Imports nicht mehr geantwortet. Warte ein paar Minuten und suche sie dann alle zusammen erneut.";
 "Già presente nella playlist" = "Bereits in der Playlist";
 "Dati del brano non disponibili" = "Songdaten nicht verfügbar";
 "Elemento non musicale non importato" = "Kein Musikinhalt, nicht importiert";

@@ -1,5 +1,5 @@
 import Combine
-import Foundation
+import UIKit
 
 enum ImportError: LocalizedError {
     case unsupportedLink
@@ -93,16 +93,6 @@ final class PlaylistImporter: ObservableObject {
         return Outcome(playlist: playlist, unmatched: assembled.report.pending.count)
     }
 
-    private nonisolated static func matchRow(_ row: PlaylistImportSource.Row) async -> PlaylistImportMatch {
-        if let issue = row.issue { return .issue(issue) }
-        do {
-            if let match = try await InnerTube.shared.bestImportMatch(for: row.track) { return .matched(match) }
-            return .issue(.notFound)
-        } catch {
-            return .issue(.searchFailed)
-        }
-    }
-
     /// Looks songs up as an import does, four at a time, in order (the Spotify sync's new songs, the
     /// liked songs). The progress shows where an import's would.
     func matchRows(_ rows: [PlaylistImportSource.Row]) async -> [PlaylistImportMatch] {
@@ -112,32 +102,30 @@ final class PlaylistImporter: ObservableObject {
         return await match(rows)
     }
 
-    /// Looks every song up on YouTube Music, four at a time, keeping the original order.
+    /// Looks every song up on YouTube Music (see `ImportSearch`), saying how far it is. A long list takes
+    /// minutes, and iOS suspends an app soon after the iPhone locks itself: the screen stays on.
     private func match(_ rows: [PlaylistImportSource.Row]) async -> [PlaylistImportMatch] {
-        var results = [PlaylistImportMatch](repeating: .issue(.searchFailed), count: rows.count)
-        var done = 0
-        status = String(localized: "Ricerca su YouTube Music: \(done)/\(rows.count)")
-        await withTaskGroup(of: (Int, PlaylistImportMatch).self) { group in
-            var next = 0
-            while next < min(4, rows.count) {
-                let position = next
-                let row = rows[position]
-                group.addTask { (position, await Self.matchRow(row)) }
-                next += 1
-            }
-            for await (position, match) in group {
-                results[position] = match
-                done += 1
-                status = String(localized: "Ricerca su YouTube Music: \(done)/\(rows.count)")
-                if next < rows.count {
-                    let upcoming = next
-                    let row = rows[upcoming]
-                    group.addTask { (upcoming, await Self.matchRow(row)) }
-                    next += 1
-                }
-            }
+        status = String(localized: "Ricerca su YouTube Music: \(0)/\(rows.count)")
+        UIApplication.shared.isIdleTimerDisabled = true
+        defer { UIApplication.shared.isIdleTimerDisabled = false }
+        return await ImportSearch.run(rows, lookUp: { try await InnerTube.shared.bestImportMatch(for: $0) }) { done in
+            status = String(localized: "Ricerca su YouTube Music: \(done)/\(rows.count)")
         }
-        return results
+    }
+
+    /// Looks up again, all together, the songs still to review of an imported playlist that `wanted` takes.
+    /// What is found goes into the playlist where it was in the original. Throws the refusal if YouTube
+    /// Music is still refusing.
+    func searchAgain(_ playlistID: UUID, _ wanted: (PlaylistImportEntry) -> Bool) async throws {
+        guard status == nil else { throw ImportError.busy }
+        guard let report = Library.shared.playlist(playlistID)?.importReport else { return }
+        let entries = report.pending.filter(wanted)
+        guard !entries.isEmpty else { return }
+        defer { status = nil }
+        let matches = await match(entries.map { PlaylistImportSource.Row(track: $0.original) })
+        let added = Library.shared.settleImportedTracks(Array(zip(entries.map(\.id), matches)), in: playlistID)
+        SpotifySync.shared.found(added, in: playlistID)
+        if let refusal = await ImportPace.shared.refusal { throw refusal }
     }
 
     // MARK: Links

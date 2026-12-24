@@ -91,5 +91,97 @@ expect(InnerTube.bestImportCandidate(in: [studio, wrongArtist, tooLong, live], w
 expect(InnerTube.bestImportCandidate(in: [studio, wrongArtist, tooLong], wanted: wanted) == nil,
        "uncertain versions are left for the user to choose")
 
+// MARK: YouTube Music refusing (ImportPace, ImportSearch)
+
+/// A YouTube Music that answers `patience` searches and then refuses, with a clock that only moves when
+/// somebody waits. Everything here runs on the main actor, as the import does.
+@MainActor final class FakeYouTube {
+    var time: TimeInterval = 0
+    var patience: Int
+    var asked = 0, refused = 0
+    /// Songs it has no answer for, though it does answer.
+    var unknown: Set<String> = []
+    init(patience: Int) { self.patience = patience }
+
+    func wait(_ seconds: TimeInterval) { time = max(time, time + seconds) }
+
+    func search(_ query: String) throws -> [Track] {
+        asked += 1
+        guard patience > 0 else { refused += 1; throw InnerTubeError.badResponse(403) }
+        patience -= 1
+        guard !unknown.contains(query) else { return [] }
+        let title = query.replacingOccurrences(of: "Artist ", with: "")
+        return [song(title, video: "v-\(title)")]
+    }
+}
+
+@MainActor func refusalChecks() async {
+    // The playlist a user imported: 241 songs, and YouTube Music refusing from about the 134th on.
+    let rows = (1...241).map { PlaylistImportSource.Row(track: song("Song \($0)")) }
+    let tube = FakeYouTube(patience: 133)
+    let pace = ImportPace(now: { await tube.time }, wait: { await tube.wait($0) })
+    func lookUp(_ rows: [PlaylistImportSource.Row]) async -> [PlaylistImportMatch] {
+        await ImportSearch.run(rows, lookUp: { try await InnerTube.bestImportMatch(for: $0, pace: pace, search: { try await tube.search($0) }) },
+                               progress: { _ in })
+    }
+    let first = PlaylistImportReport.assemble(service: "Spotify", rows: rows, matches: await lookUp(rows), mayBeTruncated: false)
+    expect(first.tracks.count == 133 && first.report.unanswered.count == 108,
+           "the songs found before a refusal are kept, the others are left to look up again (\(first.tracks.count), \(first.report.unanswered.count))")
+    expect(tube.refused >= 1 && tube.refused <= 4,
+           "once YouTube Music refuses, the import stops asking (\(tube.refused) searches refused)")
+    let status = await pace.refusal
+    expect(status?.isRefusal == true && status?.errorDescription?.contains("403") == true, "and says that it was refused")
+
+    // Asked again at once, it asks nothing: YouTube Music is left alone for a while.
+    let before = tube.asked
+    var tracks = first.tracks, report = first.report
+    let early = await lookUp(report.unanswered.map { PlaylistImportSource.Row(track: $0.original) })
+    expect(tube.asked == before && early.count == 108, "looked up again at once, nothing is asked")
+    for (entry, match) in zip(report.unanswered, early) { report.settle(entry.id, with: match, in: &tracks) }
+    expect(report == first.report && tracks == first.tracks, "and nothing changes")
+
+    // Later it answers again: only the songs left are looked up, and they go where they were.
+    tube.time += ImportPace.rest + 1
+    tube.patience = 1_000
+    tube.unknown = ["Artist Song 200", "Song 200 Artist"]
+    let left = report.unanswered
+    let asked = tube.asked
+    let later = await lookUp(left.map { PlaylistImportSource.Row(track: $0.original) })
+    for (entry, match) in zip(left, later) { report.settle(entry.id, with: match, in: &tracks) }
+    expect(tube.asked - asked == 109, "later, only the songs left are looked up (\(tube.asked - asked) searches)")
+    expect(tracks.map(\.title) == rows.map(\.track.title).filter { $0 != "Song 200" },
+           "and they go into the playlist where they were in the original")
+    expect(report.unanswered.isEmpty && report.pending.map(\.issue) == [.notFound], "a song YouTube Music doesn't have is said to be missing")
+    let cleared = await pace.refusal
+    expect(cleared == nil, "an answer ends the refusal")
+
+    // A song already there isn't added twice, and one said missing isn't turned into one without an answer.
+    var twice = PlaylistImportReport.assemble(service: "Spotify", rows: Array(rows.prefix(3)),
+                                              matches: [.matched(song("Song 1", video: "same")), .issue(.searchFailed), .issue(.notFound)], mayBeTruncated: false)
+    twice.report.settle(twice.report.entries[1].id, with: .matched(song("Song 2", video: "same")), in: &twice.tracks)
+    twice.report.settle(twice.report.entries[2].id, with: .issue(.searchFailed), in: &twice.tracks)
+    expect(twice.tracks.count == 1 && twice.report.entries.map(\.issue) == [nil, .duplicate, .notFound],
+           "a recording already in the playlist is said to be there, and a missing song stays missing")
+
+    // A lost network isn't a refusal: the other songs are still looked up.
+    let lost = FakeYouTube(patience: 1_000)
+    let calm = ImportPace(now: { await lost.time }, wait: { await lost.wait($0) })
+    let some = await ImportSearch.run(Array(rows.prefix(20)), lookUp: { track in
+        if track.title == "Song 3" { throw URLError(.networkConnectionLost) }
+        return try await InnerTube.bestImportMatch(for: track, pace: calm, search: { try await lost.search($0) })
+    }, progress: { _ in })
+    let found = some.filter { if case .matched = $0 { return true } else { return false } }.count
+    expect(found == 19, "a search lost with the network costs that song only (\(found) of 20)")
+
+    // A long list goes on at an even pace after its first songs; a short one doesn't wait.
+    let slow = FakeYouTube(patience: 1_000)
+    let even = ImportPace(now: { await slow.time }, wait: { await slow.wait($0) })
+    for n in 1...Int(ImportPace.burst) { _ = try? await even.ask { try await slow.search("Artist Song \(n)") } }
+    expect(slow.time == 0, "a playlist of \(Int(ImportPace.burst)) songs is looked up without waiting")
+    for n in 1...60 { _ = try? await even.ask { try await slow.search("Artist Song \(n)") } }
+    expect(abs(slow.time - 60 * ImportPace.interval) < 1.5, "then one search every \(ImportPace.interval) s (\(slow.time) s for 60)")
+}
+await refusalChecks()
+
 print(failures == 0 ? "PlaylistImportCheck: all checks passed" : "PlaylistImportCheck: \(failures) failed")
 if failures > 0 { exit(1) }

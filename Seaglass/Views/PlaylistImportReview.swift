@@ -4,6 +4,8 @@ import SwiftUI
 struct PlaylistImportReviewView: View {
     let playlistID: UUID
     @EnvironmentObject private var library: Library
+    @ObservedObject private var importer = PlaylistImporter.shared
+    @State private var error: String?
 
     var body: some View {
         Group {
@@ -18,6 +20,7 @@ struct PlaylistImportReviewView: View {
                                 .foregroundStyle(.orange)
                         }
                     }
+                    if !report.unanswered.isEmpty { searchAgain }
                     if report.pending.isEmpty {
                         Section { Label("Nessun brano da controllare", systemImage: "checkmark.circle") }
                     } else {
@@ -55,6 +58,36 @@ struct PlaylistImportReviewView: View {
                 .navigationBarTitleDisplayMode(.inline)
             } else {
                 ContentUnavailableView("Riepilogo non disponibile", systemImage: "music.note.list")
+            }
+        }
+    }
+
+    /// The songs YouTube Music gave no answer for, looked up again all together instead of one by one; with
+    /// them the ones it said it doesn't have, as its last answers before a refusal can be empty.
+    private var searchAgain: some View {
+        Section {
+            Button {
+                error = nil
+                Task {
+                    do { try await importer.searchAgain(playlistID) { $0.issue == .searchFailed || $0.issue == .notFound } }
+                    catch { self.error = error.localizedDescription }
+                }
+            } label: {
+                if let status = importer.status {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text(status).monospacedDigit()
+                    }
+                } else {
+                    Label("Cerca di nuovo i brani mancanti", systemImage: "arrow.clockwise")
+                }
+            }
+            .disabled(importer.status != nil)
+        } footer: {
+            if let error {
+                Text(error).foregroundStyle(.orange)
+            } else {
+                Text("YouTube Music ha smesso di rispondere durante l'importazione. Aspetta qualche minuto, poi cercali di nuovo tutti insieme.")
             }
         }
     }

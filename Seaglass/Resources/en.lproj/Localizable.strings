@@ -415,6 +415,7 @@
 
 /* YouTube Music */
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music didn't respond correctly (%lld).";
+"YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music isn't accepting more requests for now (%lld). Try again in a few minutes.";
 "Nessun brano trovato." = "No songs found.";
 
 /* Equalizer */
@@ -632,6 +633,8 @@
 "Riepilogo non disponibile" = "Summary unavailable";
 "Non trovato: scegli un'alternativa" = "Not found: choose an alternative";
 "Ricerca non riuscita: riprova" = "Search failed: try again";
+"Cerca di nuovo i brani mancanti" = "Search again for the missing songs";
+"YouTube Music ha smesso di rispondere durante l'importazione. Aspetta qualche minuto, poi cercali di nuovo tutti insieme." = "YouTube Music stopped responding during the import. Wait a few minutes, then search for them again all at once.";
 "Già presente nella playlist" = "Already in the playlist";
 "Dati del brano non disponibili" = "Song information unavailable";
 "Elemento non musicale non importato" = "Non-music item not imported";

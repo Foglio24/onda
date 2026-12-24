@@ -360,6 +360,7 @@
 "Nessun brano della playlist è stato trovato su YouTube Music." = "لم يُعثر على أي أغنية من قائمة التشغيل في YouTube Music.";
 "C'è già un'importazione in corso." = "هناك عملية استيراد جارية بالفعل.";
 "YouTube Music non ha risposto correttamente (%lld)." = "لم يستجب YouTube Music بشكل صحيح (%lld).";
+"YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "لا يقبل YouTube Music المزيد من الطلبات حاليًا (%lld). حاول مرة أخرى بعد بضع دقائق.";
 "Nessun brano trovato." = "لم يُعثر على أغانٍ.";
 "Equalizzatore" = "معادل الصوت";
 "Disattivato" = "متوقف";
@@ -559,6 +560,8 @@
 "Riepilogo non disponibile" = "الملخص غير متاح";
 "Non trovato: scegli un'alternativa" = "غير موجودة: اختر بديلًا";
 "Ricerca non riuscita: riprova" = "فشل البحث: حاول مرة أخرى";
+"Cerca di nuovo i brani mancanti" = "البحث مجددًا عن الأغاني الناقصة";
+"YouTube Music ha smesso di rispondere durante l'importazione. Aspetta qualche minuto, poi cercali di nuovo tutti insieme." = "توقف YouTube Music عن الاستجابة أثناء الاستيراد. انتظر بضع دقائق، ثم ابحث عنها جميعًا مرة أخرى.";
 "Già presente nella playlist" = "موجودة بالفعل في قائمة التشغيل";
 "Dati del brano non disponibili" = "بيانات الأغنية غير متاحة";
 "Elemento non musicale non importato" = "لم يُستورد عنصر غير موسيقي";

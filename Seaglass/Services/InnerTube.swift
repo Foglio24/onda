@@ -6,11 +6,20 @@ enum InnerTubeError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
+        case .badResponse(let status) where isRefusal:
+            return String(localized: "YouTube Music non accetta altre richieste per ora (\(status)). Riprova tra qualche minuto.")
         case .badResponse(let status):
             return String(localized: "YouTube Music non ha risposto correttamente (\(status)).")
         case .notFound:
             return String(localized: "Nessun brano trovato.")
         }
+    }
+
+    /// YouTube Music answered that it doesn't want this request (often: too many in a row): it is
+    /// to be left alone for a while, not asked again.
+    var isRefusal: Bool {
+        if case .badResponse(let status) = self { return status == 403 || status == 429 }
+        return false
     }
 }
 
@@ -118,19 +127,6 @@ struct InnerTube {
         return best.0
     }
 
-    /// Import is stricter than ordinary playback: never silently substitute an unrelated title,
-    /// artist or recognizable live/remix version. Try a second query before asking the user.
-    func bestImportMatch(for wanted: Track) async throws -> Track? {
-        let base = Self.baseTitle(wanted.title)
-        let first = "\(wanted.primaryArtist) \(base)".trimmingCharacters(in: .whitespaces)
-        let second = "\(wanted.title) \(wanted.primaryArtist)".trimmingCharacters(in: .whitespaces)
-        for query in [first, second].uniquedQueries() where !query.isEmpty {
-            let results = try await searchSongs(query)
-            if let found = Self.bestImportCandidate(in: results, wanted: wanted) { return found }
-        }
-        return nil
-    }
-
     /// Suggestions are not automatic matches: the user can choose an alternate recording.
     func importSuggestions(for wanted: Track, query: String? = nil) async throws -> [Track] {
         let typed = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -194,7 +190,7 @@ struct InnerTube {
     }
 
     /// "Song (feat. X) - Remastered 2011" -> "Song"
-    private static func baseTitle(_ title: String) -> String {
+    static func baseTitle(_ title: String) -> String {
         let cleaned = title
             .replacingOccurrences(of: #"\s*[\(\[][^\)\]]*[\)\]]"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"\s+-\s+.*$"#, with: "", options: .regularExpression)
@@ -337,12 +333,5 @@ struct InnerTube {
             total = total * 60 + value
         }
         return total
-    }
-}
-
-private extension Array where Element == String {
-    func uniquedQueries() -> [String] {
-        var seen = Set<String>()
-        return filter { seen.insert($0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)).inserted }
     }
 }

@@ -35,16 +35,16 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.0 (build 127); 1.54.0 (129; 128 is the other session's 1.53.1) is ready but **not published**, see below | `v1.53.0`, the repository's "Latest"; AltStore source at 1.53.0 / 127 | `main`; 1.54.0 only on the working branch |
+| iPhone, iPad, Mac | 1.53.1 (build 128); 1.54.0 (129) goes to TestFlight only, see below | `v1.53.1`, the repository's "Latest"; AltStore source at 1.53.1 / 128 | `main` |
 | Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
 | Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
 
-**1.54.0 waits for the owner's own test (2026-12-24).** The owner first wrote "non pubblicare nulla su github o altstore",
-then: 1.53.1 (the Spotify import's fix, from the other session) goes out everywhere, the current TestFlight included, while
-"la versione 1.54 invece deve essere a parte perché la devo testare prima io". So 1.54.0 stays on the working branch: no
-merge into `main`, no release, no AltStore, and no upload to TestFlight either, where a group with automatic distribution
-would give it to the other testers. The owner gets the IPAs CI builds on the branch. This wins over `AGENTS.md`
-("Publishing") until they say it can go.
+**1.54.0 is on TestFlight only (2026-12-24).** The owner first wrote "non pubblicare nulla su github o altstore", then
+that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
+la devo testare prima io", then "ok, carica la 1.54 su TestFlight dopo la 1.53.1". So `main` holds 1.54.0 (TestFlight is
+uploaded from there, and the account page Apple looks at is deployed from there) but **nobody releases it**: no `build.yml`
+with `release=true`, no AltStore, until the owner says that 1.54.0 can go out to everyone. This wins over `AGENTS.md`
+("Publishing"). The owner tries it themselves and submits it to Apple's review for the public link.
 
 **TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
 for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.
@@ -158,6 +158,12 @@ answer in the message: ask the owner for a screenshot of it if the import still 
 longer sends `fetchLibraryTracks`. `SpotifySession.learn` now returns the read queries a page sent
 (ranked by name) and `SpotifyWeb` tries them until one answers with songs (or, for the Home, playlists);
 the message lists the queries tried. If it still fails, the next screenshot names them.
+1.53.1: a friend of the owner imported 241 songs and 110 were left to review: YouTube Music answered 403
+from about the 134th song on, and the import kept asking. Imports now go through
+`ImportPace` (`Services/ImportSearch.swift`: 100 searches at once, then one a second, five minutes'
+rest after a 403 or 429); the numbers come from that one recording, not from anything YouTube
+documents. Don't answer a refusal with retries or another client (SECURITY.md). Android and Windows still
+import the old way.
 1.40.0 (the owner asked for "a Dolby Atmos made by you", then for anything that improves the sound):
 real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Audio spaziale Seaglass**
 remixes a song on five channels (C, L, R, Ls, Rs) from the karaoke's stems (`Player/SpatialUpmix.swift`:

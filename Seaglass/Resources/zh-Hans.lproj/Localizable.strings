@@ -360,6 +360,7 @@
 "Nessun brano della playlist è stato trovato su YouTube Music." = "在 YouTube Music 中找不到播放列表中的任何歌曲。";
 "C'è già un'importazione in corso." = "已有导入正在进行。";
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music 未正确响应（%lld）。";
+"YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music 暂时不再接受请求（%lld）。请几分钟后重试。";
 "Nessun brano trovato." = "未找到歌曲。";
 "Equalizzatore" = "均衡器";
 "Disattivato" = "关闭";
@@ -559,6 +560,8 @@
 "Riepilogo non disponibile" = "摘要不可用";
 "Non trovato: scegli un'alternativa" = "未找到：请选择替代项";
 "Ricerca non riuscita: riprova" = "搜索失败：请重试";
+"Cerca di nuovo i brani mancanti" = "重新搜索缺少的歌曲";
+"YouTube Music ha smesso di rispondere durante l'importazione. Aspetta qualche minuto, poi cercali di nuovo tutti insieme." = "导入过程中 YouTube Music 停止了响应。请等待几分钟，然后一次性重新搜索这些歌曲。";
 "Già presente nella playlist" = "已在播放列表中";
 "Dati del brano non disponibili" = "歌曲信息不可用";
 "Elemento non musicale non importato" = "非音乐项目未导入";
