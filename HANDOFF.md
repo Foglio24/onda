@@ -31,27 +31,37 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-23
+## 2. State on 2026-12-24
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.0 (build 127) | `v1.53.0`, the repository's "Latest"; AltStore source at 1.53.0 / 127 | `main` |
+| iPhone, iPad, Mac | 1.54.0 (build 128) | `v1.54.0`, the repository's "Latest"; AltStore source at 1.54.0 / 128 | `main` |
 | Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
 | Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
 
-**TestFlight, for internal testers only (2026-12-24).** The owner joined the Apple Developer Program (active from
-2026-12-24) and chose TestFlight for themselves and a few people they trust, with AltStore unchanged
-for everyone else. They know that a public link needs App Review, which would very likely refuse Seaglass (YouTube Music
-without permission, downloads, Premium outside In-App Purchase); if they try it one day, nothing gets hidden from Apple.
+**TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
+for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.
+A public link goes through Apple's Beta App Review, which may well refuse Seaglass all the same (it plays YouTube Music
+without Google's permission): they know. Nothing gets hidden from Apple. AltStore stays unchanged and complete.
+- **Apple's version** is compiled with the condition `TESTFLIGHT` (`SEAGLASS_DISTRIBUTION=testflight`, `project.yml`):
+  `DownloadManager`'s code that downloads isn't in it (`Tools/check_downloads.sh` checks both apps), Premium isn't sold and
+  every feature is open (`AccountService.premiumEnabled` stays false), no look at GitHub's releases, no other
+  platforms named. What it asks the account page carries `edition=testflight`: the page then leaves out Premium and
+  Patreon (`server/account/public/account.js`). Both versions have "Elimina account", which opens the page at `view=delete`
+  (Apple's 5.1.1(v)). Songs downloaded by an earlier TestFlight build stay and can be played and deleted.
 - `testflight.yml`: run by hand on `main`; `archive` builds and checks, `upload` signs with the App Store Connect key and
-  uploads, marked "TestFlight internal only" (Apple then refuses to send that build to external testers or the store). A
-  push that changes it runs `archive` alone. The build number is `project.yml`'s, the run's number and its attempt
-  (127.4.1): App Store Connect takes each only once. It doesn't publish on its own: after an iOS release, run it too
-  once the owner has testers. The first signing and upload ran on 2026-12-24 (run 51585269490, both jobs green, build
-  1.53.0); Apple then processes the build for a few minutes before it shows in TestFlight.
-- The app is `build.yml`'s, with `SeaglassDistribution` = `testflight` in its Info.plist: no "Aggiornamenti" in Settings
-  and no look at GitHub's releases (`Distribution.swift`). It installs beside AltStore's (another identifier and
-  signature), so its library starts empty: signing in to the Seaglass account brings it over, not the downloaded files.
+  uploads. A push to a working branch that changes the app runs `archive` alone: nothing else compiles this version. The
+  build number is `project.yml`'s, the run's number and its attempt (127.4.1): App Store Connect takes each only once. It
+  doesn't publish on its own: **after an iOS release, run it too**. A build lasts 90 days: the owner needs a new one
+  before then (the first, 1.53.0, ends about 2027-03-24). Internal testers get it at once; the public link's need Apple's
+  review of the first build of each version. The texts to fill in are in `Tools/TestFlight/REVIEW.md`.
+- It installs beside AltStore's (another identifier and signature), so its library starts empty: signing in to the
+  Seaglass account brings it over, not the downloaded files.
+- **CarPlay.** A CarPlay app needs an entitlement Apple grants on request (`com.apple.developer.carplay-audio`); the
+  request's text is in `Tools/TestFlight/REVIEW.md`, and the owner sends it. Until then the car has the "Avvio rapido"
+  widget (`QuickPlayWidget`, `Services/WidgetPlayback.swift`): iOS 26 shows small widgets in CarPlay with no entitlement.
+  **Never tried in a real car or on a locked iPhone**: its intents (`AudioPlaybackIntent`) run in the app, which the
+  system starts in the background, and wait until the music plays. Never lyrics on CarPlay's screen.
 - **Set-up, done on 2026-12-24** (kept as the record; `APPLE_TEAM_ID` had to be a Secret, not a Variable):
   1. developer.apple.com/account → Certificates, Identifiers & Profiles → Identifiers: the App Group
      `group.com.onda.player`; the App IDs `com.onda.player` and `com.onda.player.widgets`, both with App Groups, set to

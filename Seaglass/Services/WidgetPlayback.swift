@@ -34,15 +34,15 @@ enum WidgetPlayback {
         await started()
     }
 
-    /// The playlist opened last, as its page plays it. Already in the queue, it goes on from where it is.
+    /// The playlist opened last, in its order, as its page's play button does. Already in the queue, it goes
+    /// on from where it is.
     private static func playLastPlaylist() async {
         guard let playlist = PlaylistUsage.sorted(library.playlists).first(where: { !$0.tracks.isEmpty })
         else { return await playFavourites() }
         if player.nowPlaying.playlistID == playlist.id, player.current != nil {
             if !player.isPlaying { player.resume() }
         } else {
-            let start = player.shuffleEnabled ? Int.random(in: playlist.tracks.indices) : 0
-            player.play(playlist.tracks, startAt: start, source: playlist.name, playlist: playlist.id)
+            player.play(playlist.tracks, source: playlist.name, shuffled: false, playlist: playlist.id)
         }
         await started()
     }
