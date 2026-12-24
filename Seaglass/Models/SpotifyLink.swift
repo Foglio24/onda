@@ -57,6 +57,13 @@ struct SpotifyLink: Codable, Equatable {
         }
     }
 
+    /// The import's songs that Spotify still has and that have no song here yet: one taken off Spotify
+    /// stays in the summary, but looking it up again would add it for good.
+    func stillMissing(_ entries: [PlaylistImportEntry]) -> [PlaylistImportEntry] {
+        let keys = Set(rows.filter { $0.videoId == nil }.map(\.key))
+        return entries.filter { keys.contains(Self.key(of: $0.original)) }
+    }
+
     /// A song of the import found by a later search (see `PlaylistImporter.searchAgain`): it is the link's
     /// as the others are, so the sync takes it out when it goes from Spotify.
     mutating func found(_ original: Track, videoId: String) {

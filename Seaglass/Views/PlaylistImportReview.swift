@@ -5,6 +5,7 @@ struct PlaylistImportReviewView: View {
     let playlistID: UUID
     @EnvironmentObject private var library: Library
     @ObservedObject private var importer = PlaylistImporter.shared
+    @ObservedObject private var sync = SpotifySync.shared
     @State private var error: String?
 
     var body: some View {
@@ -20,7 +21,8 @@ struct PlaylistImportReviewView: View {
                                 .foregroundStyle(.orange)
                         }
                     }
-                    if !report.unanswered.isEmpty { searchAgain }
+                    let searchable = sync.searchable(in: playlist)
+                    if !searchable.isEmpty { searchAgain(refused: searchable.contains { $0.issue == .searchFailed }) }
                     if report.pending.isEmpty {
                         Section { Label("Nessun brano da controllare", systemImage: "checkmark.circle") }
                     } else {
@@ -64,12 +66,12 @@ struct PlaylistImportReviewView: View {
 
     /// The songs YouTube Music gave no answer for, looked up again all together instead of one by one; with
     /// them the ones it said it doesn't have, as its last answers before a refusal can be empty.
-    private var searchAgain: some View {
+    private func searchAgain(refused: Bool) -> some View {
         Section {
             Button {
                 error = nil
                 Task {
-                    do { try await importer.searchAgain(playlistID) { $0.issue == .searchFailed || $0.issue == .notFound } }
+                    do { try await importer.searchAgain(playlistID) { _ in true } }
                     catch { self.error = error.localizedDescription }
                 }
             } label: {
@@ -86,6 +88,8 @@ struct PlaylistImportReviewView: View {
         } footer: {
             if let error {
                 Text(error).foregroundStyle(.orange)
+            } else if !refused {
+                Text("Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova.")
             } else {
                 Text("YouTube Music ha smesso di rispondere durante l'importazione. Aspetta qualche minuto, poi cercali di nuovo tutti insieme.")
             }

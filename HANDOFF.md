@@ -144,7 +144,9 @@ the message lists the queries tried. If it still fails, the next screenshot name
 from about the 134th song on, and the import kept asking. Imports now go through
 `ImportPace` (`Services/ImportSearch.swift`: 100 searches at once, then one a second, five minutes'
 rest after a 403 or 429); the numbers come from that one recording, not from anything YouTube
-documents. Don't answer a refusal with retries or another client (SECURITY.md). Android and Windows still
+documents. Don't answer a refusal with retries or another client (SECURITY.md). 1.53.2: a song the songs' filter
+leaves out is looked up once more without it, and only an official recording with the same title, artist and
+length is taken (`InnerTube.bestWiderCandidate`). Android and Windows still
 import the old way.
 1.40.0 (the owner asked for "a Dolby Atmos made by you", then for anything that improves the sound):
 real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Audio spaziale Seaglass**

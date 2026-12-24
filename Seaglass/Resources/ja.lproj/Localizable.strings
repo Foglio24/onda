@@ -1193,3 +1193,4 @@
 "Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno." = "よく聴くアーティストのアルバムやシングルが出たときに通知します。Seaglass は1日1回、アーティストのページを確認します。";
 "Nuova uscita di %@" = "%@の新着リリース";
 "Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "受け取るには、端末の設定で Seaglass の通知を許可してください。";
+"Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova." = "見つからなかった曲と検索に失敗した曲を検索し、見つかった曲を追加します。";

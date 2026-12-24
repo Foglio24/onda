@@ -105,21 +105,28 @@ enum ImportSearch {
 
 extension InnerTube {
     /// Import is stricter than ordinary playback: never silently substitute an unrelated title,
-    /// artist or recognizable live/remix version. Try a second query before asking the user.
+    /// artist or recognizable live/remix version. Try a second query, then the search without the songs'
+    /// filter, before asking the user.
     func bestImportMatch(for wanted: Track) async throws -> Track? {
-        try await Self.bestImportMatch(for: wanted, pace: .shared) { try await searchSongs($0) }
+        try await Self.bestImportMatch(for: wanted, pace: .shared, search: { try await searchSongs($0) },
+                                       wider: { try await searchRecordings($0) })
     }
 
     static func bestImportMatch(for wanted: Track, pace: ImportPace,
-                                search: (String) async throws -> [Track]) async throws -> Track? {
+                                search: (String) async throws -> [Track],
+                                wider: ((String) async throws -> [Recording])? = nil) async throws -> Track? {
         let base = baseTitle(wanted.title)
         let first = "\(wanted.primaryArtist) \(base)".trimmingCharacters(in: .whitespaces)
         let second = "\(wanted.title) \(wanted.primaryArtist)".trimmingCharacters(in: .whitespaces)
-        for query in [first, second].uniquedQueries() where !query.isEmpty {
+        let queries = [first, second].uniquedQueries().filter { !$0.isEmpty }
+        for query in queries {
             let results = try await pace.ask { try await search(query) }
             if let found = bestImportCandidate(in: results, wanted: wanted) { return found }
         }
-        return nil
+        // Without a length the wider search can't tell a teaser or a concert from the song.
+        guard let wider, let query = queries.first, wanted.duration != nil else { return nil }
+        let recordings = try await pace.ask { try await wider(query) }
+        return bestWiderCandidate(in: recordings, wanted: wanted)
     }
 }
 
