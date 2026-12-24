@@ -39,6 +39,35 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
 | Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
 
+**TestFlight, for internal testers only (2026-12-24).** The owner joined the Apple Developer Program (ordered on
+2026-12-24; Apple activates it) and chose TestFlight for themselves and a few people they trust, with AltStore unchanged
+for everyone else. They know that a public link needs App Review, which would very likely refuse Seaglass (YouTube Music
+without permission, downloads, Premium outside In-App Purchase); if they try it one day, nothing gets hidden from Apple.
+- `testflight.yml`: run by hand on `main`; `archive` builds and checks, `upload` signs with the App Store Connect key and
+  uploads, marked "TestFlight internal only" (Apple then refuses to send that build to external testers or the store). A
+  push that changes it runs `archive` alone. The build number is `project.yml`'s, the run's number and its attempt
+  (127.4.1): App Store Connect takes each only once. It doesn't publish on its own: after an iOS release, run it too
+  once the owner has testers. **The signing and the upload have never run yet**: they need the active account.
+- The app is `build.yml`'s, with `SeaglassDistribution` = `testflight` in its Info.plist: no "Aggiornamenti" in Settings
+  and no look at GitHub's releases (`Distribution.swift`). It installs beside AltStore's (another identifier and
+  signature), so its library starts empty: signing in to the Seaglass account brings it over, not the downloaded files.
+- **Waiting on the owner**, in this order, once Apple has activated the membership:
+  1. developer.apple.com/account → Certificates, Identifiers & Profiles → Identifiers: the App Group
+     `group.com.onda.player`; the App IDs `com.onda.player` and `com.onda.player.widgets`, both with App Groups, set to
+     that group. If `com.onda.player` is taken by someone else, stop: it needs another identifier in `project.yml` for this
+     build only, never for the IPA (updates there keep their data by that name).
+  2. App Store Connect: accept the agreement (Business), then Apps → + → New App: iOS, `com.onda.player`, SKU `seaglass`.
+     The name must be free on the App Store; it doesn't change the name on the Home Screen.
+  3. App Store Connect → Users and Access → Integrations → Team Keys: a key with the **Admin** role (App Manager's can't
+     use the certificate Apple keeps). Its `.p8` downloads once.
+  4. GitHub → Settings → Secrets and variables → Actions: `APPLE_TEAM_ID`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`,
+     `APPSTORE_PRIVATE_KEY` (the `.p8`'s text). Never in chat.
+  5. Then: `gh api -X POST repos/foglio24/onda/actions/workflows/testflight.yml/dispatches -f ref=main`, and in the app's
+     TestFlight tab an internal group with automatic distribution. Testers must be users of the account (Users and Access),
+     100 at most; the Marketing role is enough.
+- Offered next, not ordered: signing and notarizing the Mac app with a Developer ID, so it opens without macOS's warning.
+  That certificate can't come from the API key (a known limit of Apple's): it needs one made on the site.
+
 **The account's welcome screen (2026-12-23).** The owner asked whether to make the account compulsory. The advice was
 not yet (the service sends no emails, so a forgotten password locks someone out of their music; few users; privacy law),
 and they chose a full screen with "Crea account", "Accedi" and "Più tardi". The rule is the same in every app and has

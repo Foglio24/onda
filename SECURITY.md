@@ -135,7 +135,13 @@ Treat a change that breaks any of these as **P0** (secrets, updates) or **P1** (
   passwords. Signing keys don't go in `android-builds` or any other branch either.
 - The only key material in the repository is the public certificate
   `android/signing/seaglass-cert.pem`. The Android signing key lives in the
-  `ANDROID_SIGNING_KEY` secret.
+  `ANDROID_SIGNING_KEY` secret. The App Store Connect key that signs and uploads TestFlight's
+  builds lives in `APPSTORE_PRIVATE_KEY` (with `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID` and
+  `APPLE_TEAM_ID`): it can do anything on the owner's Apple developer account, so in
+  `testflight.yml` only the job that signs and uploads sees it, on `main`, and that job runs no
+  third-party action or build tool. Apple keeps the distribution certificate: none is stored. The
+  signed app is never kept as an artifact, and Apple's messages reach the public log without the
+  account holder's name or email (`Tools/TestFlight/upload.sh`).
 - Credentials the user enters (Last.fm) and the account's session token go in the Keychain on
   iOS (the login keychain on a Mac),
   never in `UserDefaults`, files in Documents, logs or diagnostics. The same applies on Android when Last.fm arrives:
