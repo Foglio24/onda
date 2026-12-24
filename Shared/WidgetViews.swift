@@ -217,9 +217,9 @@ private struct QuickPlayButtons: View {
 
     private func button(_ title: LocalizedStringKey, symbol: String, intent: some AppIntent) -> some View {
         Button(intent: intent) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: symbol)
-                    .frame(width: 24)
+                    .frame(width: 22)
                 Text(title)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -227,7 +227,7 @@ private struct QuickPlayButtons: View {
             }
             .font(.callout.weight(.semibold))
             .foregroundStyle(hasBackground ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(hasBackground ? AnyShapeStyle(.white.opacity(0.2)) : AnyShapeStyle(.fill.secondary),
                         in: .rect(cornerRadius: 12, style: .continuous))
