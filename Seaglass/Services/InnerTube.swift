@@ -194,10 +194,11 @@ struct InnerTube {
     private static func isNeutralNote(_ note: String, guests: [String]) -> Bool {
         // Who else is in it, whatever the language of the word before the name ("avec X", "part. X"). "Feat."
         // is enough by itself; "with" and "con" also say what plays ("Con Banda"), so they need a known guest.
+        // The name comes last: before another word it is a remixer's ("X Edit").
         if note.range(of: #"^(feat|ft|featuring)\b"#, options: .regularExpression) != nil
-            || guests.contains(where: { !$0.isEmpty && note.contains($0) }) {
+            || guests.contains(where: { !$0.isEmpty && note.hasSuffix($0) }) {
             // "feat. X, En Vivo" is a concert all the same.
-            let version = #"[\(\)\[\]]|\s-\s|\b(live|vivo|concert|concierto|concerto|session|sessions|unplugged|version|versione|remix|acoustic|acustic[oa]|acoustique)\b"#
+            let version = #"[\(\)\[\]]|\s-\s|\b(live|vivo|concert|concierto|concerto|session|sessions|unplugged|version|versione|remix|mix|edit|rework|dub|acoustic|acustic[oa]|acoustique)\b"#
             return note.range(of: version, options: .regularExpression) == nil
         }
         let patterns = [

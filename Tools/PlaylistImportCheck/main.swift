@@ -258,6 +258,14 @@ do {
     }
     expect(InnerTube.bestWiderCandidate(in: [InnerTube.Recording(track: song("War (Lil Tjay Remix)", "Pop Smoke", video: "x", duration: 222), isOfficial: true)],
                                         wanted: war) == nil, "but not the guest's remix")
+    // Remixers are credited as artists too: their name in the note isn't enough, on either side.
+    for note in ["Someone Edit", "Someone Mix", "Someone Rework", "Someone Dub", "Edit by Someone", "Mix by Someone", "Rework by Someone"] {
+        func credited(_ title: String) -> Track { Track(videoId: "x", title: title, artists: ["Drake", "Someone"], duration: 267) }
+        for (theirs, ours) in [("Hotline Bling (\(note))", "Hotline Bling"), ("Hotline Bling", "Hotline Bling (\(note))"), ("Hotline Bling - \(note)", "Hotline Bling")] {
+            expect(InnerTube.bestWiderCandidate(in: [InnerTube.Recording(track: credited(theirs), isOfficial: true)], wanted: credited(ours)) == nil,
+                   "a remixer's version isn't the song: \(theirs) for \(ours)")
+        }
+    }
     // Without a link to the artist the byline is plain text, after what YouTube Music calls the row in each
     // language of the app (read from its answers on 2026-12-24).
     for label in ["Song", "Brano", "Titre", "Canción", "Titel", "Música", "歌曲", "曲", "Композиция", "Şarkı", "أغنية",
