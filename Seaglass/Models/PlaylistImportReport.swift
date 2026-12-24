@@ -38,6 +38,9 @@ struct PlaylistImportReport: Codable, Hashable {
     var pending: [PlaylistImportEntry] { entries.filter { $0.issue != nil && $0.isIgnored != true } }
     var ignored: [PlaylistImportEntry] { entries.filter { $0.issue != nil && $0.isIgnored == true } }
 
+    /// The songs YouTube Music gave no answer for, most often because it was refusing (see `ImportPace`).
+    var unanswered: [PlaylistImportEntry] { pending.filter { $0.issue == .searchFailed } }
+
     enum Resolution: Equatable {
         case added
         case alreadyPresent
@@ -89,6 +92,28 @@ struct PlaylistImportReport: Codable, Hashable {
         entries[position].matchedVideoID = videoID
         entries[position].issue = nil
         return .added
+    }
+
+    /// What a new search of an entry found: the song goes near its original neighbors, as a chosen one does.
+    /// Without an answer the entry stays as it was. Says whether the song was added.
+    @discardableResult
+    mutating func settle(_ entryID: UUID, with match: PlaylistImportMatch, in tracks: inout [Track]) -> Bool {
+        let issue: PlaylistImportEntry.Issue
+        switch match {
+        case .issue(.searchFailed):
+            return false
+        case .issue(let found):
+            issue = found
+        case .matched(let track):
+            switch resolve(entryID, with: track, in: &tracks) {
+            case .added: return true
+            case .alreadyPresent: issue = .duplicate
+            case .missing: return false
+            }
+        }
+        guard let position = entries.firstIndex(where: { $0.id == entryID && $0.issue != nil }) else { return false }
+        entries[position].issue = issue
+        return false
     }
 
     mutating func ignore(_ entryID: UUID) {

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.53.1 (2026-12-24)
+
+### Fixed
+- **Importing a long playlist from Spotify no longer leaves out half of it.** After a hundred or more searches in a row YouTube Music refuses them for some minutes, and Seaglass kept asking: every song left ended in "Da controllare", even the best-known ones, and playlists imported just after came out empty. Now the first hundred searches go out at once and the others one per second, and at the first refusal Seaglass stops and leaves YouTube Music alone for five minutes.
+- **The songs left out come back all together.** "Cerca di nuovo i brani mancanti", in the import's summary, looks them all up and puts each where it was in the original playlist. It works on playlists imported before this version too. A playlist kept in sync with Spotify does it by itself at the next sync.
+- **The Spotify sync no longer forgets a song** whose search got no answer: it looks it up again the next time. It used to take it for one already known, and never tried again.
+- When YouTube Music refuses a request, Seaglass says so and to try again in a few minutes, instead of only giving the error's number.
+
+### Changed
+- While songs are being imported the screen stays on, so that the iPhone doesn't lock itself halfway.
+
 ## 1.53.0 (2026-12-23)
 
 ### Added

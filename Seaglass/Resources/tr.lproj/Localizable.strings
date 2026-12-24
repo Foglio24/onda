@@ -360,6 +360,7 @@
 "Nessun brano della playlist è stato trovato su YouTube Music." = "Çalma listesindeki şarkıların hiçbiri YouTube Music’te bulunamadı.";
 "C'è già un'importazione in corso." = "Zaten süren bir içe aktarma var.";
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music doğru yanıt vermedi (%lld).";
+"YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music şimdilik daha fazla istek kabul etmiyor (%lld). Birkaç dakika sonra yeniden dene.";
 "Nessun brano trovato." = "Şarkı bulunamadı.";
 "Equalizzatore" = "Ekolayzır";
 "Disattivato" = "Kapalı";
@@ -559,6 +560,8 @@
 "Riepilogo non disponibile" = "Özet kullanılamıyor";
 "Non trovato: scegli un'alternativa" = "Bulunamadı: bir alternatif seç";
 "Ricerca non riuscita: riprova" = "Arama başarısız: yeniden dene";
+"Cerca di nuovo i brani mancanti" = "Eksik şarkıları yeniden ara";
+"YouTube Music ha smesso di rispondere durante l'importazione. Aspetta qualche minuto, poi cercali di nuovo tutti insieme." = "İçe aktarma sırasında YouTube Music yanıt vermeyi bıraktı. Birkaç dakika bekle, sonra hepsini birlikte yeniden ara.";
 "Già presente nella playlist" = "Zaten çalma listesinde";
 "Dati del brano non disponibili" = "Şarkı bilgileri kullanılamıyor";
 "Elemento non musicale non importato" = "Müzik olmayan öğe içe aktarılmadı";

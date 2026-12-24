@@ -360,6 +360,7 @@
 "Nessun brano della playlist è stato trovato su YouTube Music." = "Ни одна песня из плейлиста не найдена в YouTube Music.";
 "C'è già un'importazione in corso." = "Импорт уже выполняется.";
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music ответил некорректно (%lld).";
+"YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music пока не принимает новые запросы (%lld). Повторите через несколько минут.";
 "Nessun brano trovato." = "Песни не найдены.";
 "Equalizzatore" = "Эквалайзер";
 "Disattivato" = "Выкл.";
@@ -559,6 +560,8 @@
 "Riepilogo non disponibile" = "Сводка недоступна";
 "Non trovato: scegli un'alternativa" = "Не найдено: выберите замену";
 "Ricerca non riuscita: riprova" = "Поиск не удался: повторите";
+"Cerca di nuovo i brani mancanti" = "Искать недостающие песни снова";
+"YouTube Music ha smesso di rispondere durante l'importazione. Aspetta qualche minuto, poi cercali di nuovo tutti insieme." = "Во время импорта YouTube Music перестал отвечать. Подождите несколько минут и найдите их снова все сразу.";
 "Già presente nella playlist" = "Уже в плейлисте";
 "Dati del brano non disponibili" = "Сведения о песне недоступны";
 "Elemento non musicale non importato" = "Немузыкальный элемент не импортирован";

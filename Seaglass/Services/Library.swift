@@ -135,6 +135,17 @@ final class Library: ObservableObject {
         return result
     }
 
+    /// What a new search of an imported playlist's songs found, saved once. Returns the songs it added.
+    func settleImportedTracks(_ matches: [(UUID, PlaylistImportMatch)], in playlistID: UUID) -> [PlaylistImportEntry] {
+        var added = Set<UUID>()
+        updatePlaylist(playlistID) { playlist in
+            guard var report = playlist.importReport else { return }
+            for (id, match) in matches where report.settle(id, with: match, in: &playlist.tracks) { added.insert(id) }
+            playlist.importReport = report
+        }
+        return playlist(playlistID)?.importReport?.entries.filter { added.contains($0.id) } ?? []
+    }
+
     func ignoreImportedTrack(_ entryID: UUID, in playlistID: UUID) {
         updatePlaylist(playlistID) { playlist in
             guard var report = playlist.importReport else { return }

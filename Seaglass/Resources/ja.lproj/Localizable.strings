@@ -360,6 +360,7 @@
 "Nessun brano della playlist è stato trovato su YouTube Music." = "プレイリストの曲が YouTube Music で1曲も見つかりませんでした。";
 "C'è già un'importazione in corso." = "すでに読み込み中です。";
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music から正しい応答がありませんでした（%lld）。";
+"YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music は現在これ以上のリクエストを受け付けていません（%lld）。数分後にもう一度お試しください。";
 "Nessun brano trovato." = "曲が見つかりません。";
 "Equalizzatore" = "イコライザ";
 "Disattivato" = "オフ";
@@ -559,6 +560,8 @@
 "Riepilogo non disponibile" = "概要は利用できません";
 "Non trovato: scegli un'alternativa" = "見つかりません：代わりの曲を選んでください";
 "Ricerca non riuscita: riprova" = "検索に失敗しました：もう一度お試しください";
+"Cerca di nuovo i brani mancanti" = "見つからなかった曲をもう一度検索";
+"YouTube Music ha smesso di rispondere durante l'importazione. Aspetta qualche minuto, poi cercali di nuovo tutti insieme." = "読み込み中に YouTube Music が応答しなくなりました。数分待ってから、まとめてもう一度検索してください。";
 "Già presente nella playlist" = "すでにプレイリストにあります";
 "Dati del brano non disponibili" = "曲の情報は利用できません";
 "Elemento non musicale non importato" = "音楽以外の項目は読み込みませんでした";

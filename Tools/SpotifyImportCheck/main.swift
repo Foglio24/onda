@@ -342,6 +342,24 @@ expect(noDuplicate.tracks.count == 1 && noDuplicate.rows.map(\.videoId) == [nil,
 let dropped = SpotifySyncPlan.make(previous: noDuplicate.rows, current: [key("Z")])
 expect(dropped.removedVideoIds.isEmpty, "a song the user had before isn't removed when Spotify drops it")
 
+// A song whose search got no answer (YouTube Music refusing) isn't remembered: the next sync, which
+// would otherwise take it for one already known, looks it up again.
+let cut = SpotifySyncPlan.make(previous: [SpotifyLink.Row(key: key("A"), videoId: "a")], current: [key("A"), key("B"), key("C"), key("D")])
+let cutApplied = SpotifySyncPlan.apply(cut, found: [1: song("b", "B")], unanswered: [2], to: [song("a", "A")])
+expect(cutApplied.tracks.map(\.videoId) == ["a", "b"] && cutApplied.rows.map(\.key) == [key("A"), key("B"), key("D")],
+       "a song whose search got no answer isn't remembered, one not found is")
+let next = SpotifySyncPlan.make(previous: cutApplied.rows, current: [key("A"), key("B"), key("C"), key("D")])
+expect(next.added == [2], "so the next sync looks it up again (\(next.added))")
+let nextApplied = SpotifySyncPlan.apply(next, found: [2: song("c", "C")], to: cutApplied.tracks)
+expect(nextApplied.tracks.map(\.videoId) == ["a", "b", "c"], "and adds it in its place")
+
+// A song of the import found later, all together, is the link's: gone from Spotify, it goes here too.
+var late = SpotifyLink(uri: "spotify:playlist:X", name: "X", rows: linkRows, lastSync: nil, lastError: nil)
+late.found(Track(videoId: nil, title: "Lost", artists: ["Artist"]), videoId: "v7")
+expect(late.rows.map(\.videoId) == ["v1", "v2", "v7"], "the link learns the song found later")
+late.found(Track(videoId: nil, title: "One", artists: ["Artist"]), videoId: "v8")
+expect(late.rows.map(\.videoId) == ["v1", "v2", "v7"], "and never changes one it had")
+
 // A song on Spotify twice is two rows; taking one away keeps the song here.
 let doubled = [SpotifyLink.Row(key: key("A"), videoId: "a"), SpotifyLink.Row(key: key("A"), videoId: "a")]
 let oneLess = SpotifySyncPlan.make(previous: doubled, current: [key("A")])

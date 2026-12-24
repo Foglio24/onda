@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.0 (build 127) | `v1.53.0`, the repository's "Latest"; AltStore source at 1.53.0 / 127 | `main` |
+| iPhone, iPad, Mac | 1.53.1 (build 128) | `v1.53.1`, the repository's "Latest"; AltStore source at 1.53.1 / 128 | `main` |
 | Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
 | Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -140,6 +140,12 @@ answer in the message: ask the owner for a screenshot of it if the import still 
 longer sends `fetchLibraryTracks`. `SpotifySession.learn` now returns the read queries a page sent
 (ranked by name) and `SpotifyWeb` tries them until one answers with songs (or, for the Home, playlists);
 the message lists the queries tried. If it still fails, the next screenshot names them.
+1.53.1: a friend of the owner imported 241 songs and 110 were left to review: YouTube Music answered 403
+from about the 134th song on, and the import kept asking. Imports now go through
+`ImportPace` (`Services/ImportSearch.swift`: 100 searches at once, then one a second, five minutes'
+rest after a 403 or 429); the numbers come from that one recording, not from anything YouTube
+documents. Don't answer a refusal with retries or another client (SECURITY.md). Android and Windows still
+import the old way.
 1.40.0 (the owner asked for "a Dolby Atmos made by you", then for anything that improves the sound):
 real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Audio spaziale Seaglass**
 remixes a song on five channels (C, L, R, Ls, Rs) from the karaoke's stems (`Player/SpatialUpmix.swift`:
