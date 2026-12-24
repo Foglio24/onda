@@ -247,6 +247,17 @@ do {
            "nor the plain song for the one with a band")
     let duet = Track(videoId: nil, title: "Hotline Bling (with Someone)", artists: ["Drake", "Someone"], duration: 267)
     expect(InnerTube.bestWiderCandidate(in: [official("Hotline Bling", 270)], wanted: duet) != nil, "a duet is taken when the note names its other artist")
+    // YouTube Music writes the guest in the language of the app (read from its answers on 2026-12-24).
+    let war = Track(videoId: nil, title: "War (feat. Lil Tjay)", artists: ["Pop Smoke", "Lil Tjay"], duration: 224)
+    for title in ["War (feat. Lil Tjay)", "War (con Lil Tjay)", "War (avec Lil Tjay)", "War (part. Lil Tjay)", "War（合作音乐人：Lil Tjay）",
+                  "War（feat. Lil Tjay）", "\u{202b}War (بمشاركة Lil Tjay)"] {
+        let translated = song(title, "Pop Smoke", video: "x", duration: 222)
+        expect(InnerTube.bestImportCandidate(in: [translated], wanted: war) != nil, "a guest in another language is the same song: \(title)")
+        expect(InnerTube.bestWiderCandidate(in: [InnerTube.Recording(track: translated, isOfficial: true)], wanted: war) != nil,
+               "in the wider search too: \(title)")
+    }
+    expect(InnerTube.bestWiderCandidate(in: [InnerTube.Recording(track: song("War (Lil Tjay Remix)", "Pop Smoke", video: "x", duration: 222), isOfficial: true)],
+                                        wanted: war) == nil, "but not the guest's remix")
     // Without a link to the artist the byline is plain text, after what YouTube Music calls the row in each
     // language of the app (read from its answers on 2026-12-24).
     for label in ["Song", "Brano", "Titre", "Canción", "Titel", "Música", "歌曲", "曲", "Композиция", "Şarkı", "أغنية",

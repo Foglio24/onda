@@ -5,6 +5,7 @@
 ### Fixed
 - **Songs that YouTube Music has only as the artist's own video are found when a playlist is imported**, such as "Hotline Bling", when the playlist says how long the song is. Users' uploads, covers, concerts and versions of another length are still left for you to choose, and the alternatives to choose from now include videos too.
 - "Cerca di nuovo i brani mancanti" is also there when the only songs left are the ones not found, and no longer adds a song that was taken off the Spotify playlist meanwhile.
+- With the iPhone in Chinese or Japanese, an import also recognizes the songs with a guest, whose title YouTube Music writes with wide brackets.
 - After an import, a sync and a new search of the missing songs had overlapped, Seaglass could go on saying that it was searching, and refuse every other import until it was opened again.
 - Songs found from the import's summary while a sync was running stay tied to the Spotify playlist, and a playlist unlinked during a sync stays unlinked.
 

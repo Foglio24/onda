@@ -178,7 +178,7 @@ struct InnerTube {
 
     /// What `baseTitle` leaves out: "Song (feat. X) - Remastered 2011" -> "feat. x", "remastered 2011".
     private static func titleNotes(_ title: String) -> Set<String> {
-        var rest = normalized(title)
+        var rest = normalized(title).folding(options: .widthInsensitive, locale: nil)
         var notes: [String] = []
         while let range = rest.range(of: #"[\(\[][^\)\]]*[\)\]]"#, options: .regularExpression) {
             notes.append(String(rest[range].dropFirst().dropLast()))
@@ -192,12 +192,13 @@ struct InnerTube {
 
     /// Words that name the same recording: who features in it, that it is the official video, a remaster.
     private static func isNeutralNote(_ note: String, guests: [String]) -> Bool {
-        if note.range(of: #"^(feat|ft|featuring|with|con)\b"#, options: .regularExpression) != nil {
+        // Who else is in it, whatever the language of the word before the name ("avec X", "part. X"). "Feat."
+        // is enough by itself; "with" and "con" also say what plays ("Con Banda"), so they need a known guest.
+        if note.range(of: #"^(feat|ft|featuring)\b"#, options: .regularExpression) != nil
+            || guests.contains(where: { !$0.isEmpty && note.contains($0) }) {
             // "feat. X, En Vivo" is a concert all the same.
             let version = #"[\(\)\[\]]|\s-\s|\b(live|vivo|concert|concierto|concerto|session|sessions|unplugged|version|versione|remix|acoustic|acustic[oa]|acoustique)\b"#
-            guard note.range(of: version, options: .regularExpression) == nil else { return false }
-            // "With" and "con" also say what plays ("Con Banda", "With Orchestra"): only the song's artists will do.
-            return note.hasPrefix("f") || guests.contains { !$0.isEmpty && note.contains($0) }
+            return note.range(of: version, options: .regularExpression) == nil
         }
         let patterns = [
             #"(the )?(official )?((music|lyrics?|hd|4k) )*(video|videoclip|audio|visuali[sz]er)( (hd|4k))?"#,
@@ -272,10 +273,10 @@ struct InnerTube {
         return score
     }
 
-    /// "Song (feat. X) - Remastered 2011" -> "Song"
+    /// "Song (feat. X) - Remastered 2011" -> "Song". In Chinese and Japanese the brackets are the wide ones.
     static func baseTitle(_ title: String) -> String {
         let cleaned = title
-            .replacingOccurrences(of: #"\s*[\(\[][^\)\]]*[\)\]]"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s*[\(\[（][^\)\]）]*[\)\]）]"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"\s+-\s+.*$"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
         return cleaned.isEmpty ? title : cleaned
