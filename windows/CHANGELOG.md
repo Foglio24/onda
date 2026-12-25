@@ -1,5 +1,11 @@
 # Seaglass for Windows changelog
 
+## 1.15.1 (2026-12-25)
+
+### Fixed
+- **"Dissolvenza incrociata" chosen while AutoMix's next mix was ready plays that very song's crossfade.** The mix already prepared, and its mark on the bar, used to stay: AutoMix was heard once more although the crossfade was chosen. "Senza pause" counts at once too.
+- The mark on the bar follows the crossfade's seconds as you change them.
+
 ## 1.15.0 (2026-12-23)
 
 ### Added

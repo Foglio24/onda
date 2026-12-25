@@ -133,7 +133,7 @@ object Player {
             combine(Prefs.normalizeVolume.state, Prefs.volumeLevel.state) { _, _ -> }.drop(1).collect { applyVolumeLevel() }
         }
         scope.launch {
-            Prefs.transition.state.collect { applyCrossfade() }
+            Prefs.transition.state.drop(1).collect { withContext(Dispatchers.Main) { transitionChosen() } }
         }
         scope.launch {
             Prefs.crossfadeSeconds.state.collect { applyCrossfade() }
@@ -156,9 +156,34 @@ object Player {
         }
     }
 
+    /** The crossfade's seconds, now and as they change; the bar's mark moves with them. */
     private fun applyCrossfade() {
-        engine.crossfade = crossfadeSeconds()
+        engine.crossfade = if (albumRun) 0.0 else crossfadeSeconds()
+        val duration = _state.value.duration
+        if (_mixMark.value != null && engine.nextTransition == null) {
+            _mixMark.value = if (engine.crossfade > 0 && duration > 0) duration - engine.crossfade else null
+        }
     }
+
+    /**
+     * "Passaggio tra i brani" chosen: it is what plays from this song on. AutoMix's mix, already made, goes
+     * with the next song, opened where the mix takes it from: it is opened again. Until 1.15.0 it played all
+     * the same. (A mix being heard plays on; the next one is what was chosen.)
+     */
+    private fun transitionChosen() {
+        albumRun = false
+        applyCrossfade()
+        if (engine.fading) return
+        _state.value = _state.value.copy(nextMix = null)
+        if (_state.value.current == null) return
+        if (engine.nextTransition != null) engine.queue(null)
+        _mixMark.value = null
+        preparedFor = -1
+        prepareNext()
+    }
+
+    /** The next song follows this one as their album has them (AutoMix's "Tieni l'album intero"): no crossfade. */
+    @Volatile private var albumRun = false
 
     private fun crossfadeSeconds(): Double = when (Prefs.transition.value) {
         "crossfade" -> Prefs.crossfadeSeconds.value.coerceIn(1.0, 12.0)
@@ -483,6 +508,7 @@ object Player {
         skipJob?.cancel()
         prepareJob?.cancel()
         preparedFor = -1
+        albumRun = false
         _mixMark.value = null
         val track = entry.track
         _state.value = _state.value.copy(isLoading = true, isPlaying = true, error = null, duration = track.duration ?: 0.0, format = null)
@@ -608,7 +634,7 @@ object Player {
             var transition: com.onda.seaglass.audio.automix.Transition? = null
             var startAt = 0.0
             // An album's songs played in order run into each other as the album has them, not mixed.
-            val albumRun = autoMix && Prefs.liveMix.value && Prefs.keepAlbum.value && !_state.value.shuffle && playing != null && sameAlbum(playing.track, entry.track)
+            albumRun = autoMix && Prefs.liveMix.value && Prefs.keepAlbum.value && !_state.value.shuffle && playing != null && sameAlbum(playing.track, entry.track)
             if (albumRun) Log.info("AutoMix: an album's songs in order: no mix")
             if (autoMix && !albumRun && playing != null && entry.track.videoId != playing.track.videoId) {
                 _state.value = _state.value.copy(nextMix = tr("Analisi dei brani…"))
@@ -653,7 +679,7 @@ object Player {
                 preparedFormat = opened.second
                 engine.queue(opened.first, transition)
                 // No mix and no crossfade into the next song of an album run: the songs run on, gapless.
-                engine.crossfade = if (albumRun) 0.0 else crossfadeSeconds()
+                applyCrossfade()
                 val planned = transition
                 val duration = _state.value.duration
                 _mixMark.value = when {
@@ -720,6 +746,7 @@ object Player {
             entry.id == repeatOneEntry?.id -> current.index
             else -> current.queue.indexOfFirst { it.id == entry.id }.takeIf { it >= 0 } ?: (current.index + 1)
         }
+        albumRun = false
         _state.value = current.copy(
             index = index.coerceAtMost(current.queue.lastIndex),
             duration = next.duration,
