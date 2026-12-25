@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.53.3",
+          "buildVersion": "131",
+          "date": "2026-12-25T11:06:33Z",
+          "localizedDescription": "Fixed\n- With \"Dissolvenza incrociata\" chosen, songs crossfade: AutoMix no longer plays in its place. Modalità serata, once on, stays on until it is turned off, and it always mixes with AutoMix, whatever the transition; the settings went on showing \"Dissolvenza incrociata\" and choosing it again did nothing. Now, with Modalità serata on, Impostazioni › Riproduzione › Transizioni says so, and choosing another transition turns it off. If a playlist's own Mix is what is playing, the same page says that too.\n- The crossfade lasts the seconds you chose. The next song was loaded only when its crossfade had to begin, so the two songs were heard together for less than that, down to a moment on a slow connection. Now it is readied in the last minute of the song playing. With Motore Seaglass, seconds raised while a song plays count from that song on.\n- In a playlist with its Mix on, the songs it can't mix crossfade for the seconds chosen in the settings, no longer always 5.\n- Turning AutoMix off and on again from the player or the queue no longer forgets that a crossfade was chosen.\n- A transition changed on another device and brought over by the account's sync counts at once, not at the next opening.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.53.3/Seaglass.ipa",
+          "size": 49299685,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.53.2",
           "buildVersion": "129",
           "date": "2026-12-24T16:23:38Z",
@@ -604,6 +613,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.53.3",
+      "identifier": "release-1.53.3",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-25T11:06:33Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.53.3",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.53.2",
       "identifier": "release-1.53.2",
