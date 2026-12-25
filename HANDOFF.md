@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.4 (build 133); 1.54.0 (132) goes to TestFlight only, see below | `v1.53.4`, the repository's "Latest"; AltStore source at 1.53.4 / 133 | `main` (it holds 1.54.0) |
+| iPhone, iPad, Mac | 1.53.4 (build 133); 1.54.0 (134) goes to TestFlight only, see below | `v1.53.4`, the repository's "Latest"; AltStore source at 1.53.4 / 133 | `main` (it holds 1.54.0) |
 | Android | 0.15.0 (versionCode 24), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.15.0` (not Latest) | `main`, `android/` |
 | Windows | 1.16.0 | `windows-v1.16.0` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -54,7 +54,8 @@ the account, and the account carries neither the link (`spotify-links.json`) nor
 only by that report, so importing again made a second copy, and an unlinked playlist had no button at all. Now its songs
 tell it (`Track.sourceIDs` holds each Spotify song's identity and does go through the account: `SpotifyLink.rows(recognizing:in:)`,
 `isCopy`), and the playlist's menu and Preferiti's have "Collega a Spotify". The link still stays on each device, on purpose.
-Not tried with a real Spotify account by us.
+Not tried with a real Spotify account by us. Uploaded to TestFlight on 2026-12-25 for the internal testers ("Carica su
+TestFlight"): once Apple approves 130, the build to add to the "Pubblico" group is 134, not 132.
 
 **Android 0.15.0 and Windows 1.16.0 (2026-12-25): playlists from the Spotify account.** The owner: "su android e windows
 manca l'importazione delle playlist tramite account spotify". Android had none; on Windows it was hidden inside the links'
@@ -77,7 +78,7 @@ the next song took to load: it is downloaded in the last minute now. `Tools/Cros
 the Mac app with a slow server. Android and Windows dropped nothing already prepared when the transition was changed: they
 do now. 1.53.3 was released from `main` with 1.53.2's files, then `main` went back to 1.54.0, build 132, with the same
 fix. **Build 130, in Apple's review, still has the bug**: 132 was uploaded to TestFlight on 2026-12-25 for the internal testers
-("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add 132 to the "Pubblico" group (one build of a
+("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add the newest (134, above) to the "Pubblico" group (one build of a
 version in review at a time).
 
 **TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
