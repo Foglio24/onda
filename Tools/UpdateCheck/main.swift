@@ -20,6 +20,19 @@ expect(!AppVersion.isNewer("1.5", than: "1.5.0"), "missing parts count as zero")
 expect(!AppVersion.isNewer("1.4.9", than: "1.5.0"), "an older release is not an update")
 expect(AppVersion.components("V1.6.0-beta") == [1, 6, 0], "suffixes after the number are ignored")
 
+// Which of the two versions of the app this is: run.sh builds this check once for each.
+#if TESTFLIGHT
+expect(Distribution.current == .testFlight, "a build made with TESTFLIGHT is TestFlight's")
+#else
+expect(Distribution.current == .github, "any other build is GitHub's: the published IPA and the Mac app")
+#endif
+expect(Distribution.github.updatesItself && !Distribution.testFlight.updatesItself,
+       "only the GitHub versions look for updates on GitHub")
+expect(Distribution.github.allowsDownloads && !Distribution.testFlight.allowsDownloads,
+       "only the GitHub versions save songs on the device")
+expect(Distribution.github.sellsPremium && !Distribution.testFlight.sellsPremium,
+       "TestFlight's has every feature open and nothing to buy")
+
 let body = """
 A new Home.\r
 \r

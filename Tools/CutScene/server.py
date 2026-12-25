@@ -1,5 +1,6 @@
 """Serves two files as YouTube serves a song's audio, on links that stop halfway: only what starts in the first part of
-a cut one is served, the rest is refused (403), or never answered. The address says which: /<song>/<lookup>/<opus|aac.m4a>,
+a cut one is served, the rest is refused (403), or never answered; "Slow" ones are whole, each answer two and a half
+seconds late. The address says which: /<song>/<lookup>/<opus|aac.m4a>,
 see `cut()`. Prints its port, then what is asked for (on the error output), until it is stopped."""
 import http.server
 import sys
@@ -14,7 +15,7 @@ def cut(song, lookup, name):
     """Whether this link stops halfway."""
     opus = name == "opus"
     return {"Once": lookup == 1, "Twice": lookup <= 2 and opus, "Thrice": lookup <= 2, "Stuck": opus,
-            "Plain": lookup == 1, "Ever": True}[song]
+            "Plain": lookup == 1, "Ever": True}.get(song, False)
 
 
 class Links(http.server.BaseHTTPRequestHandler):
@@ -23,6 +24,8 @@ class Links(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         _, song, lookup, name = self.path.split("/")
         song = song[3:-1]
+        if song.startswith("Slow"):
+            time.sleep(2.5)
         data, first = files[name], FIRST[name] if cut(song, int(lookup), name) else len(files[name])
         asked = self.headers.get("Range")
         low, high = 0, len(data)

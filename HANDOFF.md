@@ -31,13 +31,84 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-23
+## 2. State on 2026-12-24
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.0 (build 127) | `v1.53.0`, the repository's "Latest"; AltStore source at 1.53.0 / 127 | `main` |
-| Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
-| Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.53.4 (build 133); 1.54.0 (132) goes to TestFlight only, see below | `v1.53.4`, the repository's "Latest"; AltStore source at 1.53.4 / 133 | `main` (it holds 1.54.0) |
+| Android | 0.14.1 (versionCode 23), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.1` (not Latest) | `main`, `android/` |
+| Windows | 1.15.1 | `windows-v1.15.1` (not Latest) | branch **`windows`**, `windows/` |
+
+**1.54.0 is on TestFlight only (2026-12-24).** The owner first wrote "non pubblicare nulla su github o altstore", then
+that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
+la devo testare prima io", then "ok, carica la 1.54 su TestFlight dopo la 1.53.1". So `main` holds 1.54.0 (TestFlight is
+uploaded from there, and the account page Apple looks at is deployed from there) but **nobody releases it**: no `build.yml`
+with `release=true`, no AltStore, until the owner says that 1.54.0 can go out to everyone. This wins over `AGENTS.md`
+("Publishing"). The owner says that build 130 is in Apple's review for the public link since 2026-12-24 (external group
+"Pubblico"). Next: if approved, Create Public Link in that group; if rejected, start from Apple's message. The quick-play
+widget hasn't been tried on a real iPhone or in a car yet, as far as we know.
+
+**1.53.3 (2026-12-25): the crossfade that didn't play.** The owner: "quando metto la dissolvenza incrociata … continua a
+essere usato l'automix". Only Modalità serata (on until turned off, and it forces AutoMix) or a playlist's own Mix can do
+that with the crossfade stored; the settings said neither. What plays is now decided in one place, `TransitionRules`
+(`Models/SongTransition.swift`, checked by `Tools/TransitionCheck`): choosing another transition ends the evening, and the
+settings say what is playing. A playlist's Mix still wins, by design. The crossfade was also shorter than chosen by the time
+the next song took to load: it is downloaded in the last minute now. `Tools/CrossfadeScene` measures the seconds heard in
+the Mac app with a slow server. Android and Windows dropped nothing already prepared when the transition was changed: they
+do now. 1.53.3 was released from `main` with 1.53.2's files, then `main` went back to 1.54.0, build 132, with the same
+fix. **Build 130, in Apple's review, still has the bug**: 132 was uploaded to TestFlight on 2026-12-25 for the internal testers
+("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add 132 to the "Pubblico" group (one build of a
+version in review at a time).
+
+**TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
+for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.
+A public link goes through Apple's Beta App Review, which may well refuse Seaglass all the same (it plays YouTube Music
+without Google's permission): they know. Nothing gets hidden from Apple. AltStore stays unchanged and complete.
+- **Apple's version** is compiled with the condition `TESTFLIGHT` (`SEAGLASS_DISTRIBUTION=testflight`, `project.yml`):
+  `DownloadManager`'s code that downloads isn't in it (`Tools/check_downloads.sh` checks both apps), Premium isn't sold and
+  every feature is open (`AccountService.premiumEnabled` stays false), no look at GitHub's releases, no other
+  platforms named. What it asks the account page carries `edition=testflight`: the page then leaves out Premium and
+  Patreon (`server/account/public/account.js`). Both versions have "Elimina account", which opens the page at `view=delete`
+  (Apple's 5.1.1(v)). Songs downloaded by an earlier TestFlight build stay and can be played and deleted.
+- `testflight.yml`: run by hand on `main`; `archive` builds and checks, `upload` signs with the App Store Connect key and
+  uploads. A push to a working branch that changes the app runs `archive` alone: nothing else compiles this version. The
+  build number is `project.yml`'s, the run's number and its attempt (127.4.1): App Store Connect takes each only once. It
+  doesn't publish on its own: **after an iOS release, run it too**. A build lasts 90 days: the owner needs a new one
+  before then (the first, 1.53.0, ends about 2027-03-24). Internal testers get it at once; the public link's need Apple's
+  review of the first build of each version. The texts to fill in are in `Tools/TestFlight/REVIEW.md`.
+- It installs beside AltStore's (another identifier and signature), so its library starts empty: signing in to the
+  Seaglass account brings it over, not the downloaded files.
+- **CarPlay.** A CarPlay app needs an entitlement Apple grants on request (`com.apple.developer.carplay-audio`); the
+  request's text is in `Tools/TestFlight/REVIEW.md`, and the owner sends it. Until then the car has the "Avvio rapido"
+  widget (`QuickPlayWidget`, `Services/WidgetPlayback.swift`): iOS 26 shows small widgets in CarPlay with no entitlement.
+  **Never tried in a real car or on a locked iPhone**: its intents (`AudioPlaybackIntent`) run in the app, which the
+  system starts in the background, and wait until the music plays. Never lyrics on CarPlay's screen.
+- **Set-up, done on 2026-12-24** (kept as the record; `APPLE_TEAM_ID` had to be a Secret, not a Variable):
+  1. developer.apple.com/account → Certificates, Identifiers & Profiles → Identifiers: the App Group
+     `group.com.onda.player`; the App IDs `com.onda.player` and `com.onda.player.widgets`, both with App Groups, set to
+     that group. If `com.onda.player` is taken by someone else, stop: it needs another identifier in `project.yml` for this
+     build only, never for the IPA (updates there keep their data by that name).
+  2. App Store Connect: accept the agreement (Business), then Apps → + → New App: iOS, `com.onda.player`, SKU `seaglass`.
+     The name must be free on the App Store; it doesn't change the name on the Home Screen.
+  3. App Store Connect → Users and Access → Integrations → Team Keys: a key with the **Admin** role (App Manager's can't
+     use the certificate Apple keeps). Its `.p8` downloads once.
+  4. GitHub → Settings → Secrets and variables → Actions: `APPLE_TEAM_ID`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`,
+     `APPSTORE_PRIVATE_KEY` (the `.p8`'s text). Never in chat.
+  5. Then: `gh api -X POST repos/foglio24/onda/actions/workflows/testflight.yml/dispatches -f ref=main`, and in the app's
+     TestFlight tab an internal group with automatic distribution. Testers must be users of the account (Users and Access),
+     100 at most; the Marketing role is enough.
+
+**The Mac app signed and notarized (asked for on 2026-12-25: "ma su mac possiamo rendere l'app firmata?", then "si
+preparala").** The owner knows that their name can be read in the signature and that Apple can revoke the certificate,
+after which the app no longer opens. `build.yml`'s `mac` job signs ad hoc, under the hardened runtime, and runs every Mac
+check on that; `mac-sign` (`Tools/MacSigning/sign.sh`, only on `main`) signs that same app with the Developer ID, waits for
+Apple's notary service, staples the ticket and has the updater install it over the ad hoc one. A dispatch with
+`inputs[sign_mac]=true` does all this without publishing. The certificate was made on 2026-12-25 on Apple's site from a
+request made here (it can't come from the API key) and **expires on 2028-01-24**: apps already signed go on opening, new
+ones need a new certificate (same steps: a key and a request, the owner uploads it at developer.apple.com → Certificates →
+Developer ID Application, G2, then a `.p12` made with `openssl pkcs12 -legacy`, with `DeveloperIDG2CA.cer` in it, in base64).
+The first signed release is 1.53.4 (build 133, 2026-12-25: 1.53.3's app, released from `main` as 1.53.3 was); README, the
+site and its Mac guide say so. The next free iOS build number is 134.
 
 **The account's welcome screen (2026-12-23).** The owner asked whether to make the account compulsory. The advice was
 not yet (the service sends no emails, so a forgotten password locks someone out of their music; few users; privacy law),
@@ -111,6 +182,14 @@ answer in the message: ask the owner for a screenshot of it if the import still 
 longer sends `fetchLibraryTracks`. `SpotifySession.learn` now returns the read queries a page sent
 (ranked by name) and `SpotifyWeb` tries them until one answers with songs (or, for the Home, playlists);
 the message lists the queries tried. If it still fails, the next screenshot names them.
+1.53.1: a friend of the owner imported 241 songs and 110 were left to review: YouTube Music answered 403
+from about the 134th song on, and the import kept asking. Imports now go through
+`ImportPace` (`Services/ImportSearch.swift`: 100 searches at once, then one a second, five minutes'
+rest after a 403 or 429); the numbers come from that one recording, not from anything YouTube
+documents. Don't answer a refusal with retries or another client (SECURITY.md). 1.53.2: a song the songs' filter
+leaves out is looked up once more without it, and only an official recording with the same title, artist and
+length is taken (`InnerTube.bestWiderCandidate`). Android and Windows still
+import the old way.
 1.40.0 (the owner asked for "a Dolby Atmos made by you", then for anything that improves the sound):
 real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Audio spaziale Seaglass**
 remixes a song on five channels (C, L, R, Ls, Rs) from the karaoke's stems (`Player/SpatialUpmix.swift`:
@@ -595,6 +674,10 @@ released as a new `windows-v` minor version.
   line holds the path). Kill `seaglass.MainKt` instead.
 - Touch wording ("Tocca…") is wrong on a PC: use "Fai clic…".
 - iOS: `Tools/*Check` scripts run on macOS only; CI (`build.yml`) runs them.
+- **Don't move `main` to other workflow files while a release is running.** Android 0.14.1's first run (2026-12-25) passed
+  everything and then couldn't create its release: 403, "Resource not accessible by integration". In between, `main` had
+  gone from 1.53.3 back to 1.54.0, whose `build.yml` is different, and a workflow's own token can't tag a commit
+  whose workflow files are no longer those of a branch (the same release went through with `main` left alone). Wait for every release started from `main`, then move it.
 
 ## 8. Releasing the other apps (short version of `AGENTS.md`)
 

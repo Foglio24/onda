@@ -64,6 +64,22 @@ final class SpotifySync: ObservableObject {
         if id == Self.likedID { Library.shared.setLiked(tracks) } else { Library.shared.setTracks(tracks, in: id) }
     }
 
+    /// The songs that the import's summary can look up again: failed searches, and songs not found, which a
+    /// better search may find now.
+    func searchable(in playlist: Playlist) -> [PlaylistImportEntry] {
+        let entries = (playlist.importReport?.pending ?? []).filter { $0.issue == .searchFailed || $0.issue == .notFound }
+        return links[playlist.id]?.stillMissing(entries) ?? entries
+    }
+
+    /// Songs of a linked playlist's import found by a later search: the link's, as the others.
+    func found(_ entries: [PlaylistImportEntry], in playlistID: UUID) {
+        guard !entries.isEmpty, links[playlistID] != nil else { return }
+        for entry in entries {
+            if let videoId = entry.matchedVideoID { links[playlistID]?.found(entry.original, videoId: videoId) }
+        }
+        save()
+    }
+
     /// The playlist stays as it is; it just isn't updated from Spotify any more.
     func unlink(_ playlistID: UUID) {
         links[playlistID] = nil
@@ -169,19 +185,20 @@ final class SpotifySync: ObservableObject {
     /// Brings one playlist (or Preferiti) in step with what Spotify has now. A reading that isn't whole
     /// (Spotify didn't give its count, or gave more songs than were read) changes nothing once linked: a
     /// song missing from it may only be missing from the reading. The first sync of a link, which has
-    /// nothing to remove, takes it as it is.
+    /// nothing to remove, takes it as it is. The songs an earlier import or sync got no answer for are
+    /// looked up again, unless they are gone from Spotify; the ones that get none now wait for the next sync.
     @discardableResult
     func update(_ playlistID: UUID, with content: SpotifyPlaylistContent) async -> (added: Int, removed: Int) {
-        guard var link = links[playlistID], tracks(of: playlistID) != nil else { return (0, 0) }
+        guard let link = links[playlistID], tracks(of: playlistID) != nil else { return (0, 0) }
         guard content.isComplete || link.rows.isEmpty else {
             links[playlistID]?.lastError = String(localized: "Spotify non ha dato tutta la playlist: riprovo più tardi.")
             save()
             return (0, 0)
         }
         let songs = content.songs.compactMap { $0 }
-        let plan = SpotifySyncPlan.make(previous: link.rows,
-                                        current: songs.map { SpotifyLink.key(title: $0.title, artists: $0.artists) })
-        let wanted = plan.added.map { position -> PlaylistImportSource.Row in
+        let keys = songs.map { SpotifyLink.key(title: $0.title, artists: $0.artists) }
+        let lookedUp = SpotifySyncPlan.make(previous: link.rows, current: keys).added
+        let wanted = lookedUp.map { position -> PlaylistImportSource.Row in
             let song = songs[position]
             return PlaylistImportSource.Row(track: Track(videoId: nil, title: song.title, artists: song.artists,
                                                          album: song.album, duration: song.durationSeconds))
@@ -189,22 +206,36 @@ final class SpotifySync: ObservableObject {
         let matches = await PlaylistImporter.shared.matchRows(wanted)
         guard !Task.isCancelled else { return (0, 0) }
         var found: [Int: Track] = [:]
-        for (index, position) in plan.added.enumerated() where matches.indices.contains(index) {
-            if case .matched(let track) = matches[index], track.videoId != nil {
+        var unanswered = Set<Int>()
+        for (index, position) in lookedUp.enumerated() where matches.indices.contains(index) {
+            switch matches[index] {
+            case .matched(let track) where track.videoId != nil:
                 found[position] = track.retainingIdentity(of: wanted[index].track)
+            case .issue(.searchFailed): unanswered.insert(position)
+            default: break
             }
         }
-        // The songs as they are now: the user may have changed them while they were looked up.
-        guard let current = tracks(of: playlistID) else { return (0, 0) }
-        let result = SpotifySyncPlan.apply(plan, found: found, to: current,
+        let refusal = unanswered.isEmpty ? nil : await ImportPace.shared.refusal
+        // Everything as it is now, as the search may have taken minutes: the user may have changed the songs,
+        // found some from the import's summary, or unlinked the playlist. The plan's positions are Spotify's,
+        // so they are the ones looked up.
+        guard var link = links[playlistID], let current = tracks(of: playlistID) else { return (0, 0) }
+        let plan = SpotifySyncPlan.make(previous: link.rows, current: keys)
+        unanswered.formUnion(Set(plan.added).subtracting(lookedUp))
+        let result = SpotifySyncPlan.apply(plan, found: found, unanswered: unanswered, to: current,
                                            newAtStart: playlistID == Self.likedID && !link.rows.isEmpty)
         let before = Set(current.compactMap(\.videoId)), after = Set(result.tracks.compactMap(\.videoId))
         if result.tracks != current { setTracks(result.tracks, of: playlistID) }
         link.rows = result.rows
         link.lastSync = .now
-        link.lastError = nil
+        link.lastError = refusal?.localizedDescription
         links[playlistID] = link
         save()
+        // Still without an answer, they stay in the import's summary, which says so.
+        let onSpotify = Set(link.rows.map(\.key))
+        try? await PlaylistImporter.shared.searchAgain(playlistID) {
+            $0.issue == .searchFailed && onSpotify.contains(SpotifyLink.key(of: $0.original))
+        }
         return (after.subtracting(before).count, before.subtracting(after).count)
     }
 

@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.54.0 (2026-12-24)
+
+### Added
+- **"Avvio rapido", a widget that starts the music with one tap**: Preferiti (in random order), Ultima playlist (the one you opened last) and Radio (from one of the last songs you listened to). It works with Seaglass closed, on the iPhone's and iPad's Home Screen. On an iPhone, iOS 26 shows it in the car too, among CarPlay's widgets, in cars with a touchscreen: add it in the iPhone's Impostazioni › Generali › CarPlay › your car.
+- **"Elimina account" in the app** (Impostazioni › Account): it opens the account's page where the deletion is confirmed.
+
+### Changed
+- **A version for TestFlight's public link**, made for Apple's review: it streams only, without saving music for offline listening, and has nothing to buy, with every feature open to everyone. The version on GitHub and AltStore stays complete, downloads and Premium included.
+
+## 1.53.4 (2026-12-25)
+
+### Changed
+- **On a Mac, Seaglass opens like any other app.** It is signed with an Apple developer certificate and checked by Apple for malware (notarized), so macOS no longer refuses it the first time and there is no "Open Anyway" to look for in Privacy & Security. Your library, downloads and settings stay where they are. After this update macOS may ask once for the Mac's password, to let the signed app read the account's sign-in from the keychain, and once more for the microphone, the position or the Photos if you use them.
+- Nothing changes on iPhone and iPad.
+
+## 1.53.3 (2026-12-25)
+
+### Fixed
+- **With "Dissolvenza incrociata" chosen, songs crossfade: AutoMix no longer plays in its place.** Modalità serata, once on, stays on until it is turned off, and it always mixes with AutoMix, whatever the transition; the settings went on showing "Dissolvenza incrociata" and choosing it again did nothing. Now, with Modalità serata on, Impostazioni › Riproduzione › Transizioni says so, and choosing another transition turns it off. If a playlist's own Mix is what is playing, the same page says that too.
+- **The crossfade lasts the seconds you chose.** The next song was loaded only when its crossfade had to begin, so the two songs were heard together for less than that, down to a moment on a slow connection. Now it is readied in the last minute of the song playing. With Motore Seaglass, seconds raised while a song plays count from that song on.
+- In a playlist with its Mix on, the songs it can't mix crossfade for the seconds chosen in the settings, no longer always 5.
+- Turning AutoMix off and on again from the player or the queue no longer forgets that a crossfade was chosen.
+- A transition changed on another device and brought over by the account's sync counts at once, not at the next opening.
+
+## 1.53.2 (2026-12-24)
+
+### Fixed
+- **Songs that YouTube Music has only as the artist's own video are found when a playlist is imported**, such as "Hotline Bling", when the playlist says how long the song is. Users' uploads, covers, concerts and versions of another length are still left for you to choose, and the alternatives to choose from now include videos too.
+- "Cerca di nuovo i brani mancanti" is also there when the only songs left are the ones not found, and no longer adds a song that was taken off the Spotify playlist meanwhile.
+- With the iPhone in Chinese or Japanese, an import also recognizes the songs with a guest, whose title YouTube Music writes with wide brackets.
+- After an import, a sync and a new search of the missing songs had overlapped, Seaglass could go on saying that it was searching, and refuse every other import until it was opened again.
+- Songs found from the import's summary while a sync was running stay tied to the Spotify playlist, and a playlist unlinked during a sync stays unlinked.
+
+## 1.53.1 (2026-12-24)
+
+### Fixed
+- **Importing a long playlist from Spotify no longer leaves out half of it.** After a hundred or more searches in a row YouTube Music refuses them for some minutes, and Seaglass kept asking: every song left ended in "Da controllare", even the best-known ones, and playlists imported just after came out empty. Now the first hundred searches go out at once and the others one per second, and at the first refusal Seaglass stops and leaves YouTube Music alone for five minutes.
+- **The songs left out come back all together.** "Cerca di nuovo i brani mancanti", in the import's summary, looks them all up and puts each where it was in the original playlist. It works on playlists imported before this version too. A playlist kept in sync with Spotify does it by itself at the next sync.
+- **The Spotify sync no longer forgets a song** whose search got no answer: it looks it up again the next time. It used to take it for one already known, and never tried again.
+- When YouTube Music refuses a request, Seaglass says so and to try again in a few minutes, instead of only giving the error's number.
+
+### Changed
+- While songs are being imported the screen stays on, so that the iPhone doesn't lock itself halfway.
+
 ## 1.53.0 (2026-12-23)
 
 ### Added

@@ -262,6 +262,12 @@ try {
   check(response.headers.get("Location") === "/account?login=app&view=register", "app login start on the sign-up", response.headers.get("Location"));
   response = await call("GET", `/v1/auth/start?challenge=${challenge}&state=${appState}&view=developer`, { cookies: new Map() });
   check(response.headers.get("Location") === "/account?login=app", "app login start with another view", response.headers.get("Location"));
+  // TestFlight's version says so, and the page leaves Premium out (it isn't sold there).
+  const fromTestFlight = { "CF-Connecting-IP": "203.0.113.12" };
+  response = await call("GET", `/v1/auth/start?challenge=${challenge}&state=${appState}&view=register&edition=testflight`, { cookies: new Map(), headers: fromTestFlight });
+  check(response.headers.get("Location") === "/account?login=app&view=register&edition=testflight", "TestFlight's login start", response.headers.get("Location"));
+  response = await call("GET", `/v1/auth/start?challenge=${challenge}&state=${appState}&edition=other`, { cookies: new Map(), headers: fromTestFlight });
+  check(response.headers.get("Location") === "/account?login=app", "login start with an unknown edition", response.headers.get("Location"));
   response = await call("POST", "/v1/auth/login", { body: { email, password }, cookies: appBrowser });
   const callback = new URL(response.data?.redirect ?? "invalid:");
   check(callback.protocol === "com.onda.player.auth:" && callback.searchParams.get("state") === appState, "app callback", response.data);
@@ -322,6 +328,18 @@ try {
   const replay = new Map();
   response = await call("GET", webLink.pathname + webLink.search, { cookies: replay });
   check(response.status === 303 && !replay.has("__Host-seaglass-session"), "a web link works once", response.status);
+  // Deleting the account starts in the app too, and TestFlight's version says which it is.
+  for (const [body, location] of [
+    [{ view: "delete" }, "/account?view=delete"],
+    [{ view: "delete", edition: "testflight" }, "/account?view=delete&edition=testflight"],
+    [{ view: "account", edition: "testflight" }, "/account?edition=testflight"],
+    [{ view: "developer", edition: "https://example.com" }, "/account"],
+  ]) {
+    response = await call("POST", "/v1/auth/web-link", { bearer: token, origin: null, body, headers: fromTestFlight });
+    const link = new URL(response.data?.url ?? "invalid:");
+    response = await call("GET", link.pathname + link.search, { cookies: new Map() });
+    check(response.status === 303 && response.headers.get("Location") === location, `web link to ${location}`, response.headers.get("Location"));
+  }
   response = await call("POST", "/v1/auth/web-link", { cookies: browser, body: {} });
   check(response.status === 403, "only the app makes web links", response.status);
 
@@ -572,14 +590,16 @@ try {
   check(response.status === 400, "parallel wrong codes end the code too", response.data);
 
   // Signing in with the reset password, signing out everywhere, deleting the account (with
-  // everything that went with it).
-  response = await call("GET", "/v1/auth/start?client=web", { cookies: browser });
-  response = await call("POST", "/v1/auth/login", { body: { email, password: "reset pass#1" }, cookies: browser });
+  // everything that went with it). From another address: the checks above come close to the 20
+  // sign-in requests a minute the service allows each one.
+  const later = { "CF-Connecting-IP": "203.0.113.11" };
+  response = await call("GET", "/v1/auth/start?client=web", { cookies: browser, headers: later });
+  response = await call("POST", "/v1/auth/login", { body: { email, password: "reset pass#1" }, cookies: browser, headers: later });
   check(response.status === 200, "login with the reset password", response.data);
   response = await call("DELETE", "/v1/sessions", { cookies: browser });
   check(response.status === 204 && !browser.has("__Host-seaglass-session"), "signed out everywhere", response.status);
-  response = await call("GET", "/v1/auth/start?client=web", { cookies: browser });
-  response = await call("POST", "/v1/auth/login", { body: { email, password: "reset pass#1" }, cookies: browser });
+  response = await call("GET", "/v1/auth/start?client=web", { cookies: browser, headers: later });
+  response = await call("POST", "/v1/auth/login", { body: { email, password: "reset pass#1" }, cookies: browser, headers: later });
   check(response.status === 200, "login again", response.data);
   response = await call("DELETE", "/v1/account", { cookies: browser, body: { confirm: "yes" } });
   check(response.status === 400, "deletion needs the confirmation", response.status);

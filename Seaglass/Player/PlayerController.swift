@@ -297,6 +297,9 @@ final class PlayerController: ObservableObject {
     private var karaokeTrackID: String?
     /// Seconds of fade-in for the song being loaded as part of a crossfade.
     private var pendingFadeIn: TimeInterval?
+    /// Brings the next song's audio to the device before a crossfade (see `prepareCrossfade`), and which song.
+    private var crossfadeCopyTask: Task<Void, Never>?
+    private var crossfadeCopyAsked: String?
     /// Catalogue length of the song fading out, to know how much of it is left.
     private var outgoingLength: TimeInterval = 0
     private var nowPlayingArtwork: MPMediaItemArtwork?
@@ -1889,6 +1892,8 @@ final class PlayerController: ObservableObject {
         retryTask?.cancel()
         upgradeTask?.cancel()
         prefetchTask?.cancel()
+        crossfadeCopyTask?.cancel()
+        crossfadeCopyAsked = nil
         lyricsPrefetchTask?.cancel()
         karaokeTask?.cancel()
         // With the karaoke on, or around the listener, this song's separation may have begun during the one before:
@@ -2593,6 +2598,8 @@ final class PlayerController: ObservableObject {
     private func stopPreparationWork() {
         upgradeTask?.cancel()
         prefetchTask?.cancel()
+        crossfadeCopyTask?.cancel()
+        crossfadeCopyAsked = nil
         lyricsPrefetchTask?.cancel()
         karaokeTask?.cancel()
         stopNextParts()
@@ -2802,6 +2809,7 @@ final class PlayerController: ObservableObject {
         // What's left of the song, in real time at the tempo it plays.
         let left = outgoingPlayer.map { max(0.5, (outgoingLength - $0.currentTime().seconds) / Double(max(0.5, $0.rate))) }
         if let fadeIn = pendingFadeIn {
+            if LaunchScene.isActive { print(String(format: "crossfade: %.2f s heard", left ?? 0)) }
             pendingFadeIn = nil
             let target = player
             fadeInTask?.cancel()
@@ -2838,16 +2846,38 @@ final class PlayerController: ObservableObject {
         isPlaying = player.timeControlStatus != .paused
     }
 
-    /// Equal-power fade, so the overall loudness stays steady while two songs overlap.
+    /// Equal-power fade, so the overall loudness stays steady while two songs overlap. By the clock: counted
+    /// in steps, each a little late, a long one outlasted the song it faded out.
     private static func fade(_ target: AVPlayer, in fadingIn: Bool, over duration: TimeInterval) async {
         let start = PlaybackVolume.shared.level(of: target)
-        let steps = max(1, Int(duration * 25))
-        for step in 1...steps {
+        let began = ProcessInfo.processInfo.systemUptime
+        var progress: Float = 0
+        while progress < 1 {
             try? await Task.sleep(for: .milliseconds(40))
             if Task.isCancelled { return }
-            let progress = Float(step) / Float(steps)
+            progress = Float(min(1, (ProcessInfo.processInfo.systemUptime - began) / max(0.04, duration)))
             PlaybackVolume.shared.setLevel(fadingIn ? sin(progress * .pi / 2) : start * cos(progress * .pi / 2),
                                            for: target)
+        }
+    }
+
+    /// How long before its moment a crossfade asks for the next song, which takes that long to be heard from a
+    /// file on the device.
+    private static let crossfadeLead = 0.5
+
+    /// The next song's audio on the device by the time a plain crossfade begins. Asked for only then, over the
+    /// network, it came in seconds later, and the two overlapped for that much less than the seconds chosen.
+    /// It is the copy the song then plays from: nothing is downloaded twice.
+    private func prepareCrossfade(into next: Track) {
+        guard crossfadeCopyAsked != next.id, let videoId = next.videoId, !next.isLocal,
+              (next.duration ?? 0) <= AutoMixLibrary.lengthLimit else { return }
+        crossfadeCopyAsked = next.id
+        crossfadeCopyTask?.cancel()
+        crossfadeCopyTask = Task {
+            async let file = self.analysisFile(for: next, videoId: videoId)
+            // Its volume too, which a song's start waits for.
+            async let gain = self.volumeGain(for: next)
+            _ = await (file, gain)
         }
     }
 
@@ -2864,9 +2894,27 @@ final class PlayerController: ObservableObject {
     /// needs Premium and there is none.
     private var transitionSetting: SongTransition {
         // Modalità serata is AutoMix pushed further: on, the transitions are AutoMix's whatever the setting.
-        if partyActive { return .autoMix }
-        let setting = Preferences.songTransitionSetting
-        return setting == .autoMix && !AccountService.shared.unlocks(.autoMix) ? .crossfade : setting
+        TransitionRules.playing(chosen: Preferences.songTransitionSetting, partyOn: partyActive,
+                                autoMixUnlocked: AccountService.shared.unlocks(.autoMix))
+    }
+
+    /// The playlist playing has its Mix on, which plays whatever is chosen in "Transizioni" (which says so).
+    var playsPlaylistMix: Bool { playlistMix != nil }
+
+    /// "Transizioni" chosen in the settings: what is chosen plays, from this song on. Modalità serata, left on,
+    /// would go on mixing with AutoMix: it goes off with any other choice.
+    func chooseTransition(_ value: SongTransition) {
+        let defaults = UserDefaults.standard
+        defaults.set(value.rawValue, forKey: Preferences.songTransition)
+        if value == .crossfade, Preferences.crossfadeSeconds < 1 {
+            defaults.set(Preferences.defaultCrossfade, forKey: Preferences.crossfade)
+        }
+        if defaults.bool(forKey: PartyMode.onKey), !TransitionRules.partyStaysOn(choosing: value) {
+            // (Plans the next transition again too.)
+            PartySession.shared.setOn(false)
+        } else {
+            applyTransitionPreference()
+        }
     }
 
     /// AutoMix (the setting) or a playlist's Mix makes the transitions.
@@ -2922,15 +2970,8 @@ final class PlayerController: ObservableObject {
     }
 
     private var plainCrossfadeSeconds: Double {
-        if playlistMix != nil { return 5 }
-        switch transitionSetting {
-        case .off:
-            return 0
-        case .crossfade:
-            return max(1, Preferences.crossfadeSeconds)
-        case .autoMix:
-            return 5
-        }
+        TransitionRules.crossfade(playing: transitionSetting, seconds: Preferences.crossfadeSeconds,
+                                  playlistMix: playlistMix != nil)
     }
 
     /// Applies a change of "Transizioni tra brani".
@@ -4403,9 +4444,13 @@ final class PlayerController: ObservableObject {
             // Plain playback, as the policy decided: the next song when this one ends.
         } else {
             let crossfade = plainCrossfadeSeconds
-            if crossfade > 0, outgoingPlayer == nil, canCrossfade, length > crossfade * 3, remaining <= crossfade {
-                beginCrossfade(remaining: max(0.5, remaining), length: length)
-                return
+            if crossfade > 0, outgoingPlayer == nil, canCrossfade, length > crossfade * 3 {
+                if remaining <= crossfade + Self.crossfadeLead {
+                    beginCrossfade(remaining: max(0.5, remaining), length: length)
+                    return
+                }
+                // One to download waits for this one's last minute, as on Seaglass's engine.
+                if remaining < 60, !mixesTransitions, let next = nextTrack { prepareCrossfade(into: next) }
             }
         }
         if remaining < -1.5 {

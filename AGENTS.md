@@ -15,11 +15,18 @@ iPad, Mac and Windows apps keep the library in sync. It comes in three apps:
   with XcodeGen. The sources are in `Seaglass/` (`App`, `Models`, `Player`, `Services`, `Views`,
   `Utilities`). It is distributed as an unsigned IPA for sideloading and through an AltStore source.
   The same target also builds for Macs with Apple silicon (Mac Catalyst, iPad idiom, macOS 26 or
-  later): CI signs it ad hoc, without the sandbox, sets `UIApplicationSupportsMultipleScenes` in
+  later): CI signs it with the owner's Developer ID and has Apple notarize it (`Tools/MacSigning`,
+  only when releasing; ad hoc in its checks), without the sandbox, sets `UIApplicationSupportsMultipleScenes` in
   its Info.plist (so it keeps playing with its window closed) and publishes `Seaglass-mac.zip`
   beside the IPA. Its AppKit plug-in (`Mac/Bridge`, target `SeaglassMac`, embedded in the Mac
   build only) puts it in the menu bar and installs updates; the app talks to it through
   `Seaglass/Services/MacBridge.swift`.
+  Apple has a version of its own, for TestFlight's public link (`testflight.yml`), compiled with the
+  Swift condition `TESTFLIGHT`: no downloads (the code isn't in it: `DownloadManager`), nothing to buy
+  (every Premium feature open to everyone) and no updates from GitHub. Screens ask
+  `Seaglass/Services/Distribution.swift` with an ordinary `if`, so that the texts of both versions are
+  compiled, and checked, in the normal build; `#if TESTFLIGHT` is only for code that must not be there.
+  Neither version hides anything from Apple's review: what it can't have is left out.
   Mac-only behaviour checks `ProcessInfo.processInfo.isMacCatalystApp` (so its text is compiled,
   and checked, in the iOS build too) or `#if targetEnvironment(macCatalyst)`.
 - **Android**: Kotlin, Jetpack Compose and Media3, in `android/`, for Android 10 or later. It is
@@ -37,8 +44,8 @@ Other folders:
 - `Tools/` holds the iOS checks (one folder each, run with `bash Tools/<Name>/run.sh`), the logo
   (`python3 Tools/Brand/make.py` draws it and writes every icon and banner) and the
   release, localization and download-count scripts.
-- `.github/workflows/` holds CI: `build.yml` (iOS), `android.yml`, `windows.yml`, the AltStore
-  source and the download counter.
+- `.github/workflows/` holds CI: `build.yml` (iOS), `testflight.yml` (iOS for TestFlight),
+  `android.yml`, `windows.yml`, the AltStore source and the download counter.
 - `server/account/` holds the account service: a Cloudflare Worker with D1 and the account's web
   page, deployed by `.github/workflows/account.yml` (see its README). As on Spotify, the account
   is managed on the page; the app (`Seaglass/Services/Account.swift`) signs in, shows it and syncs
@@ -98,6 +105,8 @@ Other folders:
     EqualizerCheck, AutoMixCheck and the others listed in `build.yml`.
   - `python3 Tools/check_localization.py` checks the translations against the strings the
     compiler found, and `python3 Tools/check_images.py` checks the images.
+  - `python3 Tools/check_privacy.py` checks `Seaglass/PrivacyInfo.xcprivacy` against the APIs the code
+    uses; the data it declares must stay the same as in the account's privacy notice.
 
 ## Publishing
 

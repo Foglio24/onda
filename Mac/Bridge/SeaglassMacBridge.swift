@@ -386,8 +386,8 @@ final class SeaglassMacBridge: NSObject, NSMenuDelegate {
     /// an app opened from Downloads from a copy elsewhere until it's moved) and in a folder it can write.
     // MARK: Keychain
 
-    /// A password in the login keychain, with macOS's file-based keychain API: an ad hoc signed Mac
-    /// Catalyst app's own keychain calls can fail where this works. Nil value removes it.
+    /// A password in the login keychain, with macOS's file-based keychain API: a Mac Catalyst app's
+    /// own keychain calls, without the entitlements for them, can fail where this works. Nil value removes it.
     @objc func keychainSet(_ request: NSDictionary) -> NSNumber {
         guard let service = request["service"] as? String, let account = request["account"] as? String else {
             return NSNumber(value: errSecParam)

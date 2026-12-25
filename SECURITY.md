@@ -73,7 +73,7 @@ Out of scope:
     Mac. Only a locally generated audio fingerprint is sent, not the recorded audio. Artwork
     and optional catalog links in the response are accepted only over HTTPS.
 - **Last.fm credentials.** On iOS the Last.fm API secret and session key are kept in the
-  Keychain; on a Mac, in the Mac's login keychain (the app is signed ad hoc, without the
+  Keychain; on a Mac, in the Mac's login keychain (the app is signed without the
   entitlements the iOS keychain needs there).
 - **Account sign-in.** The app signs in through the account page in a private sign-in sheet
   (`ASWebAuthenticationSession`, never sharing the browser's cookies). The page returns a
@@ -144,7 +144,23 @@ Treat a change that breaks any of these as **P0** (secrets, updates) or **P1** (
   passwords. Signing keys don't go in `android-builds` or any other branch either.
 - The only key material in the repository is the public certificate
   `android/signing/seaglass-cert.pem`. The Android signing key lives in the
-  `ANDROID_SIGNING_KEY` secret.
+  `ANDROID_SIGNING_KEY` secret. The App Store Connect key that signs and uploads TestFlight's
+  builds lives in `APPSTORE_PRIVATE_KEY` (with `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID` and
+  `APPLE_TEAM_ID`): it can do anything on the owner's Apple developer account, so in
+  `testflight.yml` only the job that signs and uploads sees it, on `main`, and that job runs no
+  third-party action or build tool. Apple keeps the distribution certificate: none is stored. The
+  signed app is never kept as an artifact, and Apple's messages reach the public log without the
+  account holder's name or email (`Tools/TestFlight/upload.sh`).
+- The Mac app is signed with the owner's Developer ID certificate, whose private key lives in the
+  `MACOS_CERTIFICATE_P12` secret (its password in `MACOS_CERTIFICATE_PASSWORD`). Who has them can sign
+  any Mac app in the owner's name. Only `build.yml`'s `mac-sign` job sees them, and the App Store
+  Connect key it sends the app to Apple's notary service with: on `main`, with no third-party action
+  or build tool, in a keychain deleted right after. The owner's name is in the app's signature (they
+  know, and agreed), never in the public log (`Tools/MacSigning/sign.sh`). Don't loosen any of this,
+  and don't publish a Mac app that isn't notarized.
+- TestFlight's version saves no media from YouTube (Apple's guideline 5.2.3): the code that downloads
+  isn't compiled in it, and `Tools/check_downloads.sh` checks the finished app. Don't add it back
+  behind a setting, a flag from the server or a hidden gesture, there or in anything Apple reviews.
 - Credentials the user enters (Last.fm) and the account's session token go in the Keychain on
   iOS (the login keychain on a Mac),
   never in `UserDefaults`, files in Documents, logs or diagnostics. The same applies on Android when Last.fm arrives:

@@ -93,7 +93,7 @@
     <!-- Signed in -->
     <section id="view-overview" hidden>
       <div class="hero">
-        <div class="plan" id="plan">
+        <div class="plan premium-only" id="plan">
           <p class="eyebrow" data-t="yourPlan">Il tuo piano</p>
           <h2 id="plan-name"></h2>
           <p id="plan-detail"></p>
@@ -113,7 +113,7 @@
       <div class="list">
         <button class="row" type="button" data-go="profile"><span class="icon">👤</span><span data-t="editProfile">Modifica profilo</span><span class="chevron">›</span></button>
         <button class="row" type="button" data-go="password"><span class="icon">🔑</span><span data-t="changePassword">Cambia password</span><span class="chevron">›</span></button>
-        <button class="row" type="button" data-go="membership"><span class="icon">★</span><span data-t="membership">Seaglass Premium</span><span class="chevron">›</span></button>
+        <button class="row premium-only" type="button" data-go="membership"><span class="icon">★</span><span data-t="membership">Seaglass Premium</span><span class="chevron">›</span></button>
         <a class="row" href="/developer" id="developer-row" hidden><span class="icon">📊</span><span data-t="developer">Sviluppatore</span><span class="chevron">›</span></a>
       </div>
 
@@ -216,8 +216,8 @@
     <section class="panel" id="view-delete" hidden>
       <button class="link back" type="button" data-go="overview" data-t="back">Indietro</button>
       <h1 data-t="deleteAccount">Elimina account</h1>
-      <p class="lead" data-t="deleteLead">Eliminiamo subito l'account e tutto ciò che è sincronizzato: playlist, brani che ti piacciono, cronologia, preferenze e i collegamenti a Patreon e YouTube. Sui dispositivi la libreria resta, ma non si sincronizza più. Non si può annullare.</p>
-      <p class="muted" data-t="deletePatreon">L'eventuale abbonamento su Patreon si annulla su Patreon.</p>
+      <p class="lead" data-t="deleteLead" data-t-without-premium="deleteLeadWithoutPremium">Eliminiamo subito l'account e tutto ciò che è sincronizzato: playlist, brani che ti piacciono, cronologia, preferenze e i collegamenti a Patreon e YouTube. Sui dispositivi la libreria resta, ma non si sincronizza più. Non si può annullare.</p>
+      <p class="muted premium-only" id="delete-patreon" data-t="deletePatreon">L'eventuale abbonamento su Patreon si annulla su Patreon.</p>
       <form id="delete-form" novalidate>
         <label><span data-t="deleteConfirm">Per confermare scrivi la tua email</span><input name="email" type="email" autocomplete="off" required maxlength="254"></label>
         <p class="error" role="alert" hidden></p>
@@ -237,7 +237,7 @@
   <footer class="foot">
     <p id="support" hidden><span data-t="support"></span> <a id="support-link"></a></p>
     <p><a href="/privacy" data-t="privacy">Informativa sulla privacy</a></p>
-    <p data-t="footer">Seaglass non è affiliato a YouTube né a Patreon.</p>
+    <p data-t="footer" data-t-without-premium="footerWithoutPremium">Seaglass non è affiliato a YouTube né a Patreon.</p>
   </footer>
 </body>
 </html>

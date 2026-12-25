@@ -111,6 +111,8 @@ final class SpotifyAccountImport: ObservableObject {
         }
         try Task.checkCancellation()
         if outcomes.isEmpty && notes.isEmpty { throw ImportError.empty }
+        // Why songs, albums or artists are missing, when it is YouTube Music that stopped answering.
+        if let refusal = await ImportPace.shared.refusal { notes.append(refusal.localizedDescription) }
         return Result(outcomes: outcomes, stopped: nil, notes: notes)
     }
 
@@ -180,7 +182,7 @@ final class SpotifyAccountImport: ObservableObject {
             guard !Task.isCancelled else { break }
             status = String(localized: "Album \(index + 1) di \(albums.count): \(album.name)")
             let query = ([album.name] + album.artists.prefix(1)).joined(separator: " ")
-            guard let results = try? await InnerTube.shared.searchCatalog(query) else { continue }
+            guard let results = try? await ImportPace.shared.ask({ try await InnerTube.shared.searchCatalog(query) }) else { continue }
             let candidates = ([results.top].compactMap { $0 }.filter { $0.kind == .album } + results.albums)
             guard let position = SpotifyMatch.album(title: album.name, artists: album.artists,
                                                     candidates: candidates.map { (title: $0.title, subtitle: $0.subtitle) }) else { continue }
@@ -200,12 +202,12 @@ final class SpotifyAccountImport: ObservableObject {
         for (index, artist) in artists.enumerated() {
             guard !Task.isCancelled else { break }
             status = String(localized: "Artista \(index + 1) di \(artists.count): \(artist.name)")
-            guard let results = try? await InnerTube.shared.searchCatalog(artist.name) else { continue }
+            guard let results = try? await ImportPace.shared.ask({ try await InnerTube.shared.searchCatalog(artist.name) }) else { continue }
             let candidates = ([results.top].compactMap { $0 } + results.artists).filter(\.isArtist)
             guard let position = SpotifyMatch.name(artist.name, candidates: candidates.map(\.title)) else { continue }
             let item = candidates[position]
             var songs: [Track]?
-            if found < Self.artistsWithSongs, let page = try? await InnerTube.shared.artist(item.id) {
+            if found < Self.artistsWithSongs, let page = try? await ImportPace.shared.ask({ try await InnerTube.shared.artist(item.id) }) {
                 songs = Array(page.topSongs.prefix(5))
             }
             SavedCatalog.shared.follow(artist: SavedItem(id: item.id, title: item.title, subtitle: "",
@@ -221,7 +223,7 @@ final class SpotifyAccountImport: ObservableObject {
         for (index, show) in shows.enumerated() {
             guard !Task.isCancelled else { break }
             status = String(localized: "Podcast \(index + 1) di \(shows.count): \(show.name)")
-            guard let results = try? await InnerTube.shared.searchPodcasts(show.name),
+            guard let results = try? await ImportPace.shared.ask({ try await InnerTube.shared.searchPodcasts(show.name) }),
                   let position = SpotifyMatch.name(show.name, candidates: results.map(\.title), allowContaining: true)
             else { continue }
             matched.append(results[position])

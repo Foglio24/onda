@@ -52,7 +52,8 @@ enum UpdateError: LocalizedError {
 /// or downloads its IPA, as chosen in Settings. Installing stays manual (Sideloadly, AltStore…):
 /// iOS doesn't let a sideloaded app replace itself. A Mac does: there the update is downloaded,
 /// checked and staged by the app itself (`updateMac`). It asks before restarting, or installs when
-/// Seaglass next quits normally.
+/// Seaglass next quits normally. TestFlight's build has its updates from TestFlight, and never looks
+/// here (`Distribution`).
 @MainActor
 final class AppUpdater: ObservableObject {
     static let shared = AppUpdater()
@@ -130,7 +131,7 @@ final class AppUpdater: ObservableObject {
 
     /// At launch the sheet shows up at most once a day for the same version; a manual check always shows it.
     func check(userInitiated: Bool) async {
-        guard status != .checking else { return }
+        guard Distribution.current.updatesItself, status != .checking else { return }
         if ProcessInfo.processInfo.isMacCatalystApp {
             switch macInstall {
             case .downloading, .verifying, .ready:

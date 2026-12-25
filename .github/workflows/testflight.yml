@@ -1,0 +1,153 @@
+# Seaglass for TestFlight, whose public link goes through Apple's review: the iPhone and iPad app of
+# build.yml compiled as TestFlight's version (Seaglass/Services/Distribution.swift: no downloads, no
+# Premium to buy, no updates from GitHub), signed by Apple with an App Store Connect key. Started by
+# hand, on main. The IPA for AltStore and the Mac app stay build.yml's, with everything.
+#
+# Two jobs, so what builds the app (Xcode's packages, Homebrew, other people's actions) never sees the
+# key: "archive" makes and checks an unsigned archive, "upload" only signs and sends it. A push that
+# changes the app runs "archive" alone, as a check: nothing else compiles TestFlight's version.
+#
+# Secrets: APPLE_TEAM_ID, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_PRIVATE_KEY (HANDOFF.md, TestFlight).
+name: TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Sign it and send it to TestFlight (off: only build and check it)"
+        type: boolean
+        default: true
+  push:
+    branches: ["claude/**", "feature/**"]
+    paths:
+      - ".github/workflows/testflight.yml"
+      - "Seaglass/**"
+      - "Shared/**"
+      - "Widgets/**"
+      - "project.yml"
+      - "Tools/check_downloads.sh"
+      - "Tools/TestFlight/**"
+      - "Tools/check_privacy.py"
+      - "Entitlements/**"
+      - "**/PrivacyInfo.xcprivacy"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  archive:
+    runs-on: macos-26
+    timeout-minutes: 45
+    outputs:
+      xcode: ${{ steps.xcode.outputs.path }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Said now rather than after half an hour of building. Only whether they are there.
+      - name: Check that it can be uploaded
+        if: ${{ inputs.upload }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID != '' }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID != '' }}
+          APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY != '' }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Only main goes to the testers"; exit 1; }
+          missing=""
+          for name in APPLE_TEAM_ID APPSTORE_KEY_ID APPSTORE_ISSUER_ID APPSTORE_PRIVATE_KEY; do
+            [ "${!name}" = true ] || missing="$missing $name"
+          done
+          [ -z "$missing" ] || { echo "::error::Missing secrets:$missing"; exit 1; }
+
+      - name: Check the key's checks and the privacy manifests
+        run: |
+          python3 Tools/TestFlight/test_credentials.py
+          python3 Tools/check_privacy.py
+
+      - name: Select the newest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest
+
+      - name: Show toolchain
+        id: xcode
+        run: |
+          xcodebuild -version
+          echo "path=$(xcode-select -p)" >> "$GITHUB_OUTPUT"
+
+      - name: Check what the two versions do
+        run: bash Tools/UpdateCheck/run.sh
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Karaoke model
+        uses: ./.github/actions/karaoke-model
+
+      - name: Beat model
+        uses: ./.github/actions/beat-model
+
+      # App Store Connect takes each build number of a version once: project.yml's, then this run's.
+      - name: Archive (unsigned)
+        run: |
+          mkdir -p Support
+          xcodegen generate
+          build="$(sed -nE 's/^ *CURRENT_PROJECT_VERSION: "([0-9]+)"$/\1/p' project.yml)"
+          test -n "$build" || { echo "::error::No CURRENT_PROJECT_VERSION in project.yml"; exit 1; }
+          xcodebuild archive \
+            -project Seaglass.xcodeproj \
+            -scheme Seaglass \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath Seaglass.xcarchive \
+            -derivedDataPath build \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            -quiet \
+            SEAGLASS_DISTRIBUTION=testflight \
+            CURRENT_PROJECT_VERSION="$build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Check the archive
+        run: bash Tools/TestFlight/prepare.sh Seaglass.xcarchive
+
+      # As a tar: artifacts lose the executables' permissions.
+      - name: Pack the archive
+        run: tar -czf Seaglass.xcarchive.tgz Seaglass.xcarchive
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Seaglass-xcarchive
+          path: Seaglass.xcarchive.tgz
+          retention-days: 3
+
+  upload:
+    needs: archive
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload && github.ref == 'refs/heads/main' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: ${{ needs.archive.outputs.xcode }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Seaglass-xcarchive
+
+      - name: Unpack the archive
+        run: tar -xzf Seaglass.xcarchive.tgz
+
+      - name: Sign and upload
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: bash Tools/TestFlight/upload.sh Seaglass.xcarchive

@@ -839,7 +839,7 @@ struct NowPlayingView: View {
         }
         // AutoMix off turns Modalità serata off too (it is AutoMix pushed further).
         if !isOn, partyOn { PartySession.shared.setOn(false) }
-        transition = isOn ? .autoMix : .off
+        transition = TransitionRules.chosen(afterAutoMix: isOn, from: transition)
         player.applyTransitionPreference()
     }
 

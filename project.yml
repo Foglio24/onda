@@ -14,8 +14,13 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
-    MARKETING_VERSION: "1.53.0"
-    CURRENT_PROJECT_VERSION: "127"
+    MARKETING_VERSION: "1.54.0"
+    CURRENT_PROJECT_VERSION: "132"
+    # Where the build goes (Seaglass/Services/Distribution.swift): testflight.yml says "testflight", and
+    # the app is compiled with TESTFLIGHT, without the code that downloads songs.
+    SEAGLASS_DISTRIBUTION: github
+    SEAGLASS_CONDITION_github: ""
+    SEAGLASS_CONDITION_testflight: TESTFLIGHT
     # Lists the localizable strings of each Swift file, for Tools/check_localization.py.
     SWIFT_EMIT_LOC_STRINGS: YES
 
@@ -47,8 +52,8 @@ targets:
     dependencies:
       - package: YouTubeKit
       # The widgets (Home Screen, lock screen, Control Center), in its PlugIns: iPhone and iPad only.
-      # macOS loads a widget only from inside the sandbox, and the Mac app is signed ad hoc, anew at
-      # each version: macOS would ask after every update whether the widget may open its own data.
+      # macOS loads a widget only from inside the sandbox, and the Mac app isn't sandboxed (see Storage):
+      # its widgets would need a folder shared with it, and a provisioning profile for that.
       - target: SeaglassWidgets
         platformFilter: iOS
         embed: true
@@ -121,18 +126,20 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # Where a Mac files it (Finder, Launchpad).
         LSApplicationCategoryType: public.app-category.music
+        SeaglassDistribution: "$(SEAGLASS_DISTRIBUTION)"
         # The account service's address (server/account, on the Cloudflare account's domain).
         # build.yml replaces it with what Cloudflare or SEAGLASS_ACCOUNT_ORIGIN says, when it can ask.
         SeaglassAccountOrigin: "https://account.mystudioappweb.com"
     settings:
       base:
         PRODUCT_NAME: Seaglass
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(SEAGLASS_CONDITION_$(SEAGLASS_DISTRIBUTION))"
         # The identifier of when the app was called Onda: the same app, so updates keep its data.
         PRODUCT_BUNDLE_IDENTIFIER: com.onda.player
         # iPhone and iPad: one app (and one IPA) for both.
         TARGETED_DEVICE_FAMILY: "1,2"
         # And Macs with Apple silicon (Mac Catalyst): the iPad app, laid out as on an iPad, in a window.
-        # CI builds it for arm64 and signs it ad hoc, without the sandbox (see build.yml and Storage).
+        # CI builds it for arm64 and signs it with a Developer ID, without the sandbox (see build.yml and Storage).
         SUPPORTS_MACCATALYST: YES
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         # The same identifier on a Mac, not "maccatalyst.com.onda.player".

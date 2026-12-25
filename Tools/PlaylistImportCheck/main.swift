@@ -91,5 +91,212 @@ expect(InnerTube.bestImportCandidate(in: [studio, wrongArtist, tooLong, live], w
 expect(InnerTube.bestImportCandidate(in: [studio, wrongArtist, tooLong], wanted: wanted) == nil,
        "uncertain versions are left for the user to choose")
 
+// MARK: YouTube Music refusing (ImportPace, ImportSearch)
+
+/// A YouTube Music that answers `patience` searches and then refuses, with a clock that only moves when
+/// somebody waits. Everything here runs on the main actor, as the import does.
+@MainActor final class FakeYouTube {
+    var time: TimeInterval = 0
+    var patience: Int
+    var asked = 0, refused = 0
+    /// Songs it has no answer for, though it does answer.
+    var unknown: Set<String> = []
+    init(patience: Int) { self.patience = patience }
+
+    func wait(_ seconds: TimeInterval) { time = max(time, time + seconds) }
+
+    func search(_ query: String) throws -> [Track] {
+        asked += 1
+        guard patience > 0 else { refused += 1; throw InnerTubeError.badResponse(403) }
+        patience -= 1
+        guard !unknown.contains(query) else { return [] }
+        let title = query.replacingOccurrences(of: "Artist ", with: "")
+        return [song(title, video: "v-\(title)")]
+    }
+}
+
+@MainActor func refusalChecks() async {
+    // The playlist a user imported: 241 songs, and YouTube Music refusing from about the 134th on.
+    let rows = (1...241).map { PlaylistImportSource.Row(track: song("Song \($0)")) }
+    let tube = FakeYouTube(patience: 133)
+    let pace = ImportPace(now: { await tube.time }, wait: { await tube.wait($0) })
+    func lookUp(_ rows: [PlaylistImportSource.Row]) async -> [PlaylistImportMatch] {
+        await ImportSearch.run(rows, lookUp: { try await InnerTube.bestImportMatch(for: $0, pace: pace, search: { try await tube.search($0) }) },
+                               progress: { _ in })
+    }
+    let first = PlaylistImportReport.assemble(service: "Spotify", rows: rows, matches: await lookUp(rows), mayBeTruncated: false)
+    expect(first.tracks.count == 133 && first.report.unanswered.count == 108,
+           "the songs found before a refusal are kept, the others are left to look up again (\(first.tracks.count), \(first.report.unanswered.count))")
+    expect(tube.refused >= 1 && tube.refused <= 4,
+           "once YouTube Music refuses, the import stops asking (\(tube.refused) searches refused)")
+    let status = await pace.refusal
+    expect(status?.isRefusal == true && status?.errorDescription?.contains("403") == true, "and says that it was refused")
+
+    // Asked again at once, it asks nothing: YouTube Music is left alone for a while.
+    let before = tube.asked
+    var tracks = first.tracks, report = first.report
+    let early = await lookUp(report.unanswered.map { PlaylistImportSource.Row(track: $0.original) })
+    expect(tube.asked == before && early.count == 108, "looked up again at once, nothing is asked")
+    for (entry, match) in zip(report.unanswered, early) { report.settle(entry.id, with: match, in: &tracks) }
+    expect(report == first.report && tracks == first.tracks, "and nothing changes")
+
+    // Later it answers again: only the songs left are looked up, and they go where they were.
+    tube.time += ImportPace.rest + 1
+    tube.patience = 1_000
+    tube.unknown = ["Artist Song 200", "Song 200 Artist"]
+    let left = report.unanswered
+    let asked = tube.asked
+    let later = await lookUp(left.map { PlaylistImportSource.Row(track: $0.original) })
+    for (entry, match) in zip(left, later) { report.settle(entry.id, with: match, in: &tracks) }
+    expect(tube.asked - asked == 109, "later, only the songs left are looked up (\(tube.asked - asked) searches)")
+    expect(tracks.map(\.title) == rows.map(\.track.title).filter { $0 != "Song 200" },
+           "and they go into the playlist where they were in the original")
+    expect(report.unanswered.isEmpty && report.pending.map(\.issue) == [.notFound], "a song YouTube Music doesn't have is said to be missing")
+    let cleared = await pace.refusal
+    expect(cleared == nil, "an answer ends the refusal")
+
+    // A song already there isn't added twice, and one said missing isn't turned into one without an answer.
+    var twice = PlaylistImportReport.assemble(service: "Spotify", rows: Array(rows.prefix(3)),
+                                              matches: [.matched(song("Song 1", video: "same")), .issue(.searchFailed), .issue(.notFound)], mayBeTruncated: false)
+    twice.report.settle(twice.report.entries[1].id, with: .matched(song("Song 2", video: "same")), in: &twice.tracks)
+    twice.report.settle(twice.report.entries[2].id, with: .issue(.searchFailed), in: &twice.tracks)
+    expect(twice.tracks.count == 1 && twice.report.entries.map(\.issue) == [nil, .duplicate, .notFound],
+           "a recording already in the playlist is said to be there, and a missing song stays missing")
+
+    // A lost network isn't a refusal: the other songs are still looked up.
+    let lost = FakeYouTube(patience: 1_000)
+    let calm = ImportPace(now: { await lost.time }, wait: { await lost.wait($0) })
+    let some = await ImportSearch.run(Array(rows.prefix(20)), lookUp: { track in
+        if track.title == "Song 3" { throw URLError(.networkConnectionLost) }
+        return try await InnerTube.bestImportMatch(for: track, pace: calm, search: { try await lost.search($0) })
+    }, progress: { _ in })
+    let found = some.filter { if case .matched = $0 { return true } else { return false } }.count
+    expect(found == 19, "a search lost with the network costs that song only (\(found) of 20)")
+
+    // A long list goes on at an even pace after its first songs; a short one doesn't wait.
+    let slow = FakeYouTube(patience: 1_000)
+    let even = ImportPace(now: { await slow.time }, wait: { await slow.wait($0) })
+    for n in 1...Int(ImportPace.burst) { _ = try? await even.ask { try await slow.search("Artist Song \(n)") } }
+    expect(slow.time == 0, "a playlist of \(Int(ImportPace.burst)) songs is looked up without waiting")
+    for n in 1...60 { _ = try? await even.ask { try await slow.search("Artist Song \(n)") } }
+    expect(abs(slow.time - 60 * ImportPace.interval) < 1.5, "then one search every \(ImportPace.interval) s (\(slow.time) s for 60)")
+}
+await refusalChecks()
+
+// MARK: The wider search
+
+func run(_ text: String, artist: Bool = false) -> [String: Any] {
+    artist ? ["text": text, "navigationEndpoint": ["browseEndpoint": ["browseId": "UC1", "browseEndpointContextSupportedConfigs":
+        ["browseEndpointContextMusicConfig": ["pageType": "MUSIC_PAGE_TYPE_ARTIST"]]]]] : ["text": text]
+}
+func titleRun(_ title: String, _ video: String, _ type: String) -> [String: Any] {
+    ["text": title, "navigationEndpoint": ["watchEndpoint": ["videoId": video, "watchEndpointMusicSupportedConfigs":
+        ["watchEndpointMusicConfig": ["musicVideoType": type]]]]]
+}
+func row(_ title: String, _ video: String, _ type: String, _ byline: [[String: Any]]) -> [String: Any] {
+    ["musicResponsiveListItemRenderer": ["flexColumns": [
+        ["musicResponsiveListItemFlexColumnRenderer": ["text": ["runs": [titleRun(title, video, type)]]]],
+        ["musicResponsiveListItemFlexColumnRenderer": ["text": ["runs": byline]]],
+    ]]]
+}
+/// The unfiltered search for "Drake Hotline Bling" as YouTube Music answered on 2026-12-24, trimmed: the
+/// song itself is missing, its official video is the top result.
+let hotlineAnswer: [String: Any] = ["contents": ["sections": [
+    ["musicCardShelfRenderer": [
+        "title": ["runs": [titleRun("Hotline Bling", "uxpDa-c-4Mc", "MUSIC_VIDEO_TYPE_OMV")]],
+        "subtitle": ["runs": [run("Video"), run(" • "), run("Drake", artist: true), run(" • "), run("2.1B views"), run(" • "), run("4:56")]],
+    ]],
+    ["musicShelfRenderer": ["contents": [
+        row("Drake - Hotline Bling", "FRemCHE1XBE", "MUSIC_VIDEO_TYPE_UGC", [run("Video"), run(" • "), run("Drake Media"), run(" • "), run("44K views")]),
+        row("Hotline Bling", "Hp73gMKFpKI", "MUSIC_VIDEO_TYPE_ATV", [run("Song"), run(" • "), run("Carlos Zaur", artist: true)]),
+    ]]],
+]]]
+do {
+    let hotline = song("Hotline Bling", "Drake", duration: 267)
+    let found = InnerTube.recordings(in: hotlineAnswer)
+    expect(found.map(\.track.videoId) == ["uxpDa-c-4Mc", "FRemCHE1XBE", "Hp73gMKFpKI"] && found.map(\.isOfficial) == [true, false, true],
+           "the wider search reads the top result first, and tells official recordings from users' videos")
+    expect(found.first?.track.primaryArtist == "Drake" && found.first?.track.duration == 296, "the top result has its artist and length")
+    expect(InnerTube.bestWiderCandidate(in: found, wanted: hotline)?.videoId == "uxpDa-c-4Mc",
+           "a song missing from the songs is matched to its official video")
+    expect(InnerTube.bestWiderCandidate(in: Array(found.dropFirst()), wanted: hotline) == nil,
+           "a user's video or another artist's version is never matched by itself")
+    expect(InnerTube.bestWiderCandidate(in: found, wanted: song("Hotline Bling", "Drake", duration: 180)) == nil,
+           "nor is an official video of another length")
+    let unknownLength = InnerTube.Recording(track: song("Hotline Bling", "Drake", video: "x"), isOfficial: true)
+    expect(InnerTube.bestWiderCandidate(in: [unknownLength], wanted: hotline) == nil, "nor one whose length isn't known")
+    func official(_ title: String, _ duration: TimeInterval) -> InnerTube.Recording {
+        InnerTube.Recording(track: song(title, "Drake", video: "x", duration: duration), isOfficial: true)
+    }
+    for title in ["Hotline Bling (En Vivo)", "Hotline Bling (Dal vivo)", "Hotline Bling - Ao Vivo", "Hotline Bling (Official Teaser)"] {
+        expect(InnerTube.bestWiderCandidate(in: [official(title, 270)], wanted: hotline) == nil, "nor another version: \(title)")
+    }
+    for title in ["Hotline Bling (Official Video)", "Hotline Bling [Official Music Video]", "Hotline Bling (feat. Someone)", "Hotline Bling (Video ufficiale)"] {
+        expect(InnerTube.bestWiderCandidate(in: [official(title, 270)], wanted: hotline) != nil, "the same song is taken: \(title)")
+    }
+    expect(InnerTube.bestWiderCandidate(in: [official("Hotline Bling", 270)], wanted: song("Hotline Bling (En Vivo)", "Drake", duration: 267)) == nil,
+           "nor the studio version for a live one")
+    expect(InnerTube.bestWiderCandidate(in: [official("Hotline Bling", 30)], wanted: Track(videoId: nil, title: "Hotline Bling", artists: ["Drake"])) == nil,
+           "nor anything for a song whose own length isn't known")
+    // A guest is the same song; other musicians, or a concert named after the guest, aren't.
+    for title in ["Hotline Bling (Con Banda)", "Hotline Bling (Con Mariachi)", "Hotline Bling (With Orchestra)", "Hotline Bling (feat. Someone, En Vivo)",
+                  "Hotline Bling (feat. Someone [En Vivo])", "Hotline Bling - feat. Someone - Dal vivo", "Hotline Bling (with Someone, Live Session)"] {
+        expect(InnerTube.bestWiderCandidate(in: [official(title, 270)], wanted: hotline) == nil, "nor another recording: \(title)")
+    }
+    expect(InnerTube.bestWiderCandidate(in: [official("Hotline Bling", 270)], wanted: song("Hotline Bling (Con Banda)", "Drake", duration: 267)) == nil,
+           "nor the plain song for the one with a band")
+    let duet = Track(videoId: nil, title: "Hotline Bling (with Someone)", artists: ["Drake", "Someone"], duration: 267)
+    expect(InnerTube.bestWiderCandidate(in: [official("Hotline Bling", 270)], wanted: duet) != nil, "a duet is taken when the note names its other artist")
+    // YouTube Music writes the guest in the language of the app (read from its answers on 2026-12-24).
+    let war = Track(videoId: nil, title: "War (feat. Lil Tjay)", artists: ["Pop Smoke", "Lil Tjay"], duration: 224)
+    for title in ["War (feat. Lil Tjay)", "War (con Lil Tjay)", "War (avec Lil Tjay)", "War (part. Lil Tjay)", "War（合作音乐人：Lil Tjay）",
+                  "War（feat. Lil Tjay）", "\u{202b}War (بمشاركة Lil Tjay)"] {
+        let translated = song(title, "Pop Smoke", video: "x", duration: 222)
+        expect(InnerTube.bestImportCandidate(in: [translated], wanted: war) != nil, "a guest in another language is the same song: \(title)")
+        expect(InnerTube.bestWiderCandidate(in: [InnerTube.Recording(track: translated, isOfficial: true)], wanted: war) != nil,
+               "in the wider search too: \(title)")
+    }
+    expect(InnerTube.bestWiderCandidate(in: [InnerTube.Recording(track: song("War (Lil Tjay Remix)", "Pop Smoke", video: "x", duration: 222), isOfficial: true)],
+                                        wanted: war) == nil, "but not the guest's remix")
+    // Remixers are credited as artists too: their name in the note isn't enough, on either side.
+    for note in ["Someone Edit", "Someone Mix", "Someone Rework", "Someone Dub", "Edit by Someone", "Mix by Someone", "Rework by Someone"] {
+        func credited(_ title: String) -> Track { Track(videoId: "x", title: title, artists: ["Drake", "Someone"], duration: 267) }
+        for (theirs, ours) in [("Hotline Bling (\(note))", "Hotline Bling"), ("Hotline Bling", "Hotline Bling (\(note))"), ("Hotline Bling - \(note)", "Hotline Bling")] {
+            expect(InnerTube.bestWiderCandidate(in: [InnerTube.Recording(track: credited(theirs), isOfficial: true)], wanted: credited(ours)) == nil,
+                   "a remixer's version isn't the song: \(theirs) for \(ours)")
+        }
+    }
+    // Without a link to the artist the byline is plain text, after what YouTube Music calls the row in each
+    // language of the app (read from its answers on 2026-12-24).
+    for label in ["Song", "Brano", "Titre", "Canción", "Titel", "Música", "歌曲", "曲", "Композиция", "Şarkı", "أغنية",
+                  "Video", "Vidéo", "Vídeo", "视频", "動画", "Видео", "فيديو"] {
+        let answer = ["contents": [row("Song", "v", "MUSIC_VIDEO_TYPE_ATV", [run(label), run(" • "), run("Various Artists"), run(" • "), run("3:45")])]]
+        expect(InnerTube.recordings(in: answer).first?.track.artist == "Various Artists", "\(label) is never taken for the artist")
+    }
+    expect(InnerTube.recordings(in: ["contents": ["x": 1]]).isEmpty, "an answer with another shape gives nothing")
+}
+@MainActor func widerSearchChecks() async {
+    // It is asked last, once, at the import's pace, and never after a refusal.
+    let hotline = song("Hotline Bling", "Drake", duration: 267)
+    let tube = FakeYouTube(patience: 1_000)
+    tube.unknown = ["Drake Hotline Bling", "Hotline Bling Drake"]
+    let pace = ImportPace(now: { await tube.time }, wait: { await tube.wait($0) })
+    var wider = 0
+    func lookUp(_ wanted: Track) async throws -> Track? {
+        try await InnerTube.bestImportMatch(for: wanted, pace: pace, search: { try await tube.search($0) },
+                                            wider: { _ in wider += 1; return InnerTube.recordings(in: hotlineAnswer) })
+    }
+    let found = try? await lookUp(hotline)
+    expect(found?.videoId == "uxpDa-c-4Mc" && tube.asked == 2 && wider == 1, "a song the songs' filter leaves out is found by the wider search")
+    _ = try? await lookUp(song("Song 1", duration: 200))
+    expect(wider == 1, "which isn't asked for a song already found")
+    _ = try? await lookUp(song("Hotline Bling", "Drake"))
+    expect(wider == 1, "nor for one whose length isn't known")
+    tube.patience = 0
+    do { _ = try await lookUp(hotline); expect(false, "a refusal is thrown") } catch { expect(wider == 1, "nor once YouTube Music refuses") }
+}
+await widerSearchChecks()
+
+
 print(failures == 0 ? "PlaylistImportCheck: all checks passed" : "PlaylistImportCheck: \(failures) failed")
 if failures > 0 { exit(1) }

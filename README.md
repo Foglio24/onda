@@ -150,7 +150,7 @@ The app can check GitHub for new releases and notify you or download the IPA to 
 
 1. [Download Seaglass-mac.zip](https://github.com/Foglio24/onda/releases/latest/download/Seaglass-mac.zip) and open it: the zip becomes `Seaglass.app`.
 2. Drag Seaglass to **Applications**.
-3. Open it. The first time, macOS says it can't verify the developer, because the app is signed on its own rather than with an Apple developer account: click **Done**, then go to **System Settings → Privacy & Security**, scroll down to Seaglass and click **Open Anyway**. (Or, in Terminal, `xattr -dr com.apple.quarantine /Applications/Seaglass.app`.)
+3. Open it. The first time, macOS says that it was downloaded from the internet: click **Open**. From 1.53.4 on, the app is signed with an Apple developer certificate and notarized (Apple's automatic check for malware, not a review or an approval of the app).
 
 <table>
   <tr>
@@ -243,7 +243,7 @@ If Seaglass makes your listening better, you can support continued development t
 
 Seaglass is written in Swift and SwiftUI; the Android app, in `android/`, in Kotlin with Jetpack Compose and Media3. It uses YouTube Music for search and catalogue, YouTubeKit for audio links, LRCLIB for lyrics and Last.fm for scrobbling. Dependencies and acknowledgements are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-GitHub Actions builds an unsigned IPA and the Mac app (Mac Catalyst, signed ad hoc): the **Build IPA** workflow produces both as downloadable artifacts. Published releases and their notes are available on the [Releases page](https://github.com/Foglio24/onda/releases).
+GitHub Actions builds an unsigned IPA and the Mac app (Mac Catalyst, signed ad hoc; the released one is signed with a Developer ID and notarized): the **Build IPA** workflow produces both as downloadable artifacts. Published releases and their notes are available on the [Releases page](https://github.com/Foglio24/onda/releases).
 
 ## Licence and notices
 

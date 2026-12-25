@@ -81,7 +81,7 @@ object TransitionInfo {
  *   once the file has only the next song left, the main player takes it back. Afterwards the next
  *   song glides back to its own tempo.
  *
- * Songs of the same album follow each other as on the album, with no transition.
+ * With AutoMix, songs of the same album follow each other as on the album, with no transition.
  */
 @OptIn(UnstableApi::class)
 class Transitions(
@@ -111,6 +111,8 @@ class Transitions(
     /** The transition the hidden player was readied for, kept from then on, and its mix. */
     private var locked: TransitionPlan? = null
     private var lockedMix: MixInfo? = null
+    /** What was chosen in the settings when it was. */
+    private var lockedChoice: PlainCrossfade.Choice? = null
     /** The outgoing song's time at the hidden player's 0 (the mix's start, or 0 for the song itself). */
     private var faderOffset = 0.0
     private var active: TransitionPlan? = null
@@ -207,6 +209,9 @@ class Transitions(
         val key = current?.let { "${main.currentMediaItemIndex}:${it.mediaId}" }
         if (preparedFor != null && preparedFor != key) stop()
         val mode = mode()
+        val choice = PlainCrossfade.Choice(mode, Prefs.crossfadeSeconds.value.toDouble())
+        // Another transition (or other seconds) chosen after the hidden player was readied: readied again for it.
+        if (!PlainCrossfade.keeps(lockedChoice, choice)) stop()
         // No transition for this song (it just ends, or goes on as on its album): nothing on the bar. While
         // it's paused, the mark stays as it was.
         if (mode == SongTransition.OFF || current == null || key == null || key == gaveUp) return clearMark()
@@ -216,7 +221,7 @@ class Transitions(
         if (duration == C.TIME_UNSET || duration < 45_000) return clearMark()
         val nextIndex = main.nextMediaItemIndex
         val next = main.getMediaItemAt(nextIndex)
-        if (sameAlbum(current, next)) {
+        if (PlainCrossfade.keepsAlbum(mode, sameAlbum(current, next))) {
             TransitionInfo.next.value = tr("come nell'album")
             return clearMark()
         }
@@ -224,11 +229,7 @@ class Transitions(
 
         // The plan: AutoMix's from the two songs' analyses (asked for well ahead), else a crossfade.
         if (mode == SongTransition.AUTOMIX && planFor != "$key>${next.mediaId}") requestPlan(key, current.mediaId, next.mediaId)
-        val seconds = Prefs.crossfadeSeconds.value.toDouble()
-        val simple = TransitionPlan(
-            style = TransitionPlan.Style.BLEND, outStart = duration / 1000.0 - seconds, outEnd = duration / 1000.0,
-            inStart = 0.0, incomingRate = 1.0,
-        )
+        val simple = PlainCrossfade.plan(duration / 1000.0, position, choice.seconds)
         // Once the hidden player is readied for a transition, that's the one made.
         val chosen = locked ?: choose(mode, simple, position)
         val rendered = if (locked != null) lockedMix else mix?.takeIf { it.plan == chosen }
@@ -243,7 +244,7 @@ class Transitions(
         }
         when {
             position < handover - 14 -> return
-            preparedFor != key -> prepare(current, key, chosen, rendered, handover)
+            preparedFor != key -> prepare(current, key, chosen, rendered, handover, choice)
             position >= handover -> handOver(chosen, rendered, nextIndex, current.mediaId)
             position >= syncFrom(handover, rendered) -> keepInStep()
         }
@@ -258,7 +259,7 @@ class Transitions(
         val automix = plan?.takeIf { mode == SongTransition.AUTOMIX } ?: return simple
         if (automix.rendered && mix?.plan != automix) return simple
         // Too close to get the hidden player ready for it (the plan came late): the plain blend.
-        return if (position > handoverTime(automix, mix) - 2.5) simple else automix
+        return if (position > handoverTime(automix, mix) - PlainCrossfade.READY) simple else automix
     }
 
     /** When the hidden player takes over: for a beat-matched mix, at a quiet moment just before it. */
@@ -269,7 +270,9 @@ class Transitions(
     private fun syncFrom(handover: Double, rendered: MixInfo?): Double =
         if (rendered != null) minOf(rendered.start + 0.3, handover - 2.0) else handover - 3.0
 
-    private fun prepare(current: MediaItem, key: String, chosen: TransitionPlan, rendered: MixInfo?, handover: Double) {
+    private fun prepare(
+        current: MediaItem, key: String, chosen: TransitionPlan, rendered: MixInfo?, handover: Double, choice: PlainCrossfade.Choice,
+    ) {
         val player = createFader()
         faderFilter.bassCut = 0f
         faderFilter.highPass = 0f
@@ -286,6 +289,7 @@ class Transitions(
         preparedFor = key
         locked = chosen
         lockedMix = rendered
+        lockedChoice = choice
         phase = Phase.PREPARED
     }
 
@@ -465,6 +469,7 @@ class Transitions(
         active = null
         locked = null
         lockedMix = null
+        lockedChoice = null
         if (abs(main.playbackParameters.speed - 1f) > 0.001f) {
             // The next song glides back to its own tempo over about eight bars.
             glideFrom = main.playbackParameters.speed
@@ -491,6 +496,7 @@ class Transitions(
         active = null
         locked = null
         lockedMix = null
+        lockedChoice = null
         fader?.let {
             it.stop()
             it.clearMediaItems()

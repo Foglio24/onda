@@ -31,6 +31,8 @@ const strings = {
     setPassword: "Imposta nuova password",
     membershipLead: "Premium sblocca AutoMix (beta), il Mix delle playlist (beta), l'import delle playlist da link, il riconoscimento dei brani, la traduzione dei testi, il karaoke AI e il Tempo. Si attiva con l'abbonamento a Seaglass su Patreon, collegato a questo account.",
     deleteLead: "Eliminiamo subito l'account e tutto ciò che è sincronizzato: playlist, brani che ti piacciono, cronologia, preferenze e i collegamenti a Patreon e YouTube. Sui dispositivi la libreria resta, ma non si sincronizza più. Non si può annullare.",
+    deleteLeadWithoutPremium: "Eliminiamo subito l'account e tutto ciò che è sincronizzato: playlist, brani che ti piacciono, cronologia, preferenze e il collegamento a YouTube. Sui dispositivi la libreria resta, ma non si sincronizza più. Non si può annullare.",
+    footerWithoutPremium: "Seaglass non è affiliato a YouTube.",
     deletePatreon: "L'eventuale abbonamento su Patreon si annulla su Patreon.",
     deleteConfirm: "Per confermare scrivi la tua email", deleteButton: "Elimina definitivamente",
     loading: "Caricamento…", footer: "Seaglass non è affiliato a YouTube né a Patreon.",
@@ -123,6 +125,8 @@ const strings = {
     setPassword: "Set new password",
     membershipLead: "Premium unlocks AutoMix (beta), playlist Mixes (beta), importing playlists from links, song recognition, lyrics translation, AI karaoke and Tempo. It comes with a Seaglass membership on Patreon, linked to this account.",
     deleteLead: "We delete your account and everything synced right away: playlists, liked songs, history, preferences and the Patreon and YouTube links. Your devices keep their library, but it no longer syncs. This can't be undone.",
+    deleteLeadWithoutPremium: "We delete your account and everything synced right away: playlists, liked songs, history, preferences and the YouTube link. Your devices keep their library, but it no longer syncs. This can't be undone.",
+    footerWithoutPremium: "Seaglass isn't affiliated with YouTube.",
     deletePatreon: "A Patreon membership is cancelled on Patreon.",
     deleteConfirm: "To confirm, type your email", deleteButton: "Delete permanently",
     loading: "Loading…", footer: "Seaglass isn't affiliated with YouTube or Patreon.",
@@ -210,14 +214,25 @@ let toDashboard = params.get("view") === "developer";
 const loginMode = params.get("login");
 // The app's "Get Premium" opens the page here: the Premium section once signed in.
 // The app's "Dal tuo account YouTube" opens it at YouTube's section.
-let pendingView = { premium: "membership", youtube: "youtube" }[params.get("view")] ?? null;
+// Its "Elimina account" opens it where the account is deleted.
+let pendingView = { premium: "membership", youtube: "youtube", delete: "delete" }[params.get("view")] ?? null;
+// Opened from TestFlight's version of the app, where every feature is open and there is nothing to buy:
+// the page leaves Premium and Patreon out, until this tab is closed (the address loses its parameters).
+if (params.get("edition") === "testflight") {
+  try { sessionStorage.setItem("edition", "testflight"); } catch { /* only this load, then */ }
+}
+let withoutPremium = params.get("edition") === "testflight";
+try { withoutPremium ||= sessionStorage.getItem("edition") === "testflight"; } catch { /* no storage */ }
+document.documentElement.classList.toggle("without-premium", withoutPremium);
 const deletionPhrase = "ELIMINA IL MIO ACCOUNT";
 let status = { emailEnabled: false, patreonEnabled: false };
 let account = null;
 
 document.documentElement.lang = language;
 document.title = language === "it" ? "Account Seaglass" : "Seaglass account";
-for (const element of document.querySelectorAll("[data-t]")) element.textContent = t(element.dataset.t);
+for (const element of document.querySelectorAll("[data-t]")) {
+  element.textContent = t((withoutPremium && element.dataset.tWithoutPremium) || element.dataset.t);
+}
 
 class ApiError extends Error {
   constructor(code, status) { super(code); this.code = code; this.status = status; }
@@ -459,6 +474,8 @@ async function loadAccount() {
   if (toDashboard && account.developer) { location.replace("/developer"); return; }
   toDashboard = false;
   renderOverview();
+  // Who has a membership is told that deleting the account doesn't cancel it, wherever the page was opened.
+  $("#delete-patreon").classList.toggle("premium-only", !account.membership?.linked);
   show(pendingView ?? "overview");
   pendingView = null;
 }
@@ -811,7 +828,7 @@ for (const element of document.querySelectorAll("[data-go]")) {
     show(params.get("view") === "register" ? "register" : "login");
     return;
   }
-  if (params.has("patreon") || params.has("youtube") || params.has("verify") || params.has("view") || loginMode) {
+  if (["patreon", "youtube", "verify", "view", "edition"].some((name) => params.has(name)) || loginMode) {
     history.replaceState(null, "", "/account");
   }
   await loadAccount();

@@ -4,12 +4,14 @@ import UIKit
 /// Settings as the iPhone's own: a short list of topics, each opening its page.
 struct SettingsView: View {
     @EnvironmentObject private var lastfm: LastFM
+    @EnvironmentObject private var library: Library
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var updater: AppUpdater
     @EnvironmentObject private var account: AccountService
 
     @AppStorage(Preferences.wifiQuality) private var wifiQuality = Preferences.defaultWifiQuality
     @AppStorage(Preferences.songTransition) private var transition: SongTransition = Preferences.songTransitionSetting
+    @AppStorage(PartyMode.onKey) private var partyOn = false
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
     @Environment(\.interfaceStyle) private var interfaceStyle
     @AppStorage(Preferences.lyricsTranslate) private var translateLyrics = false
@@ -35,7 +37,8 @@ struct SettingsView: View {
                     }
                     NavigationLink { PlaybackSettingsView() } label: {
                         SettingsRow("Riproduzione", symbol: "play.fill", tint: .orange,
-                                    value: (transition == .autoMix && !account.unlocks(.autoMix) ? .crossfade : transition).title)
+                                    value: TransitionRules.playing(chosen: transition, partyOn: partyOn,
+                                                                   autoMixUnlocked: account.unlocks(.autoMix)).title)
                     }
                     NavigationLink { LyricsSettingsView() } label: {
                         SettingsRow("Testi", symbol: "quote.bubble.fill", tint: .purple,
@@ -68,11 +71,14 @@ struct SettingsView: View {
                     }
                     NavigationLink { StorageSettingsView() } label: {
                         SettingsRow("Spazio", symbol: "internaldrive.fill", tint: .gray,
-                                    value: ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file))
+                                    value: library.showsDownloads
+                                        ? ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file) : nil)
                     }
-                    NavigationLink { UpdatesSettingsView() } label: {
-                        SettingsRow("Aggiornamenti", symbol: "arrow.down.app.fill", tint: .green,
-                                    value: updater.status == .available ? String(localized: "Nuova versione") : nil)
+                    if Distribution.current.updatesItself {
+                        NavigationLink { UpdatesSettingsView() } label: {
+                            SettingsRow("Aggiornamenti", symbol: "arrow.down.app.fill", tint: .green,
+                                        value: updater.status == .available ? String(localized: "Nuova versione") : nil)
+                        }
                     }
                 }
                 .classicSettingsSection(classic)
@@ -355,10 +361,12 @@ private struct AudioSettingsView: View {
                 } label: {
                     Label("Rete cellulare", systemImage: "antenna.radiowaves.left.and.right")
                 }
-                Picker(selection: $downloadQuality) {
-                    ForEach(AudioQuality.downloadCases) { Text($0.downloadTitle).tag($0) }
-                } label: {
-                    Label("Download", systemImage: "arrow.down.circle")
+                if Distribution.current.allowsDownloads {
+                    Picker(selection: $downloadQuality) {
+                        ForEach(AudioQuality.downloadCases) { Text($0.downloadTitle).tag($0) }
+                    } label: {
+                        Label("Download", systemImage: "arrow.down.circle")
+                    }
                 }
             } header: {
                 Text("Qualità")
@@ -593,12 +601,12 @@ private struct PlaybackSettingsView: View {
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
 
-    /// The transitions that play: without Premium (where AutoMix needs it) AutoMix is a crossfade,
-    /// and choosing it explains Premium.
+    /// The transitions that play: AutoMix's while Modalità serata is on (another choice turns it off);
+    /// without Premium (where AutoMix needs it) AutoMix is a crossfade, and choosing it explains Premium.
     private var shownTransition: Binding<SongTransition> {
-        Binding(get: { transition == .autoMix && !account.unlocks(.autoMix) ? .crossfade : transition },
+        Binding(get: { TransitionRules.playing(chosen: transition, partyOn: partyOn, autoMixUnlocked: account.unlocks(.autoMix)) },
                 set: { value in
-                    if value == .autoMix, !account.unlocks(.autoMix) { paywall = .autoMix } else { transition = value }
+                    if value == .autoMix, !account.unlocks(.autoMix) { paywall = .autoMix } else { player.chooseTransition(value) }
                 })
     }
 
@@ -619,10 +627,6 @@ private struct PlaybackSettingsView: View {
                 } label: {
                     Label("Transizioni", systemImage: "waveform.path")
                 }
-                .onChange(of: transition) { _, value in
-                    if value == .crossfade, crossfade < 1 { crossfade = Preferences.defaultCrossfade }
-                    player.applyTransitionPreference()
-                }
                 if shownTransition.wrappedValue == .crossfade {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
@@ -636,7 +640,11 @@ private struct PlaybackSettingsView: View {
                     }
                 }
             } footer: {
-                if shownTransition.wrappedValue == .autoMix {
+                if partyOn, account.unlocks(.autoMix) {
+                    Text("Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne.")
+                } else if player.playsPlaylistMix, shownTransition.wrappedValue != .autoMix {
+                    Text("La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist.")
+                } else if shownTransition.wrappedValue == .autoMix {
                     Text("AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette.")
                 } else if !account.unlocks(.autoMix) {
                     Text(String(localized: "\(PremiumFeature.autoMix.title) fa parte di Premium."))
@@ -855,12 +863,14 @@ private struct LyricsSettingsView: View {
                 Text("Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player.")
             }
 
-            Section {
-                Toggle(isOn: $saveLyrics) {
-                    Label("Scarica anche i testi", systemImage: "arrow.down.circle")
+            if Distribution.current.allowsDownloads {
+                Section {
+                    Toggle(isOn: $saveLyrics) {
+                        Label("Scarica anche i testi", systemImage: "arrow.down.circle")
+                    }
+                } footer: {
+                    Text("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione.")
                 }
-            } footer: {
-                Text("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione.")
             }
         }
         .settingsPage("Testi")
@@ -1096,21 +1106,25 @@ private struct StorageSettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                NavigationLink { DownloadStorageView() } label: {
-                    LabeledContent("Brani scaricati",
-                                   value: ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file))
+            if library.showsDownloads {
+                Section {
+                    NavigationLink { DownloadStorageView() } label: {
+                        LabeledContent("Brani scaricati",
+                                       value: ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file))
+                    }
+                    Button("Elimina tutti i download", role: .destructive) { confirmDeleteDownloads = true }
+                        .disabled(downloads.totalSize == 0)
                 }
-                Button("Elimina tutti i download", role: .destructive) { confirmDeleteDownloads = true }
-                    .disabled(downloads.totalSize == 0)
             }
 
-            Section {
-                Toggle(isOn: $saveWhatPlays) {
-                    Label("Salva i brani che ascolti", systemImage: "square.and.arrow.down.on.square")
+            if Distribution.current.allowsDownloads {
+                Section {
+                    Toggle(isOn: $saveWhatPlays) {
+                        Label("Salva i brani che ascolti", systemImage: "square.and.arrow.down.on.square")
+                    }
+                } footer: {
+                    Text("Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli.")
                 }
-            } footer: {
-                Text("Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli.")
             }
 
             Section {

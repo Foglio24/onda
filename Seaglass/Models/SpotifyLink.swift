@@ -56,6 +56,21 @@ struct SpotifyLink: Codable, Equatable {
             return Row(key: key(of: entry.original), videoId: entry.matchedVideoID)
         }
     }
+
+    /// The import's songs that Spotify still has and that have no song here yet: one taken off Spotify
+    /// stays in the summary, but looking it up again would add it for good.
+    func stillMissing(_ entries: [PlaylistImportEntry]) -> [PlaylistImportEntry] {
+        let keys = Set(rows.filter { $0.videoId == nil }.map(\.key))
+        return entries.filter { keys.contains(Self.key(of: $0.original)) }
+    }
+
+    /// A song of the import found by a later search (see `PlaylistImporter.searchAgain`): it is the link's
+    /// as the others are, so the sync takes it out when it goes from Spotify.
+    mutating func found(_ original: Track, videoId: String) {
+        let key = Self.key(of: original)
+        guard let position = rows.firstIndex(where: { $0.key == key && $0.videoId == nil }) else { return }
+        rows[position].videoId = videoId
+    }
 }
 
 /// What one sync changes, worked out from the last reading, the current one and nothing else.
@@ -98,8 +113,10 @@ struct SpotifySyncPlan: Equatable {
     /// the playlist, else before the closest one after it, else at the end). A song already in the
     /// playlist isn't added twice, nor counted as the sync's (its row keeps no song, so removing it on
     /// Spotify leaves it here). `found[i]` is the song found for `rows[i]` (nil: none).
+    /// `unanswered`: the added rows whose search got no answer. They aren't kept, so the next sync takes them
+    /// for added again and looks them up; kept without a song, they would never be looked up any more.
     /// `newAtStart`: a song with nothing before it on Spotify goes first (the liked songs, newest first).
-    static func apply(_ plan: SpotifySyncPlan, found: [Int: Track], to tracks: [Track],
+    static func apply(_ plan: SpotifySyncPlan, found: [Int: Track], unanswered: Set<Int> = [], to tracks: [Track],
                       newAtStart: Bool = false) -> (tracks: [Track], rows: [SpotifyLink.Row]) {
         var result = tracks.filter { track in
             guard let id = track.videoId else { return true }
@@ -131,6 +148,6 @@ struct SpotifySyncPlan: Equatable {
             }
             result.insert(track, at: insertAt ?? result.count)
         }
-        return (result, rows)
+        return (result, rows.enumerated().filter { !unanswered.contains($0.offset) }.map(\.element))
     }
 }

@@ -18,13 +18,17 @@ on:
         description: "Run only the song recognition checks and one live fingerprint lookup"
         type: boolean
         default: false
+      sign_mac:
+        description: "Only build the Mac app and sign it (on main), without publishing anything"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
   build:
-    if: ${{ !inputs.recognition_probe }}
+    if: ${{ !inputs.recognition_probe && !inputs.sign_mac }}
     # The iPhone and iPad app. macOS 26 is needed for Xcode 27 and its iOS 27 SDK (NowPlaying framework).
     runs-on: macos-26
     # The checks, the build and the three sets of screenshots take about 47 minutes: at 45 the iPad's
@@ -36,6 +40,10 @@ jobs:
       # A damaged image (1.21.1's and 1.22.1's app icons were) fails the build before anything else.
       - name: Check images
         run: python3 Tools/check_images.py
+
+      # What TestFlight needs declared (testflight.yml), kept true to the code as it changes.
+      - name: Check the privacy manifests
+        run: python3 Tools/check_privacy.py
 
       - name: List installed Xcodes
         run: ls -d /Applications/Xcode* || true
@@ -94,6 +102,7 @@ jobs:
           bash Tools/MonthlyRecapCheck/run.sh
           bash Tools/LyricsCheck/run.sh
           bash Tools/ListeningOptionsCheck/run.sh
+          bash Tools/TransitionCheck/run.sh
 
       # Talks to the real YouTube Music: a failure means YouTube changed something (or is down),
       # so it is reported without blocking the build.
@@ -194,6 +203,10 @@ jobs:
           widgets="$app/PlugIns/SeaglassWidgets.appex"
           test -x "$widgets/SeaglassWidgets" || { echo "::error::The widgets aren't in the app"; exit 1; }
           test "$(/usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$widgets/Info.plist")" = com.apple.widgetkit-extension
+          # This IPA is the whole app, not TestFlight's version (Seaglass/Services/Distribution.swift).
+          test "$(/usr/libexec/PlistBuddy -c "Print :SeaglassDistribution" "$app/Info.plist")" = github
+          bash Tools/check_downloads.sh "$app" yes
+          python3 Tools/check_privacy.py "$app"
           ldid -SEntitlements/SeaglassWidgets.entitlements "$widgets/SeaglassWidgets"
           ldid -SEntitlements/Seaglass.entitlements "$app/Seaglass"
           for binary in "$app/Seaglass" "$widgets/SeaglassWidgets"; do
@@ -373,20 +386,14 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             build
 
-      # Signed ad hoc (there is no Developer ID): macOS asks once, in Privacy & Security, before
-      # opening it. No sandbox: each version's ad hoc signature differs, and macOS would ask at every
-      # update whether the new one may open the old one's container (see Seaglass/Models/Storage.swift).
+      # Signed ad hoc for the checks below, under the hardened runtime of the published one, which
+      # "mac-sign" signs with the owner's Developer ID certificate. No sandbox: the versions up to 1.53.3
+      # were ad hoc and had none, and their folders are where this one looks (Seaglass/Models/Storage.swift).
       # Zipped with ditto to keep the signature.
       - name: Sign and package the Mac app
         run: |
           app=build-mac/Build/Products/Release-maccatalyst/Seaglass.app
-          find "$app/Contents" -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.appex" -o -name "*.xpc" \) \
-            -exec codesign --force --sign - --timestamp=none {} \;
-          # The AppKit plug-in (menu bar, updates): there, and signed with the app.
-          test -x "$app/Contents/PlugIns/SeaglassMac.bundle/Contents/MacOS/SeaglassMac"
-          codesign --force --sign - --timestamp=none "$app/Contents/PlugIns/SeaglassMac.bundle"
-          codesign --force --sign - --timestamp=none "$app"
-          codesign --verify --deep --strict --verbose=2 "$app"
+          bash Tools/MacSigning/codesign.sh "$app"
           codesign --display --entitlements - "$app"
           lipo -archs "$app/Contents/MacOS/Seaglass"
           /usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$app/Contents/Info.plist" || true
@@ -410,6 +417,12 @@ jobs:
       - name: Check AutoMix's live mix on the Mac
         timeout-minutes: 15
         run: bash Tools/SegueScene/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
+
+      # "Dissolvenza incrociata" chosen with Modalità serata left on: AutoMix stops, and the songs overlap for
+      # the seconds chosen even over a slow network, on both engines.
+      - name: Check the crossfade on the Mac
+        timeout-minutes: 10
+        run: bash Tools/CrossfadeScene/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
 
       # The Home's AutoMix demo, "Ordina per il mix", the smart collections and the monthly recap, for
       # real in the Mac app (see Tools/FeatureScenes/run.sh): the demo over a playing queue, a playlist
@@ -450,6 +463,54 @@ jobs:
           path: screenshots-mac
           retention-days: 14
 
+  mac-sign:
+    # Signs the Mac app with the owner's Developer ID certificate and has Apple notarize it. A job of its own,
+    # on main only, so that what builds the app (Xcode's packages, Homebrew, other people's actions) never
+    # sees the certificate; here only GitHub's own actions run.
+    needs: mac
+    if: ${{ (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && (startsWith(github.ref, 'refs/tags/v') || inputs.release || inputs.sign_mac) }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the Mac app
+        uses: actions/download-artifact@v4
+        with:
+          name: Seaglass-mac
+
+      - name: Keep the unsigned one for the check below
+        run: mkdir -p adhoc signed && ditto -x -k Seaglass-mac.zip adhoc
+
+      - name: Sign it and have Apple notarize it
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: bash Tools/MacSigning/sign.sh Seaglass-mac.zip
+
+      # The signed app for real: put in place of an ad hoc one by its updater, as for who has 1.53.3, then
+      # of itself, which takes its AppKit plug-in, now loaded only if it is of the same team.
+      - name: Check the signed app
+        timeout-minutes: 10
+        run: |
+          ditto -x -k Seaglass-mac.zip signed
+          bash Tools/MacUpdateCheck/run.sh adhoc/Seaglass.app Seaglass-mac.zip
+          bash Tools/MacUpdateCheck/run.sh signed/Seaglass.app Seaglass-mac.zip
+          bash Tools/MacPlayerCheck/run.sh signed/Seaglass.app
+
+      - name: Upload the signed Mac app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Seaglass-mac-signed
+          path: Seaglass-mac.zip
+          retention-days: 30
+
   recognition-probe:
     if: ${{ inputs.recognition_probe && !inputs.release }}
     runs-on: macos-26
@@ -468,7 +529,7 @@ jobs:
 
   release:
     # Published once both apps are built: the IPA, its debug symbols and the Mac app.
-    needs: [build, mac]
+    needs: [build, mac, mac-sign]
     if: startsWith(github.ref, 'refs/tags/v') || inputs.release
     runs-on: ubuntu-latest
     steps:
@@ -485,10 +546,10 @@ jobs:
         with:
           name: Seaglass-dSYM
 
-      - name: Download the Mac app
+      - name: Download the signed Mac app
         uses: actions/download-artifact@v4
         with:
-          name: Seaglass-mac
+          name: Seaglass-mac-signed
 
       # The release's name and notes, which the app's update sheet shows: the version's section of
       # CHANGELOG.md, with those of any versions since the last release that were never released.
