@@ -95,8 +95,11 @@ pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and w
   real ListenBrainz account, the fade heard from a phone. Android Auto hides apps from outside Google Play until "Unknown
   sources" is on in its developer settings: the README and the site's Android guide say how.
 - Hiding an artist doesn't take their songs out of the queue already made: only what is chosen after.
-- **Left: the iPhone, iPad and Mac** (year's recap, lyrics tools, hidden artists, the timer's fade, ListenBrainz): see
-  "What's missing".
+- What the listener has open belongs to the song it was opened for (a verse to share), so its state is kept above the
+  lyrics: those come and go as they scroll and at every song. Both apps' screen checks change song with it open.
+- **Left: the iPhone, iPad and Mac** (year's recap, lyrics tools, hidden artists, the timer's fade, ListenBrainz), on the
+  working branch until the owner opens 1.54 to everyone. With it: move the strings they share out of `l10n-android` and
+  `l10n-windows`, and declare ListenBrainz in `PrivacyInfo.xcprivacy` and SECURITY.
 
 **Xcode 27 by April 2027.** Apple's mail about build 134 (ITMS-90725, only a warning): from April 2027 uploads must be built
 with the iOS 27 SDK. `build.yml` and `testflight.yml` run on `macos-26`, whose newest Xcode is 26.6; GitHub's `xcode-27`

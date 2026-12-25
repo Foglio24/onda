@@ -8,6 +8,9 @@ pkg=com.onda.seaglass
 mkdir -p "$out"
 
 adb install -r -g "$apk"
+# From here on every command has a time limit: an emulator that stops answering costs its own picture, not
+# the whole step's time.
+adb() { timeout 60 "$(type -P adb)" "$@"; }
 # The emulator's own apps (the launcher) can stall on CI's software GPU: their "isn't responding"
 # dialogs would cover the screenshots. Seaglass's crashes are still saved below.
 adb shell settings put global hide_error_dialogs 1
@@ -37,10 +40,9 @@ echo "Load before the screenshots: $(adb shell cat /proc/loadavg)"
 shot() {
   local name="$1" wait="$2"
   shift 2
-  # The time limits: an emulator that stops answering costs its own picture, not all those after it.
-  timeout 60 adb shell am start -W -S -n "$pkg/.MainActivity" "$@" > /dev/null
+  adb shell am start -W -S -n "$pkg/.MainActivity" "$@" > /dev/null
   sleep "$wait"
-  timeout 30 adb exec-out screencap -p > "$out/$name.png"
+  adb exec-out screencap -p > "$out/$name.png"
   echo "$name: $(stat -c %s "$out/$name.png") bytes"
 }
 
@@ -148,9 +150,9 @@ adb shell cmd statusbar collapse
 # Saved before the tablet's screens too: they are the heaviest, and an emulator that stops there would
 # take the reports with it (and leave adb waiting for it: hence the time limits).
 reports() {
-  timeout 30 adb shell dumpsys dropbox --print data_app_anr > "$out/anr$1.txt" 2>&1 || true
-  timeout 30 adb shell dumpsys dropbox --print data_app_crash > "$out/crash$1.txt" 2>&1 || true
-  timeout 60 adb logcat -d -b main,system,crash '*:I' > "$out/logcat$1.txt" || true
+  adb shell dumpsys dropbox --print data_app_anr > "$out/anr$1.txt" 2>&1 || true
+  adb shell dumpsys dropbox --print data_app_crash > "$out/crash$1.txt" 2>&1 || true
+  adb logcat -d -b main,system,crash '*:I' > "$out/logcat$1.txt" || true
 }
 reports ""
 
@@ -174,6 +176,6 @@ adb shell wm size reset
 adb shell wm density reset
 sleep 3
 
-timeout 20 adb shell am clear-debug-app || true
+adb shell am clear-debug-app || true
 reports "-tablet"
 ls -la "$out"

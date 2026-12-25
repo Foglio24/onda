@@ -33,8 +33,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,12 +57,26 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.core.Sharing
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Verse
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlayerController
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+
+/** The sheet, when [lyrics] asks for it: of the song it was opened for, also once the next one plays. */
+@Composable
+internal fun VerseSharing(track: Track, lyrics: PlayerLyrics) {
+    var verses by remember { mutableStateOf<Pair<Track, List<String>>?>(null) }
+    LaunchedEffect(lyrics, lyrics.sharing) {
+        if (lyrics.sharing) {
+            verses = track to lyrics.lines
+            lyrics.sharing = false
+        }
+    }
+    verses?.let { (song, lines) -> VerseSheet(song, lines) { verses = null } }
+}
 
 /**
  * "Condividi una strofa": tap a few lines in a row ([Verse]), then the picture of them on the cover's colour,
@@ -69,7 +85,10 @@ import com.onda.seaglass.playback.PlayerController
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun VerseSheet(track: Track, lines: List<String>, onDismiss: () -> Unit) {
-    val tint by PlayerController.artworkColor.collectAsStateWithLifecycle()
+    // The colour of its own cover, not of the next song's.
+    val tint by produceState(PlayerController.artworkColor.value, track.videoId) {
+        if (value == null) value = PlayerController.artworkColor.filterNotNull().first()
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = DialogColor.copy(alpha = 0.97f), dragHandle = null,

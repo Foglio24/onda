@@ -65,6 +65,7 @@ import com.onda.seaglass.ui.SearchScreen
 import com.onda.seaglass.ui.SettingsPage
 import com.onda.seaglass.ui.SettingsScreen
 import com.onda.seaglass.ui.VersePicker
+import com.onda.seaglass.ui.VerseSharing
 import com.onda.seaglass.ui.VerseStory
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -160,6 +161,25 @@ class ScreensCheck {
         picture("verse-story")
         compose.onNodeWithText("Scegli altre righe").performClick()
         compose.onNodeWithText("Sesta riga").assertExists()
+    }
+
+    @Test
+    fun theVersesSheetStaysWhenTheSongChanges() {
+        val playing = androidx.compose.runtime.mutableStateOf(song)
+        val next = song.copy(videoId = "b", title = "Un'altra")
+        val holders = mutableMapOf<String, PlayerLyrics>()
+        show {
+            val scope = rememberCoroutineScope()
+            val holder = remember(playing.value.videoId) { PlayerLyrics(scope, playing.value).also { holders[playing.value.videoId] = it } }
+            VerseSharing(playing.value, holder)
+        }
+        compose.runOnUiThread { holders.getValue("a").apply { found = LyricsState.Plain(this@ScreensCheck.lines.joinToString("\n")); sharing = true } }
+        compose.onNodeWithText("Terza riga").assertExists()
+        compose.runOnUiThread { playing.value = next }
+        compose.onNodeWithText("Terza riga").assertExists().performClick()
+        compose.onNodeWithText("Crea l'immagine").assertExists()
+        compose.onNodeWithContentDescription("Chiudi").performClick()
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("Terza riga").assertDoesNotExist() }.isSuccess }
     }
 
     @Test

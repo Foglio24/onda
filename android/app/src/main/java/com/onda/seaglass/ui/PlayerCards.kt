@@ -108,7 +108,7 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
 
     /** "Fonte del testo" is open. */
     var choosing by mutableStateOf(false)
-    /** "Condividi una strofa" is open. */
+    /** "Condividi una strofa" was asked for (see [VerseSharing]). */
     var sharing by mutableStateOf(false)
     /** Every version of the lyrics found for the song; null until they've been looked for. */
     var versions by mutableStateOf<List<LyricsVersion>?>(null)

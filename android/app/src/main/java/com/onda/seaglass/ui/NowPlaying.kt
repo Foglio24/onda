@@ -521,7 +521,7 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
     if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
     if (karaokeDialog) KaraokeDialog { karaokeDialog = false }
     if (lyrics.choosing) LyricsSourceSheet(lyrics)
-    if (lyrics.sharing) VerseSheet(track, lyrics.lines) { lyrics.sharing = false }
+    VerseSharing(track, lyrics)
 }
 
 /** Closing the player and its menu: round glass in Seaglass's style, in Classico the bare symbol. */

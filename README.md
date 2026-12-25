@@ -187,7 +187,7 @@ Podcasts are coming next.
 
 1. On the phone, open the [Android releases](https://github.com/Foglio24/onda/releases?q=android-v&expanded=true) and download the latest `Seaglass-x.y.z.apk` (the `-32bit` one only for older 32-bit phones).
 2. Open it, and allow installs from the browser when Android asks.
-3. For **Android Auto**, turn on its unknown sources, since Seaglass isn't from Google Play: in Android Auto's settings on the phone tap **Version**, then **Version and permission info** ten times, and find **Unknown sources** in the ⋮ menu's developer settings.
+3. For **Android Auto**, turn on its unknown sources, since Seaglass isn't from Google Play: in Android Auto's settings on the phone tap **Version**, then **Version and permission info** ten times and **OK**, and turn on **Unknown sources** in the ⋮ menu's developer settings.
 
 **Updates install themselves** from 0.10.0 on: Seaglass finds a new version, downloads it on Wi-Fi, checks it (against GitHub's size and SHA-256, and its signature) and installs it when you aren't listening, keeping its library. Android asks once to allow it, and on Android 10 and 11 to confirm each update. **Settings → Updates** can install a new version now, or only tell you about it. On tablets it is laid out as on the iPad. Coming from 0.4.3 or earlier, uninstall it first: 0.8.0 has a new signature, so it can't install over those versions. Seaglass for Android is not on Google Play. See the [Android changelog](android/CHANGELOG.md).
 
