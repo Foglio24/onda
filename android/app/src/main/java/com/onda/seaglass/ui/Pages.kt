@@ -67,6 +67,7 @@ import com.onda.seaglass.model.MusicItem
 import com.onda.seaglass.model.PlaylistPage
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlayerController
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
 
 sealed interface Load<out T> {
@@ -135,7 +136,12 @@ private fun <T> LoadedCoverPage(
 
 /** A glass pill button ("Riproduci", "Casuale"). */
 @Composable
-fun PillButton(title: String, icon: ImageVector, modifier: Modifier = Modifier, filled: Boolean = false, onClick: () -> Unit) {
+fun PillButton(
+    title: String, icon: ImageVector, modifier: Modifier = Modifier, filled: Boolean = false,
+    /** What its glass refracts; null for a translucent fill, without the glass's shader. */
+    state: HazeState? = LocalHazeState.current,
+    onClick: () -> Unit,
+) {
     val accent = LocalAccent.current
     val content: @Composable () -> Unit = {
         Row(
@@ -151,7 +157,7 @@ fun PillButton(title: String, icon: ImageVector, modifier: Modifier = Modifier, 
     if (filled) {
         Box(modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(accent)) { content() }
     } else {
-        GlassSurface(modifier.height(48.dp), corner = 24.dp) { content() }
+        GlassSurface(modifier.height(48.dp), corner = 24.dp, state = state) { content() }
     }
 }
 
