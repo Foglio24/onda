@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -101,8 +102,8 @@ object SpotifyImport {
                 status = ::say,
                 onMade = { made += it },
             )
+            if (report.imports.isNotEmpty()) _finished.trySend(report.imports.size)
             // Nothing at all came through: an error like the others, to try again.
-            _finished.trySend(report.imports.size)
             _step.value = report.failed.firstOrNull()?.takeIf { report.imports.isEmpty() }?.let { Step.Failed(it.second) } ?: Step.Done(report)
         } catch (e: CancellationException) {
             // Stopped halfway: the playlists already in the library stay, and are shown.
@@ -128,6 +129,8 @@ object SpotifyImport {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // The page closed under a step that was stopped is no error to show.
+                ensureActive()
                 closePage()
                 _step.value = Step.Failed(e.message?.takeIf { it.isNotBlank() } ?: tr("Importazione non riuscita"))
             }
