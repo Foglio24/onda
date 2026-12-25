@@ -35,6 +35,8 @@ struct PlaylistDetailView: View {
     @State private var showMix = false
     /// "Ordina per il mix" (see `MixOrderView`).
     @State private var showMixOrder = false
+    /// "Collega a Spotify" (see `SpotifyImportSheet.linking`).
+    @State private var showSpotifyLink = false
     @ObservedObject private var account = AccountService.shared
     @ObservedObject private var spotifySync = SpotifySync.shared
     /// The Mix is a Premium feature of its own: where Premium is needed and there is none, it explains it.
@@ -189,6 +191,10 @@ struct PlaylistDetailView: View {
                     .classicPageSheet(ProcessInfo.processInfo.isMacCatalystApp)
             }
         }
+        .sheet(isPresented: $showSpotifyLink) {
+            SpotifyImportSheet(linking: playlistID) { _ in }
+                .appEnvironment()
+        }
         .premiumPaywall($paywall)
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
@@ -250,6 +256,13 @@ struct PlaylistDetailView: View {
                 }
                 Button { spotifySync.unlink(playlistID) } label: {
                     Label("Scollega da Spotify", systemImage: "xmark.circle")
+                }
+            } else {
+                Button {
+                    guard account.unlocks(.playlistLinks) else { paywall = .playlistLinks; return }
+                    showSpotifyLink = true
+                } label: {
+                    Label("Collega a Spotify", systemImage: "arrow.triangle.2.circlepath")
                 }
             }
             if playlist.tracks.contains(where: { downloads.isDownloaded($0) }) {

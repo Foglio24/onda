@@ -1007,6 +1007,9 @@ struct TrackCollectionView: View {
     @EnvironmentObject private var downloads: DownloadManager
     @State private var editMode: EditMode = .inactive
     @ObservedObject private var spotifySync = SpotifySync.shared
+    /// "Collega a Spotify" (see `SpotifyImportSheet.linking`).
+    @State private var showSpotifyLink = false
+    @State private var paywall: PremiumFeature?
     @Environment(\.interfaceStyle) private var style
 
     /// Preferiti linked to the liked songs on Spotify (see `SpotifySync`).
@@ -1071,6 +1074,11 @@ struct TrackCollectionView: View {
             }
             collectionToolbar
         }
+        .sheet(isPresented: $showSpotifyLink) {
+            SpotifyImportSheet(linking: SpotifySync.likedID) { _ in }
+                .appEnvironment()
+        }
+        .premiumPaywall($paywall)
     }
 
     /// Onda's head of the page: the collection's symbol on the wave's gradient, its name with the little
@@ -1121,14 +1129,23 @@ struct TrackCollectionView: View {
                 Button("Svuota") { library.clearHistory() }
             }
         }
-        if spotifyLink != nil && !editMode.isEditing {
+        if collection == .liked && !editMode.isEditing {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Button { spotifySync.syncNow(SpotifySync.likedID) } label: {
-                        Label("Sincronizza ora con Spotify", systemImage: "arrow.triangle.2.circlepath")
-                    }
-                    Button { spotifySync.unlink(SpotifySync.likedID) } label: {
-                        Label("Scollega da Spotify", systemImage: "xmark.circle")
+                    if spotifyLink != nil {
+                        Button { spotifySync.syncNow(SpotifySync.likedID) } label: {
+                            Label("Sincronizza ora con Spotify", systemImage: "arrow.triangle.2.circlepath")
+                        }
+                        Button { spotifySync.unlink(SpotifySync.likedID) } label: {
+                            Label("Scollega da Spotify", systemImage: "xmark.circle")
+                        }
+                    } else {
+                        Button {
+                            guard AccountService.shared.unlocks(.playlistLinks) else { paywall = .playlistLinks; return }
+                            showSpotifyLink = true
+                        } label: {
+                            Label("Collega a Spotify", systemImage: "arrow.triangle.2.circlepath")
+                        }
                     }
                 } label: {
                     Label { Text(verbatim: "Spotify") } icon: { Image(systemName: "ellipsis.circle") }

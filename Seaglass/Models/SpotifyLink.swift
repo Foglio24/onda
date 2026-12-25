@@ -57,6 +57,30 @@ struct SpotifyLink: Codable, Equatable {
         }
     }
 
+    /// The rows of a playlist that was imported on another device and came here with the Seaglass account,
+    /// without its import's summary: one per song of Spotify's that is in it. A song brought in by an import
+    /// or a sync keeps which one it was on Spotify (`Track.sourceIDs`), and the account keeps that too, so
+    /// it is recognized whatever YouTube Music calls it. The others have no row: the sync takes them for
+    /// added and looks them up.
+    static func rows(recognizing songs: [SpotifySong], in tracks: [Track]) -> [Row] {
+        var videoIds: [String: String] = [:]
+        for track in tracks {
+            guard let videoId = track.videoId else { continue }
+            for id in track.sourceIDs ?? [] where videoIds[id] == nil { videoIds[id] = videoId }
+        }
+        return songs.compactMap { song in
+            videoIds[Track(videoId: nil, title: song.title, artists: song.artists).id]
+                .map { Row(key: key(title: song.title, artists: song.artists), videoId: $0) }
+        }
+    }
+
+    /// Whether these are a Spotify playlist's songs: at least half of the shorter of the two, as an import
+    /// can leave many out and the user can add their own. The same name alone isn't enough.
+    static func isCopy(_ tracks: [Track], of songs: [SpotifySong]) -> Bool {
+        let known = rows(recognizing: songs, in: tracks).count
+        return known > 0 && known * 2 >= min(tracks.count, songs.count)
+    }
+
     /// The import's songs that Spotify still has and that have no song here yet: one taken off Spotify
     /// stays in the summary, but looking it up again would add it for good.
     func stillMissing(_ entries: [PlaylistImportEntry]) -> [PlaylistImportEntry] {

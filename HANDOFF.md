@@ -48,6 +48,14 @@ with `release=true`, no AltStore, until the owner says that 1.54.0 can go out to
 "Pubblico"). Next: if approved, Create Public Link in that group; if rejected, start from Apple's message. The quick-play
 widget hasn't been tried on a real iPhone or in a car yet, as far as we know.
 
+**1.54.0, build 134 (2026-12-25): "Collega a Spotify".** The owner, on TestFlight: "non mi appare niente nelle playlist",
+no Spotify sync to be seen. Nothing had been removed: TestFlight's app installs beside AltStore's, its playlists come with
+the account, and the account carries neither the link (`spotify-links.json`) nor `importReport`; the import told a playlist
+only by that report, so importing again made a second copy, and an unlinked playlist had no button at all. Now its songs
+tell it (`Track.sourceIDs` holds each Spotify song's identity and does go through the account: `SpotifyLink.rows(recognizing:in:)`,
+`isCopy`), and the playlist's menu and Preferiti's have "Collega a Spotify". The link still stays on each device, on purpose.
+Not tried with a real Spotify account by us.
+
 **Android 0.15.0 and Windows 1.16.0 (2026-12-25): playlists from the Spotify account.** The owner: "su android e windows
 manca l'importazione delle playlist tramite account spotify". Android had none; on Windows it was hidden inside the links'
 window. Android reads it as the iPhone does (`spotify/SpotifySession.kt`: Spotify's page in a web view, `SpotifyHook.kt`
@@ -120,7 +128,7 @@ request made here (it can't come from the API key) and **expires on 2028-01-24**
 ones need a new certificate (same steps: a key and a request, the owner uploads it at developer.apple.com → Certificates →
 Developer ID Application, G2, then a `.p12` made with `openssl pkcs12 -legacy`, with `DeveloperIDG2CA.cer` in it, in base64).
 The first signed release is 1.53.4 (build 133, 2026-12-25: 1.53.3's app, released from `main` as 1.53.3 was); README, the
-site and its Mac guide say so. The next free iOS build number is 134.
+site and its Mac guide say so. The next free iOS build number is 135 (134 is 1.54.0 with "Collega a Spotify").
 
 **The account's welcome screen (2026-12-23).** The owner asked whether to make the account compulsory. The advice was
 not yet (the service sends no emails, so a forgotten password locks someone out of their music; few users; privacy law),

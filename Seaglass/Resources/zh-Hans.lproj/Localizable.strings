@@ -981,6 +981,10 @@
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "打开 Seaglass 时（最多每 6 小时一次，或在播放列表中点按“立即同步”），在 Spotify 上添加的歌曲也会添加到这里，在 Spotify 上移除的歌曲也会移除。你在 Seaglass 中的修改会保留；Spotify 上不会做任何更改。";
 "Sincronizza ora con Spotify" = "立即与 Spotify 同步";
 "Scollega da Spotify" = "取消与 Spotify 的关联";
+"Collega a Spotify" = "关联 Spotify";
+"Collega" = "关联";
+"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "选择要与“%@”保持同步的 Spotify 播放列表。你已有的歌曲会保留。";
+"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglass 中有同名的播放列表：如果歌曲相同，将会关联，不会再复制一份";
 "Sincronizzazione in corso…" = "正在同步…";
 "Non ancora sincronizzata" = "尚未同步";
 "Aggiornata %@" = "更新于%@";

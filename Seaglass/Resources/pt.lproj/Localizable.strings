@@ -981,6 +981,10 @@
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Ao abrir o Seaglass (no máximo a cada 6 horas, ou com “Sincronizar agora” na playlist), as músicas adicionadas no Spotify são adicionadas aqui também e as removidas no Spotify são removidas. As mudanças feitas no Seaglass ficam; nada é alterado no Spotify.";
 "Sincronizza ora con Spotify" = "Sincronizar agora com o Spotify";
 "Scollega da Spotify" = "Desvincular do Spotify";
+"Collega a Spotify" = "Vincular ao Spotify";
+"Collega" = "Vincular";
+"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "Escolha a playlist do Spotify com a qual manter “%@” sincronizada. As músicas que você já tem ficam.";
+"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "No Seaglass há uma playlist com este nome: se tiver as mesmas músicas, será vinculada, sem copiá-la de novo";
 "Sincronizzazione in corso…" = "Sincronizando…";
 "Non ancora sincronizzata" = "Ainda não sincronizada";
 "Aggiornata %@" = "Atualizada %@";

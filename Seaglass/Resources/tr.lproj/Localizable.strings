@@ -981,6 +981,10 @@
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Seaglass’ı açtığında (en fazla 6 saatte bir veya çalma listesindeki “Şimdi eşzamanla” ile) Spotify’da eklenen şarkılar buraya da eklenir, Spotify’dan kaldırılanlar kaldırılır. Seaglass’taki değişikliklerin kalır; Spotify’da hiçbir şey değişmez.";
 "Sincronizza ora con Spotify" = "Spotify ile şimdi senkronize et";
 "Scollega da Spotify" = "Spotify bağlantısını kaldır";
+"Collega a Spotify" = "Spotify'a bağla";
+"Collega" = "Bağla";
+"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "“%@” listesinin senkronize tutulacağı Spotify çalma listesini seç. Zaten sahip olduğun şarkılar kalır.";
+"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglass'ta bu adda bir çalma listesi var: şarkıları aynıysa yeniden kopyalanmadan bağlanacak";
 "Sincronizzazione in corso…" = "Senkronize ediliyor…";
 "Non ancora sincronizzata" = "Henüz senkronize edilmedi";
 "Aggiornata %@" = "Güncellendi: %@";

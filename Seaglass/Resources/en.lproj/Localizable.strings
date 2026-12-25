@@ -1060,6 +1060,10 @@
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "When you open Seaglass (at most every 6 hours, or with “Sync now” on the playlist), songs added on Spotify are added here too and songs removed on Spotify are removed. Changes you make in Seaglass stay; nothing is changed on Spotify.";
 "Sincronizza ora con Spotify" = "Sync now with Spotify";
 "Scollega da Spotify" = "Unlink from Spotify";
+"Collega a Spotify" = "Link to Spotify";
+"Collega" = "Link";
+"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "Choose the Spotify playlist to keep “%@” in sync with. The songs you already have stay.";
+"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglass has a playlist with this name: if it has the same songs it will be linked, not copied again";
 "Sincronizzazione in corso…" = "Syncing…";
 "Non ancora sincronizzata" = "Not synced yet";
 "Aggiornata %@" = "Updated %@";
