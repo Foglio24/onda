@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.53.4",
+          "buildVersion": "133",
+          "date": "2026-12-25T11:58:48Z",
+          "localizedDescription": "Changed\n- On a Mac, Seaglass opens like any other app. It is signed with an Apple developer certificate and checked by Apple for malware (notarized), so macOS no longer refuses it the first time and there is no \"Open Anyway\" to look for in Privacy & Security. Your library, downloads and settings stay where they are. After this update macOS may ask once for the Mac's password, to let the signed app read the account's sign-in from the keychain, and once more for the microphone, the position or the Photos if you use them.\n- Nothing changes on iPhone and iPad.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.53.4/Seaglass.ipa",
+          "size": 49299682,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.53.3",
           "buildVersion": "131",
           "date": "2026-12-25T11:06:33Z",
@@ -613,6 +622,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.53.4",
+      "identifier": "release-1.53.4",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-25T11:58:48Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.53.4",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.53.3",
       "identifier": "release-1.53.3",
