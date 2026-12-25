@@ -1,5 +1,22 @@
 # Seaglass for Windows changelog
 
+## 1.17.0 (2026-12-25)
+
+### Added
+- **"Il tuo anno"**: the year in one picture to save or copy, with the minutes, the artists, the songs and the month with the most music. It is in the library, and the monthly recap has the same picker. From now on Seaglass keeps every listen: it used to forget those before the last 3000.
+- **Lyrics**: in **Latin letters** under each line, for Russian and the other Cyrillic languages, Greek and Korean (Impostazioni › Testi); **"Tempo del testo"** in the "Fonte del testo" menu, to move a song's lyrics earlier or later, half a second at a time, remembered for the song; **"Condividi una strofa"** under the lyrics, up to five lines as an image with the cover, to save or copy.
+- **"Non consigliarmi più …"** in a song's menu: that artist no longer shows up in radios, mixes and suggestions. Albums, playlists and searches you open yourself still play it. Impostazioni › Artisti nascosti brings it back.
+- **ListenBrainz**, the free and open alternative to Last.fm: paste the token of your page there. Both can be on. Listens made offline wait and go later.
+
+### Changed
+- **The sleep timer brings the music down little by little** in its last twenty seconds instead of stopping it at once. The volume slider stays where it is, and the next song starts at its usual volume.
+
+### Fixed
+- Changing song quickly could show "no lyrics" for a moment, from the search of the song before.
+
+### Not here yet
+- Chinese and Japanese lyrics in Latin letters, and song recognition: the first are on Android (Chinese only), the second on the iPhone, iPad, Mac and Android.
+
 ## 1.16.0 (2026-12-25)
 
 ### Added
