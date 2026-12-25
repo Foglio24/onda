@@ -271,6 +271,8 @@ object Prefs {
 
     /** When the account's welcome screen was last shown, or the user last signed out (0: never). See `AccountWelcome`. */
     val accountWelcomeShown = Choice("account.welcomeShown", 0L, { it?.toLongOrNull() ?: 0L }, { it.toString() })
+    /** The user's playlist played last, for "Ultima playlist" on the Home screen's widget and in the car. */
+    val lastPlaylist = Choice("playback.lastPlaylist", "", { it ?: "" }, { it })
     /** "Mischia persistente": a shuffled queue starts over in a new order instead of ending. */
     val persistentShuffle = Flag("playback.persistentShuffle", false)
     /** "Salva i brani che ascolti": downloaded on Wi-Fi once really listened to. */
@@ -320,8 +322,10 @@ object Prefs {
         this.prefs = prefs
         listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, saveLyrics, autoMixBass,
             pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects).forEach { it.load(prefs) }
-        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown).forEach { it.load(prefs) }
+        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown, lastPlaylist).forEach { it.load(prefs) }
         loadLyricsChoices(prefs.getString("lyrics.choices", null))
+        LyricsDelays.load(prefs.getString("lyrics.delays", null)) { prefs.edit().putString("lyrics.delays", it).apply() }
+        HiddenArtists.load(prefs.getString("recommendations.hiddenArtists", null)) { prefs.edit().putString("recommendations.hiddenArtists", it).apply() }
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
         tempoLimitState.value = com.onda.seaglass.playback.PlaybackTempo.limitOf(prefs.getFloat("playback.tempoRange", 0f).toDouble())
         tempoState.value = com.onda.seaglass.playback.PlaybackTempo.snapped(prefs.getFloat("playback.tempo", 0f).toDouble(), tempoLimitState.value)

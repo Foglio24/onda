@@ -22,13 +22,12 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
-import com.google.common.util.concurrent.Futures
-import com.google.common.util.concurrent.ListenableFuture
 import com.onda.seaglass.MainActivity
 import com.onda.seaglass.R
 import com.onda.seaglass.core.Http
+import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.ListeningLog
@@ -48,8 +47,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -89,7 +91,7 @@ object PlaybackEvents {
  * queue is about to run out, "Radio automatica" adds similar songs, as on the iPhone.
  */
 @OptIn(UnstableApi::class)
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
     companion object {
         /** The app was swiped away and the music went on ("Ferma la musica quando chiudi l'app" off). */
         @Volatile var appClosed = false
@@ -97,7 +99,7 @@ class PlaybackService : MediaSessionService() {
         private const val SILENT_WITHOUT_APP_MS = 5 * 60_000L
     }
 
-    private var session: MediaSession? = null
+    private var session: MediaLibrarySession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var extending = false
     private var retried: String? = null
@@ -141,7 +143,10 @@ class PlaybackService : MediaSessionService() {
         // transitions wait until they're off (as on the iPhone).
         transitions = Transitions(
             this, player, mainFilter, scope, gainOf = ::gainOf,
-            allowed = { !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF && PlaybackTempo.effective() == 0.0 },
+            allowed = {
+                !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF && PlaybackTempo.effective() == 0.0 &&
+                    !SleepTimer.atSongEnd.value && transitions?.volumes?.quiet == 1f
+            },
         ).also { it.start() }
         Karaoke.attach(this, player, karaokeProcessor, scope)
         detachBitPerfect = BitPerfect.attach(this, player)
@@ -166,6 +171,22 @@ class PlaybackService : MediaSessionService() {
                 player.playbackParameters = PlaybackParameters(speed, if (keyLock) 1f else speed)
             }
         }
+        // The sleep timer: the music goes down over its last seconds, then pauses. "Fine del brano" pauses
+        // where the song ends, with no mix into the next one.
+        scope.launch {
+            SleepTimer.endsAt.collectLatest { end ->
+                end ?: return@collectLatest
+                SleepFade.run(
+                    end, now = SystemClock::elapsedRealtime, wait = { delay(it) },
+                    fades = { player.isPlaying && !BitPerfect.active },
+                    quiet = { transitions?.volumes?.quiet = it }, minutes = { SleepTimer.left.value = it }, pause = player::pause,
+                )
+                SleepTimer.set(null)
+            }
+        }
+        scope.launch {
+            SleepTimer.atSongEnd.collect { player.pauseAtEndOfMediaItems = it }
+        }
         // Bit-perfect output passes the samples as they are: no equalizer or sound processing then.
         scope.launch {
             BitPerfect.status.collect {
@@ -180,16 +201,22 @@ class PlaybackService : MediaSessionService() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, player)
+        session = MediaLibrarySession.Builder(this, player, LibraryCallback(scope, CarLibrary.app))
             .setSessionActivity(open)
-            .setCallback(callback)
             .build()
+        // The car's pages follow the library (nobody is told when no car is looking).
+        scope.launch {
+            val downloaded = com.onda.seaglass.data.Downloads.items.map { items -> items.values.count { it.isComplete } }.distinctUntilChanged()
+            combine(Library.liked, Library.playlists, Library.history, downloaded) { _, _, _, _ -> }.drop(1).collect {
+                CarLibrary.changing.forEach { session?.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+            }
+        }
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) },
         )
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     /**
      * The app swiped away from the recent apps: the music stops with it, as on the iPhone (where
@@ -258,24 +285,6 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
-    /** Items from controllers arrive without their link: it is rebuilt from the song's ID. */
-    private val callback = object : MediaSession.Callback {
-        /** "Next" from the app, the notification or headphones: a song left early counts as skipped. */
-        @Deprecated("Still called by Media3 1.11 for every player command")
-        override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
-            if (playerCommand == Player.COMMAND_SEEK_TO_NEXT || playerCommand == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) ListeningLog.noteSkip()
-            return androidx.media3.session.SessionResult.RESULT_SUCCESS
-        }
-
-        override fun onAddMediaItems(
-            mediaSession: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            mediaItems: MutableList<MediaItem>,
-        ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(
-            mediaItems.map { it.buildUpon().setUri(streamUri(it.mediaId)).build() }.toMutableList(),
-        )
-    }
-
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             PlaybackEvents.error.value = null
@@ -298,6 +307,7 @@ class PlaybackService : MediaSessionService() {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             noteMusic()
             volumePause.playbackChanged(playWhenReady)
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) SleepTimer.set(null)
             stopWhenSilent()
         }
 
@@ -345,8 +355,9 @@ class PlaybackService : MediaSessionService() {
 
     private fun applyVolume() {
         val player = session?.player ?: return
-        if (transitions?.fading == true) return
-        player.volume = player.currentMediaItem?.mediaId?.let(::gainOf) ?: 1f
+        val transitions = transitions ?: return
+        if (transitions.fading) return
+        transitions.volumes.main = player.currentMediaItem?.mediaId?.let(::gainOf) ?: 1f
     }
 
     /** Similar songs after the last one, when "Radio automatica" is on and the queue is about to end. */
@@ -370,8 +381,8 @@ class PlaybackService : MediaSessionService() {
             val radio = runCatching { InnerTube.radio(seed) }.getOrDefault(emptyList())
             val present = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toSet()
             val history = Library.history.value.take(20).map { it.videoId }.toSet()
-            val fresh = Recommendations.withoutLongMixes(radio).filter { it.videoId !in present && it.videoId !in history }
-                .ifEmpty { radio.filter { it.videoId !in present } }
+            val fresh = Recommendations.suitable(radio).filter { it.videoId !in present && it.videoId !in history }
+                .ifEmpty { HiddenArtists.keep(radio).filter { it.videoId !in present } }
                 .take(25)
             if (fresh.isNotEmpty()) {
                 player.addMediaItems(fresh.map { it.toMediaItem() })

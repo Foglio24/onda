@@ -6,12 +6,18 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.onda.seaglass.account.SecureStore
 import com.onda.seaglass.core.Http
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.ListenBrainz
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.Recommendations
 import com.onda.seaglass.playback.PlayerController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.io.File
 
 class SeaglassApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
@@ -29,6 +35,7 @@ class SeaglassApp : Application(), SingletonImageLoader.Factory {
         com.onda.seaglass.account.Account.init(this)
         // After the account: Last.fm keeps its secret and session in the SecureStore it sets up.
         com.onda.seaglass.data.LastFM.init(this)
+        connectListenBrainz()
         com.onda.seaglass.data.Downloads.init(this)
         // New versions of the app: the twice-daily check and the notifications' channel.
         com.onda.seaglass.data.SelfUpdate.init(this)
@@ -39,6 +46,23 @@ class SeaglassApp : Application(), SingletonImageLoader.Factory {
         Recommendations.init(this)
         com.onda.seaglass.playback.automix.AutoMixLibrary.init(this)
         PlayerController.init(this)
+    }
+
+    /** ListenBrainz's token is in the SecureStore too, read away from the main thread. */
+    private fun connectListenBrainz() {
+        val preferences = getSharedPreferences("seaglass", MODE_PRIVATE)
+        val settings = object : ListenBrainz.Store {
+            override fun get(key: String) = preferences.getString(key, null)
+            override fun set(key: String, value: String?) = preferences.edit().putString(key, value).apply()
+        }
+        val secrets = object : ListenBrainz.Store {
+            override fun get(key: String) = SecureStore.get(key)
+            override fun set(key: String, value: String?) = SecureStore.set(key, value)
+        }
+        CoroutineScope(Dispatchers.IO).launch {
+            ListenBrainz.init(File(filesDir, "listenbrainz-pending.json"), settings, secrets, "Seaglass (Android)", BuildConfig.VERSION_NAME)
+            ListenBrainz.start()
+        }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

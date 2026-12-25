@@ -80,6 +80,22 @@ fix. **Build 130, in Apple's review, still has the bug**: 132 was uploaded to Te
 ("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add 132 to the "Pubblico" group (one build of a
 version in review at a time).
 
+**Paused by the owner (2026-12-25): the round taken from Metrolist's list** (design:
+`docs/superpowers/specs/2026-12-25-metrolist-round-design.md`; items 1-6 and 8, not 7). For Android 0.16.0 (versionCode 25)
+and Windows 1.17.0; on iPhone and Mac the code only, not released until the owner says so. All of it is on the work branch
+only, nothing on `main`, nothing released.
+- **Done in the Android code, with checks** (they pass one by one; the whole suite hasn't been run on it yet, and nothing was
+  tried on a phone): the listening archive behind the year's recap, the sleep timer's fade (`SleepFade`, `SleepTimer`,
+  `MixVolumes`), hidden artists in every suggestion (`Recommendations.suitable`), ListenBrainz's sending, Android Auto
+  (`CarLibrary`, `LibraryCallback`, `ArtworkProvider`), the song fingerprint and its request (`recognition/`, a real song
+  was recognised), lyrics in Latin letters, their delay and the verses (`LyricsRomanizer`, `LyricsTools`: logic only).
+- **Left on Android:** the Home screen widgets (`QuickPlay` is ready for them), closing the paused service when the app was
+  never opened, the screens (year's recap, lyrics, hidden artists in the song's menu and the settings, ListenBrainz's
+  settings, recognition with the microphone), the new strings in ten languages, SECURITY, README, changelog, version.
+- **Then:** the shared files and their checks to Windows with its screens, the iPhone's code, the releases.
+- **To correct in the design:** the archive keeps every play, not monthly totals; the fade is a volume of its own, never in
+  `gainOf` (it would be rendered into the mixes); Japanese isn't romanised.
+
 **Xcode 27 by April 2027.** Apple's mail about build 134 (ITMS-90725, only a warning): from April 2027 uploads must be built
 with the iOS 27 SDK. `build.yml` and `testflight.yml` run on `macos-26`, whose newest Xcode is 26.6; GitHub's `xcode-27`
 runner has been generally available since October 2026. To do in the version after 1.54, looking at every screen: the newer

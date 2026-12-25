@@ -17,9 +17,7 @@ import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.uniqued
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -63,8 +61,7 @@ object PlayerController {
     val artworkTone: StateFlow<CoverTone?> = _artworkTone
 
     /** Minutes left on the sleep timer (-1: end of the song), or null when it is off. */
-    private val _sleepTimer = MutableStateFlow<Int?>(null)
-    val sleepTimer: StateFlow<Int?> = _sleepTimer
+    val sleepTimer: StateFlow<Int?> = SleepTimer.left
 
     private lateinit var appContext: Context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -72,8 +69,6 @@ object PlayerController {
     private var controller: MediaController? = null
     private val pending = mutableListOf<(MediaController) -> Unit>()
     private var colorFor: String? = null
-    private var timerJob: Job? = null
-    private var stopAtEnd = false
     /**
      * How many songs added to the queue ("Riproduci dopo", "Aggiungi in coda") wait right after the
      * one playing: the next one added goes after them, before the rest of the album, playlist or
@@ -135,11 +130,6 @@ object PlayerController {
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             sync()
-            if (stopAtEnd && events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
-                stopAtEnd = false
-                _sleepTimer.value = null
-                player.pause()
-            }
         }
     }
 
@@ -183,27 +173,42 @@ object PlayerController {
      */
     fun play(tracks: List<Track>, start: Int = 0, shuffle: Boolean? = null, source: String = "", playlistId: String? = null) {
         if (tracks.isEmpty()) return
-        val items = tracks.map { it.toMediaItem() }
         withController { player ->
             player.shuffleModeEnabled = false
-            queuedAhead = 0
-            lastIndex = -1
-            played.clear()
-            this.source = source
-            this.playlistId = playlistId
-            if (shuffle != null) shuffled = shuffle
-            if (shuffled) {
-                // The song first, then the rest in a random order (their own order kept to put back).
-                val first = if (shuffle == true) items.indices.random() else start.coerceIn(items.indices)
-                unshuffled = items.filterIndexed { i, _ -> i != first }
-                player.setMediaItems(listOf(items[first]) + unshuffled.shuffled(), 0, 0)
-            } else {
-                unshuffled = emptyList()
-                player.setMediaItems(items, start.coerceIn(tracks.indices), 0)
-            }
+            val (items, index) = arranged(tracks, start, shuffle, source, playlistId)
+            player.setMediaItems(items, index, 0)
             player.prepare()
             player.play()
         }
+    }
+
+    /**
+     * [play]'s queue in the order it goes in, with the place it starts from, everything remembered of the
+     * queue before it forgotten: also for a queue the service sets by itself, from the car. Not [adopt]:
+     * only to show what would play.
+     */
+    fun arranged(
+        tracks: List<Track>, start: Int, shuffle: Boolean?, source: String, playlistId: String?, adopt: Boolean = true,
+    ): Pair<List<MediaItem>, Int> {
+        val items = tracks.map { it.toMediaItem() }
+        if (!adopt) return items to start.coerceIn(items.indices)
+        queuedAhead = 0
+        lastIndex = -1
+        played.clear()
+        this.source = source
+        this.playlistId = playlistId
+        if (playlistId != null) Prefs.lastPlaylist.set(playlistId)
+        if (shuffle != null) shuffled = shuffle
+        // Known at once also with no screen connected to the player (see `sync`).
+        _state.value = _state.value.copy(source = source, playlistId = playlistId, shuffle = shuffled)
+        if (!shuffled) {
+            unshuffled = emptyList()
+            return items to start.coerceIn(items.indices)
+        }
+        // The song first, then the rest in a random order (their own order kept to put back).
+        val first = if (shuffle == true) items.indices.random() else start.coerceIn(items.indices)
+        unshuffled = items.filterIndexed { i, _ -> i != first }
+        return listOf(items[first]) + unshuffled.shuffled() to 0
     }
 
     /** A song and then a radio of similar ones (what a tap on a search result does). */
@@ -214,7 +219,7 @@ object PlayerController {
         PlaybackEvents.radioLoading.value = true
         scope.launch {
             val radio = runCatching { InnerTube.radio(track.videoId) }.getOrDefault(emptyList())
-            val similar = Recommendations.withoutLongMixes(radio).filter { it.videoId != track.videoId }.uniqued()
+            val similar = Recommendations.suitable(radio).filter { it.videoId != track.videoId }.uniqued()
             withController { player ->
                 // Only if the song is still the one the radio is for.
                 if (player.mediaItemCount >= 1 && player.getMediaItemAt(0).mediaId == track.videoId) {
@@ -367,23 +372,8 @@ object PlayerController {
 
     // MARK: Sleep timer
 
-    /** Pauses after [minutes]; -1 pauses at the end of the song; null turns the timer off. */
-    fun setSleepTimer(minutes: Int?) {
-        timerJob?.cancel()
-        stopAtEnd = minutes == -1
-        _sleepTimer.value = minutes
-        if (minutes == null || minutes < 0) return
-        timerJob = scope.launch {
-            var left = minutes
-            while (left > 0) {
-                delay(60_000)
-                left -= 1
-                _sleepTimer.value = left
-            }
-            _sleepTimer.value = null
-            withController { it.pause() }
-        }
-    }
+    /** Pauses after [minutes], going down at the end; -1 pauses at the end of the song; null turns the timer off. */
+    fun setSleepTimer(minutes: Int?) = SleepTimer.set(minutes)
 
     // MARK: Artwork colour
 

@@ -5,22 +5,23 @@ import android.os.SystemClock
 import com.onda.seaglass.model.Track
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
  * What was played, for how long and what was skipped, as on the iPhone: what the recommendations
- * learn from (see `TasteProfile`) and the smart collections count. Kept only on the phone, the last
- * 3000 plays. One play per song started; a pause or a seek adds to the same play, and a song taken
+ * learn from (see `TasteProfile`) and the smart collections count. Kept only on the phone: the last
+ * 3000 plays here, the ones before them in the [ListeningArchive], for the recap. One play per song started; a pause or a seek adds to the same play, and a song taken
  * up again where it was left ("Riprendi") too.
  *
  * Fed by the playback service on the main thread. The time listened is counted from when playback
@@ -28,9 +29,15 @@ import java.nio.file.StandardCopyOption
  */
 object ListeningLog {
     private const val LIMIT = 3000
+    /** The plays over the limit that go to the archive together. */
+    private const val MARGIN = 200
     private lateinit var file: File
+    private var archive: ListeningArchive? = null
+    private var archiving = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** One thing at a time, in order: the archive has the old plays before the log is written without them. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private var saveJob: Job? = null
 
     private val _events = MutableStateFlow<List<ListenEvent>>(emptyList())
@@ -41,14 +48,15 @@ object ListeningLog {
     private var skipRequested = false
     /** When playback last started (elapsed real time), while it plays. */
     private var playingSince: Long? = null
-    /** The song of the open play, for Last.fm, and whether it has been scrobbled. */
+    /** The song of the open play, for Last.fm and ListenBrainz, and whether it has been scrobbled. */
     private var current: Track? = null
     private var scrobbled = false
-    /** One wake-up per play, when it reaches Last.fm's mark; none while Last.fm isn't connected. */
+    /** One wake-up per play, when it reaches Last.fm's mark; none while neither is connected. */
     private var scrobbleJob: Job? = null
 
     fun init(context: Context) {
         file = File(context.filesDir, "listening.json")
+        archive = ListeningArchive(File(context.filesDir, "listening-archive.jsonl"))
         _events.value = runCatching { parse(JSONArray(file.readText())) }.getOrDefault(emptyList())
     }
 
@@ -61,6 +69,7 @@ object ListeningLog {
         if (track.videoId.isEmpty()) return
         current = track
         LastFM.nowPlaying(track)
+        ListenBrainz.nowPlaying(track)
         val last = _events.value.lastOrNull()
         if (resuming && last != null && last.videoId == track.videoId && System.currentTimeMillis() - last.date < 12 * 3_600_000L) {
             isOpen = true
@@ -70,7 +79,8 @@ object ListeningLog {
             return
         }
         val event = ListenEvent(track.videoId, track.primaryArtist, System.currentTimeMillis(), 0.0, track.duration, false, track.title)
-        _events.value = (_events.value + event).takeLast(LIMIT)
+        _events.value = _events.value + event
+        makeRoom()
         isOpen = true
         scrobbled = false
         scheduleScrobble()
@@ -121,6 +131,29 @@ object ListeningLog {
         _events.value = if (videoIds == null) emptyList() else _events.value.filterNot { it.videoId in videoIds }
         isOpen = false
         changed()
+        archive?.let { archive -> io.launch { archive.remove(videoIds) } }
+    }
+
+    /** The oldest plays, once the log is over its limit, move to the archive: out of the log only when they're there. */
+    private fun makeRoom() {
+        val archive = archive ?: return
+        val old = ListeningArchive.overflow(_events.value, LIMIT, MARGIN)
+        if (old.isEmpty() || archiving) return
+        archiving = true
+        scope.launch {
+            if (withContext(io.coroutineContext.minusKey(Job)) { archive.append(old) }) {
+                val gone = old.mapTo(HashSet()) { it.videoId to it.date }
+                _events.value = _events.value.filterNot { (it.videoId to it.date) in gone }
+                changed()
+            }
+            archiving = false
+        }
+    }
+
+    /** Every play kept, for the recap: the archive's too, read away from the main thread. */
+    suspend fun everything(): List<ListenEvent> {
+        val old = withContext(io.coroutineContext.minusKey(Job)) { archive?.read().orEmpty() }
+        return ListeningArchive.joined(old, _events.value)
     }
 
     /** Writes the log now (the app is going away). */
@@ -145,7 +178,7 @@ object ListeningLog {
     /** Last.fm's rule: half the song or 4 minutes, whichever comes first; songs of 30 seconds or less never count. */
     fun scrobbleMark(length: Double?): Double? = length?.takeIf { it > 30 }?.let { minOf(it / 2, 240.0) }
 
-    /** The open play has reached Last.fm's mark: it goes to Last.fm, once. */
+    /** The open play has reached Last.fm's mark: it goes to Last.fm and ListenBrainz, once. */
     private fun checkScrobble() {
         val track = current ?: return
         if (scrobbled || !isOpen) return
@@ -154,6 +187,7 @@ object ListeningLog {
         if (last.listened >= mark) {
             scrobbled = true
             LastFM.scrobble(track, last.date)
+            ListenBrainz.listened(track, last.date)
         }
     }
 
@@ -161,7 +195,7 @@ object ListeningLog {
     private fun scheduleScrobble() {
         scrobbleJob?.cancel()
         val track = current ?: return
-        if (scrobbled || playingSince == null || !isOpen || !LastFM.canScrobble) return
+        if (scrobbled || playingSince == null || !isOpen || !(LastFM.canScrobble || ListenBrainz.canSend)) return
         val last = _events.value.lastOrNull()?.takeIf { it.videoId == track.videoId } ?: return
         val mark = scrobbleMark(last.length ?: track.duration) ?: return
         val wait = ((mark - last.listened).coerceAtLeast(0.0) * 1000).toLong() + 500
@@ -190,16 +224,7 @@ object ListeningLog {
         io.launch {
             synchronized(this@ListeningLog) {
                 val array = JSONArray()
-                for (event in events) {
-                    array.put(
-                        JSONObject().put("videoId", event.videoId).put("artist", event.artist).put("date", event.date)
-                            .put("listened", event.listened).put("skipped", event.skipped)
-                            .apply {
-                                event.length?.let { put("length", it) }
-                                event.title?.let { put("title", it) }
-                            },
-                    )
-                }
+                for (event in events) array.put(event.toJson())
                 val temporary = File(file.parentFile, "${file.name}.tmp")
                 runCatching {
                     temporary.writeText(array.toString())
@@ -209,17 +234,5 @@ object ListeningLog {
         }
     }
 
-    internal fun parse(array: JSONArray): List<ListenEvent> = (0 until array.length()).mapNotNull { index ->
-        val item = array.optJSONObject(index) ?: return@mapNotNull null
-        val videoId = item.optString("videoId").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-        ListenEvent(
-            videoId = videoId,
-            artist = item.optString("artist"),
-            date = item.optLong("date"),
-            listened = item.optDouble("listened", 0.0).takeIf { it.isFinite() } ?: 0.0,
-            length = if (item.has("length")) item.optDouble("length").takeIf { it.isFinite() } else null,
-            skipped = item.optBoolean("skipped"),
-            title = item.optString("title").takeIf { it.isNotEmpty() },
-        )
-    }
+    internal fun parse(array: JSONArray): List<ListenEvent> = (0 until array.length()).mapNotNull { listenEvent(array.optJSONObject(it)) }
 }

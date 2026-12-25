@@ -91,13 +91,15 @@ class Transitions(
     private val scope: CoroutineScope,
     /** The volume a song plays at ("Volume uniforme"), by video ID. */
     private val gainOf: (String) -> Float,
-    /** False while bit-perfect output is on: it can't change the samples. */
+    /** Whether a transition may begin: not in bit-perfect output, which can't change the samples, nor as the sleep timer ends. */
     private val allowed: () -> Boolean,
 ) {
     private enum class Phase { IDLE, PREPARED, SYNCING, FADING, MIXING, GLIDING }
 
     private val faderFilter = MixFilter()
     private var fader: ExoPlayer? = null
+    /** Both players' volumes: every change goes through here, so the sleep timer's fade covers mixes too. */
+    val volumes = MixVolumes({ main.volume = it }, { fader?.volume = it })
     private var loop: Job? = null
     private var phase = Phase.IDLE
     /** "index:videoId" of the song being taken out. */
@@ -276,7 +278,7 @@ class Transitions(
         val player = createFader()
         faderFilter.bassCut = 0f
         faderFilter.highPass = 0f
-        player.volume = 0f
+        volumes.hidden = 0f
         player.setPlaybackSpeed(1f)
         if (rendered != null) {
             player.setMediaItem(MediaItem.fromUri(Uri.fromFile(rendered.file)))
@@ -355,8 +357,8 @@ class Transitions(
         // The mix has the songs' volumes in it; the song itself plays at its volume.
         val full = if (rendered != null) 1f else gain
         player.setPlaybackSpeed(1f)
-        player.volume = full * 0.5f
-        main.volume = gain * 0.5f
+        volumes.hidden = full * 0.5f
+        volumes.main = gain * 0.5f
         val automix = mode() == SongTransition.AUTOMIX
         val missed = automix && this.plan?.rendered == true && rendered == null
         TransitionInfo.last.value = when {
@@ -366,8 +368,8 @@ class Transitions(
         }
         phase = if (rendered != null) Phase.MIXING else Phase.FADING
         crossing = {
-            player.volume = full
-            main.volume = 0f
+            volumes.hidden = full
+            volumes.main = 0f
             switching = true
             when {
                 rendered != null -> {
@@ -432,8 +434,8 @@ class Transitions(
             " after $seeks jumps (seek latency ${"%.0f".format(seekLatency * 1000)} ms)")
         val gain = gainOf(incomingId)
         main.setPlaybackSpeed(mix.plan.incomingRate.toFloat())
-        player?.volume = 0.5f
-        main.volume = gain * 0.5f
+        volumes.hidden = 0.5f
+        volumes.main = gain * 0.5f
         crossing = { finishMix() }
     }
 
@@ -444,8 +446,8 @@ class Transitions(
         // The crossfade's clock is the outgoing song; if it stops early, the mix ends.
         val outTime = player.currentPosition / 1000.0
         val levels = plan.levels(plan.progress(outTime))
-        player.volume = gainOf(outgoingId) * levels.outgoing
-        main.volume = gainOf(incomingId) * levels.incoming
+        volumes.hidden = gainOf(outgoingId) * levels.outgoing
+        volumes.main = gainOf(incomingId) * levels.incoming
         faderFilter.bassCut = levels.outgoingBassCut
         faderFilter.highPass = levels.outgoingHighPass
         mainFilter.bassCut = levels.incomingBassCut
@@ -464,7 +466,7 @@ class Transitions(
         faderFilter.highPass = 0f
         mainFilter.bassCut = 0f
         mainFilter.highPass = 0f
-        main.volume = gainOf(incomingId)
+        volumes.main = gainOf(incomingId)
         preparedFor = null
         active = null
         locked = null
@@ -508,7 +510,7 @@ class Transitions(
         mainFilter.highPass = 0f
         if (wasMixing) {
             main.setPlaybackSpeed(1f)
-            main.volume = main.currentMediaItem?.mediaId?.let(gainOf) ?: 1f
+            volumes.main = main.currentMediaItem?.mediaId?.let(gainOf) ?: 1f
         }
         phase = Phase.IDLE
     }
