@@ -37,9 +37,10 @@ echo "Load before the screenshots: $(adb shell cat /proc/loadavg)"
 shot() {
   local name="$1" wait="$2"
   shift 2
-  adb shell am start -W -S -n "$pkg/.MainActivity" "$@" > /dev/null
+  # The time limits: an emulator that stops answering costs its own picture, not all those after it.
+  timeout 60 adb shell am start -W -S -n "$pkg/.MainActivity" "$@" > /dev/null
   sleep "$wait"
-  adb exec-out screencap -p > "$out/$name.png"
+  timeout 30 adb exec-out screencap -p > "$out/$name.png"
   echo "$name: $(stat -c %s "$out/$name.png") bytes"
 }
 
@@ -53,6 +54,10 @@ shot 05-player 25 --es scene player --es query "'Daft Punk Get Lucky'"
 shot 06-lyrics 25 --es scene lyrics --es query "'Daft Punk Get Lucky'"
 shot 07-library 10 --es scene library
 shot 07b-recap 12 --es scene recap
+shot 07c-recap-year 12 --es scene recap-year
+shot 07d-recognize 10 --es scene recognize
+shot 08a-settings-lyrics 8 --es scene settings/lyrics
+shot 08a2-settings-listenbrainz 8 --es scene settings/listenbrainz
 shot 08-settings 8 --es scene settings
 shot 08b-settings-audio 8 --es scene settings/audio
 shot 08c-settings-playback 8 --es scene settings/playback

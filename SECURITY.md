@@ -47,6 +47,8 @@ Out of scope:
     first item);
   - Last.fm (`ws.audioscrobbler.com`, `www.last.fm`), only when the user connects it with their
     own API key;
+  - ListenBrainz (`api.listenbrainz.org`), on Android and Windows, only when the user connects it with the
+    token of their own page there: the title, artist, album and length of what they listen to, and when;
   - Spotify's and Apple Music's public pages (`open.spotify.com`, `music.apple.com` and their
     short links), when the user imports a playlist from a link;
   - Spotify's own web player (`accounts.spotify.com`, `open.spotify.com` and the hosts its page
@@ -60,12 +62,18 @@ Out of scope:
     signs in; and, signed in or not, for the concerts under the classic player, to which only
     the artist's name is sent (the service asks Ticketmaster with its own key, which the app
     never has).
-  - Shazam (`amp.shazam.com`), only when the user starts song recognition on iPhone, iPad or
-    Mac. Only a locally generated audio fingerprint is sent, not the recorded audio. Artwork
+  - Shazam (`amp.shazam.com`), only when the user starts song recognition on iPhone, iPad, Mac
+    or Android. Only a locally generated audio fingerprint is sent, not the recorded audio. Artwork
     and optional catalog links in the response are accepted only over HTTPS.
 - **Last.fm credentials.** On iOS the Last.fm API secret and session key are kept in the
   Keychain; on a Mac, in the Mac's login keychain (the app is signed without the
   entitlements the iOS keychain needs there).
+- **ListenBrainz's token** is kept as Last.fm's credentials are: encrypted with a key of the Android
+  Keystore, or by Windows for its user. Listens that couldn't be sent wait in a file on the device
+  (`listenbrainz-pending.json`), deleted on disconnecting.
+- **Listening history on the device.** The plays the recaps count stay on the device: the latest in one
+  file, the older ones in another (`listening-archive.jsonl`, on Android and Windows). Clearing the history, or a
+  song from it, clears both. They aren't synced: the account gets the latest plays, as its notice says.
 - **Account sign-in.** The app signs in through the account page in a private sign-in sheet
   (`ASWebAuthenticationSession`, never sharing the browser's cookies). The page returns a
   one-time code to the app's callback, which only the verifier the app generated can exchange
@@ -127,7 +135,7 @@ Out of scope:
   video ID, which is checked (`[A-Za-z0-9_-]`) before it becomes a file name.
 - **Song recognition.** The microphone is requested only after a tap on the recognition control.
   A short recording stays in the app's private temporary folder and is deleted after generating
-  its fingerprint, on cancellation and on errors. Capturing stops on dismissal, backgrounding,
+  its fingerprint, on cancellation and on errors; on Android it is only ever in memory. Capturing stops on dismissal, backgrounding,
   interruption or app termination. There is no continuous or background listening, account,
   shared API credential or paid provider. The community Shazam endpoint is unofficial; refusals
   and rate limits stop the request, without client rotation or automatic retries.
@@ -220,7 +228,11 @@ folder. For example, a YouTube video ID matches `[A-Za-z0-9_-]{11}`.
 
 - Exported components stay as they are:
   - the launcher activity with its `music.youtube.com` link filter;
-  - the Media3 `PlaybackService`.
+  - the Media3 `PlaybackService`. Any app may control the playback, as with every music app; the library
+    (playlists, favourites, history) is browsed only by Android itself, Android Auto, cars and Google's
+    assistant (`LibraryCallback.mayBrowse`: their permissions, or a package name Android confirms);
+  - `ArtworkProvider`, which gives the car's screen the covers: read-only, and only pictures from
+    YouTube's image hosts, never the user's files.
 - New components are `exported="false"` unless another app must reach them.
 - `PendingIntent`s are immutable unless they must be mutable.
 - Intent extras (including the CI `scene` extras) may only navigate and start playback. They

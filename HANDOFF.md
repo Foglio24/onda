@@ -36,8 +36,8 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.53.4 (build 133); 1.54.0 (134) goes to TestFlight only, see below | `v1.53.4`, the repository's "Latest"; AltStore source at 1.53.4 / 133 | `main` (it holds 1.54.0) |
-| Android | 0.15.0 (versionCode 24), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.15.0` (not Latest) | `main`, `android/` |
-| Windows | 1.16.0 | `windows-v1.16.0` (not Latest) | branch **`windows`**, `windows/` |
+| Android | 0.16.0 (versionCode 25), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.16.0` (not Latest) | `main`, `android/` |
+| Windows | 1.17.0 | `windows-v1.17.0` (not Latest) | branch **`windows`**, `windows/` |
 
 **1.54.0 is on TestFlight only (2026-12-24).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
@@ -81,21 +81,22 @@ fix. **Build 130, in Apple's review, still has the bug**: 132 was uploaded to Te
 ("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add the newest (134, above) to the "Pubblico" group (one build of a
 version in review at a time).
 
-**Paused by the owner (2026-12-25): the round taken from Metrolist's list** (design:
-`docs/superpowers/specs/2026-12-25-metrolist-round-design.md`; items 1-6 and 8, not 7). For Android 0.16.0 (versionCode 25)
-and Windows 1.17.0; on iPhone and Mac the code only, not released until the owner says so. All of it is on the work branch
-only, nothing on `main`, nothing released.
-- **Done in the Android code, with checks** (they pass one by one; the whole suite hasn't been run on it yet, and nothing was
-  tried on a phone): the listening archive behind the year's recap, the sleep timer's fade (`SleepFade`, `SleepTimer`,
-  `MixVolumes`), hidden artists in every suggestion (`Recommendations.suitable`), ListenBrainz's sending, Android Auto
-  (`CarLibrary`, `LibraryCallback`, `ArtworkProvider`), the song fingerprint and its request (`recognition/`, a real song
-  was recognised), lyrics in Latin letters, their delay and the verses (`LyricsRomanizer`, `LyricsTools`: logic only).
-- **Left on Android:** the Home screen widgets (`QuickPlay` is ready for them), closing the paused service when the app was
-  never opened, the screens (year's recap, lyrics, hidden artists in the song's menu and the settings, ListenBrainz's
-  settings, recognition with the microphone), the new strings in ten languages, SECURITY, README, changelog, version.
-- **Then:** the shared files and their checks to Windows with its screens, the iPhone's code, the releases.
-- **To correct in the design:** the archive keeps every play, not monthly totals; the fade is a volume of its own, never in
-  `gainOf` (it would be rendered into the mixes); Japanese isn't romanised.
+**Android 0.16.0 and Windows 1.17.0 (2026-12-25): the round taken from Metrolist's list.** The owner chose items 1-6 and 8
+(not 7: Discord, Windows's mini player) of the list made from its README ("vai, parti con il primo e secondo giro (no N.7) e
+pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and why:
+`docs/superpowers/specs/2026-12-25-metrolist-round-design.md`. Its code is GPL-3.0 and was never read: don't.
+- **The same files on Android and Windows** (only the package of some differs): `ListeningArchive`, `HiddenArtists`,
+  `LyricsTools`, `LyricsRomanizer`, `MonthlyRecap`, `ListenBrainz`, `SleepFade`, and their checks. Change both.
+- Android only: widgets (`playback/Widgets.kt`), Android Auto (`CarLibrary`, `LibraryCallback`, `ArtworkProvider`),
+  recognition (`recognition/`, our own fingerprint; a real song was recognised from a file).
+- `ScreensCheck` (Android) and `ScreensTest` (Windows) draw the new screens; with `SEAGLASS_RENDERS=<folder>` they save the
+  pictures: look at them after changing a screen, no emulator needed.
+- **Not tried on a real device**: the widgets on a launcher, a car or Android Auto's desktop head unit, the microphone, a
+  real ListenBrainz account, the fade heard from a phone. Android Auto hides apps from outside Google Play until "Unknown
+  sources" is on in its developer settings: the README and the site's Android guide say how.
+- Hiding an artist doesn't take their songs out of the queue already made: only what is chosen after.
+- **Left: the iPhone, iPad and Mac** (year's recap, lyrics tools, hidden artists, the timer's fade, ListenBrainz): see
+  "What's missing".
 
 **Xcode 27 by April 2027.** Apple's mail about build 134 (ITMS-90725, only a warning): from April 2027 uploads must be built
 with the iOS 27 SDK. `build.yml` and `testflight.yml` run on `macos-26`, whose newest Xcode is 26.6; GitHub's `xcode-27`

@@ -89,12 +89,15 @@ to their respective rights holders.
 - **YouTube Music / YouTube** (Google LLC): catalogue, search, radios and audio streams.
 - **LRCLIB** (https://lrclib.net): synced lyrics.
 - **Last.fm**: scrobbling and listening data, through each user's own API key.
+- **ListenBrainz** (MetaBrainz Foundation), on Android and Windows: the user's listens, through the token of
+  their own page there.
 - **Spotify** and **Apple Music**: public playlist pages, read only to import song titles.
 - **Apple Translation**: on-device lyrics translation.
 - **Shazam** (Apple): optional song recognition through an unofficial community endpoint.
   Only a locally generated audio fingerprint is sent. The request format was checked against
   [ShazamIO](https://github.com/shazamio/ShazamIO/tree/3578d409e647843d94492bfdccb39dcdc7983222)
-  (MIT); the app uses Apple's local ShazamKit signature generator and does not bundle ShazamIO.
+  (MIT); on Apple's systems the app uses the local ShazamKit signature generator, on Android its own
+  code, checked in the tests against the same public fixture. ShazamIO isn't bundled.
 - **GitHub**: release information and downloads for the update check.
 - **Cloudflare**: hosts Seaglass's own account service (Workers and D1), when the user signs in.
 - **Patreon**: the Seaglass Premium subscription, linked on the account page.

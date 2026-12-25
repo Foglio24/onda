@@ -45,8 +45,8 @@ android {
         applicationId = "com.onda.seaglass"
         minSdk = 29
         targetSdk = 37
-        versionCode = 24
-        versionName = "0.15.0"
+        versionCode = 25
+        versionName = "0.16.0"
     }
 
     // Only the app's languages: the libraries' other translations stay out of the APK.

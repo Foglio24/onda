@@ -63,18 +63,18 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - Import playlists from Spotify, Apple Music and YouTube links. If a song cannot be matched, review the import report and choose a suggested alternative.
 - Public Spotify links may expose only the first 100 songs. For longer playlists, import a Spotify JSON or CSV file from **Library → Import playlist from file**.
 - Import the playlists of your own YouTube account, your liked videos too: link it on your Seaglass account's page, then choose them in **Library → Import from your YouTube account**. Seaglass reads them through YouTube's official API and never changes your YouTube account; imported again, a playlist gets only its new songs.
-- Discover radio stations and personalised mixes; connect Last.fm for scrobbling.
+- Discover radio stations and personalised mixes; connect Last.fm for scrobbling (or ListenBrainz, on Android and Windows).
 - **New releases**: a notification when the artists you listen to most put out an album or a single (off until you turn it on).
 - **Podcasts** from YouTube Music (iPhone, iPad and Mac): follow shows, pick up each episode where you left it, change the speed, skip 15/30 seconds and jump between chapters.
 - **A Seaglass account** (optional) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.
-- **Seaglass Premium**, a subscription on Patreon linked to the account, unlocks AutoMix and playlist Mixes (both beta features), importing playlists from links, lyrics translation, AI karaoke and Tempo and, on iPhone, iPad and Mac, song recognition. **Try it free for 7 days** with a Seaglass account: no card, no renewal, once for each account.
+- **Seaglass Premium**, a subscription on Patreon linked to the account, unlocks AutoMix and playlist Mixes (both beta features), importing playlists from links, lyrics translation, AI karaoke and Tempo and, on iPhone, iPad, Mac and Android, song recognition. **Try it free for 7 days** with a Seaglass account: no card, no renewal, once for each account.
 
 ### Follow along and sing
 
 - **Synced lyrics** from LRCLIB, word by word when it has them, with automatic scrolling and tap-to-seek; from YouTube Music when it has none. Choose another version for any song, and keep the lyrics of your downloads offline.
 - **Lyrics translation**, on iPhone, iPad and Mac with Apple's tools when the language is available on your device.
 - **AI karaoke** to adjust vocals and accompaniment. Processing takes place on your device and may take time.
-- **Song recognition** on iPhone, iPad and Mac: tap the button in Home or Search, grant microphone access and identify nearby music. An animated panel shows listening, then song details and actions for favorites, downloads and playlists. It uses a community Shazam endpoint without an API key; see [how recognition works](docs/music-recognition.md).
+- **Song recognition** on iPhone, iPad, Mac and Android: tap the button in Home or Search, grant microphone access and identify nearby music. An animated panel shows listening, then song details and actions for favorites, downloads and playlists. It uses a community Shazam endpoint without an API key; see [how recognition works](docs/music-recognition.md).
 - Controls on the Lock Screen, in Control Center and through AirPlay. The interface is in English, Italian, French, Spanish, German, Portuguese, Chinese (Simplified), Japanese, Russian, Turkish and Arabic, following your device's language.
 
 ## Screenshots
@@ -174,9 +174,12 @@ Closing the window keeps the music playing, as with Apple Music: Seaglass's note
 - **Tempo** with key lock, as on the iPhone: songs up to 15 % faster or slower (or more, in "Intervallo") keeping the voice's pitch.
 - **Equaliser** with Spotify's six bands and all of its 22 presets, or a curve of your own.
 - **AI karaoke**: the song without its voice, or the voice alone, separated on the phone by the same AI model as on the iPhone (downloaded once, the first time).
-- Synced lyrics with **on-device translation**, favourites, playlists, history and a sleep timer.
+- Synced lyrics with **on-device translation**, in **Latin letters** when they're in another alphabet, moved earlier or later when they're off, and a verse to share as an image.
+- **Home Screen widgets** (what's playing, quick play) and **Android Auto**: your playlists, downloads and mixes on the car's screen.
+- **Song recognition**, and the **recap of your month and your year** as a picture to share.
+- Favourites, playlists, history, artists to leave out of the suggestions, and a sleep timer that fades out.
 - **Playlists from elsewhere**: from your own Spotify account (private ones and the longest ones too) or YouTube account, from Spotify, Apple Music and YouTube links, or from a file.
-- Three looks, as on the iPhone (Seaglass, Classico and Onda, light or dark), the **Seaglass account** that keeps the library the same on every device, and **Last.fm** scrobbling.
+- Three looks, as on the iPhone (Seaglass, Classico and Onda, light or dark), the **Seaglass account** that keeps the library the same on every device, and **Last.fm** or **ListenBrainz** scrobbling.
 - **Bit-perfect output** on Android 14 and later: to USB DACs, USB-C headphones and dongles, and the other outputs Android allows it on (Bluetooth can't: it always encodes the sound again).
 - The same eleven languages as the iPhone app, with Arabic right to left.
 
@@ -184,6 +187,7 @@ Podcasts are coming next.
 
 1. On the phone, open the [Android releases](https://github.com/Foglio24/onda/releases?q=android-v&expanded=true) and download the latest `Seaglass-x.y.z.apk` (the `-32bit` one only for older 32-bit phones).
 2. Open it, and allow installs from the browser when Android asks.
+3. For **Android Auto**, turn on its unknown sources, since Seaglass isn't from Google Play: in Android Auto's settings on the phone tap **Version**, then **Version and permission info** ten times, and find **Unknown sources** in the ⋮ menu's developer settings.
 
 **Updates install themselves** from 0.10.0 on: Seaglass finds a new version, downloads it on Wi-Fi, checks it (against GitHub's size and SHA-256, and its signature) and installs it when you aren't listening, keeping its library. Android asks once to allow it, and on Android 10 and 11 to confirm each update. **Settings → Updates** can install a new version now, or only tell you about it. On tablets it is laid out as on the iPad. Coming from 0.4.3 or earlier, uninstall it first: 0.8.0 has a new signature, so it can't install over those versions. Seaglass for Android is not on Google Play. See the [Android changelog](android/CHANGELOG.md).
 
@@ -193,9 +197,10 @@ Podcasts are coming next.
 
 - **AutoMix (beta)** on the beat, crossfade or gapless playback, with a banner that shows the mix coming.
 - **Tempo** with key lock, as on the iPhone, and the **equaliser** with Spotify's presets.
-- Synced **lyrics with translation**, **downloads**, your own music files, history, radios and a sleep timer.
+- Synced **lyrics with translation**, in **Latin letters** when they're in another alphabet, moved earlier or later when they're off, and a verse to share as an image.
+- **Downloads**, your own music files, history, radios, artists to leave out of the suggestions and a sleep timer that fades out; the **recap of your month and your year** as a picture.
 - **Playlists from Spotify, Apple Music and YouTube**: from a link, from your Spotify or YouTube account, or from a file for the longest ones.
-- The **Seaglass account** keeps favourites, playlists and history the same as on your iPhone, iPad and Mac; **Last.fm** scrobbling.
+- The **Seaglass account** keeps favourites, playlists and history the same as on your iPhone, iPad and Mac; **Last.fm** or **ListenBrainz** scrobbling.
 - The music goes on in the notification area with the window closed; the keyboard's media keys control it.
 
 1. Open the [Windows releases](https://github.com/Foglio24/onda/releases?q=windows-v&expanded=true) and download `Seaglass-Setup.exe` from the newest one.
@@ -249,4 +254,4 @@ GitHub Actions builds an unsigned IPA and the Mac app (Mac Catalyst, signed ad h
 
 The source code is publicly viewable. You may download and install the app on your own devices for personal, non-commercial use; modification and redistribution require permission. See the [full licence](LICENSE).
 
-Seaglass is an independent personal project, not affiliated with or endorsed by Google, YouTube, Spotify, Apple, Last.fm or LRCLIB. Music, artwork, lyrics and trademarks belong to their respective rights holders. Use of unofficial clients and downloading songs may be subject to the terms of the services used.
+Seaglass is an independent personal project, not affiliated with or endorsed by Google, YouTube, Spotify, Apple, Last.fm, ListenBrainz or LRCLIB. Music, artwork, lyrics and trademarks belong to their respective rights holders. Use of unofficial clients and downloading songs may be subject to the terms of the services used.

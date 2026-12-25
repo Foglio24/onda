@@ -1,5 +1,25 @@
 # Changelog (Android)
 
+## 0.16.0 (2026-12-25)
+
+### Added
+- **Home screen widgets**: "In riproduzione" (cover, title, previous, play and next; it stretches from a small square to a bar) and "Avvio rapido", as on the iPhone (Preferiti shuffled, the last playlist, a radio). They work with Seaglass closed too, and nothing runs in the background for them.
+- **Android Auto**: Seaglass on the car's screen, with "Per te" (take up where you left off, Preferiti, last playlist, radio, picks), your playlists, the downloads and the recent songs; search by voice ("metti … su Seaglass"). Android Auto shows apps from outside Google Play only with **"Origini sconosciute"** turned on: Android Auto's settings, tap the version, then "Version and permission info" ten times; the option is in the developer settings of the ⋮ menu.
+- **Recognise a song** (Premium), as on the iPhone: the button beside "Home" and "Cerca" listens for ten seconds and says what is playing around you, to play, save, download or add to a playlist. Only the sound's fingerprint is sent, never the recording. The microphone is asked for at the first tap and used only while listening.
+- **"Il tuo anno"**: the year in one picture to share, with the minutes, the artists, the songs and the month with the most music. The monthly recap has the same picker. From now on Seaglass keeps every listen: it used to forget those before the last 3000.
+- **Lyrics**: in **Latin letters** under each line, for Russian and the other Cyrillic languages, Greek, Korean and Chinese (Impostazioni › Testi); **"Tempo del testo"**, to move a song's lyrics earlier or later, half a second at a time, remembered for the song; **"Condividi una strofa"**, up to five lines as an image with the cover.
+- **"Non consigliarmi più …"** in a song's menu: that artist no longer shows up in radios, mixes and suggestions. Albums, playlists and searches you open yourself still play it. Impostazioni › Artisti nascosti brings it back.
+- **ListenBrainz**, the free and open alternative to Last.fm: paste the token of your page there. Both can be on. Listens made offline wait and go later.
+
+### Changed
+- **The sleep timer brings the music down little by little** in its last twenty seconds instead of stopping it at once, and the volume is back where it was the next time. "Fine del brano" is as before.
+
+### Fixed
+- Glass buttons and boxes took their inner margins twice: some were taller or narrower than meant.
+
+### Not here yet
+- Japanese lyrics in Latin letters: writing them needs a dictionary Android doesn't have.
+
 ## 0.15.0 (2026-12-25)
 
 ### Added
