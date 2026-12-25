@@ -34,14 +34,14 @@ import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID
 
-/** The Premium features, as the iPhone's `PremiumFeature`; [onAndroid]: this app has it (the others are listed when it does). */
-enum class PremiumFeature(val key: String, val onAndroid: Boolean) {
-    AUTOMIX("AutoMix", true),
-    PLAYLIST_LINKS("Importa playlist da link", true),
-    RECOGNITION("Riconosci un brano", false),
-    LYRICS_TRANSLATION("Traduci i testi", true),
-    KARAOKE("Karaoke AI", true),
-    TEMPO("Tempo", true);
+/** The Premium features, as the iPhone's `PremiumFeature`. */
+enum class PremiumFeature(val key: String) {
+    AUTOMIX("AutoMix"),
+    PLAYLIST_LINKS("Importa playlist da link"),
+    RECOGNITION("Riconosci un brano"),
+    LYRICS_TRANSLATION("Traduci i testi"),
+    KARAOKE("Karaoke AI"),
+    TEMPO("Tempo");
 
     val title: String get() = tr(key)
 }

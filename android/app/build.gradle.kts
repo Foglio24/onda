@@ -155,6 +155,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.json)
     testImplementation(libs.robolectric)
+    // The app's screens drawn and tapped in the checks.
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
     // The same ONNX Runtime API for the computer, to run the karaoke's model in the checks.
     testImplementation(libs.onnxruntime.jvm)
 }

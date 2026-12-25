@@ -316,7 +316,7 @@ fun PremiumDialog() {
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Faint).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    PremiumFeature.entries.filter { it.onAndroid }.forEach { item ->
+                    PremiumFeature.entries.forEach { item ->
                         Text(
                             item.title, fontSize = 15.sp,
                             fontWeight = if (item == shown) FontWeight.SemiBold else FontWeight.Normal,

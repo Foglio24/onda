@@ -64,17 +64,22 @@ import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.LocalMusic
 import com.onda.seaglass.data.Lyrics
+import com.onda.seaglass.data.LyricsDelays
+import com.onda.seaglass.data.LyricsRomanizer
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsVersion
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.LyricsTranslator
 import com.onda.seaglass.data.SongDetails
+import com.onda.seaglass.data.delayed
 import com.onda.seaglass.model.ArtistPage
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlayerController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The playing song's lyrics and their translation, looked up once and shared by the lyrics page, the
@@ -83,8 +88,15 @@ import kotlinx.coroutines.launch
  */
 @Stable
 internal class PlayerLyrics(private val scope: CoroutineScope, private val track: Track) {
-    /** Null while LRCLIB answers. */
-    var lyrics by mutableStateOf<LyricsState?>(null)
+    /** The lyrics as their source gave them; null while it answers. */
+    var found by mutableStateOf<LyricsState?>(null)
+    /** "Tempo del testo": how much later than written they come, in seconds. */
+    var delay by mutableStateOf(LyricsDelays[track.videoId])
+        private set
+    /** What every page shows: the lyrics found, moved by [delay]. */
+    val lyrics: LyricsState? by derivedStateOf { found?.delayed(delay) }
+    /** "Testo in lettere latine": each line as it sounds (empty where it is in Latin letters already); null when it's off or no line needs it. */
+    var latin by mutableStateOf<List<String>?>(null)
     /** "Mostra traduzione": each line with its translation below, made on the phone. */
     var showTranslation by mutableStateOf(false)
         private set
@@ -96,6 +108,8 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
 
     /** "Fonte del testo" is open. */
     var choosing by mutableStateOf(false)
+    /** "Condividi una strofa" is open. */
+    var sharing by mutableStateOf(false)
     /** Every version of the lyrics found for the song; null until they've been looked for. */
     var versions by mutableStateOf<List<LyricsVersion>?>(null)
         private set
@@ -104,7 +118,7 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
         private set
 
     /** The version on screen, among those found. */
-    val current: LyricsVersion? get() = versions?.let { all -> all.firstOrNull { it.id == chosen } ?: all.firstOrNull { it.state == lyrics } }
+    val current: LyricsVersion? get() = versions?.let { all -> all.firstOrNull { it.id == chosen } ?: all.firstOrNull { it.state == found } }
 
     fun openSources() {
         choosing = true
@@ -123,8 +137,16 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
         translation = null
         showTranslation = false
         status = null
-        lyrics = version?.state
-        if (version == null) scope.launch { lyrics = attempt { Lyrics.lyrics(track) } ?: LyricsState.Unavailable }
+        // The delay was the other version's too.
+        moveTo(0.0)
+        found = version?.state
+        if (version == null) scope.launch { found = attempt { Lyrics.lyrics(track) } ?: LyricsState.Unavailable }
+    }
+
+    /** Has the lyrics come [seconds] later than written, now and whenever the song plays. */
+    fun moveTo(seconds: Double) {
+        LyricsDelays[track.videoId] = seconds
+        delay = LyricsDelays[track.videoId]
     }
 
     /** "Prova un'altra fonte": the version after the one on screen, round and round. */
@@ -182,8 +204,20 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
 internal fun rememberPlayerLyrics(track: Track): PlayerLyrics {
     val scope = rememberCoroutineScope()
     val holder = remember(track.videoId) { PlayerLyrics(scope, track) }
-    LaunchedEffect(holder) { holder.lyrics = attempt { Lyrics.lyrics(track) } ?: LyricsState.Unavailable }
+    LaunchedEffect(holder) { holder.found = attempt { Lyrics.lyrics(track) } ?: LyricsState.Unavailable }
+    val latin by Prefs.latinLyrics.flow.collectAsStateWithLifecycle()
+    LaunchedEffect(holder, holder.found, latin) {
+        val lines = if (latin) holder.lines else emptyList()
+        holder.latin = if (lines.isEmpty()) null else withContext(Dispatchers.Default) { LyricsRomanizer.romanize(lines, Pinyin::of) }
+    }
     return holder
+}
+
+/** Chinese as Android writes it in Latin letters. */
+private object Pinyin {
+    private val writer by lazy { runCatching { android.icu.text.Transliterator.getInstance("Han-Latin") }.getOrNull() }
+
+    fun of(text: String): String = writer?.transliterate(text) ?: text
 }
 
 /** [block]'s result, or null when it fails (a cancellation still cancels). */
@@ -317,7 +351,7 @@ internal fun LyricsPreviewCard(lyrics: PlayerLyrics, position: () -> Long, onOpe
             }
         }
         lyrics.status?.let { Text(it, fontSize = 12.sp, color = Color.White.copy(alpha = 0.75f)) }
-        LyricsPeek(lyrics.lyrics, lyrics.shownTranslation, position)
+        LyricsPeek(lyrics.lyrics, lyrics.latin, lyrics.shownTranslation, position)
         // Onda: white on the wave's gradient, as its play buttons.
         Text(
             tr("Mostra testo"),
@@ -335,7 +369,7 @@ internal fun LyricsPreviewCard(lyrics: PlayerLyrics, position: () -> Long, onOpe
 
 /** The preview's lines, ticking with the song (only they redraw, not the player around them). */
 @Composable
-private fun LyricsPeek(lyrics: LyricsState?, translation: List<String>?, position: () -> Long) {
+private fun LyricsPeek(lyrics: LyricsState?, latin: List<String>?, translation: List<String>?, position: () -> Long) {
     val onda = LocalStyle.current == InterfaceStyle.ONDA
     when (lyrics) {
         is LyricsState.Synced -> {
@@ -356,7 +390,7 @@ private fun LyricsPeek(lyrics: LyricsState?, translation: List<String>?, positio
                         )
                         Column {
                             Text(lyrics.lines[index].text.ifEmpty { "♪" }, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, color = color)
-                            translation?.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
+                            listOfNotNull(latin?.getOrNull(index), translation?.getOrNull(index)).filter { it.isNotBlank() }.forEach {
                                 Text(it, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = color.copy(alpha = color.alpha * 0.8f))
                             }
                         }

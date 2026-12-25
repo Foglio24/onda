@@ -10,13 +10,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -28,13 +31,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onda.seaglass.model.formatDuration
+import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.LyricsDelays
+import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsTiming
 
 /**
@@ -58,6 +68,10 @@ internal fun LyricsSourceSheet(lyrics: PlayerLyrics) {
                 if (current != null) Text(tr("Attuale: %@", current.source.title), color = Secondary, fontSize = 14.sp)
             }
             HorizontalDivider(color = LocalPalette.current.separator)
+            if (lyrics.lyrics is LyricsState.Synced) {
+                DelayRow(lyrics.delay, lyrics::moveTo)
+                HorizontalDivider(color = LocalPalette.current.separator)
+            }
             if ((versions?.size ?: 0) > 1) {
                 Row(
                     Modifier.fillMaxWidth().clickable { lyrics.tryAnother() }.padding(horizontal = 20.dp, vertical = 14.dp),
@@ -86,6 +100,39 @@ internal fun LyricsSourceSheet(lyrics: PlayerLyrics) {
         }
     }
 }
+
+/** "Tempo del testo": the lyrics half a second earlier or later at a time, for those that don't follow this recording. */
+@Composable
+internal fun DelayRow(delay: Double, onChange: (Double) -> Unit) {
+    @Composable
+    fun step(icon: ImageVector, description: String, by: Double) {
+        val to = delay + by
+        val can = to in -LyricsDelays.LIMIT..LyricsDelays.LIMIT
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(Ink.copy(alpha = if (can) 0.12f else 0.05f)).clickable(enabled = can) { onChange(to) },
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, description, tint = Ink.copy(alpha = if (can) 0.9f else 0.3f)) }
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(tr("Tempo del testo"), fontSize = 16.sp)
+            Text(
+                if (delay == 0.0) tr("Se non segue la voce, spostalo per questo brano") else tr("Rimetti a posto"),
+                Modifier.clickable(enabled = delay != 0.0) { onChange(0.0) },
+                color = if (delay == 0.0) Secondary else LocalAccent.current, fontSize = 13.sp, lineHeight = 17.sp,
+            )
+        }
+        step(Icons.Rounded.Remove, tr("Mostra il testo prima"), -LyricsDelays.STEP)
+        Text(
+            delayText(delay), Modifier.widthIn(min = 72.dp).semantics { liveRegion = LiveRegionMode.Polite }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center, maxLines = 1,
+        )
+        step(Icons.Rounded.Add, tr("Mostra il testo dopo"), LyricsDelays.STEP)
+    }
+}
+
+/** "+1,5 s", as the language writes it. */
+private fun delayText(seconds: Double): String = String.format(L10n.locale, if (seconds == 0.0) "%.1f s" else "%+.1f s", seconds)
 
 @Composable
 private fun SourceRow(title: String, detail: String?, timing: LyricsTiming?, selected: Boolean, onClick: () -> Unit) {

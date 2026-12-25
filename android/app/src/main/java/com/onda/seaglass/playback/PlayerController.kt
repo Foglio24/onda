@@ -282,6 +282,11 @@ object PlayerController {
         }
     }
 
+    /** Pauses what plays; nothing to do, and no service to start, when nothing does. */
+    fun pause() {
+        if (state.value.isPlaying) withController { it.pause() }
+    }
+
     fun next() = withController { it.seekToNextMediaItem() }
 
     /** Back to the start of the song, or to the previous one in its first seconds. */

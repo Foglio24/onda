@@ -1,24 +1,16 @@
 package com.onda.seaglass.ui
 
-import android.content.ContentValues
-import android.content.Context
-import android.content.Intent
-import android.graphics.Bitmap
-import android.provider.MediaStore
-import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,42 +26,31 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.Sharing
@@ -80,14 +61,14 @@ import com.onda.seaglass.data.MonthlyRecap
 import com.onda.seaglass.data.RecapPeriod
 import com.onda.seaglass.data.SongDetails
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.text.NumberFormat
 import java.time.Instant
+import java.time.Month
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle as TextStyles
 
 /** "Dicembre 2026", in the app's language. */
 private fun monthName(month: YearMonth): String =
@@ -104,7 +85,8 @@ private fun periodName(period: RecapPeriod): String = when (period) {
  * (the system font, white on the [tint]'s gradient), so the image is the same in every style.
  */
 @Composable
-private fun RecapStoryCard(recap: MonthlyRecap, tint: Color) {
+internal fun RecapStoryCard(recap: MonthlyRecap, tint: Color) {
+    val year = recap.period is RecapPeriod.Year
     val numbers = remember { NumberFormat.getIntegerInstance(L10n.locale) }
     @Composable
     fun line(text: String, size: TextUnit, weight: FontWeight, alpha: Float = 1f, maxLines: Int = Int.MAX_VALUE, modifier: Modifier = Modifier) {
@@ -136,18 +118,19 @@ private fun RecapStoryCard(recap: MonthlyRecap, tint: Color) {
                 line(Sharing.HOST, 11.sp, FontWeight.Medium, 0.75f, maxLines = 1)
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                heading(tr("Il tuo mese"))
+                heading(tr(if (year) "Il tuo anno" else "Il tuo mese"))
                 line(periodName(recap.period), 34.sp, FontWeight.ExtraBold, maxLines = 1)
             }
             when {
                 recap.listens == 0 -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    line(tr("Ancora nessun ascolto questo mese"), 30.sp, FontWeight.ExtraBold)
+                    line(tr(if (year) "Ancora nessun ascolto quest'anno" else "Ancora nessun ascolto questo mese"), 30.sp, FontWeight.ExtraBold)
                     line(tr("Il riepilogo si riempie con la musica che ascolti in Seaglass."), 15.sp, FontWeight.Medium, 0.85f)
                 }
                 recap.hasFewListens -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     line(tr("Pochi ascolti, per ora"), 30.sp, FontWeight.ExtraBold)
                     line(
-                        tr("%lld ascolti e %lld minuti questo mese: la classifica compare da %lld ascolti.", recap.listens, recap.minutes, MonthlyRecap.FEW_LISTENS),
+                        if (year) tr("%lld ascolti e %lld minuti quest'anno: la classifica compare da %lld ascolti.", recap.listens, recap.minutes, MonthlyRecap.FEW_LISTENS)
+                        else tr("%lld ascolti e %lld minuti questo mese: la classifica compare da %lld ascolti.", recap.listens, recap.minutes, MonthlyRecap.FEW_LISTENS),
                         15.sp, FontWeight.Medium, 0.85f,
                     )
                     recap.topArtists.firstOrNull()?.let { line(tr("Finora più di tutti: %@", it.name), 15.sp, FontWeight.Bold, maxLines = 1) }
@@ -157,6 +140,21 @@ private fun RecapStoryCard(recap: MonthlyRecap, tint: Color) {
                         line(numbers.format(recap.minutes), 64.sp, FontWeight.Black, maxLines = 1)
                         line(tr("minuti di ascolto"), 16.sp, FontWeight.SemiBold)
                         line(tr("%lld ascolti · %lld artisti", recap.listens, recap.artistCount), 13.sp, FontWeight.Medium, 0.75f, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    if (year) {
+                        MonthBars(recap)
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                heading(tr("Artisti"))
+                                recap.topArtists.forEachIndexed { place, artist -> line("${place + 1}  ${artist.name}", 14.sp, FontWeight.Bold, maxLines = 1) }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                heading(tr("Brani"))
+                                recap.topSongs.forEachIndexed { place, song -> line("${place + 1}  ${song.title}", 14.sp, FontWeight.Bold, maxLines = 1) }
+                            }
+                        }
+                        recap.discoveries?.takeIf { it.isNotEmpty() }?.let { line(tr("%lld artisti ascoltati per la prima volta", it.size), 13.sp, FontWeight.SemiBold, 0.85f) }
+                        return@Column
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         heading(tr("Artisti più ascoltati"))
@@ -200,34 +198,64 @@ private fun RecapStoryCard(recap: MonthlyRecap, tint: Color) {
     }
 }
 
+/** A year's minutes month by month: the busiest in white, with its name. */
+@Composable
+private fun MonthBars(recap: MonthlyRecap) {
+    val busiest = recap.busiestMonth ?: return
+    val most = recap.minutesByMonth.max()
+    val style = TextStyle(fontFamily = FontFamily.Default, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.7f))
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            tr("Il mese con più musica: %@", Month.of(busiest).getDisplayName(TextStyles.FULL_STANDALONE, L10n.locale)),
+            style = style.copy(fontSize = 13.sp, color = Color.White.copy(alpha = 0.85f)), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            recap.minutesByMonth.forEachIndexed { index, minutes ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height((40f * minutes / most).coerceAtLeast(2f).dp)
+                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                            .background(Color.White.copy(alpha = if (index + 1 == busiest) 1f else 0.4f)),
+                    )
+                    Text(Month.of(index + 1).getDisplayName(TextStyles.NARROW_STANDALONE, L10n.locale), style = style, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
 /**
- * "Riepilogo del mese": the card of the month chosen, shared through Android's menu or saved in the gallery,
- * as the listener chooses. Nothing leaves the phone until they do.
+ * "Riepilogo del mese" and "Il tuo anno": the card of the month or the year chosen, shared through Android's
+ * menu or saved in the gallery, as the listener chooses. Nothing leaves the phone until they do.
  */
 @Composable
-fun MonthlyRecapScreen() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+fun MonthlyRecapScreen(year: Boolean = false) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val events by ListeningLog.events.collectAsStateWithLifecycle()
+    val recent by ListeningLog.events.collectAsStateWithLifecycle()
+    // The log's own plays at once, then with the older ones its archive keeps.
+    val events by produceState(recent, recent.size) { value = ListeningLog.everything() }
     val history by Library.history.collectAsStateWithLifecycle()
     val liked by Library.liked.collectAsStateWithLifecycle()
     val playlists by Library.playlists.collectAsStateWithLifecycle()
-    val months = remember(events) { MonthlyRecap.months(events) }
-    var chosen by remember { mutableStateOf<YearMonth?>(null) }
-    val month = chosen?.takeIf { it in months } ?: months.first()
+    var ofYear by rememberSaveable { mutableStateOf(year) }
+    val periods = remember(events, ofYear) {
+        if (ofYear) MonthlyRecap.years(events).map { RecapPeriod.Year(it) } else MonthlyRecap.months(events).map { RecapPeriod.Month(it) }
+    }
+    var chosen by remember { mutableStateOf<RecapPeriod?>(null) }
+    val period = chosen?.takeIf { it in periods } ?: periods.first()
     // Titles the library knows, for plays recorded without one.
-    val recap = remember(events, month, history, liked, playlists) {
-        val titles = HashMap<String, String>()
-        (history + liked + playlists.flatMap { it.tracks }).forEach { titles.putIfAbsent(it.videoId, it.title) }
-        MonthlyRecap.make(events, month) { titles[it] }
+    val recap by produceState<MonthlyRecap?>(null, events, period, history, liked, playlists) {
+        value = withContext(Dispatchers.Default) {
+            val titles = HashMap<String, String>()
+            (history + liked + playlists.flatMap { it.tracks }).forEach { titles.putIfAbsent(it.videoId, it.title) }
+            MonthlyRecap.make(events, period) { titles[it] }
+        }
     }
     val tint = LocalAccent.current
     val card = rememberGraphicsLayer()
     var picking by remember { mutableStateOf(false) }
-
-    /** The card as a PNG image, made away from the main thread from what is on screen. */
-    suspend fun image(): Bitmap? = runCatching { card.toImageBitmap().asAndroidBitmap() }.getOrNull()
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -236,69 +264,38 @@ fun MonthlyRecapScreen() {
             verticalArrangement = Arrangement.spacedBy(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            item { ScreenTitle(tr("Riepilogo del mese"), Modifier.fillMaxWidth()) }
-            if (months.size > 1) {
+            item { ScreenTitle(tr(if (ofYear) "Il tuo anno" else "Riepilogo del mese"), Modifier.fillMaxWidth()) }
+            item {
+                Segmented(listOf(false, true), ofYear, { tr(if (it) "Anno" else "Mese") }, Modifier.padding(horizontal = 20.dp).widthIn(max = 340.dp)) { ofYear = it }
+            }
+            if (periods.size > 1) {
                 item {
                     Box {
                         Row(
                             Modifier.clip(CircleShape).background(Ink.copy(alpha = 0.1f)).clickable { picking = true }.padding(horizontal = 16.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(monthName(month), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(periodName(period), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.width(6.dp))
-                            Icon(Icons.Rounded.ExpandMore, tr("Mese"), modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.ExpandMore, tr(if (ofYear) "Anno" else "Mese"), modifier = Modifier.size(20.dp))
                         }
                         DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
-                            months.forEach { option ->
-                                DropdownMenuItem(text = { Text(monthName(option)) }, onClick = { chosen = option; picking = false })
+                            periods.forEach { option ->
+                                DropdownMenuItem(text = { Text(periodName(option)) }, onClick = { chosen = option; picking = false })
                             }
                         }
                     }
                 }
             }
             item {
-                // Drawn at three pixels a point, so the image is 1080 × 1920 whatever the screen, and shown scaled down.
-                BoxWithConstraints(
-                    Modifier
-                        .padding(horizontal = 20.dp)
-                        .widthIn(max = 340.dp)
-                        .fillMaxWidth()
-                        .aspectRatio(9f / 16f)
-                        .shadow(18.dp, RoundedCornerShape(26.dp), ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
-                        .clip(RoundedCornerShape(26.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val scale = constraints.maxWidth / 1080f
-                    CompositionLocalProvider(LocalDensity provides Density(3f, 1f)) {
-                        // Its own size is the image's (larger than the space it's shown in): centred, then scaled to fit.
-                        Box(
-                            Modifier
-                                .requiredSize(360.dp, 640.dp)
-                                .graphicsLayer { scaleX = scale; scaleY = scale }
-                                .drawWithContent {
-                                    card.record { this@drawWithContent.drawContent() }
-                                    drawLayer(card)
-                                },
-                        ) { RecapStoryCard(recap, tint) }
-                    }
-                }
+                SharedStory(card, Modifier.padding(horizontal = 20.dp).widthIn(max = 340.dp).fillMaxWidth()) { recap?.let { RecapStoryCard(it, tint) } }
             }
-            item {
-                Row(Modifier.padding(horizontal = 20.dp).widthIn(max = 340.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PillButton(tr("Condividi"), Icons.Rounded.IosShare, Modifier.weight(1f), filled = true) {
-                        scope.launch {
-                            val bitmap = image() ?: return@launch
-                            share(context, bitmap, month)
-                        }
-                    }
-                    PillButton(tr("Salva nella galleria"), Icons.Rounded.Download, Modifier.weight(1f)) {
-                        scope.launch {
-                            val bitmap = image() ?: return@launch
-                            val saved = saveToGallery(context, bitmap, month)
-                            Toast.makeText(context, if (saved) tr("Immagine salvata nella galleria.") else tr("Impossibile salvare l'immagine."), Toast.LENGTH_SHORT).show()
-                        }
-                    }
+            if (recap != null) item {
+                val name = when (period) {
+                    is RecapPeriod.Month -> period.month.toString()
+                    is RecapPeriod.Year -> period.year.toString()
                 }
+                SharedStoryButtons(card, "Seaglass $name.png", tr(if (ofYear) "Il tuo anno" else "Riepilogo del mese"), Modifier.padding(horizontal = 20.dp).widthIn(max = 340.dp))
             }
             item {
                 Column(Modifier.padding(horizontal = 20.dp).widthIn(max = 340.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -313,44 +310,4 @@ fun MonthlyRecapScreen() {
         }
         GlassBackButton(Modifier.padding(top = top + 8.dp, start = 12.dp))
     }
-}
-
-private fun fileName(month: YearMonth) = "Seaglass $month.png"
-
-/** Through Android's share menu, from a file in the app's cache that only the app chosen may read. */
-private suspend fun share(context: Context, bitmap: Bitmap, month: YearMonth) {
-    val file = withContext(Dispatchers.IO) {
-        runCatching {
-            val folder = File(context.cacheDir, "recap").apply { deleteRecursively(); mkdirs() }
-            File(folder, fileName(month)).also { file -> file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-        }.getOrNull()
-    } ?: return
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "image/png"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    context.startActivity(Intent.createChooser(send, tr("Riepilogo del mese")))
-}
-
-/** Into the gallery's Pictures/Seaglass (no permission needed from Android 10). */
-private suspend fun saveToGallery(context: Context, bitmap: Bitmap, month: YearMonth): Boolean = withContext(Dispatchers.IO) {
-    runCatching {
-        val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, fileName(month))
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Seaglass")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching false
-        val written = resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: false
-        if (!written) {
-            resolver.delete(uri, null, null)
-            return@runCatching false
-        }
-        resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-        true
-    }.getOrDefault(false)
 }

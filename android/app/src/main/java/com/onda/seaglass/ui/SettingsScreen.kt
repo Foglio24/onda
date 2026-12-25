@@ -53,6 +53,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lyrics
@@ -101,6 +102,8 @@ import com.onda.seaglass.data.AudioQuality
 import com.onda.seaglass.data.AudioSupport
 import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.HiddenArtists
+import com.onda.seaglass.data.ListenBrainz
 import com.onda.seaglass.data.LyricsTranslator
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.SongTransition
@@ -128,6 +131,7 @@ fun SettingsScreen() {
     val unlocked = remember(premiumEnabled, signedIn, details) { com.onda.seaglass.account.Account.unlocks() }
     val bytes = remember(downloads) { Formatter.formatShortFileSize(context, Downloads.bytes) }
     val lastfm by com.onda.seaglass.data.LastFM.username.collectAsStateWithLifecycle()
+    val listenBrainz by ListenBrainz.username.collectAsStateWithLifecycle()
     // AutoMix without Premium plays as crossfade, and says so.
     val shownTransition = if (transition == SongTransition.AUTOMIX && !unlocked) SongTransition.CROSSFADE else transition
     // In the flat styles the settings open from the profile menu, over a tab, with a way back.
@@ -160,6 +164,8 @@ fun SettingsScreen() {
         item {
             ListSection {
                 SettingsRow(tr("Last.fm"), Icons.Rounded.Sensors, SystemColors.red, lastfm ?: tr("Non connesso")) { app.open("settings/lastfm") }
+                ListDivider(58.dp)
+                SettingsRow("ListenBrainz", Icons.Rounded.Headphones, SystemColors.orange, listenBrainz ?: tr("Non connesso")) { app.open("settings/listenbrainz") }
                 ListDivider(58.dp)
                 SettingsRow(tr("Spazio"), Icons.Rounded.Storage, SystemColors.gray, bytes) {
                     app.open("settings/storage")
@@ -204,6 +210,8 @@ fun SettingsPage(page: String) {
         "headphones" -> tr("Modello cuffie")
         "car" -> tr("Modalità auto")
         "lastfm" -> tr("Last.fm")
+        "listenbrainz" -> "ListenBrainz"
+        "hidden-artists" -> tr("Artisti nascosti")
         else -> tr("Informazioni")
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -226,6 +234,8 @@ fun SettingsPage(page: String) {
                         "headphones" -> HeadphoneModelSettings()
                         "car" -> CarModeSettings()
                         "lastfm" -> LastFMSettings()
+                        "listenbrainz" -> ListenBrainzSettings()
+                        "hidden-artists" -> HiddenArtistsSettings()
                         else -> AboutSettings()
                     }
                 }
@@ -532,6 +542,11 @@ private fun PlaybackSettings() {
     Group(footer = tr("Tiene fuori da radio e consigli i video di oltre 15 minuti.")) {
         ToggleRow(tr("Salta le compilation lunghe"), skipLongMixes, onChange = Prefs::setSkipLongMixes)
     }
+    val hiddenArtists by HiddenArtists.names.collectAsStateWithLifecycle()
+    val app = LocalApp.current
+    Group(footer = tr("Gli artisti che hai scelto di non sentire più in radio, mix e consigli. Si aggiungono dal menu ··· di un brano.")) {
+        ValueRow(tr("Artisti nascosti"), hiddenArtists.size.toString()) { app.open("settings/hidden-artists") }
+    }
     val atZero by Prefs.pauseAtZeroVolume.flow.collectAsStateWithLifecycle()
     Group(footer = tr("Mette in pausa quando abbassi del tutto il volume, e riprende quando lo rialzi.")) {
         ToggleRow(tr("Pausa quando il volume è a zero"), atZero) { Prefs.pauseAtZeroVolume.set(it) }
@@ -574,6 +589,10 @@ private fun LyricsSettings() {
             if (index > 0) Divider()
             ChoiceRow(option.title, source == option) { Prefs.lyricsSource.set(option) }
         }
+    }
+    val latin by Prefs.latinLyrics.flow.collectAsStateWithLifecycle()
+    Group(footer = tr("Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso.")) {
+        ToggleRow(tr("Testo in lettere latine"), latin) { Prefs.latinLyrics.set(it) }
     }
     val save by Prefs.saveLyrics.flow.collectAsStateWithLifecycle()
     Group(footer = tr("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione.")) {
@@ -1055,4 +1074,87 @@ fun DownloadsScreen() {
 @Composable
 private fun DownloadListScreen(songs: List<com.onda.seaglass.model.Track>) {
     TrackListPage(tr("Download"), songs, tr("Nessun download"), tr("Tocca ··· accanto a un brano e scegli Scarica."), downloadable = false)
+}
+
+/**
+ * ListenBrainz, the open alternative to Last.fm: the user's token, copied from their page there, is all it
+ * needs. Kept as Last.fm's keys are, encrypted on the device.
+ */
+@Composable
+private fun ListenBrainzSettings() {
+    val context = LocalContext.current
+    val username by ListenBrainz.username.collectAsStateWithLifecycle()
+    val pending by ListenBrainz.pending.collectAsStateWithLifecycle()
+    val sending by ListenBrainz.sending.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var token by remember { mutableStateOf("") }
+    var working by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val footer = tr("ListenBrainz è un registro degli ascolti libero e gratuito, un'alternativa a Last.fm: si possono usare insieme. Un brano viene registrato dopo metà ascolto o 4 minuti.")
+    val name = username
+    if (name != null) {
+        Group(footer = footer) {
+            ValueRow(tr("Account"), name) {}
+            Divider()
+            ToggleRow(tr("Invia gli ascolti"), sending) { ListenBrainz.setSending(it) }
+            if (pending > 0) {
+                Divider()
+                ValueRow(tr("Ascolti in attesa"), pending.toString()) {}
+            }
+            Divider()
+            ValueRow(tr("Disconnetti"), "", tint = Destructive) { ListenBrainz.disconnect() }
+        }
+        return
+    }
+    Group(footer = footer) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            OutlinedTextField(
+                token, { token = it; error = null }, label = { Text(tr("Token utente")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
+                isError = error != null, supportingText = error?.let { { Text(it) } },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
+            )
+        }
+        Divider()
+        val ready = token.isNotBlank() && !working
+        ValueRow(tr("Connetti"), if (working) "…" else "", tint = if (ready) LocalAccent.current else Secondary) {
+            if (!ready) return@ValueRow
+            working = true
+            scope.launch {
+                try {
+                    ListenBrainz.connect(token)
+                    token = ""
+                } catch (failure: java.io.IOException) {
+                    error = failure.message
+                } finally {
+                    working = false
+                }
+            }
+        }
+        Divider()
+        ValueRow(tr("Apri la pagina con il tuo token"), "", tint = LocalAccent.current) {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ListenBrainz.TOKEN_PAGE))) }
+        }
+    }
+}
+
+/** "Artisti nascosti": the artists left out of the radios and the recommendations, each a tap away from coming back. */
+@Composable
+private fun HiddenArtistsSettings() {
+    val names by HiddenArtists.names.collectAsStateWithLifecycle()
+    val footer = tr("Restano fuori da radio, mix e consigli. Album, playlist e ricerche che apri tu li suonano come sempre.")
+    if (names.isEmpty()) {
+        Group(footer = tr("Per nasconderne uno, apri il menu ··· di un suo brano.")) { ValueRow(tr("Nessun artista nascosto"), "") {} }
+        return
+    }
+    Group(footer = footer) {
+        names.forEachIndexed { index, name ->
+            if (index > 0) Divider()
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, Modifier.weight(1f), fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                TextButton(onClick = { HiddenArtists.show(name) }) { Text(tr("Mostra di nuovo"), color = LocalAccent.current) }
+            }
+        }
+    }
 }

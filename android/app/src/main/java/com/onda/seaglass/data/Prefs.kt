@@ -286,6 +286,8 @@ object Prefs {
 
     /** "Fonte dei testi": where lyrics come from (see [Lyrics]). */
     val lyricsSource = Choice("lyrics.source", LyricsSource.AUTO, { k -> LyricsSource.entries.firstOrNull { it.key == k } ?: LyricsSource.AUTO }, { it.key })
+    /** "Testo in lettere latine": under each line in another alphabet, how it sounds (see [LyricsRomanizer]). */
+    val latinLyrics = Flag("lyrics.latin", false)
     /** "Scarica anche i testi": lyrics are kept with the downloaded songs. */
     val saveLyrics = Flag("lyrics.saveWithDownloads", true)
     /** The version of the lyrics picked for a song ("Fonte del testo"), by video ID: the last [MOST_LYRICS_CHOICES]. */
@@ -320,7 +322,7 @@ object Prefs {
     fun init(context: Context) {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
-        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, saveLyrics, autoMixBass,
+        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, saveLyrics, latinLyrics, autoMixBass,
             pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects).forEach { it.load(prefs) }
         listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown, lastPlaylist).forEach { it.load(prefs) }
         loadLyricsChoices(prefs.getString("lyrics.choices", null))

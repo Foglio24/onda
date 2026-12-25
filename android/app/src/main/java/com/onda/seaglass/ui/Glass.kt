@@ -48,8 +48,9 @@ fun Modifier.glass(
             backgroundColor(if (dark) Color(0x33101016) else Color(0x40FFFFFF))
         }
     }
-    val material = if (state != null) hazeGlass(input = HazeInput.Sources(state), style = style)
-    else background(if (dark) Color(0xCC1C1C24) else Color(0xCCF7F7FA), shape)
+    // From an empty modifier: called on this one, it would carry its paddings and sizes along a second time.
+    val material = if (state != null) Modifier.hazeGlass(input = HazeInput.Sources(state), style = style)
+    else Modifier.background(if (dark) Color(0xCC1C1C24) else Color(0xCCF7F7FA), shape)
     val rim = if (dark) listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f))
     else listOf(Color.White.copy(alpha = 0.8f), Color.Black.copy(alpha = 0.06f))
     return this

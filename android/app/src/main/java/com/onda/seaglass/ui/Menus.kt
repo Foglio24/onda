@@ -30,6 +30,8 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.VoiceOverOff
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Downloads
+import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlayerController
@@ -126,6 +129,18 @@ fun TrackMenu(
                     else -> MenuItem(Icons.Rounded.Download, tr("Scarica"), act { Downloads.download(listOf(track)) })
                 }
                 MenuItem(Icons.Rounded.Person, tr("Vai all'artista"), act { onArtist(track) })
+                val artist = track.primaryArtist
+                if (artist.isNotBlank()) {
+                    val hidden = HiddenArtists.isHidden(artist)
+                    MenuItem(
+                        if (hidden) Icons.Rounded.RecordVoiceOver else Icons.Rounded.VoiceOverOff,
+                        if (hidden) tr("Consigliami di nuovo %@", artist) else tr("Non consigliarmi più %@", artist),
+                        act {
+                            if (hidden) HiddenArtists.show(artist) else HiddenArtists.hide(artist)
+                            app.toast(if (hidden) tr("%@ può tornare in radio e consigli.", artist) else tr("%@ non comparirà più in radio e consigli.", artist))
+                        },
+                    )
+                }
                 track.albumId?.let { albumId -> MenuItem(Icons.Rounded.Album, tr("Vai all'album"), act { app.open("album/$albumId") }) }
                 MenuItem(Icons.Rounded.Info, tr("Informazioni sul brano"), act { SongInfo.open(app, track) })
                 MenuItem(Icons.Rounded.Share, tr("Condividi"), act { onShare(track) })

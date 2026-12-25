@@ -86,6 +86,7 @@ import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.DailyMix
 import com.onda.seaglass.data.Downloads
+import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.ListeningLog
 import com.onda.seaglass.data.Mood
@@ -122,11 +123,14 @@ fun HomeScreen() {
     val downloads by Downloads.items.collectAsStateWithLifecycle()
     // The day's mixes follow the taste profile, which the log changes.
     val events by ListeningLog.events.collectAsStateWithLifecycle()
-    val quickPicks by HomeModel.quickPicks.collectAsStateWithLifecycle()
+    val picks by HomeModel.quickPicks.collectAsStateWithLifecycle()
+    // An artist hidden from a song's menu leaves the page at once, not at the next refresh.
+    val hiddenArtists by HiddenArtists.names.collectAsStateWithLifecycle()
+    val quickPicks = remember(picks, hiddenArtists) { HiddenArtists.keep(picks) }
     var refreshing by remember { mutableStateOf(false) }
     var busyItem by remember { mutableStateOf<String?>(null) }
     val resume = remember(state.current == null) { if (state.current == null) PlayerController.resumePoint() else null }
-    val mixes = remember(Recommendations.today, liked, playlists, history.firstOrNull(), events.size, downloads.size) { Recommendations.dailyMixes() }
+    val mixes = remember(Recommendations.today, liked, playlists, history.firstOrNull(), events.size, downloads.size, hiddenArtists) { Recommendations.dailyMixes() }
 
     LaunchedEffect(Recommendations.today, history.isEmpty()) {
         if (HomeModel.loadedDay != Recommendations.today || HomeModel.quickPicks.value.isEmpty()) {
@@ -206,6 +210,7 @@ fun HomeScreen() {
                         ClassicPill(tr("Musica"), filter == "music") { filter = "music" }
                     }
                 },
+                trailing = { RecognizeButton() },
             )
             PullToRefreshBox(isRefreshing = refreshing, onRefresh = refresh, modifier = Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(
@@ -298,6 +303,7 @@ private fun HomeTitle() {
     val app = LocalApp.current
     val description = tr("Profilo")
     ScreenTitle(greeting()) {
+        RecognizeButton(Modifier.padding(end = 8.dp))
         Box(
             Modifier.padding(end = 8.dp).requiredSize(44.dp).pageGlass().clickable { app.open("account") }.semantics { contentDescription = description },
             contentAlignment = Alignment.Center,

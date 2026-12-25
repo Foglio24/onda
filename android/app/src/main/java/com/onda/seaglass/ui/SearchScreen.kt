@@ -158,12 +158,12 @@ fun SearchScreen() {
     // The flat styles: the header with the profile, and the common streaming apps' light search field.
     val flat = LocalStyle.current.isFlat
     Column(Modifier.fillMaxSize()) {
-    if (flat) ClassicHeader(tr("Cerca"))
+    if (flat) ClassicHeader(tr("Cerca"), trailing = { RecognizeButton() })
     LazyColumn(
         Modifier.fillMaxWidth().weight(1f),
         contentPadding = PaddingValues(top = if (flat) 0.dp else top, bottom = LocalBottomPadding.current),
     ) {
-        if (!flat) item { ScreenTitle(tr("Cerca")) }
+        if (!flat) item { ScreenTitle(tr("Cerca")) { RecognizeButton(Modifier.padding(end = 8.dp)) } }
         item {
             val onSearch = {
                 focus.clearFocus()

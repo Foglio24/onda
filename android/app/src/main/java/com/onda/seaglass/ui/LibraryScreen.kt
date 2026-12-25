@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -227,6 +228,8 @@ private fun SeaglassLibrary(
             }
         } + LibraryEntry("recap", tr("Riepilogo del mese"), tr("Scheda da salvare o condividere"), { app.open("recap") }) {
             SymbolArtwork(Icons.Rounded.BarChart, SystemColors.orange, it, large = grid)
+        } + LibraryEntry("recap-year", tr("Il tuo anno"), tr("Scheda da salvare o condividere"), { app.open("recap-year") }) {
+            SymbolArtwork(Icons.Rounded.EmojiEvents, SystemColors.purple, it, large = grid)
         }
     } else {
         playlists.map { playlist ->
@@ -405,6 +408,7 @@ private fun FlatLibrary(
                 )
             }
             collection("recap", tr("Riepilogo del mese"), tr("Scheda da salvare o condividere"), "recap", Icons.Rounded.BarChart, SystemColors.orange)
+            collection("recap-year", tr("Il tuo anno"), tr("Scheda da salvare o condividere"), "recap-year", Icons.Rounded.EmojiEvents, SystemColors.purple)
         }
         playlists.forEach { playlist ->
             add(

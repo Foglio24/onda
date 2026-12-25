@@ -248,6 +248,8 @@ fun AppRoot(launch: State<Launch?>) {
                         composable("history") { HistoryScreen() }
                         composable("device-music") { LocalFilesScreen() }
                         composable("recap") { MonthlyRecapScreen() }
+                        composable("recap-year") { MonthlyRecapScreen(year = true) }
+                        composable("recognize") { RecognitionScreen() }
                         composable("smart/{kind}", listOf(navArgument("kind") { type = NavType.StringType })) {
                             SmartCollectionScreen(it.arguments?.getString("kind").orEmpty())
                         }
@@ -377,9 +379,9 @@ private suspend fun handleLaunch(
             request.query?.let(SearchModel::search)
         }
         "library", "home" -> tab(scene)
-        "recap" -> {
+        "recap", "recap-year", "recognize" -> {
             tab("library")
-            nav.navigate("recap")
+            nav.navigate(scene)
         }
         "settings" -> if (Prefs.interfaceStyle.value.isFlat) nav.navigate("settings") else tab(scene)
         "profile" -> app.openProfile()
@@ -400,7 +402,7 @@ private suspend fun handleLaunch(
             tab("settings")
             nav.navigate("equalizer")
         }
-        "settings/audio", "settings/playback", "settings/storage", "settings/appearance", "settings/updates", "account" -> {
+        "settings/audio", "settings/playback", "settings/storage", "settings/appearance", "settings/updates", "settings/lyrics", "settings/listenbrainz", "account" -> {
             tab("settings")
             nav.navigate(scene)
         }

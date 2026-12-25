@@ -21,6 +21,9 @@
 
     <!-- "Vibrazione a tempo": the phone's own vibration that follows the music. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- "Riconosci un brano": asked for at the first tap on "Ascolta e riconosci", used for its ten seconds. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
         android:name=".SeaglassApp"

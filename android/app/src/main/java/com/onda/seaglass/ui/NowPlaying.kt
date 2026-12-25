@@ -73,6 +73,7 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lyrics
@@ -500,6 +501,12 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
                 dismiss()
                 lyrics.openSources()
             })
+            if (lyrics.lines.any { it.isNotBlank() }) {
+                MenuItem(Icons.Rounded.FormatQuote, tr("Condividi una strofa"), {
+                    dismiss()
+                    lyrics.sharing = true
+                })
+            }
             MenuItem(Icons.Rounded.Equalizer, tr("Equalizzatore"), {
                 dismiss()
                 equalizerSheet = true
@@ -514,6 +521,7 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
     if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
     if (karaokeDialog) KaraokeDialog { karaokeDialog = false }
     if (lyrics.choosing) LyricsSourceSheet(lyrics)
+    if (lyrics.sharing) VerseSheet(track, lyrics.lines) { lyrics.sharing = false }
 }
 
 /** Closing the player and its menu: round glass in Seaglass's style, in Classico the bare symbol. */
@@ -930,7 +938,7 @@ private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
 }
 
 @Composable
-private fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
+internal fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
     val lyrics = holder.lyrics
     val lines = holder.lines
     LaunchedEffect(lines.isNotEmpty()) {
@@ -941,15 +949,15 @@ private fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
         val shown = holder.shownTranslation
         when (lyrics) {
             null, LyricsState.Loading -> Loading(Modifier.align(Alignment.Center))
-            is LyricsState.Synced -> SyncedLyrics(lyrics, position, shown) { SourceButton(holder) }
+            is LyricsState.Synced -> SyncedLyrics(lyrics, position, holder.latin, shown) { LyricsFooter(holder) }
             is LyricsState.Plain -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 56.dp)) {
                 lines.forEachIndexed { index, line ->
                     Text(line, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 30.sp)
-                    shown?.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
+                    listOfNotNull(holder.latin?.getOrNull(index), shown?.getOrNull(index)).filter { it.isNotBlank() }.forEach {
                         Text(it, fontSize = 16.sp, color = Ink.copy(alpha = 0.6f), lineHeight = 22.sp)
                     }
                 }
-                SourceButton(holder)
+                LyricsFooter(holder)
             }
             else -> Message(tr("Testo non disponibile"), tr("Nessuna fonte ha il testo di questo brano."), Modifier.align(Alignment.Center))
         }
@@ -982,18 +990,21 @@ private fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
     }
 }
 
-/** Under the last line: where the lyrics come from, and the way to others. */
+/** Under the last line: a verse to share, and where the lyrics come from, with the way to others and their timing. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun SourceButton(holder: PlayerLyrics) {
-    Text(
-        tr("Fonte del testo"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink.copy(alpha = 0.7f),
-        modifier = Modifier
-            .padding(top = 28.dp, bottom = 28.dp)
-            .clip(CircleShape)
-            .background(Ink.copy(alpha = 0.1f))
-            .clickable { holder.openSources() }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+private fun LyricsFooter(holder: PlayerLyrics) {
+    @Composable
+    fun button(title: String, onClick: () -> Unit) = Text(
+        title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink.copy(alpha = 0.7f),
+        modifier = Modifier.clip(CircleShape).background(Ink.copy(alpha = 0.1f)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
     )
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.padding(vertical = 28.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        button(tr("Condividi una strofa")) { holder.sharing = true }
+        button(tr("Fonte del testo")) { holder.openSources() }
+    }
 }
 
 /**
@@ -1019,7 +1030,7 @@ private fun sungWords(line: LyricLine): AnnotatedString {
 }
 
 @Composable
-private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, translation: List<String>?, footer: @Composable () -> Unit) {
+private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, latin: List<String>?, translation: List<String>?, footer: @Composable () -> Unit) {
     // Changes only when the line does.
     val current by remember(lyrics) {
         derivedStateOf { lyrics.lines.indexOfLast { it.time <= position() / 1000.0 + 0.25 } }
@@ -1039,7 +1050,7 @@ private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, trans
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable { PlayerController.seek((line.time * 1000).toLong()) }
+                        .clickable { PlayerController.seek((line.time * 1000).toLong().coerceAtLeast(0)) }
                         .padding(vertical = 10.dp, horizontal = 4.dp),
                 ) {
                     Text(
@@ -1049,7 +1060,7 @@ private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, trans
                         fontWeight = FontWeight.Bold,
                         color = Ink.copy(alpha = alpha),
                     )
-                    translation?.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
+                    listOfNotNull(latin?.getOrNull(index), translation?.getOrNull(index)).filter { it.isNotBlank() }.forEach {
                         Text(
                             it, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold,
                             color = Ink.copy(alpha = alpha * 0.65f), modifier = Modifier.padding(top = 2.dp),
