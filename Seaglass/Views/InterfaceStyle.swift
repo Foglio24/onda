@@ -760,7 +760,7 @@ struct TrackActionSheet: View {
                             sheetButton("Annulla download", symbol: "xmark.circle") {
                                 downloads.cancel([track]); dismiss()
                             }
-                        } else {
+                        } else if Distribution.current.allowsDownloads {
                             sheetButton("Scarica", symbol: "arrow.down.circle") {
                                 downloads.download(track); dismiss()
                             }

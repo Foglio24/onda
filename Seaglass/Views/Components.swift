@@ -546,7 +546,7 @@ struct TrackMenu: View {
             Button(role: .destructive) { downloads.cancel([track]) } label: {
                 Label("Annulla download", systemImage: "xmark.circle")
             }
-        } else {
+        } else if Distribution.current.allowsDownloads {
             Button { downloads.download(track) } label: {
                 Label("Scarica", systemImage: "arrow.down.circle")
             }

@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.3 (build 131); 1.54.0 (130, now 132) goes to TestFlight only, see below | `v1.53.3`, the repository's "Latest"; AltStore source at 1.53.3 / 131 | `main` (it holds 1.54.0) |
+| iPhone, iPad, Mac | 1.53.4 (build 133); 1.54.0 (132) goes to TestFlight only, see below | `v1.53.4`, the repository's "Latest"; AltStore source at 1.53.4 / 133 | `main` (it holds 1.54.0) |
 | Android | 0.14.1 (versionCode 23), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.1` (not Latest) | `main`, `android/` |
 | Windows | 1.15.1 | `windows-v1.15.1` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -56,8 +56,9 @@ settings say what is playing. A playlist's Mix still wins, by design. The crossf
 the next song took to load: it is downloaded in the last minute now. `Tools/CrossfadeScene` measures the seconds heard in
 the Mac app with a slow server. Android and Windows dropped nothing already prepared when the transition was changed: they
 do now. 1.53.3 was released from `main` with 1.53.2's files, then `main` went back to 1.54.0, build 132, with the same
-fix. **Build 130, in Apple's review, still has the bug**: 132 can be uploaded to TestFlight when the owner says so (one
-build of a version in review at a time). The next free iOS build number is 133.
+fix. **Build 130, in Apple's review, still has the bug**: 132 was uploaded to TestFlight on 2026-12-25 for the internal testers
+("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add 132 to the "Pubblico" group (one build of a
+version in review at a time).
 
 **TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
 for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.
@@ -106,7 +107,8 @@ Apple's notary service, staples the ticket and has the updater install it over t
 request made here (it can't come from the API key) and **expires on 2028-01-24**: apps already signed go on opening, new
 ones need a new certificate (same steps: a key and a request, the owner uploads it at developer.apple.com → Certificates →
 Developer ID Application, G2, then a `.p12` made with `openssl pkcs12 -legacy`, with `DeveloperIDG2CA.cer` in it, in base64).
-README, the site and its Mac guide still describe macOS's warning: change them with the first signed release.
+The first signed release is 1.53.4 (build 133, 2026-12-25: 1.53.3's app, released from `main` as 1.53.3 was); README, the
+site and its Mac guide say so. The next free iOS build number is 134.
 
 **The account's welcome screen (2026-12-23).** The owner asked whether to make the account compulsory. The advice was
 not yet (the service sends no emails, so a forgotten password locks someone out of their music; few users; privacy law),
@@ -645,6 +647,10 @@ released as a new `windows-v` minor version.
   line holds the path). Kill `seaglass.MainKt` instead.
 - Touch wording ("Tocca…") is wrong on a PC: use "Fai clic…".
 - iOS: `Tools/*Check` scripts run on macOS only; CI (`build.yml`) runs them.
+- **Don't move `main` to other workflow files while a release is running.** Android 0.14.1's first run (2026-12-25) passed
+  everything and then couldn't create its release: 403, "Resource not accessible by integration". In between, `main` had
+  gone from 1.53.3 back to 1.54.0, whose `build.yml` is different, and a workflow's own token can't tag a commit
+  whose workflow files are no longer those of a branch (the same release went through with `main` left alone). Wait for every release started from `main`, then move it.
 
 ## 8. Releasing the other apps (short version of `AGENTS.md`)
 

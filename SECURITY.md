@@ -149,6 +149,9 @@ Treat a change that breaks any of these as **P0** (secrets, updates) or **P1** (
   or build tool, in a keychain deleted right after. The owner's name is in the app's signature (they
   know, and agreed), never in the public log (`Tools/MacSigning/sign.sh`). Don't loosen any of this,
   and don't publish a Mac app that isn't notarized.
+- TestFlight's version saves no media from YouTube (Apple's guideline 5.2.3): the code that downloads
+  isn't compiled in it, and `Tools/check_downloads.sh` checks the finished app. Don't add it back
+  behind a setting, a flag from the server or a hidden gesture, there or in anything Apple reviews.
 - Credentials the user enters (Last.fm) and the account's session token go in the Keychain on
   iOS (the login keychain on a Mac),
   never in `UserDefaults`, files in Documents, logs or diagnostics. The same applies on Android when Last.fm arrives:
