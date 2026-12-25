@@ -16,19 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { variant: plainsave, copy: 1 }
-          - { variant: plainsave, copy: 2 }
-          - { variant: plainsave, copy: 3 }
-          - { variant: plainsave, copy: 4 }
-          - { variant: published-lower, copy: 1 }
-          - { variant: published-lower, copy: 2 }
-          - { variant: published-lower, copy: 3 }
-          - { variant: nosegment, copy: 1 }
-          - { variant: nosegment, copy: 2 }
-          - { variant: oldglass, copy: 1 }
-          - { variant: oldglass, copy: 2 }
-          - { variant: asis, copy: 1 }
+        variant: [asis]
+        copy: [1, 2, 3, 4, 5, 6]
     defaults:
       run:
         working-directory: android
@@ -117,7 +106,7 @@ jobs:
           sudo apt-get update > /dev/null 2>&1; sudo apt-get install -y gdb 2>&1 | tail -1
           shot 00-library 12 --es scene library
           for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do
-            shot $n-recap 9 --es scene recap
+            shot $n-recap 9 --es scene $([ $((10#$n % 2)) = 0 ] && echo recap || echo recap-year)
             if ! timeout 20 "$(type -P adb)" shell echo alive | grep -q alive; then
               echo "FROZEN at $n"
               sudo timeout 120 gdb -p "$(pgrep -f qemu-system-x86_64 | head -1)" -batch -ex "set pagination off" -ex "thread apply all bt 14" > $out/threads.txt 2>&1
