@@ -42,16 +42,17 @@ grep -q "^crossfade-scene: PASS" "$log" || { echo "::error::Choosing the crossfa
 if awk '/^crossfade-scene: run /{on=0} /^crossfade-scene: chosen/{on=1} on && /^(segue|automix)/' "$log" | grep .; then
   echo "::error::AutoMix went on after the crossfade was chosen"; failed=1
 fi
-# Apple's player: what is left of the song when the next one is heard, in both runs, first 4 then 8 s.
+# Apple's player: what is left of the song when the next one is heard, in both runs, first 4 then 8 s (the
+# scene's choices: it asks for the 8 as soon as the second song is the one playing).
 want=(4 8 4 8)
 i=0
-while read -r chosen heard; do
-  echo "Apple's player: $chosen s chosen, $heard s heard"
-  if [ "$i" -ge 4 ] || awk -v w="${want[$i]:-0}" -v c="$chosen" -v h="$heard" 'BEGIN { exit !(c != w || h - c > 0.6 || c - h > 0.4) }'; then
+while read -r heard; do
+  echo "Apple's player: ${want[$i]:-no} s chosen, $heard s heard"
+  if [ "$i" -ge 4 ] || awk -v w="${want[$i]:-0}" -v h="$heard" 'BEGIN { exit !(h - w > 0.6 || w - h > 0.4) }'; then
     echo "::error::A crossfade of ${want[$i]:-0} s lasted $heard s"; failed=1
   fi
   i=$((i + 1))
-done < <(sed -nE 's/^crossfade: ([0-9.]+) s chosen, ([0-9.]+) s heard$/\1 \2/p' "$log")
+done < <(sed -nE 's/^crossfade: ([0-9.]+) s heard$/\1/p' "$log")
 [ "$i" -eq 4 ] || { echo "::error::$i crossfades on Apple's player instead of 4"; failed=1; }
 # Seaglass's engine joins them on the sample.
 fades=$(sed -nE 's/^engine: on to Slow [BC] by song.*fade: ([0-9.]+)\), join.*/\1/p' "$log" | tr '\n' ' ')

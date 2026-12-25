@@ -2809,7 +2809,7 @@ final class PlayerController: ObservableObject {
         // What's left of the song, in real time at the tempo it plays.
         let left = outgoingPlayer.map { max(0.5, (outgoingLength - $0.currentTime().seconds) / Double(max(0.5, $0.rate))) }
         if let fadeIn = pendingFadeIn {
-            if LaunchScene.isActive { print(String(format: "crossfade: %.2f s chosen, %.2f s heard", plainCrossfadeSeconds, left ?? 0)) }
+            if LaunchScene.isActive { print(String(format: "crossfade: %.2f s heard", left ?? 0)) }
             pendingFadeIn = nil
             let target = player
             fadeInTask?.cancel()
