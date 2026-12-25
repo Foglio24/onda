@@ -199,8 +199,9 @@ jobs:
           widgets="$app/PlugIns/SeaglassWidgets.appex"
           test -x "$widgets/SeaglassWidgets" || { echo "::error::The widgets aren't in the app"; exit 1; }
           test "$(/usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$widgets/Info.plist")" = com.apple.widgetkit-extension
-          # This IPA is the one that looks for its updates on GitHub (Seaglass/Services/Distribution.swift).
+          # This IPA is the whole app, not TestFlight's version (Seaglass/Services/Distribution.swift).
           test "$(/usr/libexec/PlistBuddy -c "Print :SeaglassDistribution" "$app/Info.plist")" = github
+          bash Tools/check_downloads.sh "$app" yes
           python3 Tools/check_privacy.py "$app"
           ldid -SEntitlements/SeaglassWidgets.entitlements "$widgets/SeaglassWidgets"
           ldid -SEntitlements/Seaglass.entitlements "$app/Seaglass"

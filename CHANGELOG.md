@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.54.0 (2026-12-24)
+
+### Added
+- **"Avvio rapido", a widget that starts the music with one tap**: Preferiti (in random order), Ultima playlist (the one you opened last) and Radio (from one of the last songs you listened to). It works with Seaglass closed, on the iPhone's and iPad's Home Screen. On an iPhone, iOS 26 shows it in the car too, among CarPlay's widgets, in cars with a touchscreen: add it in the iPhone's Impostazioni › Generali › CarPlay › your car.
+- **"Elimina account" in the app** (Impostazioni › Account): it opens the account's page where the deletion is confirmed.
+
+### Changed
+- **A version for TestFlight's public link**, made for Apple's review: it streams only, without saving music for offline listening, and has nothing to buy, with every feature open to everyone. The version on GitHub and AltStore stays complete, downloads and Premium included.
+
 ## 1.53.3 (2026-12-25)
 
 ### Fixed

@@ -35,14 +35,9 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.2 (build 129); 1.54.0 (130) goes to TestFlight only, see below | `v1.53.2`, the repository's "Latest"; AltStore source at 1.53.2 / 129 | `main` |
-| Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
-| Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
-
-**`main` holds 1.53.3 only for its release (2026-12-25).** The owner asked for 1.53.3 (build 131: the crossfade plays when
-it is chosen, for its seconds) on GitHub and TestFlight, without 1.54's novelties, and TestFlight uploads only from `main`.
-Right after the release `main` goes back to 1.54.0 with the same fix (build 132). If you read this and `project.yml` still
-says 1.53.3, that last step is missing: 1.54.0's files are in commit 7e5dce7.
+| iPhone, iPad, Mac | 1.53.3 (build 131); 1.54.0 (130, now 132) goes to TestFlight only, see below | `v1.53.3`, the repository's "Latest"; AltStore source at 1.53.3 / 131 | `main` (it holds 1.54.0) |
+| Android | 0.14.1 (versionCode 23), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.1` (not Latest) | `main`, `android/` |
+| Windows | 1.15.1 | `windows-v1.15.1` (not Latest) | branch **`windows`**, `windows/` |
 
 **1.54.0 is on TestFlight only (2026-12-24).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
@@ -52,6 +47,17 @@ with `release=true`, no AltStore, until the owner says that 1.54.0 can go out to
 ("Publishing"). The owner says that build 130 is in Apple's review for the public link since 2026-12-24 (external group
 "Pubblico"). Next: if approved, Create Public Link in that group; if rejected, start from Apple's message. The quick-play
 widget hasn't been tried on a real iPhone or in a car yet, as far as we know.
+
+**1.53.3 (2026-12-25): the crossfade that didn't play.** The owner: "quando metto la dissolvenza incrociata … continua a
+essere usato l'automix". Only Modalità serata (on until turned off, and it forces AutoMix) or a playlist's own Mix can do
+that with the crossfade stored; the settings said neither. What plays is now decided in one place, `TransitionRules`
+(`Models/SongTransition.swift`, checked by `Tools/TransitionCheck`): choosing another transition ends the evening, and the
+settings say what is playing. A playlist's Mix still wins, by design. The crossfade was also shorter than chosen by the time
+the next song took to load: it is downloaded in the last minute now. `Tools/CrossfadeScene` measures the seconds heard in
+the Mac app with a slow server. Android and Windows dropped nothing already prepared when the transition was changed: they
+do now. 1.53.3 was released from `main` with 1.53.2's files, then `main` went back to 1.54.0, build 132, with the same
+fix. **Build 130, in Apple's review, still has the bug**: 132 can be uploaded to TestFlight when the owner says so (one
+build of a version in review at a time). The next free iOS build number is 133.
 
 **TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
 for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.
