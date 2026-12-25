@@ -1,13 +1,10 @@
 # Changelog
 
-## 1.54.0 (2026-12-24)
-
-### Added
-- **"Avvio rapido", a widget that starts the music with one tap**: Preferiti (in random order), Ultima playlist (the one you opened last) and Radio (from one of the last songs you listened to). It works with Seaglass closed, on the iPhone's and iPad's Home Screen. On an iPhone, iOS 26 shows it in the car too, among CarPlay's widgets, in cars with a touchscreen: add it in the iPhone's Impostazioni › Generali › CarPlay › your car.
-- **"Elimina account" in the app** (Impostazioni › Account): it opens the account's page where the deletion is confirmed.
+## 1.53.4 (2026-12-25)
 
 ### Changed
-- **A version for TestFlight's public link**, made for Apple's review: it streams only, without saving music for offline listening, and has nothing to buy, with every feature open to everyone. The version on GitHub and AltStore stays complete, downloads and Premium included.
+- **On a Mac, Seaglass opens like any other app.** It is signed with an Apple developer certificate and checked by Apple for malware (notarized), so macOS no longer refuses it the first time and there is no "Open Anyway" to look for in Privacy & Security. Your library, downloads and settings stay where they are. After this update macOS may ask once for the Mac's password, to let the signed app read the account's sign-in from the keychain, and once more for the microphone, the position or the Photos if you use them.
+- Nothing changes on iPhone and iPad.
 
 ## 1.53.3 (2026-12-25)
 

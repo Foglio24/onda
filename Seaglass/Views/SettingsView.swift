@@ -4,7 +4,6 @@ import UIKit
 /// Settings as the iPhone's own: a short list of topics, each opening its page.
 struct SettingsView: View {
     @EnvironmentObject private var lastfm: LastFM
-    @EnvironmentObject private var library: Library
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var updater: AppUpdater
     @EnvironmentObject private var account: AccountService
@@ -71,8 +70,7 @@ struct SettingsView: View {
                     }
                     NavigationLink { StorageSettingsView() } label: {
                         SettingsRow("Spazio", symbol: "internaldrive.fill", tint: .gray,
-                                    value: library.showsDownloads
-                                        ? ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file) : nil)
+                                    value: ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file))
                     }
                     if Distribution.current.updatesItself {
                         NavigationLink { UpdatesSettingsView() } label: {
@@ -361,12 +359,10 @@ private struct AudioSettingsView: View {
                 } label: {
                     Label("Rete cellulare", systemImage: "antenna.radiowaves.left.and.right")
                 }
-                if Distribution.current.allowsDownloads {
-                    Picker(selection: $downloadQuality) {
-                        ForEach(AudioQuality.downloadCases) { Text($0.downloadTitle).tag($0) }
-                    } label: {
-                        Label("Download", systemImage: "arrow.down.circle")
-                    }
+                Picker(selection: $downloadQuality) {
+                    ForEach(AudioQuality.downloadCases) { Text($0.downloadTitle).tag($0) }
+                } label: {
+                    Label("Download", systemImage: "arrow.down.circle")
                 }
             } header: {
                 Text("Qualità")
@@ -863,14 +859,12 @@ private struct LyricsSettingsView: View {
                 Text("Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player.")
             }
 
-            if Distribution.current.allowsDownloads {
-                Section {
-                    Toggle(isOn: $saveLyrics) {
-                        Label("Scarica anche i testi", systemImage: "arrow.down.circle")
-                    }
-                } footer: {
-                    Text("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione.")
+            Section {
+                Toggle(isOn: $saveLyrics) {
+                    Label("Scarica anche i testi", systemImage: "arrow.down.circle")
                 }
+            } footer: {
+                Text("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione.")
             }
         }
         .settingsPage("Testi")
@@ -1106,25 +1100,21 @@ private struct StorageSettingsView: View {
 
     var body: some View {
         Form {
-            if library.showsDownloads {
-                Section {
-                    NavigationLink { DownloadStorageView() } label: {
-                        LabeledContent("Brani scaricati",
-                                       value: ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file))
-                    }
-                    Button("Elimina tutti i download", role: .destructive) { confirmDeleteDownloads = true }
-                        .disabled(downloads.totalSize == 0)
+            Section {
+                NavigationLink { DownloadStorageView() } label: {
+                    LabeledContent("Brani scaricati",
+                                   value: ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file))
                 }
+                Button("Elimina tutti i download", role: .destructive) { confirmDeleteDownloads = true }
+                    .disabled(downloads.totalSize == 0)
             }
 
-            if Distribution.current.allowsDownloads {
-                Section {
-                    Toggle(isOn: $saveWhatPlays) {
-                        Label("Salva i brani che ascolti", systemImage: "square.and.arrow.down.on.square")
-                    }
-                } footer: {
-                    Text("Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli.")
+            Section {
+                Toggle(isOn: $saveWhatPlays) {
+                    Label("Salva i brani che ascolti", systemImage: "square.and.arrow.down.on.square")
                 }
+            } footer: {
+                Text("Scarica i brani che ascolti per almeno metà, solo in Wi-Fi. Occupano spazio: li trovi tra i brani scaricati, dove puoi eliminarli.")
             }
 
             Section {

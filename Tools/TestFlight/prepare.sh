@@ -13,7 +13,6 @@ test -x "$app/Seaglass" || fail "The archive has no app"
 test -x "$widgets/SeaglassWidgets" || fail "The widgets aren't in the app"
 test ! -e "$app/PlugIns/SeaglassMac.bundle" || fail "The Mac's plug-in is in the iPhone app"
 test "$(value "$app" SeaglassDistribution)" = testflight || fail "The app doesn't know it's TestFlight's (SeaglassDistribution)"
-bash Tools/check_downloads.sh "$app" no
 test "$(value "$app" ITSAppUsesNonExemptEncryption)" = false || fail "ITSAppUsesNonExemptEncryption isn't declared"
 # App Store Connect wants the same version and build in the app and in what it holds.
 for key in CFBundleShortVersionString CFBundleVersion; do

@@ -40,21 +40,6 @@ struct PlaylistDetailView: View {
     /// The Mix is a Premium feature of its own: where Premium is needed and there is none, it explains it.
     @State private var paywall: PremiumFeature?
 
-    /// Whether the Mix's transitions can be edited, which is done on the two songs' files. Where songs
-    /// can't be downloaded, only between songs that already are.
-    private func canEditMix(_ playlist: Playlist) -> Bool {
-        Distribution.current.allowsDownloads || zip(playlist.tracks, playlist.tracks.dropFirst()).contains {
-            downloads.isDownloaded($0) && downloads.isDownloaded($1)
-        }
-    }
-
-    /// "Ordina per il mix" listens to the songs' files too: where they can't be downloaded, only for a
-    /// playlist that is all on the device.
-    private func canOrderForMix(_ playlist: Playlist) -> Bool {
-        playlist.tracks.count >= 3
-            && (Distribution.current.allowsDownloads || playlist.tracks.allSatisfy(SmartCollectionSource.isOnDevice))
-    }
-
     private func openMix() {
         if account.unlocks(.playlistMix) { showMix = true } else { paywall = .playlistMix }
     }
@@ -137,19 +122,15 @@ struct PlaylistDetailView: View {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Fine") { withAnimation { editMode = .inactive } }
                         }
-                    } else if style == .seaglass, Distribution.current.allowsDownloads {
+                    } else if style == .seaglass {
                         ToolbarItem(placement: .topBarTrailing) {
                             CollectionDownloadIcon(tracks: playlist.tracks, title: "Scarica tutta la playlist",
                                                    doneTitle: "Playlist scaricata")
                         }
                     } else if style == .onda, playlist.tracks.count >= 2 {
                         ToolbarItem(placement: .topBarTrailing) {
-                            if canEditMix(playlist) {
-                                Button { openMix() } label: {
-                                    Label("Mix", systemImage: "slider.horizontal.3")
-                                }
-                            } else {
-                                mixMenu(playlist)
+                            Button { openMix() } label: {
+                                Label("Mix", systemImage: "slider.horizontal.3")
                             }
                         }
                     }
@@ -239,7 +220,7 @@ struct PlaylistDetailView: View {
                     Label("Riordina i brani", systemImage: "arrow.up.arrow.down")
                 }
             }
-            if canOrderForMix(playlist) {
+            if playlist.tracks.count >= 3 {
                 Button { showMixOrder = true } label: {
                     Label("Ordina per il mix", systemImage: "wand.and.stars")
                 }
@@ -354,11 +335,9 @@ struct PlaylistDetailView: View {
     /// green play on the right.
     private func classicActionRow(_ playlist: Playlist) -> some View {
         HStack(spacing: 6) {
-            if Distribution.current.allowsDownloads {
-                CollectionDownloadIcon(tracks: playlist.tracks, title: "Scarica tutta la playlist", doneTitle: "Playlist scaricata")
-                    .buttonStyle(.plain)
-                    .classicRowIcon()
-            }
+            CollectionDownloadIcon(tracks: playlist.tracks, title: "Scarica tutta la playlist", doneTitle: "Playlist scaricata")
+                .buttonStyle(.plain)
+                .classicRowIcon()
             if playlist.tracks.count >= 2 { mixMenu(playlist) }
             Menu {
                 menuItems(playlist)
@@ -379,26 +358,24 @@ struct PlaylistDetailView: View {
         let status = downloads.status(of: playlist.tracks)
         let isComplete = status.total > 0 && status.saved == status.total
         return HStack(spacing: 16) {
-            if Distribution.current.allowsDownloads {
-                Button {
-                    if status.inProgress > 0 { downloads.cancel(playlist.tracks) }
-                    else if !isComplete { downloads.downloadAll(playlist.tracks) }
-                } label: {
-                    Group {
-                        if status.inProgress > 0 {
-                            ProgressRing(value: status.fraction, size: 22)
-                        } else {
-                            Image(systemName: isComplete ? "arrow.down.circle.fill" : "arrow.down.circle")
-                                .font(.title2)
-                                .foregroundStyle(isComplete ? ClassicPalette.accent : ClassicPalette.secondaryText)
-                        }
+            Button {
+                if status.inProgress > 0 { downloads.cancel(playlist.tracks) }
+                else if !isComplete { downloads.downloadAll(playlist.tracks) }
+            } label: {
+                Group {
+                    if status.inProgress > 0 {
+                        ProgressRing(value: status.fraction, size: 22)
+                    } else {
+                        Image(systemName: isComplete ? "arrow.down.circle.fill" : "arrow.down.circle")
+                            .font(.title2)
+                            .foregroundStyle(isComplete ? ClassicPalette.accent : ClassicPalette.secondaryText)
                     }
-                    .frame(width: 36, height: 36)
                 }
-                .buttonStyle(.plain)
-                .disabled(playlist.tracks.isEmpty || (isComplete && status.inProgress == 0))
-                .accessibilityLabel(Text(isComplete ? "Playlist scaricata" : "Scarica tutta la playlist"))
+                .frame(width: 36, height: 36)
             }
+            .buttonStyle(.plain)
+            .disabled(playlist.tracks.isEmpty || (isComplete && status.inProgress == 0))
+            .accessibilityLabel(Text(isComplete ? "Playlist scaricata" : "Scarica tutta la playlist"))
 
             ShareLink(item: playlistShareText(playlist)) {
                 Image(systemName: "square.and.arrow.up")
@@ -448,9 +425,7 @@ struct PlaylistDetailView: View {
                 } label: {
                     Label(isOn ? "Mix attivo" : "Attiva il Mix", systemImage: isOn ? "checkmark" : "slider.horizontal.3")
                 }
-                if canEditMix(playlist) {
-                    Button { openMix() } label: { Label("Transizioni", systemImage: "arrow.left.arrow.right") }
-                }
+                Button { openMix() } label: { Label("Transizioni", systemImage: "arrow.left.arrow.right") }
             } header: {
                 Text(isOn
                      ? "Quando ascolti questa playlist i brani sono mixati: con le transizioni che hai creato, e con AutoMix dove non ne hai create."
