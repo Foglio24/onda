@@ -693,6 +693,12 @@ released as a new `windows-v` minor version.
   line holds the path). Kill `seaglass.MainKt` instead.
 - Touch wording ("Tocca…") is wrong on a PC: use "Fai clic…".
 - iOS: `Tools/*Check` scripts run on macOS only; CI (`build.yml`) runs them.
+- **Android: a glass button cut by the screen's bottom edge, half under the glass tab bar, freezes CI's emulator** (the
+  whole machine, `adb` included; software GPU). Found on 2026-12-25, when 0.16.0's recap gained the Mese/Anno picker and
+  "Salva" came to sit there: 7 emulators out of 7 froze within five openings; with 36 dp more on top, 0.15.0's page did too
+  (3 of 3); without that button's glass, 0 of 56 openings. The run stayed green, with empty pictures: `screenshots.sh` now
+  says so and stops. No phone is known to do it, but other glass in the pages can scroll there. **Look at the pictures
+  before publishing.**
 - **Don't move `main` to other workflow files while a release is running.** Android 0.14.1's first run (2026-12-25) passed
   everything and then couldn't create its release: 403, "Resource not accessible by integration". In between, `main` had
   gone from 1.53.3 back to 1.54.0, whose `build.yml` is different, and a workflow's own token can't tag a commit

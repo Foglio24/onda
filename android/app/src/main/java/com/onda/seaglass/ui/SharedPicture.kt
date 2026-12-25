@@ -90,7 +90,9 @@ internal fun SharedStoryButtons(layer: GraphicsLayer, name: String, title: Strin
                 context.startActivity(Intent.createChooser(send, title))
             }
         }
-        PillButton(tr("Salva"), Icons.Rounded.Download, Modifier.weight(1f)) {
+        // Not glass: on the recap it opens cut by the screen's edge, half under the glass bar, and that froze
+        // CI's emulator within a few openings (see HANDOFF.md, "Traps already hit").
+        PillButton(tr("Salva"), Icons.Rounded.Download, Modifier.weight(1f), state = null) {
             scope.launch {
                 if (image()?.let { saveToGallery(context, it, name) } == true) {
                     Toast.makeText(context, tr("Immagine salvata nella galleria."), Toast.LENGTH_SHORT).show()

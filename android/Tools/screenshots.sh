@@ -44,6 +44,15 @@ shot() {
   sleep "$wait"
   adb exec-out screencap -p > "$out/$name.png"
   echo "$name: $(stat -c %s "$out/$name.png") bytes"
+  [ -s "$out/$name.png" ] || answers "$name"
+}
+# An empty picture may be the emulator's screen not answering once; but if the whole emulator has stopped, every
+# picture after it would be empty too, for half an hour, in a run that ends green: say it, and stop here.
+answers() {
+  for _ in 1 2 3; do adb shell echo alive 2> /dev/null | grep -q alive && return; sleep 5; done
+  echo "::error::The emulator stopped at $1: this picture and the ones after it are missing. Find out why before publishing."
+  ls -la "$out"
+  exit 1
 }
 
 # The first opening, signed out: the account's welcome screen comes by itself; then no more.
