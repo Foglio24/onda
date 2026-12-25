@@ -31,13 +31,13 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-24
+## 2. State on 2026-12-25
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.53.4 (build 133); 1.54.0 (132) goes to TestFlight only, see below | `v1.53.4`, the repository's "Latest"; AltStore source at 1.53.4 / 133 | `main` (it holds 1.54.0) |
-| Android | 0.14.1 (versionCode 23), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.1` (not Latest) | `main`, `android/` |
-| Windows | 1.15.1 | `windows-v1.15.1` (not Latest) | branch **`windows`**, `windows/` |
+| Android | 0.15.0 (versionCode 24), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.15.0` (not Latest) | `main`, `android/` |
+| Windows | 1.16.0 | `windows-v1.16.0` (not Latest) | branch **`windows`**, `windows/` |
 
 **1.54.0 is on TestFlight only (2026-12-24).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
@@ -47,6 +47,18 @@ with `release=true`, no AltStore, until the owner says that 1.54.0 can go out to
 ("Publishing"). The owner says that build 130 is in Apple's review for the public link since 2026-12-24 (external group
 "Pubblico"). Next: if approved, Create Public Link in that group; if rejected, start from Apple's message. The quick-play
 widget hasn't been tried on a real iPhone or in a car yet, as far as we know.
+
+**Android 0.15.0 and Windows 1.16.0 (2026-12-25): playlists from the Spotify account.** The owner: "su android e windows
+manca l'importazione delle playlist tramite account spotify". Android had none; on Windows it was hidden inside the links'
+window. Android reads it as the iPhone does (`spotify/SpotifySession.kt`: Spotify's page in a web view, `SpotifyHook.kt`
+in it, the player's queries sent from inside it; `spotify/SpotifyImport.kt`: the steps, outside the screen so that a
+rotation doesn't stop them; `ui/SpotifyImportScreen.kt`). `spotify/SpotifyWeb.kt`, `spotify/SpotifyPlaylists.kt`,
+`data/ImportPace.kt` and `data/PlaylistImport.kt` are the **same files on Android and Windows**: change both. Checked with
+the real Spotify without an account: the script, a public playlist read and imported (CI's `08f` to `08h` pictures);
+`Tools/SpotifyImportCheck/hook.mjs` runs the iPhone's and Android's scripts. **Never tried with a real account**: the
+sign-in page's end and the account's list of playlists (`libraryV3`, the same query as on the iPhone). An error names the
+query that failed: ask the owner for a screenshot. Playlists only: liked songs, Home's playlists, albums, artists,
+podcasts and sync are still iPhone and Mac only.
 
 **1.53.3 (2026-12-25): the crossfade that didn't play.** The owner: "quando metto la dissolvenza incrociata … continua a
 essere usato l'automix". Only Modalità serata (on until turned off, and it forces AutoMix) or a playlist's own Mix can do
@@ -669,7 +681,7 @@ work through the lists below in order, release each step (Android: `android.yml`
 key, so its steps pile up on `main` until the key is there; Windows: `windows.yml` on the `windows` branch),
 and tick the items here as they land. Write each piece once in Kotlin where it can serve both (Windows was
 ported from Android and shares its models, InnerTube, lyrics and AutoMix analysis; Windows already has the
-account, Last.fm, link import, recent searches, local music and Spotify import that Android lacks, so those go
+account, Last.fm, link import, recent searches, local music and Spotify import that Android lacked, so those went
 from Windows to Android). Platform-only iPhone features are left out on purpose and say so in the changelogs:
 Apple's spatial audio (Audio spaziale Seaglass writes a 5.0 file for AirPods), the Mac's menu bar, AirPlay,
 iOS widgets (Android gets its own home-screen widget), CarPlay (Modalità auto becomes Android Auto/car Bluetooth
@@ -717,7 +729,8 @@ on Android, nothing on Windows).
   The smart collections and the listening log were already there (0.5.0).
 - [ ] Ordina per il mix, Prova AutoMix, AutoMix's Avanti option, Modalità serata, the concerts card under the player,
   Spotify's streaming history in the recap.
-- [ ] Podcasts, song recognition, a home-screen widget, "what's new", Spotify account import and sync, saved
+- [x] Playlists from the Spotify account (0.15.0, see section 2).
+- [ ] Podcasts, song recognition, a home-screen widget, "what's new", Spotify's liked songs and sync, saved
   albums and followed artists.
 
 **Windows** (from 1.5.4, on `windows`):

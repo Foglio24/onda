@@ -50,7 +50,7 @@ Out of scope:
   - Spotify's and Apple Music's public pages (`open.spotify.com`, `music.apple.com` and their
     short links), when the user imports a playlist from a link;
   - Spotify's own web player (`accounts.spotify.com`, `open.spotify.com` and the hosts its page
-    loads), on iPhone, iPad and Mac, only when the user imports from their Spotify account, and
+    loads), only when the user imports from their Spotify account and, on iPhone, iPad and Mac,
     then to keep the playlists (and the liked songs) they chose to keep in sync (see below); and
     Spotify's image servers (`*.scdn.co`, `*.spotifycdn.com`) for the picture of a playlist imported
     from it, used as its cover;
@@ -94,6 +94,13 @@ Out of scope:
   Spotify's Home shows, saved albums, followed artists and podcasts; albums, artists and podcasts
   are looked up on YouTube Music by name, and kept on the device (`saved-catalog.json`, the podcasts
   followed), not synced.
+  On Android the sign-in is in the app's web view, which nothing else in Seaglass uses, and is left
+  out of Android's backups; only `open.spotify.com` gets Seaglass's script and can talk to the app,
+  never the page where the password is typed; the page is closed as soon as the playlists are read,
+  and **Esci da Spotify** deletes its cookies and data. On Windows the page is a Microsoft Edge window
+  with a profile of its own (never the user's), and Seaglass sends the player's queries itself, with
+  its token, to `spotify.com` hosts only; the token stays in memory, and **Esci da Spotify** deletes the
+  profile. Both read the playlists the user ticks and nothing else, once: there is no sync.
 - **Spotify listening history.** The recap can add the history files of Spotify's data download,
   which the user picks in the Files picker. They are read as untrusted data (JSON, loosely, only
   the song, artist, time and length of each play; files over 200 MB are skipped) and kept on the
