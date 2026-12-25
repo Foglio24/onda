@@ -78,3 +78,5 @@
 "Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo." = "يتيح لمعادل الهاتف ومؤثراته، مثل Dolby Atmos، العمل على موسيقى Seaglass أيضًا. تُضاف إلى مؤثرات Seaglass: إذا أصبح الصوت مثقلًا فاستخدم واحدًا فقط.";
 "Apri gli effetti del telefono" = "فتح مؤثرات الهاتف";
 "Questo telefono non ha una pagina per gli effetti audio." = "لا توجد في هذا الهاتف صفحة لمؤثرات الصوت.";
+"Per importare da Spotify serve Android System WebView aggiornato: aggiornalo dal Play Store e riprova." = "يتطلب الاستيراد من Spotify إصدارًا محدّثًا من Android System WebView: حدّثه من متجر Play ثم أعد المحاولة.";
+"Puoi chiudere questa pagina: l'importazione continua finché Seaglass resta aperta." = "يمكنك إغلاق هذه الصفحة: يستمر الاستيراد ما دام Seaglass مفتوحًا.";

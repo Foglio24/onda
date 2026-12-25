@@ -78,3 +78,5 @@
 "Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo." = "让手机自带的均衡器和音效（如杜比全景声）也作用于 Seaglass 的音乐。它们会与 Seaglass 的音效叠加：如果声音过重，只用其中一种。";
 "Apri gli effetti del telefono" = "打开手机音效";
 "Questo telefono non ha una pagina per gli effetti audio." = "此手机没有音效页面。";
+"Per importare da Spotify serve Android System WebView aggiornato: aggiornalo dal Play Store e riprova." = "从 Spotify 导入需要最新版的 Android System WebView：请在 Play 商店中更新后重试。";
+"Puoi chiudere questa pagina: l'importazione continua finché Seaglass resta aperta." = "你可以关闭此页面：只要 Seaglass 保持打开，导入就会继续。";

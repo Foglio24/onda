@@ -1,18 +1,28 @@
-// Runs the script Seaglass injects into Spotify's web player (SpotifyHook.script) against a fake
-// page: the player's fetch and XMLHttpRequest calls must reach the real ones unchanged, and the
-// "pathfinder" ones must be reported to the app, with headers in whatever form the player used.
+// Runs the script Seaglass injects into Spotify's web player (SpotifyHook.swift on the iPhone, SpotifyHook.kt
+// on Android) against a fake page: the player's fetch and XMLHttpRequest calls must reach the real ones
+// unchanged, and the "pathfinder" ones must be reported to the app, with headers in whatever form the player used.
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const swift = readFileSync(new URL("../../Seaglass/Services/SpotifyHook.swift", import.meta.url), "utf8");
-const script = /static let script = #"""\n([\s\S]*?)\n\s*"""#/.exec(swift)?.[1];
-if (!script) { console.log("FAIL could not find the script in SpotifyHook.swift"); process.exit(1); }
+const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+const swift = read("Seaglass/Services/SpotifyHook.swift");
+const kotlin = read("android/app/src/main/java/com/onda/seaglass/spotify/SpotifyHook.kt");
+const scripts = {
+  iPhone: /static let script = #"""\n([\s\S]*?)\n\s*"""#/.exec(swift)?.[1],
+  Android: /const val SCRIPT = """\n([\s\S]*?)\n"""/.exec(kotlin)?.[1],
+};
+for (const [app, script] of Object.entries(scripts)) {
+  if (!script) { console.log(`FAIL could not find ${app}'s script`); process.exit(1); }
+}
 
 let failures = 0;
 function expect(condition, message) {
   if (condition) console.log("ok   " + message);
   else { failures += 1; console.log("FAIL " + message); }
 }
+
+for (const [app, script] of Object.entries(scripts)) {
+console.log(app);
 
 function makePage() {
   const posted = [], fetched = [], opened = [];
@@ -29,10 +39,13 @@ function makePage() {
     send(body) { opened.push(["send", body]); return "sent"; }
   }
   const window = {
+    // WebKit hands the app an object, Android's web view only text.
     webkit: { messageHandlers: { seaglassSpotify: { postMessage: (message) => posted.push(message) } } },
+    seaglassSpotify: { postMessage: (message) => posted.push(JSON.parse(message)) },
     fetch: (...args) => { fetched.push(args); return Promise.resolve("response"); },
     XMLHttpRequest: FakeXHR,
   };
+  if (app === "Android") delete window.webkit; else delete window.seaglassSpotify;
   window.window = window;
   window.Headers = FakeHeaders;
   window.Request = FakeRequest;
@@ -82,11 +95,13 @@ function makePage() {
 {
   const { window, posted } = makePage();
   window.webkit = undefined;
+  window.seaglassSpotify = undefined;
   let threw = false;
   try { await window.fetch("https://api-partner.spotify.com/pathfinder/v2/query", {}); } catch { threw = true; }
   expect(!threw && posted.length === 0, "without the app's handler the page still works");
   const second = vm.runInContext(script, window) === undefined;
   expect(second, "running it twice is harmless");
+}
 }
 
 {
@@ -103,6 +118,28 @@ function makePage() {
   expect(calls[0][1].method === "POST" && calls[0][1].body === "{}" && calls[0][1].headers.authorization === "Bearer t", "it sends what it was given");
   const get = await new AsyncFunction("request", send)({ method: "GET", url: "https://x/pathfinder/v1/query", headers: {}, body: null });
   expect(calls[1][1].body === undefined && get.retryAfter === 3, "a GET has no body");
+}
+
+{
+  // Android's: called with the request and the number to answer with, it answers through the app's object.
+  const send = /const val SEND = """\n([\s\S]*?)\n"""/.exec(kotlin)?.[1];
+  const answers = [], calls = [];
+  const window = {
+    seaglassSpotify: { postMessage: (message) => answers.push(JSON.parse(message)) },
+    fetch: async (url, init) => {
+      calls.push([url, init]);
+      if (url === "https://x/down") throw new TypeError("Failed to fetch");
+      return { status: 429, headers: { get: (name) => (name === "retry-after" ? "3" : null) }, text: async () => "slow down" };
+    },
+  };
+  window.window = window;
+  vm.createContext(window);
+  const run = async (request, reply) => { vm.runInContext(send + "(" + JSON.stringify(request) + ", " + reply + ")", window); await new Promise((done) => setTimeout(done, 10)); };
+  await run({ method: "POST", url: "https://x/pathfinder/v2/query", headers: { authorization: "Bearer t" }, body: "{}" }, 7);
+  expect(JSON.stringify(answers[0]) === '{"status":429,"retryAfter":3,"body":"slow down","reply":7}', "Android: a query sent from the page is answered with its number");
+  expect(calls[0][1].method === "POST" && calls[0][1].body === "{}" && calls[0][1].headers.authorization === "Bearer t", "Android: it sends what it was given");
+  await run({ method: "GET", url: "https://x/down", headers: {}, body: null }, 8);
+  expect(calls[1][1].body === undefined && answers[1].reply === 8 && answers[1].error.includes("Failed to fetch"), "Android: one that couldn't be sent says so");
 }
 
 if (failures > 0) { console.log(failures + " check(s) failed"); process.exit(1); }

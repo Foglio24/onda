@@ -58,6 +58,12 @@ shot 08b-settings-audio 8 --es scene settings/audio
 shot 08c-settings-playback 8 --es scene settings/playback
 shot 08e-account 8 --es scene account
 shot 08d-equalizer 8 --es scene equalizer --es query rock
+# Importing from Spotify: its sign-in page, and a public playlist read signed out and looked up on YouTube
+# Music (what follows the sign-in, which needs an account).
+shot 08f-spotify-login 25 --es scene spotify
+shot 08g-spotify-reading 20 --es scene spotify --es query 37i9dQZF1DXcBWIGoYBM5M
+sleep 40
+adb exec-out screencap -p > "$out/08h-spotify-imported.png"
 shot 09-home-after-listening 20
 
 # The lyrics translated on the phone (an English song into Italian): ML Kit finds its parts and

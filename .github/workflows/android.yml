@@ -8,7 +8,7 @@ name: Android
 on:
   push:
     branches: ["**"]
-    paths: ["android/**", "Seaglass/Resources/*.lproj/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "Seaglass/Resources/*.lproj/**", "Tools/SpotifyImportCheck/**", ".github/workflows/android.yml"]
     tags: ["android-v*"]
   workflow_dispatch:
     inputs:
@@ -107,6 +107,10 @@ jobs:
           echo "SEAGLASS_KEYSTORE=$RUNNER_TEMP/seaglass.p12" >> "$GITHUB_ENV"
           echo "SEAGLASS_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
           echo "SIGNED=1" >> "$GITHUB_ENV"
+
+      # The script added to Spotify's page, against a fake page.
+      - name: Check the Spotify page's script
+        run: node ../Tools/SpotifyImportCheck/hook.mjs
 
       - name: Check YouTube Music, audio links, lyrics and translations
         run: ./gradlew testDebugUnitTest --max-workers=2

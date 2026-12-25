@@ -69,6 +69,8 @@ interface AppActions {
     fun addToPlaylist(track: Track)
     /** The flat styles' profile menu. */
     fun openProfile() {}
+    /** Playlists from the user's Spotify account, over the whole app. */
+    fun importFromSpotify() {}
     /** Another tab, as a tap on it in the bar. */
     fun selectTab(route: String) {}
 }
