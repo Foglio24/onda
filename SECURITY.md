@@ -47,7 +47,7 @@ Out of scope:
     first item);
   - Last.fm (`ws.audioscrobbler.com`, `www.last.fm`), only when the user connects it with their
     own API key;
-  - ListenBrainz (`api.listenbrainz.org`), on Android and Windows, only when the user connects it with the
+  - ListenBrainz (`api.listenbrainz.org`), only when the user connects it with the
     token of their own page there: the title, artist, album and length of what they listen to, and when;
   - Spotify's and Apple Music's public pages (`open.spotify.com`, `music.apple.com` and their
     short links), when the user imports a playlist from a link;
@@ -68,11 +68,11 @@ Out of scope:
 - **Last.fm credentials.** On iOS the Last.fm API secret and session key are kept in the
   Keychain; on a Mac, in the Mac's login keychain (the app is signed without the
   entitlements the iOS keychain needs there).
-- **ListenBrainz's token** is kept as Last.fm's credentials are: encrypted with a key of the Android
-  Keystore, or by Windows for its user. Listens that couldn't be sent wait in a file on the device
+- **ListenBrainz's token** is kept as Last.fm's credentials are: in the Keychain, encrypted with a key of
+  the Android Keystore, or by Windows for its user. Listens that couldn't be sent wait in a file on the device
   (`listenbrainz-pending.json`), deleted on disconnecting.
 - **Listening history on the device.** The plays the recaps count stay on the device: the latest in one
-  file, the older ones in another (`listening-archive.jsonl`, on Android and Windows). Clearing the history, or a
+  file, the older ones in another (`listening-archive.jsonl`). Clearing the history, or a
   song from it, clears both. They aren't synced: the account gets the latest plays, as its notice says.
 - **Account sign-in.** The app signs in through the account page in a private sign-in sheet
   (`ASWebAuthenticationSession`, never sharing the browser's cookies). The page returns a

@@ -63,7 +63,7 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - Import playlists from Spotify, Apple Music and YouTube links. If a song cannot be matched, review the import report and choose a suggested alternative.
 - Public Spotify links may expose only the first 100 songs. For longer playlists, import a Spotify JSON or CSV file from **Library → Import playlist from file**.
 - Import the playlists of your own YouTube account, your liked videos too: link it on your Seaglass account's page, then choose them in **Library → Import from your YouTube account**. Seaglass reads them through YouTube's official API and never changes your YouTube account; imported again, a playlist gets only its new songs.
-- Discover radio stations and personalised mixes; connect Last.fm for scrobbling (or ListenBrainz, on Android and Windows).
+- Discover radio stations and personalised mixes; connect Last.fm or ListenBrainz for scrobbling.
 - **New releases**: a notification when the artists you listen to most put out an album or a single (off until you turn it on).
 - **Podcasts** from YouTube Music (iPhone, iPad and Mac): follow shows, pick up each episode where you left it, change the speed, skip 15/30 seconds and jump between chapters.
 - **A Seaglass account** (optional) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.

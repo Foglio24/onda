@@ -136,5 +136,29 @@ let likedAndFollowed = TasteProfile(events: [], history: [], liked: [track("l1",
                                     downloads: [], followed: [(name: "Måneskin", tracks: followedSongs)], now: now)
 expect(likedAndFollowed.artists.first?.name == "Air", "two liked songs weigh more than following an artist")
 
+// MARK: Artists hidden
+
+let hiddenSuite = "Seaglass.RecommendationCheck.\(UUID().uuidString)"
+MainActor.assumeIsolated {
+    guard let defaults = UserDefaults(suiteName: hiddenSuite) else { return }
+    defer { defaults.removePersistentDomain(forName: hiddenSuite) }
+    let hidden = HiddenArtists(defaults: defaults)
+    let duet = Track(videoId: "duet", title: "Duet", artists: ["Air", "Moby"])
+    let songs = [track("a1", "Air"), duet, track("m1", "Moby")]
+    expect(hidden.keep(songs) == songs, "nobody hidden: nothing left out")
+    hidden.hide("  moby ")
+    hidden.hide("MOBY")
+    hidden.hide(" ")
+    expect(hidden.names == ["moby"] && hidden.keep(songs).map(\.id) == ["a1"], "an artist hidden is left out, as a guest too, whatever the case")
+    hidden.hide("Mare, il Vento")
+    expect(hidden.hides(Track(videoId: "x", title: "X", artists: ["Air", "Mare, Il Vento", "Altri"])), "a name with a comma of its own too")
+    expect(!hidden.hides(track("y", "Mare")) && !hidden.hides(track("z", "Mobyland")), "and not the artists whose name it holds")
+    hidden.show("Mare, il Vento")
+    let again = HiddenArtists(defaults: defaults)
+    expect(again.isHidden("Moby") && again.hides(duet), "the next time too")
+    again.show("Moby")
+    expect(again.names.isEmpty && again.keep(songs) == songs && HiddenArtists(defaults: defaults).names.isEmpty, "until shown again")
+}
+
 print(failures == 0 ? "RecommendationCheck: all checks passed" : "RecommendationCheck: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

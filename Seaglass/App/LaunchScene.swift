@@ -85,8 +85,10 @@ enum LaunchScene {
     }
 
     /// `recap`, `recap:few`: the library opens the monthly recap, on plays made up here (a full month,
-    /// or a few plays in a log that starts this month), never written to the listening log.
-    static var opensRecap: Bool { scene == "recap" || scene == "recap:few" }
+    /// or a few plays in a log that starts this month), never written to the listening log. `recap:year`: on
+    /// the year.
+    static var opensRecap: Bool { scene == "recap" || scene == "recap:few" || opensYearRecap }
+    static var opensYearRecap: Bool { scene == "recap:year" }
 
     static var recapPreviewEvents: [ListenEvent]? {
         guard opensRecap else { return nil }
@@ -120,6 +122,18 @@ enum LaunchScene {
             for _ in 0..<entry.2 {
                 share += 1
                 events.append(play(entry.0, entry.1, at: share / (total + 1)))
+            }
+        }
+        if opensYearRecap {
+            // The months before, some with more music than others.
+            let month = calendar.component(.month, from: now)
+            for back in stride(from: 1, to: month, by: 1) {
+                guard let start = calendar.date(byAdding: .month, value: -back, to: monthStart) else { continue }
+                for index in 0..<(4 + back * 7 % 11) {
+                    let entry = artists[index % artists.count]
+                    events.append(ListenEvent(videoId: "Preview-\(entry.0)", artist: entry.0, date: start.addingTimeInterval(Double(index + 1) * 86_400),
+                                              listened: 190, length: 200, skipped: false, title: entry.1))
+                }
             }
         }
         // A song left at once, and one taken up again after the app was closed as versions before 1.37.0
@@ -183,6 +197,11 @@ enum LaunchScene {
             let words = $0.element.split(separator: " ").enumerated().map { LyricWord(time: start + Double($0.offset) * 2, text: ($0.offset == 0 ? "" : " ") + $0.element) }
             return LyricLine(id: $0.offset, time: start, text: $0.element, words: words)
         }
+    }
+
+    /// `player-demo` with `-SeaglassVerse YES`: a verse of those lyrics as a picture to share.
+    static var previewVerse: ClosedRange<Int>? {
+        playerPreviewLyrics != nil && UserDefaults.standard.bool(forKey: "SeaglassVerse") ? 0...2 : nil
     }
 
     /// `search` with `-SeaglassTyping YES`: the field of the flat styles has the keyboard up.
@@ -298,6 +317,14 @@ enum LaunchScene {
             PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
             PlayerController.shared.progress.currentTime = 66
             router.openPlayer()
+            if previewVerse != nil, let track = previewTracks.first {
+                let lines = (playerPreviewLyrics ?? []).map(\.text)
+                Task {
+                    // Once the player is up: its sheet can't open before it.
+                    try? await Task.sleep(for: .seconds(2))
+                    LyricsChooser.shared.sharing = VerseSource(track: track, lines: lines)
+                }
+            }
         case "history":
             // The demo songs in the history, the first one last heard, and the page opened.
             for track in previewTracks.reversed() { Library.shared.recordPlay(track) }
@@ -643,10 +670,10 @@ enum LaunchScene {
 
         let recap = MonthlyRecap.make(events: log.events, month: .now)
         expect(recap.coveredFrom != nil, "the recap says when its data start")
-        if let image = RecapImage.render(recap, tint: .pink), let data = image.pngData() {
+        if let image = StoryImage.render(RecapStoryCard(recap: recap, tint: .pink)), let data = image.pngData() {
             let width = Int(image.size.width * image.scale), height = Int(image.size.height * image.scale)
             expect(width == 1080 && height == 1920, "the card is a story's size (\(width)×\(height))")
-            if let file = try? RecapImage.file(for: data, month: recap.month), let back = UIImage(contentsOfFile: file.path) {
+            if let file = try? StoryImage.file(for: data, name: recap.fileName()), let back = UIImage(contentsOfFile: file.path) {
                 expect(Int(back.size.width * back.scale) == 1080, "its PNG for the share sheet reads back (\(file.lastPathComponent))")
             } else {
                 expect(false, "its PNG for the share sheet is written")

@@ -4,7 +4,9 @@
 // - the same lyrics uploaded twice are one version; an instrumental says so;
 // - lyrics kept with a download read back the same, follow it, and can't be written outside their folder;
 // - a karaoke .lrc's word stamps are read; how far into its words a line is;
-// - YouTube Music's lyrics tab and text are found, and anything else isn't.
+// - YouTube Music's lyrics tab and text are found, and anything else isn't;
+// - a song's lyrics move earlier or later, line and words together, and the song remembers it;
+// - a verse to share is up to five lines in a row; each alphabet is written in Latin letters as it sounds.
 // Run from the repository root: bash Tools/LyricsCheck/run.sh
 import Foundation
 
@@ -133,6 +135,82 @@ expect(LyricsText.page(in: ["contents": ["tabs": [["tabRenderer": [String: Any](
 expect(LyricsText.page(in: ["contents": ["tabs": [tab("MPTRt_x")]]]) == nil && LyricsText.page(in: [:]) == nil, "and only that one")
 expect(LyricsText.text(in: ["contents": ["musicDescriptionShelfRenderer": ["description": ["runs": [["text": "Paper boats\r\non a lake"]]]]]]) == "Paper boats\non a lake", "with its text")
 expect(LyricsText.text(in: ["contents": ["messageRenderer": [String: Any]()]]) == nil, "a page that says there are none has none")
+
+// MARK: Tempo del testo
+
+let sung = LyricsState.synced([LyricLine(id: 0, time: 0.5, text: "uno due", words: [LyricWord(time: 0.5, text: "uno "), LyricWord(time: 1, text: "due")]),
+                               LyricLine(id: 1, time: 3, text: "tre")])
+if case .synced(let later) = sung.delayed(by: 1.5) {
+    expect(later.map(\.time) == [2, 4.5] && later[0].words.map(\.time) == [2, 2.5], "the lyrics later: the lines and their words together")
+    expect(later[0].sungLength(at: 2) == 4 && later.map(\.id) == [0, 1], "the word being sung follows")
+} else {
+    expect(false, "delayed lyrics are still timed")
+}
+expect(sung.delayed(by: 0) == sung && LyricsState.plain("uno").delayed(by: 2) == .plain("uno"), "no delay, or no timing: the same lyrics")
+
+let suite = "Seaglass.LyricsCheck.\(UUID().uuidString)"
+if let defaults = UserDefaults(suiteName: suite) {
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let delays = LyricsDelays(defaults: defaults)
+    expect(delays["a"] == 0, "a song never moved has no delay")
+    delays["a"] = 0.5
+    delays["b"] = -42
+    expect(LyricsDelays(defaults: defaults)["a"] == 0.5 && delays["b"] == -10, "the delay is the song's, ten seconds at most")
+    delays["a"] = 0
+    expect(defaults.stringArray(forKey: "lyrics.delays") == ["b\t-10.0"], "no delay is nothing to keep")
+    for index in 0..<520 { delays["s\(index)"] = 1 }
+    expect(defaults.stringArray(forKey: "lyrics.delays")?.count == 500 && delays["b"] == 0 && delays["s519"] == 1, "the last 500 songs are kept")
+    defaults.set(["x\tnan", "rotto", "y\t2.0"], forKey: "lyrics.delays")
+    expect(delays["x"] == 0 && delays["y"] == 2, "what can't be read is no delay")
+}
+
+// MARK: Condividi una strofa
+
+let verseLines = ["a", "b", "", "c", "d", "e", "f", "g"]
+expect(Verse.toggled(nil, 1, in: verseLines) == 1...1, "a line tapped is picked")
+expect(Verse.toggled(1...1, 3, in: verseLines) == 1...3 && Verse.toggled(1...3, 5, in: verseLines) == 1...5, "another stretches the verse to it")
+expect(Verse.toggled(1...5, 6, in: verseLines) == 1...6, "up to five lines with words")
+expect(Verse.toggled(1...5, 7, in: verseLines) == 7...7, "one too far starts again from there")
+expect(Verse.toggled(1...3, 3, in: verseLines) == 1...1 && Verse.toggled(1...5, 1, in: verseLines) == 3...5, "an end tapped again is left out, with the empty line beside it")
+expect(Verse.toggled(1...5, 4, in: verseLines) == 4...4 && Verse.toggled(1...1, 1, in: verseLines) == nil, "one in the middle starts again; the only one is dropped")
+expect(Verse.toggled(1...1, 2, in: verseLines) == 1...1 && Verse.toggled(1...1, 99, in: verseLines) == 1...1, "an empty line can't be picked, nor one that isn't there")
+expect(Verse.text(0...3, in: verseLines) == ["a", "b", "c"] && Verse.text(6...12, in: ["a"]).isEmpty, "its text has no empty lines")
+
+// MARK: Testo in lettere latine
+
+func latin(_ line: String, _ others: String...) -> String? { LyricsRomanizer.romanize([line] + others)?.first }
+func reads(_ words: [(String, String)], _ language: String) {
+    for (word, expected) in words {
+        let read = latin(word)
+        expect(read == expected, "\(language): \(word) is \(expected)\(read == expected ? "" : ", not \(read ?? "nil")")")
+    }
+}
+reads([("Привет, мир!", "Privet, mir!"), ("ещё", "yeshchyo"), ("Ещё", "Yeshchyo"), ("моё", "moyo"), ("съешь", "syesh"), ("объявление", "obyavleniye"),
+       ("ЩИ", "SHCHI"), ("Щука", "Shchuka"), ("мы это", "my eto"), ("хочу", "khochu"), ("жизнь", "zhizn")], "Russian")
+reads([("Київ", "Kyiv"), ("Їжак і ґудзик", "Yizhak i gudzyk"), ("щъркел", "shtarkel"), ("ъгъл", "agal"),
+       ("Љубав, џеп, човек, живот", "Ljubav, džep, čovek, život")], "other Cyrillic")
+expect(latin("голос", "є") == "holos" && latin("г", "її") == "h", "the song's other lines say which language it is")
+reads([("Καλημέρα", "Kalimera"), ("ευχαριστώ", "efcharisto"), ("αύριο", "avrio"), ("αυτό", "afto"), ("ουρανός", "ouranos"), ("Μάιος", "Maios"),
+       ("άγγελος", "angelos"), ("Μπαμπάς", "Bampas"), ("ψυχή", "psychi"), ("Θάλασσα", "Thalassa"), ("ντύσου", "dysou")], "Greek")
+reads([("사랑해", "saranghae"), ("안녕하세요", "annyeonghaseyo"), ("같이", "gachi"), ("좋아", "joa"), ("좋고", "joko"), ("신라", "silla"),
+       ("한국말", "hangungmal"), ("음악", "eumak"), ("독립", "dongnip"), ("없어", "eopseo"), ("읽어", "ilgeo"), ("밖에", "bakke"), ("있어", "isseo"),
+       ("값", "gap"), ("노래", "norae"), ("별빛", "byeolbit"), ("많이", "mani"), ("싫어", "sireo"), ("못해", "motae"), ("축하", "chuka"),
+       ("십리", "simni"), ("너의 꿈", "neoui kkum"), ("좋네", "jonne")], "Korean")
+expect(LyricsRomanizer.romanize(["사랑해 baby", "oh oh", ""]) == ["saranghae baby", "", ""], "only the lines that need it")
+expect(LyricsRomanizer.romanize(["una riga", "déjà vu", ""]) == nil && LyricsRomanizer.romanize(["سلام", "שלום"]) == nil, "nothing to write, or vowels nobody writes")
+expect(LyricsRomanizer.romanize(["你好"]) == nil && LyricsRomanizer.romanize(["你好"], chinese: { "[\($0)]" }) == ["[你好]"], "Chinese where the system reads it")
+expect(LyricsRomanizer.romanize(["世界", "あなたの"], chinese: { "[\($0)]" }) == nil, "Japanese isn't read as Chinese")
+expect(LyricsRomanizer.romanize(["世界", "あなたの", "oh"], japanese: { "<\($0)>" }) == ["<世界>", "<あなたの>", ""], "it is read as Japanese, whole")
+#if canImport(Darwin)
+// What the system reads. Its dictionary may change a little: what is looked at is what we ask of it.
+let japanese = LyricsRomanizer.romanizeWithSystem(["海が見える", "行って きます", "空を見て", "ひかり oh yeah", "町へ、君は"]) ?? []
+print("     Japanese: \(japanese)")
+expect(japanese.count == 5 && japanese.allSatisfy { !$0.isEmpty && $0.unicodeScalars.allSatisfy { $0.value < 0x3000 || $0 == "、" } }, "Japanese is all in Latin letters")
+expect(japanese.first?.hasPrefix("umi ") == true, "a kanji is read as it sounds")
+expect(japanese.count == 5 && !japanese[1].contains("tsu") && !japanese[1].contains("~") && japanese[1].contains("itte"), "a small tsu makes the next consonant longer")
+expect(japanese.count == 5 && japanese[2].contains(" o ") && japanese[3].hasSuffix("oh yeah") && japanese[4].contains(" wa"), "the particles as they're said, the Latin words as they are")
+expect(LyricsRomanizer.romanizeWithSystem(["你好"])?.first?.hasPrefix("n") == true, "Chinese in pinyin")
+#endif
 
 if failures > 0 {
     print("\(failures) checks failed")

@@ -57,12 +57,18 @@ final class LyricsTranslator: ObservableObject {
                         ?? Preferences.defaultTranslationTarget)
     }
 
+    /// Whether `translations` and `phase` are about these lyrics, whatever the lines' times: "Tempo del testo"
+    /// moves those.
+    func isShowing(_ other: [LyricLine]) -> Bool {
+        lines.count == other.count && zip(lines, other).allSatisfy { $0.id == $1.id && $0.text == $1.text }
+    }
+
     /// Shows the translation of these lyrics (nothing for empty lyrics or with translation off):
     /// from the cache, or translated now when the language is on the iPhone.
     func show(_ newLines: [LyricLine]) {
         let target = Self.target
         let newKey = Self.isEnabled && !newLines.isEmpty ? Self.key(for: newLines, target: target) : nil
-        guard newKey != shownKey || newLines != lines else { return }
+        guard newKey != shownKey || !isShowing(newLines) else { return }
         task?.cancel()
         lines = newLines
         translations = [:]
@@ -120,7 +126,7 @@ final class LyricsTranslator: ObservableObject {
 
     /// After the user downloaded the language from the lyrics panel: translates with that session.
     func translate(_ newLines: [LyricLine], with session: TranslationSession) async {
-        guard let key = shownKey, newLines == lines else { return }
+        guard let key = shownKey, isShowing(newLines) else { return }
         phase = .translating
         do {
             try await translate(newLines, key: key, session: session, shown: true)

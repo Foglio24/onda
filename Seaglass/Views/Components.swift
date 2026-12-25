@@ -514,6 +514,7 @@ struct TrackMenu: View {
                 Label("Vai all'artista", systemImage: "music.mic")
             }
         }
+        HideArtistButton(track: track)
         if let albumID = track.albumID {
             Button { router.page = .album(id: albumID) } label: {
                 Label("Vai all'album", systemImage: "square.stack")
@@ -556,6 +557,38 @@ struct TrackMenu: View {
                 Label("Condividi", systemImage: "square.and.arrow.up")
             }
         }
+    }
+}
+
+/// "Non consigliarmi più": keeps the song's artist out of the radios and the recommendations, or brings them
+/// back (see `HiddenArtists`). Nothing for the user's own songs, which have none.
+struct HideArtistButton<Row: View>: View {
+    let track: Track
+    @ViewBuilder let row: (_ title: LocalizedStringKey, _ symbol: String) -> Row
+    /// After it: the classic sheet closes.
+    var done: () -> Void = {}
+    @ObservedObject private var hidden = HiddenArtists.shared
+
+    var body: some View {
+        let artist = track.primaryArtist
+        if !track.isLocal, !artist.isEmpty {
+            let isHidden = hidden.isHidden(artist)
+            Button {
+                if isHidden { hidden.show(artist) } else { hidden.hide(artist) }
+                AppRouter.shared.show(TrackToast(text: isHidden ? String(localized: "\(artist) può tornare in radio e consigli.")
+                                                     : String(localized: "\(artist) non comparirà più in radio e consigli."),
+                                                 systemImage: isHidden ? "hand.thumbsup" : "hand.thumbsdown", track: track))
+                done()
+            } label: {
+                if isHidden { row("Consigliami di nuovo \(artist)", "hand.thumbsup") } else { row("Non consigliarmi più \(artist)", "hand.thumbsdown") }
+            }
+        }
+    }
+}
+
+extension HideArtistButton where Row == Label<Text, Image> {
+    init(track: Track) {
+        self.init(track: track) { Label($0, systemImage: $1) }
     }
 }
 

@@ -743,6 +743,8 @@ struct TrackActionSheet: View {
                             dismiss(); router.page = .artist(id: track.artistID, name: track.primaryArtist)
                         }
                     }
+                    HideArtistButton(track: track) { sheetRow($0, symbol: $1) } done: { dismiss() }
+                        .buttonStyle(.plain)
                     if let albumID = track.albumID {
                         sheetButton("Vai all'album", symbol: "square.stack") {
                             dismiss(); router.page = .album(id: albumID)

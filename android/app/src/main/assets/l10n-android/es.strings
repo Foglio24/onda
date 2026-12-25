@@ -5,6 +5,7 @@
 "Collega un DAC USB" = "Conecta un DAC USB";
 "Attivo: %@ · %@ kHz · %lld bit" = "Activo: %@ · %@ kHz · %lld bits";
 "%@ non accetta l'audio bit-perfect" = "%@ no acepta audio bit-perfect";
+"Cuffie" = "Auriculares";
 "Il bit-perfect invia l'audio senza modifiche: l'equalizzatore riprende quando lo spegni." = "El modo bit-perfect envía el audio sin cambios: el ecualizador vuelve cuando lo desactivas.";
 "Karaoke: download del modello %@" = "Karaoke: descargando el modelo %@";
 "Il karaoke non funziona con l'uscita bit-perfect." = "El karaoke no funciona con la salida bit-perfect.";
@@ -13,7 +14,6 @@
 "%@ è Bluetooth: l'audio viene ricodificato, il bit-perfect non è possibile." = "%@ es Bluetooth: el audio se vuelve a codificar, el bit-perfect no es posible.";
 "%@ non supporta il bit-perfect: collega un DAC o delle cuffie USB." = "%@ no admite bit-perfect: conecta un DAC o auriculares USB.";
 "%@ non accetta l'audio bit-perfect a %@ kHz" = "%@ no acepta audio bit-perfect a %@ kHz";
-"Cuffie" = "Auriculares";
 "Altoparlante del telefono" = "Altavoz del teléfono";
 
 /* The Seaglass account. */
@@ -80,40 +80,8 @@
 "Questo telefono non ha una pagina per gli effetti audio." = "Este teléfono no tiene una página para los efectos de audio.";
 "Per importare da Spotify serve Android System WebView aggiornato: aggiornalo dal Play Store e riprova." = "Para importar desde Spotify hace falta Android System WebView actualizado: actualízalo desde Play Store y vuelve a intentarlo.";
 "Puoi chiudere questa pagina: l'importazione continua finché Seaglass resta aperta." = "Puedes cerrar esta página: la importación continúa mientras Seaglass siga abierta.";
-"%@ non comparirà più in radio e consigli." = "%@ ya no aparecerá en las radios ni en las recomendaciones.";
-"%@ può tornare in radio e consigli." = "%@ puede volver a aparecer en las radios y las recomendaciones.";
-"Ancora nessun ascolto quest'anno" = "Todavía nada escuchado este año";
-"%lld ascolti e %lld minuti quest'anno: la classifica compare da %lld ascolti." = "%lld escuchas y %lld minutos este año: la clasificación aparece a partir de %lld escuchas.";
-"Anno" = "Año";
-"Apri la pagina con il tuo token" = "Abrir la página con tu token";
-"Artisti nascosti" = "Artistas ocultos";
-"Ascolti in attesa" = "Escuchas pendientes";
-"Condividi una strofa" = "Compartir una estrofa";
-"Connetti" = "Conectar";
-"Consigliami di nuovo %@" = "Volver a recomendarme %@";
-"Non consigliarmi più %@" = "No recomendarme más %@";
-"Crea l'immagine" = "Crear la imagen";
-"Gli artisti che hai scelto di non sentire più in radio, mix e consigli. Si aggiungono dal menu ··· di un brano." = "Los artistas que has elegido no volver a oír en radios, mezclas y recomendaciones. Se añaden desde el menú ··· de una canción.";
 "Il brano non è su YouTube Music." = "La canción no está en YouTube Music.";
-"Il mese con più musica: %@" = "El mes con más música: %@";
-"Il tuo anno" = "Tu año";
-"Invia gli ascolti" = "Enviar las escuchas";
-"ListenBrainz è un registro degli ascolti libero e gratuito, un'alternativa a Last.fm: si possono usare insieme. Un brano viene registrato dopo metà ascolto o 4 minuti." = "ListenBrainz es un registro de escuchas libre y gratuito, una alternativa a Last.fm: se pueden usar los dos. Una canción se registra tras la mitad o 4 minutos.";
-"Mostra di nuovo" = "Volver a mostrar";
 "Mostra il testo dopo" = "Mostrar la letra más tarde";
 "Mostra il testo prima" = "Mostrar la letra antes";
-"Nessun artista nascosto" = "Ningún artista oculto";
-"Per nasconderne uno, apri il menu ··· di un suo brano." = "Para ocultar uno, abre el menú ··· de una de sus canciones.";
 "Per te" = "Para ti";
-"Restano fuori da radio, mix e consigli. Album, playlist e ricerche che apri tu li suonano come sempre." = "Se quedan fuera de radios, mezclas y recomendaciones. Los álbumes, playlists y búsquedas que abres tú los reproducen como siempre.";
-"Rimetti a posto" = "Volver a su sitio";
-"Risposta non valida da ListenBrainz." = "Respuesta no válida de ListenBrainz.";
-"Scegli almeno una riga" = "Elige al menos una línea";
-"Scegli altre righe" = "Elegir otras líneas";
-"Se non segue la voce, spostalo per questo brano" = "Si no sigue la voz, muévela para esta canción";
 "Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso." = "Debajo de las líneas en cirílico, griego, coreano y chino, cómo se leen. El japonés no está incluido.";
-"Tempo del testo" = "Sincronía de la letra";
-"Testo in lettere latine" = "Letra en caracteres latinos";
-"Tocca le righe da mettere nell'immagine: fino a %lld di seguito." = "Toca las líneas que quieras en la imagen: hasta %lld seguidas.";
-"Token non valido: copialo di nuovo dalla pagina di ListenBrainz." = "Token no válido: cópialo de nuevo desde la página de ListenBrainz.";
-"Token utente" = "Token de usuario";

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Account-owned offline scrobbles. This is independent of networking so account switches and
+/// Account-owned offline scrobbles, for Last.fm and for ListenBrainz. This is independent of networking so account switches and
 /// responses arriving after sign-out can be checked without sending real listening history.
 @MainActor
 final class ScrobbleOutbox {
@@ -11,9 +11,12 @@ final class ScrobbleOutbox {
         let album: String?
         let duration: Int?
         let timestamp: Int
+        /// The song on YouTube Music (ListenBrainz's listens say where they were heard); nil for the user's own files.
+        let videoId: String?
 
-        init(artist: String, track: String, album: String?, duration: Int?, timestamp: Int) {
+        init(artist: String, track: String, album: String?, duration: Int?, timestamp: Int, videoId: String? = nil) {
             id = UUID()
+            self.videoId = videoId
             self.artist = artist
             self.track = track
             self.album = album
@@ -21,7 +24,7 @@ final class ScrobbleOutbox {
             self.timestamp = timestamp
         }
 
-        private enum CodingKeys: String, CodingKey { case id, artist, track, album, duration, timestamp }
+        private enum CodingKeys: String, CodingKey { case id, artist, track, album, duration, timestamp, videoId }
 
         init(from decoder: Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -32,6 +35,7 @@ final class ScrobbleOutbox {
             album = try values.decodeIfPresent(String.self, forKey: .album)
             duration = try values.decodeIfPresent(Int.self, forKey: .duration)
             timestamp = try values.decode(Int.self, forKey: .timestamp)
+            videoId = try values.decodeIfPresent(String.self, forKey: .videoId)
         }
     }
 
@@ -46,6 +50,8 @@ final class ScrobbleOutbox {
         case accepted
         case rejected
         case retry
+        /// Only the first ones are done with; the rest waits, as after `retry`.
+        case first(Int)
     }
 
     private struct Archive: Codable {
@@ -126,6 +132,11 @@ final class ScrobbleOutbox {
             case .retry:
                 // A new account may have requested a flush while this request was suspended.
                 // Keep going with its session; never retry the old account with a new key.
+                if session == sendingSession { return }
+            case .first(let count):
+                let acknowledged = Set(batch.prefix(count).map(\.id))
+                archive.accounts[sendingSession.owner]?.removeAll { acknowledged.contains($0.id) }
+                onChange?()
                 if session == sendingSession { return }
             }
         }

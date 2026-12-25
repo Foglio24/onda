@@ -12,7 +12,10 @@ struct HomeView: View {
     @EnvironmentObject private var library: Library
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
-    @State private var quickPicks: [Track] = []
+    /// The day's "Scelti per te"; shown without the artists hidden since (`quickPicks`).
+    @State private var picks: [Track] = []
+    @ObservedObject private var hiddenArtists = HiddenArtists.shared
+    private var quickPicks: [Track] { hiddenArtists.keep(picks) }
     @State private var busyItem: String?
     @State private var errorText: String?
     /// Classic Home filter: Tutti / Musica / Podcast (nil = Tutti selected via the first pill).
@@ -86,11 +89,11 @@ struct HomeView: View {
             .modifier(HomeHeader(greeting: greeting, filter: $homeFilter))
             // Once a day, and as soon as there is a first song to go on.
             .task(id: "\(Recommendations.today)|\(library.history.isEmpty)") {
-                quickPicks = await Recommendations.quickPicks(refresh: false)
+                picks = await Recommendations.quickPicks(refresh: false)
             }
             .refreshable {
                 // New "Scelti per te"; the daily mixes stay the day's.
-                quickPicks = await Recommendations.quickPicks(refresh: true)
+                picks = await Recommendations.quickPicks(refresh: true)
             }
             .alert("Ops", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
                 Button("OK", role: .cancel) {}

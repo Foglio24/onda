@@ -5,6 +5,7 @@
 "Collega un DAC USB" = "Подключите USB-ЦАП";
 "Attivo: %@ · %@ kHz · %lld bit" = "Вкл.: %@ · %@ кГц · %lld бит";
 "%@ non accetta l'audio bit-perfect" = "%@ не поддерживает bit-perfect";
+"Cuffie" = "Наушники";
 "Il bit-perfect invia l'audio senza modifiche: l'equalizzatore riprende quando lo spegni." = "Bit-perfect передаёт звук без изменений: эквалайзер заработает снова, когда вы его отключите.";
 "Karaoke: download del modello %@" = "Караоке: загрузка модели %@";
 "Il karaoke non funziona con l'uscita bit-perfect." = "Караоке не работает с бит-перфект выводом.";
@@ -13,7 +14,6 @@
 "%@ è Bluetooth: l'audio viene ricodificato, il bit-perfect non è possibile." = "%@ — это Bluetooth: звук перекодируется, bit-perfect невозможен.";
 "%@ non supporta il bit-perfect: collega un DAC o delle cuffie USB." = "%@ не поддерживает bit-perfect: подключите USB-ЦАП или USB-наушники.";
 "%@ non accetta l'audio bit-perfect a %@ kHz" = "%@ не принимает bit-perfect звук с частотой %@ кГц";
-"Cuffie" = "Наушники";
 "Altoparlante del telefono" = "Динамик телефона";
 
 /* The Seaglass account. */
@@ -80,40 +80,8 @@
 "Questo telefono non ha una pagina per gli effetti audio." = "На этом телефоне нет страницы аудиоэффектов.";
 "Per importare da Spotify serve Android System WebView aggiornato: aggiornalo dal Play Store e riprova." = "Для импорта из Spotify нужна актуальная версия Android System WebView: обновите её в Play Маркете и повторите попытку.";
 "Puoi chiudere questa pagina: l'importazione continua finché Seaglass resta aperta." = "Эту страницу можно закрыть: импорт продолжится, пока Seaglass открыт.";
-"%@ non comparirà più in radio e consigli." = "%@ больше не появится в радио и рекомендациях.";
-"%@ può tornare in radio e consigli." = "%@ снова может появляться в радио и рекомендациях.";
-"Ancora nessun ascolto quest'anno" = "В этом году пока ничего не прослушано";
-"%lld ascolti e %lld minuti quest'anno: la classifica compare da %lld ascolti." = "В этом году прослушиваний: %lld, минут: %lld. Рейтинг появится от %lld прослушиваний.";
-"Anno" = "Год";
-"Apri la pagina con il tuo token" = "Открыть страницу с вашим токеном";
-"Artisti nascosti" = "Скрытые исполнители";
-"Ascolti in attesa" = "Прослушивания в очереди";
-"Condividi una strofa" = "Поделиться куплетом";
-"Connetti" = "Подключить";
-"Consigliami di nuovo %@" = "Снова рекомендовать %@";
-"Non consigliarmi più %@" = "Больше не рекомендовать %@";
-"Crea l'immagine" = "Создать картинку";
-"Gli artisti che hai scelto di non sentire più in radio, mix e consigli. Si aggiungono dal menu ··· di un brano." = "Исполнители, которых вы решили больше не слышать в радио, миксах и рекомендациях. Добавляются из меню ··· песни.";
 "Il brano non è su YouTube Music." = "Этой песни нет на YouTube Music.";
-"Il mese con più musica: %@" = "Больше всего музыки: %@";
-"Il tuo anno" = "Ваш год";
-"Invia gli ascolti" = "Отправлять прослушивания";
-"ListenBrainz è un registro degli ascolti libero e gratuito, un'alternativa a Last.fm: si possono usare insieme. Un brano viene registrato dopo metà ascolto o 4 minuti." = "ListenBrainz — свободный и бесплатный журнал прослушиваний, альтернатива Last.fm: можно пользоваться обоими. Песня записывается после половины или 4 минут.";
-"Mostra di nuovo" = "Показывать снова";
 "Mostra il testo dopo" = "Показывать текст позже";
 "Mostra il testo prima" = "Показывать текст раньше";
-"Nessun artista nascosto" = "Скрытых исполнителей нет";
-"Per nasconderne uno, apri il menu ··· di un suo brano." = "Чтобы скрыть исполнителя, откройте меню ··· одной из его песен.";
 "Per te" = "Для вас";
-"Restano fuori da radio, mix e consigli. Album, playlist e ricerche che apri tu li suonano come sempre." = "Они не попадают в радио, миксы и рекомендации. Альбомы, плейлисты и поиск, которые вы открываете сами, играют их как всегда.";
-"Rimetti a posto" = "Вернуть как было";
-"Risposta non valida da ListenBrainz." = "Недопустимый ответ от ListenBrainz.";
-"Scegli almeno una riga" = "Выберите хотя бы одну строку";
-"Scegli altre righe" = "Выбрать другие строки";
-"Se non segue la voce, spostalo per questo brano" = "Если он не совпадает с голосом, сдвиньте его для этой песни";
 "Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso." = "Под строками на кириллице, греческом, корейском и китайском — как они читаются. Японский не поддерживается.";
-"Tempo del testo" = "Время текста";
-"Testo in lettere latine" = "Текст латиницей";
-"Tocca le righe da mettere nell'immagine: fino a %lld di seguito." = "Нажмите на строки для картинки: до %lld подряд.";
-"Token non valido: copialo di nuovo dalla pagina di ListenBrainz." = "Недопустимый токен: скопируйте его ещё раз со страницы ListenBrainz.";
-"Token utente" = "Токен пользователя";

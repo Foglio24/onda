@@ -98,6 +98,8 @@ if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   shot browse-recap en 8 recap -theme.style seaglass
   shot browse-recap-few it 8 recap:few -theme.style seaglass -theme.mode light
   shot browse-recap-classic en 8 recap -theme.style classic
+  shot browse-recap-year en 8 recap:year -theme.style seaglass
+  shot browse-verse en 10 player-demo -SeaglassPanel lyrics -SeaglassVerse YES -theme.style seaglass
   xcrun simctl shutdown "$device"
   exit 0
 fi

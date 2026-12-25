@@ -4,6 +4,7 @@ import UIKit
 /// Settings as the iPhone's own: a short list of topics, each opening its page.
 struct SettingsView: View {
     @EnvironmentObject private var lastfm: LastFM
+    @ObservedObject private var listenBrainz = ListenBrainz.shared
     @EnvironmentObject private var library: Library
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var updater: AppUpdater
@@ -68,6 +69,10 @@ struct SettingsView: View {
                     NavigationLink { LastFMSettingsView() } label: {
                         SettingsRow("Last.fm", symbol: "dot.radiowaves.left.and.right", tint: .red,
                                     value: lastfm.isConnected ? lastfm.username : String(localized: "Non connesso"))
+                    }
+                    NavigationLink { ListenBrainzSettingsView() } label: {
+                        SettingsRow("ListenBrainz", symbol: "headphones", tint: .orange,
+                                    value: listenBrainz.username ?? String(localized: "Non connesso"))
                     }
                     NavigationLink { StorageSettingsView() } label: {
                         SettingsRow("Spazio", symbol: "internaldrive.fill", tint: .gray,
@@ -598,6 +603,7 @@ private struct PlaybackSettingsView: View {
     @AppStorage(Preferences.pauseAtZeroVolume) private var pauseAtZeroVolume = false
     @AppStorage(Preferences.newReleases) private var newReleases = false
     @State private var notificationsRefused = false
+    @ObservedObject private var hiddenArtists = HiddenArtists.shared
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
 
@@ -758,6 +764,18 @@ private struct PlaybackSettingsView: View {
             }
 
             Section {
+                NavigationLink { HiddenArtistsSettingsView() } label: {
+                    HStack {
+                        Label("Artisti nascosti", systemImage: "hand.thumbsdown")
+                        Spacer(minLength: 8)
+                        Text(verbatim: hiddenArtists.names.count.formatted()).foregroundStyle(.secondary)
+                    }
+                }
+            } footer: {
+                Text("Gli artisti che hai scelto di non sentire più in radio, mix e consigli. Si aggiungono dal menu ··· di un brano.")
+            }
+
+            Section {
                 Toggle(isOn: $pauseAtZeroVolume) {
                     Label("Pausa quando il volume è a zero", systemImage: "speaker.slash")
                 }
@@ -788,9 +806,36 @@ private struct PlaybackSettingsView: View {
     }
 }
 
+/// "Artisti nascosti": the artists left out of the radios and the recommendations, each a tap away from
+/// coming back.
+private struct HiddenArtistsSettingsView: View {
+    @ObservedObject private var hidden = HiddenArtists.shared
+
+    var body: some View {
+        Form {
+            Section {
+                if hidden.names.isEmpty { Text("Nessun artista nascosto").foregroundStyle(.secondary) }
+                ForEach(hidden.names, id: \.self) { name in
+                    HStack {
+                        Text(verbatim: name).lineLimit(2)
+                        Spacer(minLength: 8)
+                        Button("Mostra di nuovo") { withAnimation { hidden.show(name) } }
+                            .buttonStyle(.borderless)
+                    }
+                }
+            } footer: {
+                Text(hidden.names.isEmpty ? "Per nasconderne uno, apri il menu ··· di un suo brano."
+                     : "Restano fuori da radio, mix e consigli. Album, playlist e ricerche che apri tu li suonano come sempre.")
+            }
+        }
+        .settingsPage("Artisti nascosti")
+    }
+}
+
 // MARK: Lyrics
 
 private struct LyricsSettingsView: View {
+    @AppStorage(Preferences.lyricsLatin) private var latin = false
     @AppStorage(Preferences.lyricsSize) private var lyricsSize: LyricsSize = .medium
     @AppStorage(Preferences.lyricsStyle) private var lyricsStyle: LyricsStyle = .focus
     @AppStorage(Preferences.lyricsTranslate) private var translateLyrics = false
@@ -851,6 +896,14 @@ private struct LyricsSettingsView: View {
                 }
             } footer: {
                 Text("La traduzione avviene sul dispositivo, anche offline.")
+            }
+
+            Section {
+                Toggle(isOn: $latin) {
+                    Label("Testo in lettere latine", systemImage: "textformat.abc")
+                }
+            } footer: {
+                Text("Sotto le righe in cirillico, greco, coreano, cinese e giapponese, come si leggono.")
             }
 
             Section {
@@ -1087,6 +1140,63 @@ private struct LastFMSettingsView: View {
             } catch {
                 alertText = error.localizedDescription
             }
+        }
+    }
+}
+
+// MARK: ListenBrainz
+
+private struct ListenBrainzSettingsView: View {
+    @ObservedObject private var listenBrainz = ListenBrainz.shared
+    @State private var token = ""
+    @State private var working = false
+    @State private var errorText: String?
+
+    var body: some View {
+        Form {
+            Section {
+                if let username = listenBrainz.username {
+                    LabeledContent("Account", value: username)
+                    Toggle("Invia gli ascolti", isOn: $listenBrainz.sendingEnabled)
+                    if listenBrainz.pendingCount > 0 {
+                        LabeledContent("Ascolti in attesa", value: "\(listenBrainz.pendingCount)")
+                    }
+                    Button("Disconnetti", role: .destructive) { listenBrainz.disconnect() }
+                } else {
+                    SecureField("Token utente", text: $token)
+                        .font(.body.monospaced())
+                    if let errorText { Text(verbatim: errorText).font(.footnote).foregroundStyle(.red) }
+                    Button(action: connect) {
+                        HStack {
+                            Text("Connetti")
+                            if working {
+                                Spacer()
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .disabled(working || token.trimmed.isEmpty)
+                    if let page = URL(string: "https://listenbrainz.org/settings/") { Link("Apri la pagina con il tuo token", destination: page) }
+                }
+            } footer: {
+                Text("ListenBrainz è un registro degli ascolti libero e gratuito, un'alternativa a Last.fm: si possono usare insieme. Un brano viene registrato dopo metà ascolto o 4 minuti.")
+            }
+        }
+        .settingsPage("ListenBrainz")
+        .onChange(of: token) { _, _ in errorText = nil }
+    }
+
+    private func connect() {
+        working = true
+        errorText = nil
+        Task {
+            do {
+                try await listenBrainz.connect(token)
+                token = ""
+            } catch {
+                errorText = error.localizedDescription
+            }
+            working = false
         }
     }
 }

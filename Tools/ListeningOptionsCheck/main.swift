@@ -2,7 +2,9 @@
 // - the volume at zero pauses, raised again it resumes, but only what it paused and only for a while;
 // - only a real listen is kept ("Salva i brani che ascolti"): half the song or four minutes;
 // - new releases: the artists listened to most; the first look only remembers; then what wasn't there is
-//   new, once; a page that couldn't be read changes nothing.
+//   new, once; a page that couldn't be read changes nothing;
+// - the sleep timer brings the music down with no step anyone could hear, pauses in silence, then gives the
+//   volume back; turned off half way, at once and without a pause.
 // Run from the repository root: bash Tools/ListeningOptionsCheck/run.sh
 import Foundation
 
@@ -58,6 +60,40 @@ let empty = ReleaseNews.compare(known: before, found: ["a": []])
 expect(empty.news.isEmpty && empty.known == before, "an empty page changes nothing")
 let shared = ReleaseNews.compare(known: before, found: ["a": [release("9", "a")], "b": [release("9", "b")]])
 expect(shared.news.count == 1, "the same record on two artists' pages is one piece of news")
+
+// MARK: Timer di spegnimento
+
+/// The timer's end against a clock of our own: what happened, and when.
+@MainActor
+final class Night {
+    var now = Date(timeIntervalSince1970: 0)
+    var volumes: [Float] = []
+    var paused: (at: TimeInterval, volume: Float?)?
+
+    func run(until end: TimeInterval, stopAt: TimeInterval = .infinity) async {
+        await SleepFade.run(until: Date(timeIntervalSince1970: end), now: { self.now }, wait: { seconds in
+            self.now += seconds
+            if self.now.timeIntervalSince1970 >= stopAt { throw CancellationError() }
+        }, quiet: { self.volumes.append($0) }, pause: { self.paused = (self.now.timeIntervalSince1970, self.volumes.last) })
+    }
+}
+
+expect(SleepFade.gain(left: SleepFade.length) == 1 && SleepFade.gain(left: 60) == 1 && SleepFade.gain(left: 0) == 0 && SleepFade.gain(left: -1) == 0,
+       "the fade starts at the music's own volume and ends in silence")
+let night = Night()
+await night.run(until: 180)
+expect(night.paused.map { abs($0.at - 180) < 0.001 && $0.volume == 0 } == true, "it pauses on time, in silence")
+expect(night.volumes.last == 1 && night.now.timeIntervalSince1970 > 180, "the volume comes back once the music has stopped")
+let down = Array(night.volumes.dropLast())
+expect((198...203).contains(down.count) && zip(down, down.dropFirst()).allSatisfy { $1 <= $0 && $0 - $1 < 0.012 },
+       "it goes down over the last twenty seconds only, with no step anyone could hear")
+let changed = Night()
+await changed.run(until: 60, stopAt: 50)
+expect(changed.paused == nil && changed.volumes.contains { $0 < 0.5 } && changed.volumes.last == 1, "turned off half way, the music comes back and goes on")
+let late = Night()
+late.now = Date(timeIntervalSince1970: 500)
+await late.run(until: 60)
+expect(late.paused != nil && late.volumes.last == 1, "found over when the app wakes up, it only pauses")
 
 if failures > 0 {
     print("\(failures) checks failed")

@@ -2,17 +2,15 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The monthly recap as a story (9:16): what `MonthlyRecap` found, drawn for an image the size of a
-/// phone's story (1080 × 1920 pixels at 3×). Nothing in it reads the environment, so the image is
-/// the same wherever it is made.
+/// The recap of a month or a year as a story (9:16): what `MonthlyRecap` found, drawn for an image (see
+/// `StoryImage`). Nothing in it reads the environment, so the image is the same wherever it is made.
 struct RecapStoryCard: View {
     let recap: MonthlyRecap
     let tint: Color
 
-    static let size = CGSize(width: 360, height: 640)
-
-    private var monthName: String {
-        recap.month.formatted(.dateTime.month(.wide).year()).capitalized(with: .current)
+    private var periodName: String {
+        recap.isYear ? recap.start.formatted(.dateTime.year())
+            : recap.start.formatted(.dateTime.month(.wide).year()).capitalized(with: .current)
     }
 
     var body: some View {
@@ -36,11 +34,11 @@ struct RecapStoryCard: View {
                         .opacity(0.75)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Il tuo mese")
+                    Text(recap.isYear ? "Il tuo anno" : "Il tuo mese")
                         .font(.system(size: 13, weight: .bold))
                         .textCase(.uppercase)
                         .opacity(0.75)
-                    Text(monthName)
+                    Text(periodName)
                         .font(.system(size: 34, weight: .heavy))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -63,7 +61,7 @@ struct RecapStoryCard: View {
             .padding(28)
             .foregroundStyle(.white)
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: StoryImage.size.width, height: StoryImage.size.height)
         .clipped()
         .environment(\.colorScheme, .dark)
     }
@@ -82,6 +80,68 @@ struct RecapStoryCard: View {
                     .opacity(0.75)
                     .padding(.top, 4)
             }
+            if recap.isYear { year } else { month }
+        }
+    }
+
+    /// The year's months, then its artists and songs side by side.
+    @ViewBuilder private var year: some View {
+        months
+        HStack(alignment: .top, spacing: 16) {
+            ranking("Artisti", recap.topArtists.map(\.name))
+            ranking("Brani", recap.topSongs.map(\.title))
+        }
+        if let found = recap.discoveries, !found.isEmpty {
+            Text("\(found.count) artisti ascoltati per la prima volta")
+                .font(.system(size: 13, weight: .semibold))
+                .opacity(0.85)
+        }
+    }
+
+    /// The minutes month by month: the busiest in white, with its name.
+    @ViewBuilder private var months: some View {
+        if let busiest = recap.busiestMonth, let most = recap.minutesByMonth.max() {
+            let names = Calendar.current.standaloneMonthSymbols, initials = Calendar.current.veryShortStandaloneMonthSymbols
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Il mese con più musica: \(names.indices.contains(busiest - 1) ? names[busiest - 1] : "")")
+                    .font(.system(size: 13, weight: .semibold))
+                    .opacity(0.85)
+                    .lineLimit(1)
+                HStack(alignment: .bottom, spacing: 6) {
+                    ForEach(recap.minutesByMonth.indices, id: \.self) { index in
+                        VStack(spacing: 3) {
+                            UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4)
+                                .fill(.white.opacity(index + 1 == busiest ? 1 : 0.4))
+                                .frame(height: max(2, 40 * CGFloat(recap.minutesByMonth[index]) / CGFloat(most)))
+                            Text(verbatim: initials.indices.contains(index) ? initials[index] : "")
+                                .font(.system(size: 10, weight: .semibold))
+                                .opacity(0.7)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+    }
+
+    private func ranking(_ title: LocalizedStringKey, _ names: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.system(size: 13, weight: .bold))
+                .textCase(.uppercase)
+                .opacity(0.75)
+            ForEach(names.indices, id: \.self) { place in
+                Text(verbatim: "\(place + 1)  \(names[place])")
+                    .font(.system(size: 14, weight: .bold))
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var month: some View {
+        Group {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Artisti più ascoltati")
                     .font(.system(size: 13, weight: .bold))
@@ -154,7 +214,9 @@ struct RecapStoryCard: View {
             Text("Pochi ascolti, per ora")
                 .font(.system(size: 30, weight: .heavy))
                 .fixedSize(horizontal: false, vertical: true)
-            Text("\(recap.listens) ascolti e \(recap.minutes) minuti questo mese: la classifica compare da \(MonthlyRecap.fewListens) ascolti.")
+            Text(recap.isYear
+                 ? "\(recap.listens) ascolti e \(recap.minutes) minuti quest'anno: la classifica compare da \(MonthlyRecap.fewListens) ascolti."
+                 : "\(recap.listens) ascolti e \(recap.minutes) minuti questo mese: la classifica compare da \(MonthlyRecap.fewListens) ascolti.")
                 .font(.system(size: 15, weight: .medium))
                 .opacity(0.85)
                 .fixedSize(horizontal: false, vertical: true)
@@ -168,7 +230,7 @@ struct RecapStoryCard: View {
 
     private var empty: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Ancora nessun ascolto questo mese")
+            Text(recap.isYear ? "Ancora nessun ascolto quest'anno" : "Ancora nessun ascolto questo mese")
                 .font(.system(size: 30, weight: .heavy))
                 .fixedSize(horizontal: false, vertical: true)
             Text("Il riepilogo si riempie con la musica che ascolti in Seaglass.")
@@ -179,98 +241,39 @@ struct RecapStoryCard: View {
     }
 }
 
-/// The card as an image and as a file to share.
-@MainActor
-enum RecapImage {
-    static func render(_ recap: MonthlyRecap, tint: Color) -> UIImage? {
-        let renderer = ImageRenderer(content: RecapStoryCard(recap: recap, tint: tint))
-        renderer.scale = 3
-        renderer.isOpaque = true
-        return renderer.uiImage
-    }
-
-    /// The PNG in the temporary folder, named after the month (what the share sheet shows and saves).
-    static func file(for data: Data, month: Date) throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "Recap", directoryHint: .isDirectory)
-        try? FileManager.default.removeItem(at: folder)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let name = "Seaglass \(month.formatted(.iso8601.year().month())).png"
-        let url = folder.appending(path: name)
-        try data.write(to: url, options: .atomic)
-        return url
-    }
-}
-
-/// Saves an image in the Photos library, saying when it is done (the system asks for permission the
-/// first time: see NSPhotoLibraryAddUsageDescription).
-final class PhotoSaver: NSObject {
-    private var done: ((Error?) -> Void)?
-
-    func save(_ image: UIImage, done: @escaping (Error?) -> Void) {
-        self.done = done
-        UIImageWriteToSavedPhotosAlbum(image, self, #selector(saved(_:didFinishSavingWithError:contextInfo:)), nil)
-    }
-
-    @objc private func saved(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeRawPointer) {
-        done?(error)
-        done = nil
-    }
-}
-
-/// The image as a document, for a Mac's save panel.
-struct PNGFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.png] }
-    var data: Data
-
-    init(data: Data) { self.data = data }
-
-    init(configuration: ReadConfiguration) throws {
-        data = configuration.file.regularFileContents ?? Data()
-    }
-
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
-    }
-}
-
-/// The monthly recap: the card for the month chosen, shared through the system's menu or saved, as
+/// The recap: the card for the month or the year chosen, shared through the system's menu or saved, as
 /// the listener chooses.
 struct MonthlyRecapView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.interfaceStyle) private var style
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
+    @State private var isYear = LaunchScene.opensYearRecap
     @State private var month: Date
+    @State private var year: Date
     @State private var image: UIImage?
-    @State private var file: URL?
-    @State private var png: Data?
+    @State private var fileName = "Seaglass"
     @State private var message: String?
-    @State private var exporting = false
-    @State private var saver = PhotoSaver()
-    /// Seaglass's plays and the ones brought from Spotify's history (see `SpotifyHistory`).
+    /// Seaglass's plays and the ones brought from Spotify's history (see `SpotifyHistory`): at first only the
+    /// log's, at once, then the archive's too.
     @State private var events: [ListenEvent]
     @State private var months: [Date]
+    @State private var years: [Date]
     @State private var choosingHistory = false
     @State private var readingHistory = false
-    private static let isMac = ProcessInfo.processInfo.isMacCatalystApp
 
     init() {
-        let events = Self.allEvents()
-        let months = MonthlyRecap.months(events: events)
+        let events = LaunchScene.recapPreviewEvents ?? (SpotifyHistory.shared.events + ListeningLog.shared.events)
+        let months = MonthlyRecap.months(events: events), years = MonthlyRecap.years(events: events)
         _events = State(initialValue: events)
         _months = State(initialValue: months)
+        _years = State(initialValue: years)
         _month = State(initialValue: months.first ?? .now)
-    }
-
-    private static func allEvents() -> [ListenEvent] {
-        LaunchScene.recapPreviewEvents ?? (SpotifyHistory.shared.events + ListeningLog.shared.events)
+        _year = State(initialValue: years.first ?? .now)
     }
 
     private var tint: Color { style.isFlat ? ClassicPalette.accent : accent.color }
-
-    private var recap: MonthlyRecap {
-        let titles = Self.titles()
-        return MonthlyRecap.make(events: events, month: month) { titles[$0] }
-    }
+    private var period: RecapPeriod { isYear ? .year(year) : .month(month) }
+    private var title: LocalizedStringKey { isYear ? "Il tuo anno" : "Riepilogo del mese" }
 
     /// Titles the library knows, for plays recorded without one (before 1.37.0).
     private static func titles() -> [String: String] {
@@ -286,7 +289,19 @@ struct MonthlyRecapView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
-                    if months.count > 1 {
+                    Picker("Riepilogo del mese", selection: $isYear) {
+                        Text("Mese").tag(false)
+                        Text("Anno").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: 340)
+                    if isYear, years.count > 1 {
+                        Picker("Anno", selection: $year) {
+                            ForEach(years, id: \.self) { Text($0.formatted(.dateTime.year())).tag($0) }
+                        }
+                        .pickerStyle(.menu)
+                    } else if !isYear, months.count > 1 {
                         Picker("Mese", selection: $month) {
                             ForEach(months, id: \.self) { start in
                                 Text(start.formatted(.dateTime.month(.wide).year())).tag(start)
@@ -299,7 +314,7 @@ struct MonthlyRecapView: View {
                             Image(uiImage: image)
                                 .resizable()
                                 .scaledToFit()
-                                .accessibilityLabel(Text("Riepilogo del mese"))
+                                .accessibilityLabel(Text(title))
                         } else {
                             ProgressView()
                                 .frame(maxWidth: .infinity)
@@ -310,23 +325,8 @@ struct MonthlyRecapView: View {
                     .clipShape(.rect(cornerRadius: 26, style: .continuous))
                     .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
 
-                    HStack(spacing: 12) {
-                        if let file, let image {
-                            ShareLink(item: file, preview: SharePreview(Text("Riepilogo del mese"), image: Image(uiImage: image))) {
-                                Label("Condividi", systemImage: "square.and.arrow.up")
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .styledButton(prominent: true)
-                        }
-                        Button(action: save) {
-                            Label(Self.isMac ? "Salva immagine…" : "Salva nelle Foto", systemImage: "square.and.arrow.down")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .styledButton()
-                        .disabled(image == nil)
-                    }
-                    .controlSize(.large)
-                    .frame(maxWidth: 340)
+                    StoryImageActions(image: image, name: fileName, title: title)
+                        .frame(maxWidth: 340)
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano.")
@@ -345,7 +345,7 @@ struct MonthlyRecapView: View {
             .background {
                 if style.isFlat { FlatBackground() } else { BrowseBackground() }
             }
-            .navigationTitle("Riepilogo del mese")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -355,21 +355,17 @@ struct MonthlyRecapView: View {
             .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) {}
             }
-            .fileExporter(isPresented: $exporting, document: png.map(PNGFile.init(data:)), contentType: .png,
-                          defaultFilename: "Seaglass \(month.formatted(.iso8601.year().month()))") { result in
-                if case .failure(let error) = result { message = error.localizedDescription }
-            }
         }
         .tint(tint)
-        .task(id: month) { render() }
+        .task { await reload() }
+        .task(id: Drawing(period: period, plays: events.count)) { await render() }
     }
 
     /// Spotify's own history, from the files of its data download, added to the recap.
     private var spotifyHistorySection: some View {
         let history = SpotifyHistory.shared
-        let interval = Calendar.current.dateInterval(of: .month, for: month)
         return VStack(alignment: .leading, spacing: 10) {
-            if let interval, history.hasPlays(in: interval) {
+            if !isYear, history.hasPlays(in: period.interval()) {
                 Text("Questo mese comprende ascolti importati dalla tua cronologia di Spotify.")
                     .font(.footnote.weight(.semibold))
             }
@@ -390,7 +386,7 @@ struct MonthlyRecapView: View {
             if !history.isEmpty {
                 Button("Elimina gli ascolti importati da Spotify", role: .destructive) {
                     history.removeAll()
-                    reload()
+                    Task { await reload() }
                 }
                 .font(.footnote)
             }
@@ -419,41 +415,39 @@ struct MonthlyRecapView: View {
             }.value
             let added = SpotifyHistory.shared.add(plays)
             readingHistory = false
-            reload()
+            await reload()
             message = plays.isEmpty
                 ? String(localized: "Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio.")
                 : String(localized: "\(added) ascolti aggiunti dalla cronologia di Spotify.")
         }
     }
 
-    private func reload() {
-        events = Self.allEvents()
-        months = MonthlyRecap.months(events: events)
-        if !months.contains(month) { month = months.first ?? .now }
-        render()
+    /// What the picture is of: drawn again when it changes.
+    private struct Drawing: Equatable {
+        let period: RecapPeriod
+        let plays: Int
     }
 
-    private func render() {
-        let recap = self.recap
-        image = RecapImage.render(recap, tint: tint)
-        png = image?.pngData()
-        file = png.flatMap { try? RecapImage.file(for: $0, month: recap.month) }
+    private func reload() async {
+        guard LaunchScene.recapPreviewEvents == nil else { return }
+        let all = SpotifyHistory.shared.events + (await ListeningLog.shared.allPlays())
+        events = all
+        months = MonthlyRecap.months(events: all)
+        years = MonthlyRecap.years(events: all)
+        if !months.contains(month) { month = months.first ?? .now }
+        if !years.contains(year) { year = years.first ?? .now }
+    }
+
+    private func render() async {
+        let events = self.events, period = self.period, titles = Self.titles()
+        // Away from the main thread: with Spotify's whole history they are tens of thousands of plays.
+        let recap = await Task.detached(priority: .userInitiated) { MonthlyRecap.make(events: events, period: period) { titles[$0] } }.value
+        guard !Task.isCancelled else { return }
+        fileName = recap.fileName()
+        image = StoryImage.render(RecapStoryCard(recap: recap, tint: tint))
         if LaunchScene.isActive, let image {
             print("recap: card \(Int(image.size.width * image.scale))×\(Int(image.size.height * image.scale)), "
-                  + "\(recap.listens) listens, \(recap.minutes) min, file \(file?.lastPathComponent ?? "none")")
-        }
-    }
-
-    private func save() {
-        guard let image else { return }
-        if Self.isMac {
-            exporting = true
-            return
-        }
-        saver.save(image) { error in
-            Task { @MainActor in
-                message = error?.localizedDescription ?? String(localized: "Immagine salvata nelle Foto.")
-            }
+                  + "\(recap.listens) listens, \(recap.minutes) min, file \(recap.fileName())")
         }
     }
 }

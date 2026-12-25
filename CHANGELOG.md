@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.55.0 (2026-12-25)
+
+### Added
+- **"Il tuo anno"**: the year in one picture to share, with the minutes, the artists, the songs and the month with the most music. It is beside the month in the recap. From now on Seaglass keeps every listen: it used to forget those before the last 3000.
+- **Lyrics**: in **Latin letters** under each line, for Russian and the other Cyrillic languages, Greek, Korean, Chinese and Japanese (Impostazioni › Testi); **"Tempo del testo"**, to move a song's lyrics earlier or later, half a second at a time, remembered for the song; **"Condividi una strofa"**, up to five lines as an image with the cover.
+- **"Non consigliarmi più …"** in a song's menu: that artist no longer shows up in radios, mixes and suggestions. Albums, playlists and searches you open yourself still play it. Impostazioni › Riproduzione › Artisti nascosti brings it back.
+- **ListenBrainz**, the free and open alternative to Last.fm: paste the token of your page there. Both can be on. Listens made offline wait and go later.
+
+### Changed
+- **The sleep timer brings the music down little by little** in its last twenty seconds instead of stopping it at once, and the volume is back where it was the next time. "Fine del brano" is as before.
+
 ## 1.54.0 (2026-12-24)
 
 ### Added

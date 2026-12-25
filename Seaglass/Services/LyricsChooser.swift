@@ -3,7 +3,8 @@ import Foundation
 
 /// "Fonte del testo": the versions of the playing song's lyrics, and the one the user picked. The pick is
 /// remembered (`LyricsService.choose`) and used by the player from the song's next lookup; until then it is
-/// shown in place of the lyrics the player already loaded.
+/// shown in place of the lyrics the player already loaded. Every lyric on screen comes from here, "Tempo del
+/// testo" (see `LyricsDelays`) included.
 @MainActor
 final class LyricsChooser: ObservableObject {
     static let shared = LyricsChooser()
@@ -17,14 +18,40 @@ final class LyricsChooser: ObservableObject {
     /// Picked since launch, by song.
     @Published private var picked: [String: LyricsState] = [:]
 
+    /// The song and lines of "Condividi una strofa" while its sheet is open: kept here, over the lyrics, so the
+    /// next song doesn't close or change it.
+    @Published var sharing: VerseSource?
+
     private(set) var track: Track?
     private var search: Task<Void, Never>?
+
+    /// How much later each song's lyrics come, as read or set since launch.
+    private var delays: [String: TimeInterval] = [:]
 
     private init() {}
 
     /// The lyrics to show for `track`, for which the player loaded `loaded`.
     func lyrics(for track: Track?, _ loaded: LyricsState) -> LyricsState {
+        guard let track else { return loaded }
+        return asWritten(for: track, loaded).delayed(by: delay(of: track))
+    }
+
+    /// The same, with the times they were written with.
+    func asWritten(for track: Track?, _ loaded: LyricsState) -> LyricsState {
         track.flatMap { picked[$0.id] } ?? loaded
+    }
+
+    func delay(of track: Track) -> TimeInterval {
+        if let known = delays[track.id] { return known }
+        let saved = LyricsDelays()[track.id]
+        delays[track.id] = saved
+        return saved
+    }
+
+    func setDelay(_ seconds: TimeInterval, of track: Track) {
+        objectWillChange.send()
+        LyricsDelays()[track.id] = seconds
+        delays[track.id] = LyricsDelays()[track.id]
     }
 
     /// Opens the sheet for `track`, looking for its versions unless they're known already. None found is
@@ -60,7 +87,7 @@ final class LyricsChooser: ObservableObject {
         }
     }
 
-    /// The version shown, given the lyrics on screen.
+    /// The version shown, given the lyrics on screen as they were written.
     func current(showing state: LyricsState) -> LyricsVersion? {
         versions?.first { $0.id == chosen } ?? versions?.first { $0.state == state }
     }

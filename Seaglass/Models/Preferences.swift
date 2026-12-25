@@ -254,6 +254,8 @@ enum Preferences {
     static let lyricsTranslateUsed = "lyrics.translateUsed"
     /// The line being sung (and the next) under the player's cover, besides the preview under the page.
     static let lyricsInPlayer = "lyrics.inPlayer"
+    /// "Testo in lettere latine": under each line in another alphabet, how it sounds (see `LyricsRomanizer`).
+    static let lyricsLatin = "lyrics.latin"
     /// "Fonte dei testi" (see `LyricsSource`).
     static let lyricsSource = "lyrics.source"
     static var lyricsSourceSetting: LyricsSource {

@@ -32,8 +32,21 @@ enum ListenHistory {
     }
 }
 
-/// A month of listening as the listening log recorded it on this device: only what it holds (plays
-/// with their artist, length listened and, since this version, title), nothing estimated.
+/// What a recap is of: the month, or the whole year, holding a moment.
+enum RecapPeriod: Hashable, Sendable {
+    case month(Date)
+    case year(Date)
+
+    func interval(_ calendar: Calendar = .current) -> DateInterval {
+        switch self {
+        case .month(let date): return calendar.dateInterval(of: .month, for: date) ?? DateInterval(start: date, duration: 0)
+        case .year(let date): return calendar.dateInterval(of: .year, for: date) ?? DateInterval(start: date, duration: 0)
+        }
+    }
+}
+
+/// A month or a year of listening as the listening log recorded it on this device: only what the log and its
+/// archive hold (plays with their artist, length listened and, since 1.37.0, title), nothing estimated.
 struct MonthlyRecap: Equatable, Sendable {
     struct Artist: Equatable, Sendable {
         let name: String
@@ -48,9 +61,10 @@ struct MonthlyRecap: Equatable, Sendable {
         let listens: Int
     }
 
-    /// The month (its first moment) and the part of it the log covers: from its start, or from the
+    let period: RecapPeriod
+    /// The period's first moment, and the part of it the log covers: from its start, or from the
     /// log's first play when that falls inside it.
-    let month: Date
+    let start: Date
     let coveredFrom: Date?
     /// The log's first play on this device (nil: it holds none).
     let logStart: Date?
@@ -61,11 +75,27 @@ struct MonthlyRecap: Equatable, Sendable {
     /// The most listened songs whose title is known (plays recorded before this version have none,
     /// unless the library knows the song).
     let topSongs: [Song]
-    /// Artists listened to this month and never before in the log; nil when the log doesn't reach
-    /// back before the month, so a first time can't be told.
+    /// Artists listened to in the period and never before in the log; nil when the log doesn't reach
+    /// back before it, so a first time can't be told.
     let discoveries: [String]?
+    /// A year's minutes in each of its months; empty for a month.
+    let minutesByMonth: [Int]
 
-    /// Fewer listens than this make a month with few listens: no ranking is shown for it.
+    var isYear: Bool { !minutesByMonth.isEmpty }
+    /// The year's month with the most minutes, from 1; nil for a month, and for a year without listening.
+    var busiestMonth: Int? {
+        guard let most = minutesByMonth.max(), most > 0 else { return nil }
+        return minutesByMonth.firstIndex(of: most).map { $0 + 1 }
+    }
+
+    /// "Seaglass 2026-07", or "Seaglass 2026": the name of its picture's file, by this device's calendar.
+    func fileName(_ calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.year, .month], from: start)
+        let month = isYear ? "" : String(format: "-%02d", parts.month ?? 1)
+        return "Seaglass \(parts.year ?? 0)\(month)"
+    }
+
+    /// Fewer listens than this are few: no ranking is shown for them.
     static let fewListens = 10
     var hasFewListens: Bool { listens < Self.fewListens }
 
@@ -73,12 +103,18 @@ struct MonthlyRecap: Equatable, Sendable {
     /// without one (from the library).
     static func make(events: [ListenEvent], month date: Date, calendar: Calendar = .current,
                      title: (String) -> String? = { _ in nil }) -> MonthlyRecap {
-        let interval = calendar.dateInterval(of: .month, for: date) ?? DateInterval(start: date, duration: 0)
+        make(events: events, period: .month(date), calendar: calendar, title: title)
+    }
+
+    static func make(events: [ListenEvent], period: RecapPeriod, calendar: Calendar = .current,
+                     title: (String) -> String? = { _ in nil }) -> MonthlyRecap {
+        let interval = period.interval(calendar)
         let plays = ListenHistory.merged(events.sorted { $0.date < $1.date })
         let logStart = plays.first?.date
-        let inMonth = plays.filter { interval.contains($0.date) }
-        let counted = inMonth.filter(ListenHistory.counts)
-        let seconds = inMonth.reduce(0) { $0 + max(0, $1.listened) }
+        // An interval holds its end too: a play at the next one's first moment isn't of this one.
+        let inPeriod = plays.filter { $0.date >= interval.start && $0.date < interval.end }
+        let counted = inPeriod.filter(ListenHistory.counts)
+        let seconds = inPeriod.reduce(0) { $0 + max(0, $1.listened) }
 
         var byArtist: [String: (name: String, listens: Int, seconds: Double)] = [:]
         for play in counted {
@@ -114,9 +150,20 @@ struct MonthlyRecap: Equatable, Sendable {
             discoveries = artists.filter { !before.contains(Self.key($0.name)) }.map(\.name)
         }
         let coveredFrom = logStart.map { max($0, interval.start) }.flatMap { $0 < interval.end ? $0 : nil }
-        return MonthlyRecap(month: interval.start, coveredFrom: coveredFrom, logStart: logStart, listens: counted.count,
-                            minutes: Int((seconds / 60).rounded()), artistCount: byArtist.count,
-                            topArtists: Array(artists.prefix(5)), topSongs: Array(songs.prefix(3)), discoveries: discoveries)
+        var byMonth: [Int] = []
+        if case .year = period {
+            // Not every calendar has twelve.
+            var totals = [Double](repeating: 0, count: max(12, calendar.range(of: .month, in: .year, for: interval.start)?.count ?? 12))
+            for play in inPeriod {
+                let month = calendar.component(.month, from: play.date) - 1
+                if totals.indices.contains(month) { totals[month] += max(0, play.listened) }
+            }
+            byMonth = totals.map { Int(($0 / 60).rounded()) }
+        }
+        return MonthlyRecap(period: period, start: interval.start, coveredFrom: coveredFrom, logStart: logStart,
+                            listens: counted.count, minutes: Int((seconds / 60).rounded()), artistCount: byArtist.count,
+                            topArtists: Array(artists.prefix(5)), topSongs: Array(songs.prefix(byMonth.isEmpty ? 3 : 5)),
+                            discoveries: discoveries, minutesByMonth: byMonth)
     }
 
     /// The months with plays in the log, the most recent first (the current one always first).
@@ -127,6 +174,15 @@ struct MonthlyRecap: Equatable, Sendable {
             if let start = calendar.dateInterval(of: .month, for: event.date)?.start { months.insert(start) }
         }
         return months.sorted(by: >)
+    }
+
+    /// The years with plays, the most recent first (the current one always first).
+    static func years(events: [ListenEvent], now: Date = .now, calendar: Calendar = .current) -> [Date] {
+        var years: [Date] = []
+        for month in months(events: events, now: now, calendar: calendar) {
+            if let start = calendar.dateInterval(of: .year, for: month)?.start, years.last != start { years.append(start) }
+        }
+        return years
     }
 
     /// Artists as one whatever their case and spacing.

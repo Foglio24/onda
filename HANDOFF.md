@@ -97,9 +97,13 @@ pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and w
 - Hiding an artist doesn't take their songs out of the queue already made: only what is chosen after.
 - What the listener has open belongs to the song it was opened for (a verse to share), so its state is kept above the
   lyrics: those come and go as they scroll and at every song. Both apps' screen checks change song with it open.
-- **Left: the iPhone, iPad and Mac** (year's recap, lyrics tools, hidden artists, the timer's fade, ListenBrainz), on the
-  working branch until the owner opens 1.54 to everyone. With it: move the strings they share out of `l10n-android` and
-  `l10n-windows`, and declare ListenBrainz in `PrivacyInfo.xcprivacy` and SECURITY.
+- **iPhone, iPad and Mac: 1.55.0 (135), written but not on `main`.** The same (not the widgets, Android Auto and
+  recognition, which they have or can't have) is on the branch `claude/canzone-auto-mix-taglio-2xt8x1`, which is `main` plus
+  that work. Don't merge it into `main` until the owner opens 1.54 to everyone or asks for it: `main` is what TestFlight is
+  uploaded from. The next free build number is 136. Differences from Android: Japanese too in Latin letters (the system has
+  the dictionary), and a listen's artist is the first one named (`Track` has only the joined text).
+- That branch moves the texts the iPhone now shares out of `l10n-android` into `Seaglass/Resources`. When `windows` next
+  merges `main` with it, take them out of `windows/app/src/main/l10n-windows` too.
 
 **Xcode 27 by April 2027.** Apple's mail about build 134 (ITMS-90725, only a warning): from April 2027 uploads must be built
 with the iOS 27 SDK. `build.yml` and `testflight.yml` run on `macos-26`, whose newest Xcode is 26.6; GitHub's `xcode-27`
@@ -154,7 +158,7 @@ request made here (it can't come from the API key) and **expires on 2028-01-24**
 ones need a new certificate (same steps: a key and a request, the owner uploads it at developer.apple.com → Certificates →
 Developer ID Application, G2, then a `.p12` made with `openssl pkcs12 -legacy`, with `DeveloperIDG2CA.cer` in it, in base64).
 The first signed release is 1.53.4 (build 133, 2026-12-25: 1.53.3's app, released from `main` as 1.53.3 was); README, the
-site and its Mac guide say so. The next free iOS build number is 135 (134 is 1.54.0 with "Collega a Spotify").
+site and its Mac guide say so. Build 134 is 1.54.0 with "Collega a Spotify"; 135 is 1.55.0 (see below).
 
 **The account's welcome screen (2026-12-23).** The owner asked whether to make the account compulsory. The advice was
 not yet (the service sends no emails, so a forgotten password locks someone out of their music; few users; privacy law),

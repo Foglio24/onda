@@ -1,7 +1,8 @@
 import Foundation
 
-/// Decides when the current track counts as listened, following Last.fm's rules:
-/// tracks longer than 30 seconds, played for half their length or for 4 minutes.
+/// Decides when the current track counts as listened, for Last.fm and ListenBrainz, following Last.fm's
+/// rules (ListenBrainz asks for the same): tracks longer than 30 seconds, played for half their length or
+/// for 4 minutes.
 @MainActor
 final class Scrobbler {
     private var track: Track?
@@ -15,6 +16,7 @@ final class Scrobbler {
         listened = 0
         submitted = false
         Task { await LastFM.shared.updateNowPlaying(track) }
+        Task { await ListenBrainz.shared.updateNowPlaying(track) }
     }
 
     /// Something not to scrobble plays now (a podcast episode): the song before it counts no further.
@@ -30,5 +32,6 @@ final class Scrobbler {
         submitted = true
         let timestamp = startedAt
         Task { await LastFM.shared.scrobble(track, startedAt: timestamp) }
+        Task { await ListenBrainz.shared.listened(track, startedAt: timestamp) }
     }
 }

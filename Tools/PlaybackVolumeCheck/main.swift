@@ -56,13 +56,34 @@ struct PlaybackVolumeCheck {
         phone.register(phonePlayer)
         phone.setLevel(0.4, for: phonePlayer)
         check(phonePlayer.volume, 0.4)
+
+        // The sleep timer's fade is over every other volume, on an iPhone too, and leaves them as they were.
+        var engine: Float = 0
+        phone.follow { engine = $0 }
+        phone.quiet = 0.5
+        check(phonePlayer.volume, 0.2)
+        check(engine, 0.5)
+        phone.setLevel(1, for: phonePlayer)
+        let next = AVPlayer()
+        phone.register(next)
+        check(phonePlayer.volume, 0.5)
+        check(next.volume, 0.5)
+        phone.quiet = 1
+        check(phonePlayer.volume, 1)
+        check(next.volume, 1)
+        check(engine, 1)
+        volume.quiet = 0.5
+        check(armed.volume, 0.25)
+        volume.quiet = 1
+        check(armed.volume, 0.5)
+
         volume.set(-2)
         check(current.volume, 0)
         volume.set(2)
         check(current.volume, 0.9)
         volume.set(.nan)
         check(current.volume, 0.9)
-        print("PlaybackVolumeCheck passed: gain, live fades, mute, adoption, preview, persistence and iOS volume")
+        print("PlaybackVolumeCheck passed: gain, live fades, mute, adoption, preview, persistence, iOS volume and the sleep timer")
     }
 
     private static func writeSilence(to url: URL) throws {

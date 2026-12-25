@@ -3,7 +3,8 @@ import UIKit
 
 /// What was played, for how long and what was skipped: what the recommendations learn from
 /// (see `TasteProfile`), the smart collections count and the monthly recap sums up. Kept only on
-/// the device, the last 3000 plays (a few months of listening). One play per song started: a pause,
+/// the device: the last 3000 plays (a few months of listening) here, and the ones before them in the
+/// archive the year's recap reads (`ListeningArchive`). One play per song started: a pause,
 /// a seek or the song moving to another file (a download, a better stream) adds to the same play,
 /// and a song taken up again where it was left (`start(_:resuming:)`) too.
 @MainActor
@@ -20,7 +21,13 @@ final class ListeningLog {
     private var current: Track?
     private var saveTask: Task<Void, Never>?
     private static let limit = 3000
+    /// How many more there may be before the oldest go to the archive, so it isn't written at every song.
+    private static let margin = 200
     private static var file: URL { Storage.support.appending(path: "listening.json") }
+    private let archive = ListeningArchive(file: Storage.support.appending(path: "listening-archive.jsonl"))
+    /// What the archive was last asked to do: one thing after the other, in the order asked.
+    private var archiving: Task<Void, Never>?
+    private var isArchiving = false
 
     private init() {
         if let data = try? Data(contentsOf: Self.file),
@@ -46,9 +53,32 @@ final class ListeningLog {
         }
         events.append(ListenEvent(videoId: videoId, artist: track.primaryArtist, date: .now, listened: 0,
                                   length: track.duration, skipped: false, title: track.title))
-        if events.count > Self.limit { events.removeFirst(events.count - Self.limit) }
         isOpen = true
         changed()
+        archiveOldest()
+    }
+
+    /// Makes room, once there are too many: the oldest plays leave the log only when they are in the archive.
+    private func archiveOldest() {
+        let old = ListeningArchive.overflow(events, limit: Self.limit, margin: Self.margin)
+        guard !old.isEmpty, !isArchiving else { return }
+        isArchiving = true
+        archiving = Task { [archiving] in
+            await archiving?.value
+            let written = await archive.append(old)
+            isArchiving = false
+            guard written else { return }
+            let archived = Set(old.map(ListeningArchive.Play.init))
+            events.removeAll { archived.contains(ListeningArchive.Play($0)) }
+            changed()
+        }
+    }
+
+    /// Every play still remembered, from the oldest: the archive's and the log's. For the year's recap.
+    func allPlays() async -> [ListenEvent] {
+        await archiving?.value
+        let archived = await archive.read()
+        return archived.isEmpty ? events : ListeningArchive.joined(archived, events)
     }
 
     /// Called four times a second while playing: only counts, the file is written when the song
@@ -84,6 +114,10 @@ final class ListeningLog {
         if let videoIds { events.removeAll { videoIds.contains($0.videoId) } } else { events.removeAll() }
         isOpen = false
         changed()
+        archiving = Task { [archiving] in
+            await archiving?.value
+            await archive.remove(videoIds)
+        }
     }
 
     private func changed() {

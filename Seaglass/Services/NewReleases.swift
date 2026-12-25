@@ -67,7 +67,9 @@ final class NewReleases: NSObject {
         UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: Preferences.newReleasesChecked)
         var found: [String: [ReleaseNews.Release]] = [:]
         // One page after the other: it isn't urgent, and YouTube isn't hurried.
-        for artist in ReleaseNews.artists(history: Library.shared.history, liked: Library.shared.liked, limit: Self.mostArtists) {
+        let hidden = HiddenArtists.shared
+        for artist in ReleaseNews.artists(history: hidden.keep(Library.shared.history), liked: hidden.keep(Library.shared.liked),
+                                          limit: Self.mostArtists) {
             if Task.isCancelled { break }
             guard let page = try? await InnerTube.shared.artist(artist.id) else { continue }
             found[artist.id] = Self.releases(on: page, artistID: artist.id, name: artist.name)

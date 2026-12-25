@@ -120,6 +120,11 @@ struct NowPlayingView: View {
             .modifier(OndaSheetBackground(onda: style == .onda))
             .presentationDetents([.medium, .large])
         }
+        .sheet(item: $chooser.sharing) { source in
+            VerseSheet(source: source)
+                .appEnvironment()
+                .modifier(OndaSheetBackground(onda: style == .onda))
+        }
         .sheet(isPresented: $showTempo) {
             NavigationStack {
                 TempoView()
@@ -1720,7 +1725,7 @@ private struct ClassicLyricsPeek: View {
             let current = lines.lastIndex(where: { $0.time <= progress.currentTime + 0.25 })
             let start = max(0, (current ?? 0) - 1)
             let end = min(lines.count, start + 4)
-            let translations = translates && translator.lines == lines ? translator.translations : [:]
+            let translations = translates && translator.isShowing(lines) ? translator.translations : [:]
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(lines[start..<end]) { line in
                     let sung = current.map { line.id <= lines[$0].id } ?? false

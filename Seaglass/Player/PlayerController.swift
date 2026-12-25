@@ -1295,14 +1295,16 @@ final class PlayerController: ObservableObject {
 
     // MARK: Sleep timer
 
+    /// The music goes down over the last seconds, then pauses (see `SleepFade`).
     func setSleepTimer(minutes: Int) {
         sleepTask?.cancel()
-        sleepTimer = .at(Date.now.addingTimeInterval(TimeInterval(minutes * 60)))
+        let end = Date.now.addingTimeInterval(TimeInterval(minutes * 60))
+        sleepTimer = .at(end)
         sleepTask = Task {
-            try? await Task.sleep(for: .seconds(minutes * 60))
-            guard !Task.isCancelled else { return }
-            self.sleepTimer = .off
-            self.pause()
+            await SleepFade.run(until: end, quiet: { PlaybackVolume.shared.quiet = $0 }, pause: {
+                self.sleepTimer = .off
+                self.pause()
+            })
         }
     }
 
@@ -4070,8 +4072,9 @@ final class PlayerController: ObservableObject {
         guard let seed = candidates.first(where: { $0.videoId != nil && !$0.isLocal })?.videoId else { return false }
         return await requests.extendQueue { generation in
             guard self.requests.isCurrentQueue(generation), !Task.isCancelled,
-                  let radio = try? await InnerTube.shared.radio(for: seed),
+                  let found = try? await InnerTube.shared.radio(for: seed),
                   self.requests.isCurrentQueue(generation), !Task.isCancelled else { return false }
+            let radio = HiddenArtists.shared.keep(found)
             let known = Set(self.queue.map(\.id))
             let skipLong = Preferences.skipsLongMixes
             let fresh = radio.filter { track in

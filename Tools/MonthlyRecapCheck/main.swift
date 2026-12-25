@@ -8,6 +8,8 @@
 //   plays, none invented);
 // - discoveries only when the log reaches back before the month; the period covered starts with the
 //   log when it starts within the month; a month with few listens says so; an empty one is empty.
+// - the year adds its months up, with the minutes of each; the archive keeps every play once, forgets what
+//   the history forgets, and survives a line cut short.
 // Run from the repository root: bash Tools/MonthlyRecapCheck/run.sh
 import Foundation
 
@@ -106,6 +108,63 @@ expect(none.listens == 0 && none.logStart == nil && none.discoveries == nil, "wi
 let months = MonthlyRecap.months(events: events, now: day(12, 5), calendar: calendar)
 expect(months == [day(12, 1, 0), day(11, 1, 0), day(10, 1, 0)], "the months with plays, the most recent first")
 expect(MonthlyRecap.months(events: [], now: day(12, 5), calendar: calendar) == [day(12, 1, 0)], "with no plays, this month only")
+
+// MARK: The year
+
+func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+    calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)) ?? .distantPast
+}
+var yearPlays: [ListenEvent] = []
+for index in 0..<6 { yearPlays.append(play("m\(index % 2)", "Marea", date(2026, 3, 2 + index), 180, title: "Marea \(index % 2)")) }
+for index in 0..<4 { yearPlays.append(play("o", "Onda", date(2026, 8, 2 + index), 120, title: "Onda")) }
+yearPlays.append(play("v", "Vecchio", date(2025, 12, 31), 600, length: 700, title: "Vecchio"))
+yearPlays.append(play("n", "Nuovo", calendar.date(from: DateComponents(year: 2027, month: 1, day: 1)) ?? .distantPast, 100, title: "Nuovo"))
+let year = MonthlyRecap.make(events: yearPlays.shuffled(), period: .year(date(2026, 7, 1)), calendar: calendar)
+expect(year.isYear && year.listens == 10 && year.minutes == 26, "the year has its own plays only: \(year.listens) listens, \(year.minutes) minutes")
+expect(year.minutesByMonth == [0, 0, 18, 0, 0, 0, 0, 8, 0, 0, 0, 0] && year.busiestMonth == 3, "its months, and the one with the most music")
+expect(year.topArtists.map(\.name) == ["Marea", "Onda"] && year.topSongs.first?.videoId == "o", "its artists and songs")
+expect(year.discoveries == ["Marea", "Onda"], "who was new that year")
+expect(year.start == calendar.date(from: DateComponents(year: 2026)) && year.coveredFrom == year.start, "from its first day, when the log goes back before it")
+let march = MonthlyRecap.make(events: yearPlays, month: date(2026, 3, 10), calendar: calendar)
+expect(!march.isYear && march.minutesByMonth.isEmpty && march.busiestMonth == nil, "a month has no months")
+// Italy's year and month start an hour before Greenwich's.
+expect(year.fileName(calendar) == "Seaglass 2026" && march.fileName(calendar) == "Seaglass 2026-03", "its picture is named after it: \(year.fileName(calendar)), \(march.fileName(calendar))")
+expect(MonthlyRecap.years(events: yearPlays, now: date(2026, 12, 5), calendar: calendar).map { calendar.component(.year, from: $0) } == [2027, 2026, 2025],
+       "the years with plays, the most recent first")
+expect(MonthlyRecap.make(events: [], period: .year(date(2026, 7, 1)), calendar: calendar).busiestMonth == nil, "a year without music has no busiest month")
+
+// MARK: The archive
+
+let folder = FileManager.default.temporaryDirectory.appendingPathComponent("SeaglassArchive-\(UUID().uuidString)")
+try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+let archiveFile = folder.appendingPathComponent("listening-archive.jsonl")
+let archive = ListeningArchive(file: archiveFile)
+let plays = (0..<20).map { play("p\($0 % 5)", "Artista", date(2026, 1, 1).addingTimeInterval(Double($0) * 1000 + 0.123), 60, title: "Riga\n\($0)") }
+let nothing = await archive.read()
+expect(nothing.isEmpty, "no archive, no plays")
+_ = await archive.append(Array(plays[0..<10]))
+_ = await archive.append(Array(plays[8..<20]))
+let archived = await archive.read()
+expect(archived == plays, "every play once, though two were written twice, exactly as they were")
+if let handle = try? FileHandle(forWritingTo: archiveFile) {
+    _ = try? handle.seekToEnd()
+    handle.write(Data("{\"videoId\":\"cut".utf8))
+    try? handle.close()
+}
+let last = play("z", "Artista", date(2026, 6, 1), 60)
+_ = await archive.append([last])
+let afterCut = await archive.read()
+expect(afterCut == plays + [last], "a line cut short is skipped, and the next one isn't lost with it")
+_ = await archive.remove(["p1", "none"])
+let forgotten = await ListeningArchive(file: archiveFile).read()
+expect(forgotten == (plays + [last]).filter { $0.videoId != "p1" }, "a song removed from the history leaves the archive")
+_ = await archive.remove(nil)
+let cleared = await archive.read()
+expect(cleared.isEmpty && !FileManager.default.fileExists(atPath: archiveFile.path), "clearing the history clears it")
+try? FileManager.default.removeItem(at: folder)
+expect(ListeningArchive.overflow(plays, limit: 10, margin: 10).isEmpty, "the log has some margin")
+expect(ListeningArchive.overflow(plays, limit: 10, margin: 9) == Array(plays[0..<10]), "then its oldest plays go, down to the limit")
+expect(ListeningArchive.joined(plays, Array(plays[15...]) + [last]) == plays + [last], "a play in both is one")
 
 print(failures == 0 ? "MonthlyRecapCheck: all passed" : "MonthlyRecapCheck: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

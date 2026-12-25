@@ -103,7 +103,8 @@
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
-		<!-- The last plays (synced), and the days, version and look the app was used with. -->
+		<!-- The last plays (synced), and the days, version and look the app was used with. What is listened to also
+		     goes to Last.fm or ListenBrainz, only for who connects their own account there. -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeProductInteraction</string>

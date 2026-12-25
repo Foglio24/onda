@@ -24,17 +24,7 @@ struct LyricsView: View {
         case .synced(let lines):
             LyricsClock(lines: lines, textScale: textScale)
         case .plain(let text):
-            ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    Text(text)
-                        .font(textScale == 1 ? .title3.weight(.semibold) : .system(size: 20 * textScale, weight: .semibold))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    LyricsSourceButton()
-                }
-                .padding(.vertical, 32)
-            }
-            .scrollIndicators(.hidden)
-            .mask { LyricsView.edgeFade }
+            PlainLyrics(text: text, textScale: textScale)
         case .unavailable:
             ContentUnavailableView("Testo non disponibile", systemImage: "quote.bubble",
                                    description: Text("Nessuna fonte ha il testo di questo brano."))
@@ -49,6 +39,49 @@ struct LyricsView: View {
             .init(color: .black, location: 0.92),
             .init(color: .clear, location: 1),
         ], startPoint: .top, endPoint: .bottom)
+    }
+}
+
+/// Lyrics without times, one text to scroll; with "Testo in lettere latine", line by line with how each sounds.
+private struct PlainLyrics: View {
+    let text: String
+    let textScale: CGFloat
+    @AppStorage(Preferences.lyricsLatin) private var latinSetting = false
+    @State private var latin: [String]?
+
+    private var lines: [String] { text.components(separatedBy: "\n") }
+
+    var body: some View {
+        let lines = self.lines
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                Group {
+                    if latinSetting, let latin, latin.count == lines.count {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(lines.indices, id: \.self) { index in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: lines[index])
+                                    if !latin[index].isEmpty {
+                                        Text(verbatim: latin[index])
+                                            .font(.system(size: 14 * textScale, weight: .medium))
+                                            .opacity(0.75)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Text(verbatim: text)
+                    }
+                }
+                .font(textScale == 1 ? .title3.weight(.semibold) : .system(size: 20 * textScale, weight: .semibold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                LyricsFooter(lines: lines)
+            }
+            .padding(.vertical, 32)
+        }
+        .scrollIndicators(.hidden)
+        .mask { LyricsView.edgeFade }
+        .task(id: latinSetting ? lines : []) { latin = latinSetting ? await LyricsRomanizer.latin(lines) : nil }
     }
 }
 
@@ -79,9 +112,13 @@ private struct SyncedLyrics: View, Equatable {
     @AppStorage(Preferences.lyricsSize) private var size: LyricsSize = .medium
     @AppStorage(Preferences.lyricsTranslate) private var translateSetting = false
     @AppStorage(Preferences.lyricsTranslationTarget) private var targetIdentifier = Preferences.defaultTranslationTarget
+    @AppStorage(Preferences.lyricsLatin) private var latinSetting = false
     @ObservedObject private var account = AccountService.shared
     @Environment(\.interfaceStyle) private var interfaceStyle
     @Environment(\.translatesFromHeader) private var translatesFromHeader
+
+    /// How the lines in another alphabet sound, by line id ("Testo in lettere latine").
+    @State private var latin: [Int: String] = [:]
 
     /// Translation is a Premium feature where Premium can be bought.
     private var translateEnabled: Bool { translateSetting && account.unlocks(.lyricsTranslation) }
@@ -92,12 +129,12 @@ private struct SyncedLyrics: View, Equatable {
 
     /// Translated text by line id, once these lyrics have it.
     private var translations: [Int: String] {
-        translator.lines == lines ? translator.translations : [:]
+        translator.isShowing(lines) ? translator.translations : [:]
     }
 
     /// A language that can translate these lyrics once downloaded.
     private var downloadableSource: Locale.Language? {
-        guard !downloading, translator.lines == lines, case .needsDownload(let source) = translator.phase else {
+        guard !downloading, translator.isShowing(lines), case .needsDownload(let source) = translator.phase else {
             return nil
         }
         return source
@@ -106,7 +143,7 @@ private struct SyncedLyrics: View, Equatable {
     /// Short status under the 文A button ("Il testo è già in italiano", "Traduzione…"…).
     private var translationNote: String? {
         if downloading { return String(localized: "Download della lingua…") }
-        guard translator.lines == lines else { return nil }
+        guard translator.isShowing(lines) else { return nil }
         switch translator.phase {
         case .translating: return translations.isEmpty ? String(localized: "Traduzione…") : nil
         case .note(let text): return text
@@ -152,12 +189,11 @@ private struct SyncedLyrics: View, Equatable {
                                 .foregroundStyle(onda ? AnyShapeStyle(OndaColors.linear)
                                                  : classic ? AnyShapeStyle(sung ? Color.white : upcoming)
                                                  : AnyShapeStyle(Color.white.opacity(active ? 1 : inactiveOpacity)))
+                            if let sounds = latin[line.id] {
+                                underline(sounds, onda: onda, classic: classic, sung: sung, upcoming: upcoming, active: active, design: design)
+                            }
                             if let translated = translations[line.id] {
-                                Text(translated)
-                                    .font(.system(size: size.points * textScale * 0.6, weight: .semibold, design: design))
-                                    .foregroundStyle(onda ? AnyShapeStyle(LinearGradient(colors: OndaColors.wave.map { $0.opacity(0.85) }, startPoint: .leading, endPoint: .trailing))
-                                                     : classic ? AnyShapeStyle(sung ? Color.white.opacity(0.8) : upcoming.opacity(0.8))
-                                                     : AnyShapeStyle(Color.white.opacity(active ? 0.7 : inactiveOpacity * 0.8)))
+                                underline(translated, onda: onda, classic: classic, sung: sung, upcoming: upcoming, active: active, design: design)
                             }
                         }
                         .blur(radius: !classic && style == .focus && !active ? 0.8 : 0)
@@ -166,11 +202,11 @@ private struct SyncedLyrics: View, Equatable {
                                 radius: !classic && style == .glow && active ? 14 : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(.rect)
-                        .onTapGesture { PlayerController.shared.seek(to: line.time) }
+                        .onTapGesture { PlayerController.shared.seek(to: max(0, line.time)) }
                         .animation(.spring(duration: 0.5, bounce: 0.2), value: active)
                         .id(line.id)
                     }
-                    LyricsSourceButton()
+                    LyricsFooter(lines: lines.map(\.text))
                 }
                 .padding(.vertical, 160)
             }
@@ -188,6 +224,9 @@ private struct SyncedLyrics: View, Equatable {
             .onChange(of: translations.count) { _, _ in
                 if let currentID { proxy.scrollTo(currentID, anchor: interfaceStyle.isFlat ? UnitPoint(x: 0.5, y: 0.3) : .center) }
             }
+            .onChange(of: latin.count) { _, _ in
+                if let currentID { proxy.scrollTo(currentID, anchor: interfaceStyle.isFlat ? UnitPoint(x: 0.5, y: 0.3) : .center) }
+            }
             .onAppear {
                 if let currentID { proxy.scrollTo(currentID, anchor: .center) }
             }
@@ -200,6 +239,10 @@ private struct SyncedLyrics: View, Equatable {
             translator.show(lines)
             translator.prepare(lines)
         }
+        .task(id: latinSetting ? lines.map(\.text) : []) {
+            guard latinSetting, let sounds = await LyricsRomanizer.latin(lines.map(\.text)) else { return latin = [:] }
+            latin = Dictionary(uniqueKeysWithValues: zip(lines.map(\.id), sounds).filter { !$0.1.isEmpty })
+        }
         .onChange(of: translator.phase) { _, phase in
             guard translator.userAsked, phase != .translating, phase != .off else { return }
             translator.userAsked = false
@@ -210,6 +253,15 @@ private struct SyncedLyrics: View, Equatable {
             await translator.translate(lines, with: session)
             downloading = false
         }
+    }
+
+    /// A line's translation, or how it sounds, under it.
+    private func underline(_ text: String, onda: Bool, classic: Bool, sung: Bool, upcoming: Color, active: Bool, design: Font.Design) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: size.points * textScale * 0.6, weight: .semibold, design: design))
+            .foregroundStyle(onda ? AnyShapeStyle(LinearGradient(colors: OndaColors.wave.map { $0.opacity(0.85) }, startPoint: .leading, endPoint: .trailing))
+                             : classic ? AnyShapeStyle(sung ? Color.white.opacity(0.8) : upcoming.opacity(0.8))
+                             : AnyShapeStyle(Color.white.opacity(active ? 0.7 : inactiveOpacity * 0.8)))
     }
 
     // MARK: Translation

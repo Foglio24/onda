@@ -5,6 +5,7 @@
 "Collega un DAC USB" = "Bir USB DAC bağlayın";
 "Attivo: %@ · %@ kHz · %lld bit" = "Açık: %@ · %@ kHz · %lld bit";
 "%@ non accetta l'audio bit-perfect" = "%@ bit-perfect sesi kabul etmiyor";
+"Cuffie" = "Kulaklık";
 "Il bit-perfect invia l'audio senza modifiche: l'equalizzatore riprende quando lo spegni." = "Bit-perfect sesi değiştirmeden gönderir: kapattığınızda ekolayzer yeniden devreye girer.";
 "Karaoke: download del modello %@" = "Karaoke: model indiriliyor %@";
 "Il karaoke non funziona con l'uscita bit-perfect." = "Karaoke, bit-perfect çıkışla çalışmaz.";
@@ -13,7 +14,6 @@
 "%@ è Bluetooth: l'audio viene ricodificato, il bit-perfect non è possibile." = "%@ Bluetooth: ses yeniden kodlandığı için bit-perfect mümkün değil.";
 "%@ non supporta il bit-perfect: collega un DAC o delle cuffie USB." = "%@ bit-perfect'i desteklemiyor: bir USB DAC veya USB kulaklık bağlayın.";
 "%@ non accetta l'audio bit-perfect a %@ kHz" = "%@, %@ kHz'de bit-perfect sesi kabul etmiyor";
-"Cuffie" = "Kulaklık";
 "Altoparlante del telefono" = "Telefon hoparlörü";
 
 /* The Seaglass account. */
@@ -80,40 +80,8 @@
 "Questo telefono non ha una pagina per gli effetti audio." = "Bu telefonda ses efektleri sayfası yok.";
 "Per importare da Spotify serve Android System WebView aggiornato: aggiornalo dal Play Store e riprova." = "Spotify'dan içe aktarmak için güncel bir Android System WebView gerekir: Play Store'dan güncelleyip yeniden dene.";
 "Puoi chiudere questa pagina: l'importazione continua finché Seaglass resta aperta." = "Bu sayfayı kapatabilirsin: Seaglass açık kaldığı sürece içe aktarma devam eder.";
-"%@ non comparirà più in radio e consigli." = "%@ artık radyolarda ve önerilerde çıkmayacak.";
-"%@ può tornare in radio e consigli." = "%@ radyolarda ve önerilerde yeniden çıkabilir.";
-"Ancora nessun ascolto quest'anno" = "Bu yıl henüz dinleme yok";
-"%lld ascolti e %lld minuti quest'anno: la classifica compare da %lld ascolti." = "Bu yıl %lld dinleme ve %lld dakika: sıralama %lld dinlemeden sonra görünür.";
-"Anno" = "Yıl";
-"Apri la pagina con il tuo token" = "Belirtecinin bulunduğu sayfayı aç";
-"Artisti nascosti" = "Gizlenen sanatçılar";
-"Ascolti in attesa" = "Bekleyen dinlemeler";
-"Condividi una strofa" = "Bir kıta paylaş";
-"Connetti" = "Bağlan";
-"Consigliami di nuovo %@" = "%@ yeniden önerilsin";
-"Non consigliarmi più %@" = "%@ artık önerilmesin";
-"Crea l'immagine" = "Görseli oluştur";
-"Gli artisti che hai scelto di non sentire più in radio, mix e consigli. Si aggiungono dal menu ··· di un brano." = "Radyolarda, mikslerde ve önerilerde artık duymamayı seçtiğin sanatçılar. Bir şarkının ··· menüsünden eklenir.";
 "Il brano non è su YouTube Music." = "Şarkı YouTube Music'te yok.";
-"Il mese con più musica: %@" = "En çok müzik dinlenen ay: %@";
-"Il tuo anno" = "Senin yılın";
-"Invia gli ascolti" = "Dinlemeleri gönder";
-"ListenBrainz è un registro degli ascolti libero e gratuito, un'alternativa a Last.fm: si possono usare insieme. Un brano viene registrato dopo metà ascolto o 4 minuti." = "ListenBrainz, Last.fm'e alternatif açık ve ücretsiz bir dinleme kaydıdır: ikisi birlikte kullanılabilir. Bir şarkı yarısı ya da 4 dakikası çalınınca kaydedilir.";
-"Mostra di nuovo" = "Yeniden göster";
 "Mostra il testo dopo" = "Sözleri daha geç göster";
 "Mostra il testo prima" = "Sözleri daha erken göster";
-"Nessun artista nascosto" = "Gizlenen sanatçı yok";
-"Per nasconderne uno, apri il menu ··· di un suo brano." = "Birini gizlemek için bir şarkısının ··· menüsünü aç.";
 "Per te" = "Senin için";
-"Restano fuori da radio, mix e consigli. Album, playlist e ricerche che apri tu li suonano come sempre." = "Radyoların, mikslerin ve önerilerin dışında kalırlar. Kendin açtığın albümler, çalma listeleri ve aramalar onları her zamanki gibi çalar.";
-"Rimetti a posto" = "Eski haline getir";
-"Risposta non valida da ListenBrainz." = "ListenBrainz'den geçersiz yanıt.";
-"Scegli almeno una riga" = "En az bir satır seç";
-"Scegli altre righe" = "Başka satırlar seç";
-"Se non segue la voce, spostalo per questo brano" = "Sesi takip etmiyorsa bu şarkı için kaydır";
 "Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso." = "Kiril, Yunan, Kore ve Çin yazısındaki satırların altında nasıl okundukları. Japonca dahil değildir.";
-"Tempo del testo" = "Söz zamanlaması";
-"Testo in lettere latine" = "Latin harfleriyle sözler";
-"Tocca le righe da mettere nell'immagine: fino a %lld di seguito." = "Görsele girecek satırlara dokun: art arda en fazla %lld.";
-"Token non valido: copialo di nuovo dalla pagina di ListenBrainz." = "Geçersiz belirteç: ListenBrainz sayfasından yeniden kopyala.";
-"Token utente" = "Kullanıcı belirteci";

@@ -16,20 +16,25 @@ enum Recommendations {
         let log = ListeningLog.shared
         let catalog = SavedCatalog.shared
         let imported = SpotifyHistory.shared
+        let hidden = HiddenArtists.shared
         let playlistSongs: Int = library.playlists.reduce(0) { $0 + $1.tracks.count }
         var parts: [String] = [String(today), String(log.revision)]
         parts += [library.history.first?.id ?? "", String(library.history.count)]
         parts += [library.liked.first?.id ?? "", String(library.liked.count), String(library.downloads.count)]
         parts += [String(playlistSongs), String(catalog.revision), String(imported.revision)]
+        parts += hidden.names
         let key = parts.joined(separator: "|")
         if let cachedProfile, cachedProfile.key == key { return cachedProfile.profile }
         // Plays brought from Spotify's history count like Seaglass's own (old ones barely: a play's
         // weight halves every three weeks).
-        let profile = TasteProfile(events: imported.events + log.events, history: library.history, liked: library.liked,
-                                   playlists: library.playlists.map(\.tracks),
-                                   downloads: library.downloads.filter { !$0.isPodcastEpisode },
-                                   followed: catalog.artists.map { (name: $0.title, tracks: $0.tracks ?? []) },
-                                   albumArtists: catalog.albums.map(\.subtitle))
+        // Artists the user doesn't want suggested count for nothing: no mixes, seeds or favourites of theirs.
+        let profile = TasteProfile(events: (imported.events + log.events).filter { !hidden.isHidden($0.artist) },
+                                   history: hidden.keep(library.history), liked: hidden.keep(library.liked),
+                                   playlists: library.playlists.map { hidden.keep($0.tracks) },
+                                   downloads: hidden.keep(library.downloads.filter { !$0.isPodcastEpisode }),
+                                   followed: catalog.artists.filter { !hidden.isHidden($0.title) }
+                                       .map { (name: $0.title, tracks: hidden.keep($0.tracks ?? [])) },
+                                   albumArtists: catalog.albums.map(\.subtitle).filter { !hidden.isHidden($0) })
         cachedProfile = (key, profile)
         return profile
     }
@@ -46,7 +51,7 @@ enum Recommendations {
         guard radios.contains(where: { !$0.isEmpty }) else { throw InnerTubeError.notFound }
         let profile = self.profile
         let favourites = profile.artists.first { $0.name == mix.artist }?.tracks ?? mix.seeds
-        return RecommendationMixer.dailyMix(radios: radios, favourites: withoutLongMixes(Array(favourites.prefix(20))),
+        return RecommendationMixer.dailyMix(radios: radios, favourites: suitable(Array(favourites.prefix(20))),
                                             profile: profile, day: today, salt: mix.artist)
     }
 
@@ -66,9 +71,10 @@ enum Recommendations {
         let day = today
         let profile = self.profile
         let saved = (try? Data(contentsOf: picksFile)).flatMap { try? JSONDecoder().decode(SavedPicks.self, from: $0) }
-        if !refresh, let saved, saved.day == day, !saved.tracks.isEmpty,
+        let savedTracks = HiddenArtists.shared.keep(saved?.tracks ?? [])
+        if !refresh, let saved, saved.day == day, !savedTracks.isEmpty,
            saved.personal || profile.favourites.isEmpty {
-            return saved.tracks
+            return savedTracks
         }
         let salt = refresh ? UUID().uuidString : "daily"
         let seeds = RecommendationMixer.pickSeeds(profile, day: day, salt: salt)
@@ -78,12 +84,12 @@ enum Recommendations {
             var random = DailyRandom(day: day, salt: "hits|\(salt)")
             let query = ["top hits", "hit del momento", "viral hits", "new music friday", "top 50 italia"]
                 .randomElement(using: &random) ?? "top hits"
-            tracks = Array(withoutLongMixes((try? await InnerTube.shared.searchSongs(query)) ?? []).prefix(20))
+            tracks = Array(suitable((try? await InnerTube.shared.searchSongs(query)) ?? []).prefix(20))
         } else {
             tracks = RecommendationMixer.quickPicks(radios: await radios(for: seeds), seeds: seeds,
                                                     profile: profile, day: day, salt: salt)
         }
-        guard !tracks.isEmpty else { return saved?.tracks ?? [] }
+        guard !tracks.isEmpty else { return savedTracks }
         if let data = try? JSONEncoder().encode(SavedPicks(day: day, personal: !seeds.isEmpty, tracks: tracks)) {
             try? data.write(to: picksFile, options: .atomic)
         }
@@ -97,7 +103,7 @@ enum Recommendations {
     static func moodTracks(queries: [String]) async throws -> [Track] {
         var random = DailyRandom(day: today, salt: "mood|\(queries.first ?? "")")
         let query = queries.randomElement(using: &random) ?? queries.first ?? ""
-        let found = withoutLongMixes(try await InnerTube.shared.searchSongs(query))
+        let found = suitable(try await InnerTube.shared.searchSongs(query))
         guard !found.isEmpty else { throw InnerTubeError.notFound }
         let radios = await radios(for: Array(found.prefix(3)))
         let profile = self.profile
@@ -121,8 +127,11 @@ enum Recommendations {
             for await result in group { found.append(result) }
             return found
         }
-        return results.sorted { $0.0 < $1.0 }.map { withoutLongMixes($0.1) }
+        return results.sorted { $0.0 < $1.0 }.map { suitable($0.1) }
     }
+
+    /// What of `tracks` may be suggested: no artist the user hid, no hour-long compilations.
+    private static func suitable(_ tracks: [Track]) -> [Track] { HiddenArtists.shared.keep(withoutLongMixes(tracks)) }
 
     /// Drops hour-long compilations uploaded as "songs", unless the user turned the filter off.
     private static func withoutLongMixes(_ tracks: [Track]) -> [Track] {

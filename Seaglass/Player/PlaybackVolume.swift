@@ -2,7 +2,7 @@ import AVFoundation
 import Combine
 import Foundation
 
-/// The Mac's own volume. Each player keeps its fade level separately so changing the app's
+/// The Mac's own volume, and the sleep timer's fade on every device. Each player keeps its fade level separately so changing the app's
 /// volume during a handover, including muting it, never resets or flattens the fades.
 @MainActor
 final class PlaybackVolume: ObservableObject {
@@ -38,11 +38,7 @@ final class PlaybackVolume: ObservableObject {
     /// account's preferences, the prepared song), which made the drag stutter.
     func set(_ volume: Double, dragging: Bool = false) {
         value = Self.clamp(volume)
-        outputs = outputs.filter { $0.value.isAlive }
-        for output in outputs.values {
-            output.apply(gain: gain)
-        }
-        for follower in followers { follower(gain) }
+        apply()
         pendingSave?.cancel()
         guard dragging else {
             defaults.set(value, forKey: Self.key)
@@ -56,6 +52,18 @@ final class PlaybackVolume: ObservableObject {
     }
 
     private var pendingSave: Task<Void, Never>?
+
+    /// How far the sleep timer has brought the music down (see `SleepFade`), over every other volume: 1 is not
+    /// at all. Never kept.
+    var quiet: Float = 1 {
+        didSet { if quiet != oldValue { apply() } }
+    }
+
+    private func apply() {
+        outputs = outputs.filter { $0.value.isAlive }
+        for output in outputs.values { output.apply(gain: gain) }
+        for follower in followers { follower(gain) }
+    }
 
     /// Call before a player can produce sound, including the player armed for AutoMix.
     func register(_ player: AVPlayer) {
@@ -89,7 +97,7 @@ final class PlaybackVolume: ObservableObject {
         player.volume = level * gain
     }
 
-    private var gain: Float { controlsVolume ? Float(value) : 1 }
+    private var gain: Float { (controlsVolume ? Float(value) : 1) * quiet }
 
     private static func clamp(_ value: Double) -> Double {
         value.isFinite ? min(1, max(0, value)) : 1

@@ -48,6 +48,7 @@ struct SeaglassApp: App {
                     // Warms YouTube's player script up front, so the first tapped song starts quickly too.
                     if let recent = library.history.first { StreamPrewarmer.shared.request(recent) }
                     await lastfm.flushPending()
+                    await ListenBrainz.shared.flush()
                 }
                 .task { await updater.check(userInitiated: false) }
                 // The account's library and preferences: brought in on opening, sent on leaving.
