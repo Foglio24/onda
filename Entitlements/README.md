@@ -13,8 +13,10 @@ TestFlight's build (`testflight.yml`) is signed by Apple instead, with the same 
 (`Tools/TestFlight/prepare.sh`): there the group is `group.com.onda.player` itself, registered on the
 owner's developer account.
 
-The Mac app has no widgets: macOS loads a widget extension only from inside the sandbox, and the Mac
-app is signed ad hoc, anew at each version, so macOS would ask after every update whether the widget
-may open its own data (the reason the app itself isn't sandboxed: see build.yml).
+The Mac app is signed by `Tools/MacSigning` with `SeaglassMac.entitlements`: what it uses (the microphone
+for recognizing songs, the approximate position for the concerts, the Photos for the monthly recap), which
+macOS's hardened runtime refuses unless it is declared. A new use of something protected goes there too.
+It has no widgets: macOS loads a widget extension only from inside the sandbox, and the app isn't sandboxed
+(Seaglass/Models/Storage.swift).
 
 Nothing here is a secret, and no certificate or profile is ever kept in the repository.

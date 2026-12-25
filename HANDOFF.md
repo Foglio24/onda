@@ -96,8 +96,17 @@ without Google's permission): they know. Nothing gets hidden from Apple. AltStor
   5. Then: `gh api -X POST repos/foglio24/onda/actions/workflows/testflight.yml/dispatches -f ref=main`, and in the app's
      TestFlight tab an internal group with automatic distribution. Testers must be users of the account (Users and Access),
      100 at most; the Marketing role is enough.
-- Offered next, not ordered: signing and notarizing the Mac app with a Developer ID, so it opens without macOS's warning.
-  That certificate can't come from the API key (a known limit of Apple's): it needs one made on the site.
+
+**The Mac app signed and notarized (asked for on 2026-12-25: "ma su mac possiamo rendere l'app firmata?", then "si
+preparala").** The owner knows that their name can be read in the signature and that Apple can revoke the certificate,
+after which the app no longer opens. `build.yml`'s `mac` job signs ad hoc, under the hardened runtime, and runs every Mac
+check on that; `mac-sign` (`Tools/MacSigning/sign.sh`, only on `main`) signs that same app with the Developer ID, waits for
+Apple's notary service, staples the ticket and has the updater install it over the ad hoc one. A dispatch with
+`inputs[sign_mac]=true` does all this without publishing. The certificate was made on 2026-12-25 on Apple's site from a
+request made here (it can't come from the API key) and **expires on 2028-01-24**: apps already signed go on opening, new
+ones need a new certificate (same steps: a key and a request, the owner uploads it at developer.apple.com → Certificates →
+Developer ID Application, G2, then a `.p12` made with `openssl pkcs12 -legacy`, with `DeveloperIDG2CA.cer` in it, in base64).
+README, the site and its Mac guide still describe macOS's warning: change them with the first signed release.
 
 **The account's welcome screen (2026-12-23).** The owner asked whether to make the account compulsory. The advice was
 not yet (the service sends no emails, so a forgotten password locks someone out of their music; few users; privacy law),

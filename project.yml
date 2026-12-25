@@ -52,8 +52,8 @@ targets:
     dependencies:
       - package: YouTubeKit
       # The widgets (Home Screen, lock screen, Control Center), in its PlugIns: iPhone and iPad only.
-      # macOS loads a widget only from inside the sandbox, and the Mac app is signed ad hoc, anew at
-      # each version: macOS would ask after every update whether the widget may open its own data.
+      # macOS loads a widget only from inside the sandbox, and the Mac app isn't sandboxed (see Storage):
+      # its widgets would need a folder shared with it, and a provisioning profile for that.
       - target: SeaglassWidgets
         platformFilter: iOS
         embed: true
@@ -139,7 +139,7 @@ targets:
         # iPhone and iPad: one app (and one IPA) for both.
         TARGETED_DEVICE_FAMILY: "1,2"
         # And Macs with Apple silicon (Mac Catalyst): the iPad app, laid out as on an iPad, in a window.
-        # CI builds it for arm64 and signs it ad hoc, without the sandbox (see build.yml and Storage).
+        # CI builds it for arm64 and signs it with a Developer ID, without the sandbox (see build.yml and Storage).
         SUPPORTS_MACCATALYST: YES
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         # The same identifier on a Mac, not "maccatalyst.com.onda.player".
