@@ -128,7 +128,6 @@
 "Accedi a Spotify" = "Войти в Spotify";
 "Importa %lld playlist" = "Импортировать плейлисты: %lld";
 "Esci da Spotify" = "Выйти из Spotify";
-"Importate %lld playlist. %lld brani non trovati su YouTube Music." = "Импортировано плейлистов: %lld. Не найдено в YouTube Music треков: %lld.";
 "Playlist %lld di %lld: %@" = "Плейлист %lld из %lld: %@";
 "Lettura delle playlist da Spotify…" = "Чтение плейлистов из Spotify…";
 "Completa l'accesso nella finestra di Microsoft Edge…" = "Завершите вход в окне Microsoft Edge…";

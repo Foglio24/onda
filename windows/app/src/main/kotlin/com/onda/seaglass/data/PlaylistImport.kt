@@ -38,11 +38,21 @@ object PlaylistImport {
     /** A playlist read from a page or a file, before its songs are looked up. */
     data class Source(val name: String?, val rows: List<Row>, val mayBeTruncated: Boolean = false, val service: String)
 
-    /** A row and what became of it: the song found, or why not. */
-    data class Entry(val row: Row, val match: Track?, val issue: Issue?)
+    /** What the search for a row gave: the recording, or why there is none. */
+    data class Match(val track: Track?, val issue: Issue?)
+
+    /** A row and what became of it: the song found, or why not. [resolved]: the user chose [match] in the summary. */
+    data class Entry(val row: Row, val match: Track?, val issue: Issue?, val resolved: Boolean = false) {
+        val inPlaylist: Boolean get() = issue == null || resolved
+        /** Only songs with a title and an artist can be looked up again. */
+        val searchable: Boolean get() = !resolved && (issue == Issue.NOT_FOUND || issue == Issue.SEARCH_FAILED)
+    }
 
     data class Outcome(val playlist: Playlist, val entries: List<Entry>, val mayBeTruncated: Boolean) {
-        val toCheck: List<Entry> get() = entries.filter { it.issue != null }
+        val found: Int get() = entries.count { it.inPlaylist }
+        val toCheck: Int get() = entries.size - found
+        /** Songs YouTube Music gave no answer for, most often because it was refusing (see [ImportPace]). */
+        val unanswered: Boolean get() = entries.any { it.searchable && it.issue == Issue.SEARCH_FAILED }
     }
 
     class ImportException(message: String) : IOException(message)
@@ -178,33 +188,46 @@ object PlaylistImport {
     /** Looks [source]'s songs up on YouTube Music and makes the playlist of those found. */
     suspend fun importSource(source: Source, progress: (String) -> Unit): Outcome {
         if (source.rows.isEmpty()) throw ImportException(tr("La playlist è vuota."))
+        val entries = assemble(source.rows, lookUp(source.rows, progress))
+        val found = entries.filter { it.issue == null }.mapNotNull { it.match }
+        val name = source.name ?: tr("Playlist da %@", source.service)
+        // The library is changed on the main thread, as everywhere else.
+        val playlist = withContext(Dispatchers.Main) { Library.createPlaylist(name, found) }
+        return Outcome(playlist, entries, source.mayBeTruncated)
+    }
+
+    /** Looks every row up, four at a time, keeping their order. Once YouTube Music refuses, the rows left come back as failed searches (see [ImportPace]). */
+    suspend fun lookUp(rows: List<Row>, progress: (String) -> Unit, search: suspend (Row) -> Track? = { bestMatch(it) }): List<Match> {
         val done = AtomicInteger()
-        progress(tr("Ricerca su YouTube Music: %lld/%lld", 0, source.rows.size))
+        progress(tr("Ricerca su YouTube Music: %lld/%lld", 0, rows.size))
         val limit = Semaphore(4)
-        val matches = coroutineScope {
-            source.rows.map { row ->
+        return coroutineScope {
+            rows.map { row ->
                 async(Dispatchers.IO) {
                     val result = if (row.issue != null) {
-                        null to row.issue
+                        Match(null, row.issue)
                     } else {
                         limit.withPermit {
                             try {
-                                val found = bestMatch(row)
-                                found to (if (found == null) Issue.NOT_FOUND else null)
+                                val found = search(row)
+                                Match(found, if (found == null) Issue.NOT_FOUND else null)
                             } catch (e: Exception) {
                                 if (e is kotlinx.coroutines.CancellationException) throw e
-                                null to Issue.SEARCH_FAILED
+                                Match(null, Issue.SEARCH_FAILED)
                             }
                         }
                     }
-                    progress(tr("Ricerca su YouTube Music: %lld/%lld", done.incrementAndGet(), source.rows.size))
+                    progress(tr("Ricerca su YouTube Music: %lld/%lld", done.incrementAndGet(), rows.size))
                     result
                 }
             }.awaitAll()
         }
-        // The same recording twice (a song in two versions on Spotify, one on YouTube) is kept once.
+    }
+
+    /** Each row with what was found for it. The same recording twice (a song in two versions on Spotify, one on YouTube) is kept once. */
+    fun assemble(rows: List<Row>, matches: List<Match>): List<Entry> {
         val seen = HashSet<String>()
-        val entries = source.rows.mapIndexed { index, row ->
+        return rows.mapIndexed { index, row ->
             val (track, issue) = matches[index]
             when {
                 track == null -> Entry(row, null, issue ?: Issue.NOT_FOUND)
@@ -212,19 +235,15 @@ object PlaylistImport {
                 else -> Entry(row, track, null)
             }
         }
-        val found = entries.filter { it.issue == null }.mapNotNull { it.match }
-        val name = source.name ?: tr("Playlist da %@", source.service)
-        val playlist = Library.createPlaylist(name, found)
-        return Outcome(playlist, entries, source.mayBeTruncated)
     }
 
     /** The YouTube Music recording of [row], by the artist and the title, then the title and the artist. */
-    suspend fun bestMatch(row: Row): Track? {
+    suspend fun bestMatch(row: Row, pace: ImportPace = ImportPace.shared, search: suspend (String) -> List<Track> = InnerTube::searchSongs): Track? {
         val base = Matching.baseTitle(row.title)
         val queries = listOf("${row.primaryArtist} $base".trim(), "${row.title} ${row.primaryArtist}".trim())
             .filter { it.isNotEmpty() }.distinctBy { Matching.key(it) }
         for (query in queries) {
-            Matching.best(InnerTube.searchSongs(query), row)?.let { return it }
+            Matching.best(pace.ask { search(query) }, row)?.let { return it }
         }
         return null
     }
@@ -233,17 +252,41 @@ object PlaylistImport {
     suspend fun suggestions(row: Row): List<Track> =
         InnerTube.searchSongs("${row.primaryArtist} ${row.title}".trim()).sortedByDescending { Matching.score(it, row) }.take(8)
 
-    /** Adds [track] to the imported [playlistId] where [entry] stood among the songs found. */
-    fun resolve(outcome: Outcome, entry: Entry, track: Track): Boolean {
-        val playlist = Library.playlist(outcome.playlist.id) ?: return false
-        if (playlist.tracks.any { it.videoId == track.videoId }) return false
-        val position = outcome.entries.indexOf(entry)
+    /** Adds [track], chosen for the row at [index], to the imported playlist where the row stood; null when it's already there (or the playlist is gone). */
+    fun resolve(outcome: Outcome, index: Int, track: Track): Outcome? {
+        val playlist = Library.playlist(outcome.playlist.id) ?: return null
+        if (playlist.tracks.any { it.videoId == track.videoId }) return null
         // After the songs found before it that are still in the playlist.
-        val before = outcome.entries.take(maxOf(0, position)).mapNotNull { it.takeIf { e -> e.issue == null }?.match?.videoId }.toSet()
-        val at = playlist.tracks.indexOfLast { it.videoId in before } + 1
-        Library.insertTrack(track, at, playlist.id)
-        return true
+        val before = outcome.entries.take(index).mapNotNull { it.takeIf(Entry::inPlaylist)?.match?.videoId }.toSet()
+        Library.insertTrack(track, playlist.tracks.indexOfLast { it.videoId in before } + 1, playlist.id)
+        return outcome.with(index, outcome.entries[index].copy(match = track, resolved = true))
     }
+
+    /**
+     * Looks up again, all together, the songs of an import left without an answer; with them the ones YouTube
+     * Music said it doesn't have, as its last answers before a refusal can be empty. What is found goes into the
+     * playlist where it stood in the original. Throws the refusal if YouTube Music is still refusing.
+     */
+    suspend fun searchAgain(outcome: Outcome, progress: (String) -> Unit, search: suspend (Row) -> Track? = { bestMatch(it) }): Outcome {
+        val left = outcome.entries.indices.filter { outcome.entries[it].searchable }
+        val matches = lookUp(left.map { outcome.entries[it].row }, progress, search)
+        val settled = withContext(Dispatchers.Main) {
+            left.zip(matches).fold(outcome) { current, (index, match) ->
+                val entry = current.entries[index]
+                when {
+                    match.track != null -> resolve(current, index, match.track)?.let { it.with(index, entry.copy(match = match.track, issue = null)) }
+                        ?: current.with(index, entry.copy(match = match.track, issue = Issue.DUPLICATE))
+                    // A song said to be missing isn't turned into one without an answer.
+                    match.issue == Issue.NOT_FOUND -> current.with(index, entry.copy(issue = Issue.NOT_FOUND))
+                    else -> current
+                }
+            }
+        }
+        if (settled.unanswered) ImportPace.shared.refusal?.let { if (settled == outcome) throw it }
+        return settled
+    }
+
+    private fun Outcome.with(index: Int, entry: Entry) = copy(entries = entries.toMutableList().also { it[index] = entry })
 
     /** The iPhone's rules for "the same song": title and artist agree, versions (live, remix…) too, length close. */
     object Matching {

@@ -1,5 +1,21 @@
 # Seaglass for Windows changelog
 
+## 1.16.0 (2026-12-25)
+
+### Added
+- **"Importa dal tuo account Spotify" has its own place in the library's + menu**, as on the iPhone: it was hidden inside the links' window, where it also stays. Sign in on Spotify's own page in an Edge window, tick the playlists ("Tutti" ticks them all), and each becomes a Seaglass playlist.
+- After importing several playlists, a list shows each one with the songs found and the ones to check; a click opens its summary, to choose alternatives.
+- **"Cerca di nuovo i brani mancanti"** in the summary of every import, as on the iPhone: when YouTube Music stops answering during a long import, the songs left are looked up again all together, and go where they stood in the original.
+
+### Fixed
+- **An empty playlist, or one Spotify doesn't answer for, no longer stops the import of the others**: it is named at the end.
+- "Annulla" stops an import that is under way (it couldn't be stopped), and keeps the playlists made so far.
+- Imports look their songs up at an even pace after the first hundred, and stop asking once YouTube Music refuses: long lists used to have dozens of songs "not found", and the rest of Seaglass stopped working for some minutes with them.
+- When Spotify doesn't answer as expected, the message says which request failed.
+
+### Not here yet
+- From the Spotify account only playlists are imported: liked songs, Spotify's own playlists of its Home, saved albums, followed artists, podcasts and keeping playlists in sync are on the iPhone, iPad and Mac only.
+
 ## 1.15.1 (2026-12-25)
 
 ### Fixed

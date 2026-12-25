@@ -68,13 +68,13 @@ class SpotifyImportTest {
     @Test
     fun aPlaylistBecomesRowsWithUnavailableSongsReported() {
         val content = SpotifyPlaylistContent("Estate", listOf(SpotifySong("Song", listOf("A", "B"), "Album", 200.0), null))
-        val source = SpotifyImport.source("", content)
+        val source = SpotifyPlaylists.source("", content)
         assertEquals("Estate", source.name)
         assertEquals("Spotify", source.service)
         assertEquals(PlaylistImport.Row("Song", listOf("A", "B"), "Album", 200.0), source.rows[0])
         assertEquals(PlaylistImport.Issue.UNAVAILABLE, source.rows[1].issue)
         assertTrue(source.rows[1].artists.isEmpty())
-        assertEquals("Mia", SpotifyImport.source("Mia", content).name)
+        assertEquals("Mia", SpotifyPlaylists.source("Mia", content).name)
     }
 
     // Spotify's titles ("- Remastered 2011", "(feat. …)") through the importer's own rules.
@@ -82,7 +82,7 @@ class SpotifyImportTest {
     private fun track(id: String, title: String, artist: String, seconds: Double?) =
         Track(videoId = id, title = title, artists = listOf(artist), duration = seconds)
 
-    private fun row(song: SpotifySong) = SpotifyImport.source("x", SpotifyPlaylistContent(null, listOf(song))).rows.single()
+    private fun row(song: SpotifySong) = SpotifyPlaylists.source("x", SpotifyPlaylistContent(null, listOf(song))).rows.single()
 
     private val wanted = row(SpotifySong("Bohemian Rhapsody - Remastered 2011", listOf("Queen"), null, 354.0))
 

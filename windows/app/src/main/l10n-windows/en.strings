@@ -128,7 +128,6 @@
 "Accedi a Spotify" = "Sign in to Spotify";
 "Importa %lld playlist" = "Import %lld playlists";
 "Esci da Spotify" = "Sign out of Spotify";
-"Importate %lld playlist. %lld brani non trovati su YouTube Music." = "Imported %lld playlists. %lld songs not found on YouTube Music.";
 "Playlist %lld di %lld: %@" = "Playlist %lld of %lld: %@";
 "Lettura delle playlist da Spotify…" = "Reading your playlists from Spotify…";
 "Completa l'accesso nella finestra di Microsoft Edge…" = "Finish signing in in the Microsoft Edge window…";

@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -94,17 +93,19 @@ fun ImportPlaylistDialog(onSpotifyAccount: () -> Unit, onDismiss: () -> Unit) {
     var choices by remember { mutableStateOf<List<PlaylistImport.Source>?>(null) }
 
     outcome?.let { done ->
-        ImportSummaryDialog(done) {
+        ImportSummaryDialog(done, onChange = { outcome = it }) {
             onDismiss()
             Nav.section(Route.Playlist(done.playlist.id))
         }
         return
     }
 
+    var job by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
     fun run(block: suspend ((String) -> Unit) -> PlaylistImport.Outcome) {
         error = null
         status = tr("Lettura della playlist…")
-        scope.launch {
+        job = scope.launch {
             try {
                 outcome = block { message -> status = message }
             } catch (e: Exception) {
@@ -205,19 +206,25 @@ fun ImportPlaylistDialog(onSpotifyAccount: () -> Unit, onDismiss: () -> Unit) {
             }
         },
         dismissButton = {
-            TextButton(enabled = !working, onClick = { if (choices != null) choices = null else onDismiss() }) { Text(tr("Annulla")) }
+            // A long list takes minutes: it can be stopped.
+            TextButton(onClick = { if (working) job?.cancel() else if (choices != null) choices = null else onDismiss() }) { Text(tr("Annulla")) }
         },
     )
 }
 
-/** What the import did: the songs in the new playlist, and each one to check, with alternatives to choose. */
+/**
+ * What the import did: the songs in the new playlist, and each one to check, with alternatives to choose. The
+ * songs YouTube Music gave no answer for can be looked up again, all together. [onChange] gets the outcome with
+ * what was added here.
+ */
 @Composable
-internal fun ImportSummaryDialog(outcome: PlaylistImport.Outcome, onDone: () -> Unit) {
+internal fun ImportSummaryDialog(outcome: PlaylistImport.Outcome, onChange: (PlaylistImport.Outcome) -> Unit, onDone: () -> Unit) {
     val palette = LocalPalette.current
-    val resolved = remember { mutableStateListOf<PlaylistImport.Entry>() }
-    var open by remember { mutableStateOf<PlaylistImport.Entry?>(null) }
-    val toCheck = outcome.toCheck
-    val found = outcome.entries.size - toCheck.size + resolved.size
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf<Int?>(null) }
+    var searching by remember { mutableStateOf<String?>(null) }
+    var refusal by remember { mutableStateOf<String?>(null) }
+    val toCheck = outcome.entries.indices.filter { outcome.entries[it].issue != null }
     AlertDialog(
         onDismissRequest = onDone,
         title = { Text(tr("Riepilogo importazione")) },
@@ -225,11 +232,11 @@ internal fun ImportSummaryDialog(outcome: PlaylistImport.Outcome, onDone: () -> 
             Column(Modifier.width(520.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Column {
-                        Text("$found", color = palette.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Text("${outcome.found}", color = palette.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         Text(tr("Brani nella playlist"), color = palette.secondary, fontSize = 12.sp)
                     }
                     Column {
-                        Text("${toCheck.size - resolved.size}", color = if (toCheck.size > resolved.size) palette.accent else palette.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Text("${outcome.toCheck}", color = if (outcome.toCheck > 0) palette.accent else palette.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         Text(tr("Da controllare"), color = palette.secondary, fontSize = 12.sp)
                     }
                 }
@@ -247,17 +254,56 @@ internal fun ImportSummaryDialog(outcome: PlaylistImport.Outcome, onDone: () -> 
                         }
                     }
                 }
+                if (outcome.unanswered) {
+                    Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).background(palette.cardHover).padding(10.dp)) {
+                        Text(
+                            refusal ?: tr("YouTube Music ha smesso di rispondere durante l'importazione. Aspetta qualche minuto, poi cercali di nuovo tutti insieme."),
+                            fontSize = 13.sp, lineHeight = 18.sp,
+                        )
+                        val status = searching
+                        if (status != null) {
+                            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(Modifier.size(16.dp), color = palette.accent, strokeWidth = 2.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(status, fontSize = 13.sp)
+                            }
+                        } else {
+                            Text(
+                                tr("Cerca di nuovo i brani mancanti"), color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 6.dp).clickable {
+                                    refusal = null
+                                    searching = tr("Ricerca su YouTube Music: %lld/%lld", 0, outcome.toCheck)
+                                    open = null
+                                    scope.launch {
+                                        try {
+                                            onChange(PlaylistImport.searchAgain(outcome, progress = { searching = it }))
+                                        } catch (e: java.io.IOException) {
+                                            refusal = e.message
+                                        } finally {
+                                            searching = null
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
                 if (toCheck.isNotEmpty()) {
                     Text(tr("Scegli il brano che corrisponde, oppure modifica la ricerca."), color = palette.secondary, fontSize = 12.sp,
                         modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
                     LazyColumn(Modifier.heightIn(max = 340.dp)) {
-                        items(toCheck) { entry ->
-                            CheckRow(outcome, entry, entry in resolved, expanded = open == entry,
-                                onToggle = { open = if (open == entry) null else entry },
-                                onResolved = {
-                                    resolved.add(entry)
-                                    open = null
-                                })
+                        items(toCheck, key = { it }) { index ->
+                            CheckRow(
+                                // Not while the others are looked up again: its answer would be written over this choice.
+                                outcome.entries[index], outcome.playlist.name, enabled = searching == null, expanded = open == index,
+                                onToggle = { open = if (open == index) null else index },
+                                onChoose = { track ->
+                                    PlaylistImport.resolve(outcome, index, track)?.let {
+                                        onChange(it)
+                                        open = null
+                                    }
+                                },
+                            )
                         }
                     }
                 }
@@ -268,7 +314,8 @@ internal fun ImportSummaryDialog(outcome: PlaylistImport.Outcome, onDone: () -> 
 }
 
 @Composable
-private fun CheckRow(outcome: PlaylistImport.Outcome, entry: PlaylistImport.Entry, done: Boolean, expanded: Boolean, onToggle: () -> Unit, onResolved: () -> Unit) {
+private fun CheckRow(entry: PlaylistImport.Entry, playlist: String, enabled: Boolean, expanded: Boolean, onToggle: () -> Unit, onChoose: (Track) -> Unit) {
+    val done = entry.resolved
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
     var suggestions by remember { mutableStateOf<List<Track>?>(null) }
@@ -280,8 +327,7 @@ private fun CheckRow(outcome: PlaylistImport.Outcome, entry: PlaylistImport.Entr
         PlaylistImport.Issue.UNSUPPORTED -> tr("Elemento non musicale non importato")
         else -> tr("Dati del brano non disponibili")
     }
-    // Only songs with a title and an artist can be looked up again.
-    val searchable = !done && entry.issue in listOf(PlaylistImport.Issue.NOT_FOUND, PlaylistImport.Issue.SEARCH_FAILED)
+    val searchable = enabled && entry.searchable
     Column(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(6.dp))
         .background(if (expanded) palette.cardHover else Color.Transparent)) {
         Row(
@@ -299,7 +345,7 @@ private fun CheckRow(outcome: PlaylistImport.Outcome, entry: PlaylistImport.Entr
         ) {
             Column(Modifier.weight(1f)) {
                 Text(entry.row.label, color = palette.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (done) tr("Aggiunto a %@", outcome.playlist.name) else reason, color = if (done) palette.accent else palette.secondary,
+                Text(if (done) tr("Aggiunto a %@", playlist) else reason, color = if (done) palette.accent else palette.secondary,
                     fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (done) Icon(Icons.Rounded.CheckCircle, null, Modifier.size(18.dp), tint = palette.accent)
@@ -313,7 +359,7 @@ private fun CheckRow(outcome: PlaylistImport.Outcome, entry: PlaylistImport.Entr
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
                 else -> suggestions.orEmpty().forEach { track ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { if (PlaylistImport.resolve(outcome, entry, track)) onResolved() }
+                        Modifier.fillMaxWidth().clickable { onChoose(track) }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

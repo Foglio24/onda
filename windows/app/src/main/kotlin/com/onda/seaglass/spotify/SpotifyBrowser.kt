@@ -10,17 +10,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.coroutines.NonCancellable
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
-
-class SpotifyLoginCancelled : IOException(tr("Accesso a Spotify annullato."))
 
 /**
  * Signs in to Spotify through Microsoft Edge, which every Windows 11 computer has, and learns
@@ -78,8 +75,7 @@ object SpotifyBrowser {
     /** Opens the library and one playlist in the web player, noting its token and queries. */
     private suspend fun capture(browser: Edge): SpotifyWeb = coroutineScope {
         val page = browser.page
-        val headers = ConcurrentHashMap<String, String>()
-        val operations = ConcurrentHashMap<String, PathfinderOperation>()
+        val traffic = PlayerTraffic()
         val requests = Channel<JSONObject>(Channel.UNLIMITED)
         page.onEvent = { method, params ->
             if (method == "Network.requestWillBeSent" && params.optJSONObject("request")?.optString("url").orEmpty().contains("/pathfinder/")) {
@@ -90,71 +86,50 @@ object SpotifyBrowser {
             for (params in requests) {
                 val request = params.getJSONObject("request")
                 val sent = request.optJSONObject("headers") ?: JSONObject()
-                if (sent.keys().asSequence().any { it.equals("authorization", ignoreCase = true) }) {
-                    sent.keys().forEach { name -> if (keep(name)) headers[name.lowercase()] = sent.optString(name) }
-                }
                 var body = request.optString("postData").ifEmpty { null }
                 if (body == null && request.optBoolean("hasPostData")) {
                     body = runCatching {
                         page.send("Network.getRequestPostData", JSONObject().put("requestId", params.optString("requestId"))).optString("postData")
                     }.getOrNull()
                 }
-                parseOperation(request.optString("url"), body)?.let { operations.putIfAbsent(it.name, it) }
+                traffic.note(request.optString("url"), sent.keys().asSequence().associateWith { sent.optString(it) }, body)
             }
         }
         page.send("Network.enable")
         page.send("Page.navigate", JSONObject().put("url", LIBRARY))
         val library = withTimeoutOrNull(30_000) {
-            while (headers["authorization"] == null || operations.keys.none(::isLibrary)) delay(250)
-            operations.entries.first { isLibrary(it.key) }.value
+            while (traffic.library == null) delay(250)
+            traffic.library
         } ?: run {
             reader.cancel()
-            throw IOException(tr("Spotify non ha risposto correttamente. Riprova più tardi."))
+            throw SpotifyException("libraryV3: not sent by the player")
         }
         // The query for a playlist's songs only runs when a playlist opens: open the first one.
-        val first = SpotifyWeb(HashMap(headers).withAgent(browser.userAgent), library, null).playlists().firstOrNull()
+        val first = SpotifyWeb(Direct, traffic.headers.withAgent(browser.userAgent), library, null).playlists().firstOrNull()
         var playlist: PathfinderOperation? = null
         if (first != null) {
             page.send("Page.navigate", JSONObject().put("url", HOME + "playlist/" + first.uri.substringAfterLast(':')))
             playlist = withTimeoutOrNull(30_000) {
-                while (operations.keys.none(::isPlaylist)) delay(250)
-                operations.entries.filter { isPlaylist(it.key) }.minBy { it.key.length }.value
+                while (traffic.playlist == null) delay(250)
+                traffic.playlist
             }
         }
         reader.cancel()
         requests.close()
-        SpotifyWeb(HashMap(headers).withAgent(browser.userAgent), library, playlist)
+        SpotifyWeb(Direct, traffic.headers.withAgent(browser.userAgent), library, playlist)
     }
 
-    private fun isLibrary(name: String) = Regex("^libraryV\\d+$").matches(name)
-    // "fetchPlaylist" and variants of it ("fetchPlaylistContents"), but not its metadata alone.
-    private fun isPlaylist(name: String) = name.startsWith("fetchPlaylist") && !name.contains("Metadata")
-
-    /** Headers worth replaying: not the ones the connection itself sets. */
-    private fun keep(name: String): Boolean {
-        val lower = name.lowercase()
-        return !lower.startsWith(":") && lower !in setOf("host", "content-length", "accept-encoding", "cookie", "connection", "content-type")
+    /** The player's queries sent again by Seaglass itself, once Edge is closed. */
+    private val Direct = SpotifyTransport { request ->
+        val builder = Request.Builder().url(request.url)
+        request.headers.forEach { (name, value) -> builder.header(name, value) }
+        // As bytes: the content type stays the one in the headers.
+        request.body?.let { builder.method(request.method, it.toByteArray().toRequestBody()) }
+        Http.send(builder.build()) { SpotifyResponse(it.code, it.header("retry-after")?.toDoubleOrNull(), it.body.string()) }
     }
 
     private fun Map<String, String>.withAgent(agent: String?): Map<String, String> =
         if (agent == null) this else this + ("user-agent" to agent)
-
-    private fun parseOperation(url: String, body: String?): PathfinderOperation? = runCatching {
-        val (name, variables, extensions) = if (body != null) {
-            val json = JSONObject(body)
-            Triple(json.optString("operationName"), json.optJSONObject("variables"), json.optJSONObject("extensions"))
-        } else {
-            val parsed = url.toHttpUrlOrNull() ?: return null
-            Triple(
-                parsed.queryParameter("operationName").orEmpty(),
-                parsed.queryParameter("variables")?.let(::JSONObject),
-                parsed.queryParameter("extensions")?.let(::JSONObject),
-            )
-        }
-        val hash = extensions?.optJSONObject("persistedQuery")?.optString("sha256Hash").orEmpty()
-        if (name.isEmpty() || hash.isEmpty()) null
-        else PathfinderOperation(name, hash, url.substringBefore('?'), variables ?: JSONObject())
-    }.getOrNull()
 }
 
 /** One run of Edge with its DevTools port, closed cleanly so the profile keeps its cookies. */

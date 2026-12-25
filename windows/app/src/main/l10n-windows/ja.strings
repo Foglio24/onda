@@ -128,7 +128,6 @@
 "Accedi a Spotify" = "Spotify にログイン";
 "Importa %lld playlist" = "%lld 件のプレイリストを読み込む";
 "Esci da Spotify" = "Spotify からログアウト";
-"Importate %lld playlist. %lld brani non trovati su YouTube Music." = "%lld 件のプレイリストを読み込みました。%lld 曲が YouTube Music で見つかりませんでした。";
 "Playlist %lld di %lld: %@" = "プレイリスト %lld/%lld：%@";
 "Lettura delle playlist da Spotify…" = "Spotify からプレイリストを読み込み中…";
 "Completa l'accesso nella finestra di Microsoft Edge…" = "Microsoft Edge のウィンドウでログインを完了してください…";

@@ -128,7 +128,6 @@
 "Accedi a Spotify" = "Spotify'a giriş yap";
 "Importa %lld playlist" = "%lld çalma listesini içe aktar";
 "Esci da Spotify" = "Spotify'dan çıkış yap";
-"Importate %lld playlist. %lld brani non trovati su YouTube Music." = "%lld çalma listesi içe aktarıldı. %lld şarkı YouTube Music'te bulunamadı.";
 "Playlist %lld di %lld: %@" = "Çalma listesi %lld / %lld: %@";
 "Lettura delle playlist da Spotify…" = "Çalma listeleriniz Spotify'dan okunuyor…";
 "Completa l'accesso nella finestra di Microsoft Edge…" = "Microsoft Edge penceresinde girişi tamamlayın…";

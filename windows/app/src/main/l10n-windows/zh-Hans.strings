@@ -128,7 +128,6 @@
 "Accedi a Spotify" = "登录 Spotify";
 "Importa %lld playlist" = "导入 %lld 个播放列表";
 "Esci da Spotify" = "退出 Spotify";
-"Importate %lld playlist. %lld brani non trovati su YouTube Music." = "已导入 %lld 个播放列表。%lld 首歌曲在 YouTube Music 上未找到。";
 "Playlist %lld di %lld: %@" = "播放列表 %lld/%lld：%@";
 "Lettura delle playlist da Spotify…" = "正在从 Spotify 读取播放列表…";
 "Completa l'accesso nella finestra di Microsoft Edge…" = "请在 Microsoft Edge 窗口中完成登录…";

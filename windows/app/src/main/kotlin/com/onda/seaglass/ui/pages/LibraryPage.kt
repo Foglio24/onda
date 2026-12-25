@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -105,6 +106,10 @@ fun LibraryAddButton(size: Dp, onCreated: (Playlist) -> Unit) {
             item(tr("Importa da Spotify, Apple Music o YouTube"), Icons.AutoMirrored.Rounded.QueueMusic) {
                 // A Premium feature, as on the iPhone.
                 if (Account.unlocks()) importing = true else Nav.premium = tr("Importa playlist da link")
+            }
+            // On its own, as on the iPhone: inside the links' window it was hard to find.
+            item(tr("Importa dal tuo account Spotify"), Icons.Rounded.LibraryMusic) {
+                if (Account.unlocks()) importingSpotify = true else Nav.premium = tr("Importa playlist da link")
             }
             // Free, as YouTube links are; offered once the account service can link YouTube.
             if (youtube) item(tr("Importa dal tuo account YouTube"), Icons.Rounded.VideoLibrary) { importingYouTube = true }
