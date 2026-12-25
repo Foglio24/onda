@@ -77,6 +77,7 @@ import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.ListeningLog
 import com.onda.seaglass.data.MonthlyRecap
+import com.onda.seaglass.data.RecapPeriod
 import com.onda.seaglass.data.SongDetails
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -91,6 +92,11 @@ import java.time.format.DateTimeFormatter
 /** "Dicembre 2026", in the app's language. */
 private fun monthName(month: YearMonth): String =
     month.format(DateTimeFormatter.ofPattern("LLLL yyyy", L10n.locale)).replaceFirstChar { it.titlecase(L10n.locale) }
+
+private fun periodName(period: RecapPeriod): String = when (period) {
+    is RecapPeriod.Month -> monthName(period.month)
+    is RecapPeriod.Year -> period.year.toString()
+}
 
 /**
  * The monthly recap as a story (9:16), as on the iPhone: what [MonthlyRecap] found, drawn at 360 × 640 so the
@@ -131,7 +137,7 @@ private fun RecapStoryCard(recap: MonthlyRecap, tint: Color) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 heading(tr("Il tuo mese"))
-                line(monthName(recap.month), 34.sp, FontWeight.ExtraBold, maxLines = 1)
+                line(periodName(recap.period), 34.sp, FontWeight.ExtraBold, maxLines = 1)
             }
             when {
                 recap.listens == 0 -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

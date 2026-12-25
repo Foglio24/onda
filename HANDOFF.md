@@ -80,6 +80,11 @@ fix. **Build 130, in Apple's review, still has the bug**: 132 was uploaded to Te
 ("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add 132 to the "Pubblico" group (one build of a
 version in review at a time).
 
+**Xcode 27 by April 2027.** Apple's mail about build 134 (ITMS-90725, only a warning): from April 2027 uploads must be built
+with the iOS 27 SDK. `build.yml` and `testflight.yml` run on `macos-26`, whose newest Xcode is 26.6; GitHub's `xcode-27`
+runner has been generally available since October 2026. To do in the version after 1.54, looking at every screen: the newer
+SDK can change how the system's controls look, and it compiles in the iOS 27 player (`canImport(NowPlaying)`).
+
 **TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
 for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.
 A public link goes through Apple's Beta App Review, which may well refuse Seaglass all the same (it plays YouTube Music
