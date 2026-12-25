@@ -82,12 +82,12 @@ class SpotifyPlaylistsTest {
     // Asking Spotify
 
     /** Answers each query from [answers], noting what was asked. */
-    private class FakeSpotify(val answers: (JSONObject) -> SpotifyResponse) {
+    private class FakeSpotify(own: List<Pair<String, Int>> = emptyList(), val answers: (JSONObject) -> SpotifyResponse) {
         val asked = ArrayList<SpotifyRequest>()
         val web = SpotifyWeb(
             { request -> asked += request; answers(JSONObject(request.body!!)) },
             mapOf("authorization" to "Bearer t"),
-            PathfinderOperation("libraryV3", "h1", "https://api-partner.spotify.com/pathfinder/v2/query", JSONObject("""{"flatten":false,"filters":["Playlists"]}""")),
+            PathfinderOperation("libraryV3", "h1", "https://api-partner.spotify.com/pathfinder/v2/query", JSONObject("""{"flatten":false,"filters":["Playlists"]}""").apply { own.forEach { (name, value) -> put(name, value) } }),
             PathfinderOperation("fetchPlaylist", "h2", "https://api-partner.spotify.com/pathfinder/v2/query", JSONObject("""{"uri":"spotify:playlist:first"}""")),
         )
     }
@@ -103,6 +103,17 @@ class SpotifyPlaylistsTest {
         assertTrue("folders opened", sent.getJSONObject("variables").getBoolean("flatten"))
         assertEquals("h1", sent.getJSONObject("extensions").getJSONObject("persistedQuery").getString("sha256Hash"))
         assertEquals("Bearer t", spotify.asked.single().headers["authorization"])
+    }
+
+    @Test
+    fun aListSpotifyRefusesIsAskedForAsThePageDoes() = runBlocking {
+        // The page asks for 50 at a time and with folders closed: more than that may be refused.
+        val spotify = FakeSpotify(listOf("limit" to 50, "offset" to 0)) { asked ->
+            if (asked.getJSONObject("variables").getInt("limit") > 50 || asked.getJSONObject("variables").getBoolean("flatten")) SpotifyResponse(400, null, "")
+            else SpotifyResponse(200, null, library.replace("\"totalCount\":3", "\"totalCount\":70"))
+        }
+        assertEquals(listOf("spotify:playlist:AAA", "spotify:playlist:CCC"), spotify.web.playlists().map { it.uri })
+        assertEquals(listOf(0, 0, 50), spotify.asked.map { JSONObject(it.body!!).getJSONObject("variables").getInt("offset") })
     }
 
     @Test

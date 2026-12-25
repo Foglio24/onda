@@ -117,16 +117,26 @@ class SpotifyWeb(
 ) {
     suspend fun playlists(): List<SpotifyPlaylist> {
         val operation = library ?: throw SpotifyException("libraryV3: not sent by the player")
+        // Playlists inside folders only show up in a flattened list.
+        val whole = JSONObject(operation.variables.toString()).put("limit", PAGE).apply { if (has("flatten")) put("flatten", true) }
+        return try {
+            playlists(operation, whole)
+        } catch (refused: SpotifyException) {
+            // Spotify refused the longer list: as the page itself asks for it, then.
+            playlists(operation, JSONObject(operation.variables.toString()))
+        }
+    }
+
+    private suspend fun playlists(operation: PathfinderOperation, wanted: JSONObject): List<SpotifyPlaylist> {
+        val limit = wanted.optInt("limit").takeIf { it > 0 } ?: PAGE
         val found = LinkedHashMap<String, SpotifyPlaylist>()
         var offset = 0
         while (true) {
-            val variables = JSONObject(operation.variables.toString()).put("offset", offset).put("limit", PAGE)
-            // Playlists inside folders only show up in a flattened list.
-            if (variables.has("flatten")) variables.put("flatten", true)
+            val variables = JSONObject(wanted.toString()).put("offset", offset).put("limit", limit)
             val json = query(operation, variables)
             SpotifyParse.libraryPlaylists(json).forEach { found.putIfAbsent(it.uri, it) }
             val total = SpotifyParse.libraryTotal(json)
-            offset += PAGE
+            offset += limit
             if (SpotifyParse.libraryItemCount(json) == 0 || total == null || offset >= total || offset >= MAX_ITEMS) break
         }
         return found.values.toList()
