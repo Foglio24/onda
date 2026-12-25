@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets' names in the launcher's list, and what they show before Seaglass has drawn them. Everything else is in
+     L10n's tables, and these are the same words (WidgetsCheck compares them). -->
+<resources>
+    <string name="widget_playing_name">正在播放</string>
+    <string name="widget_playing_description">正在播放的歌曲及其控制按钮。</string>
+    <string name="widget_quick_name">快速播放</string>
+    <string name="widget_quick_description">轻点一下即可播放收藏、上次的播放列表或电台。</string>
+    <string name="widget_nothing">未在播放</string>
+    <string name="widget_open">打开 Seaglass</string>
+    <string name="widget_previous">上一首</string>
+    <string name="widget_toggle">播放或暂停</string>
+    <string name="widget_next">下一首</string>
+    <string name="widget_favourites">收藏</string>
+    <string name="widget_playlist">上次的播放列表</string>
+    <string name="widget_radio">电台</string>
+</resources>

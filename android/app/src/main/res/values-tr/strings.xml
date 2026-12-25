@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets' names in the launcher's list, and what they show before Seaglass has drawn them. Everything else is in
+     L10n's tables, and these are the same words (WidgetsCheck compares them). -->
+<resources>
+    <string name="widget_playing_name">Şimdi çalıyor</string>
+    <string name="widget_playing_description">Çalan şarkı ve denetimleri.</string>
+    <string name="widget_quick_name">Hızlı başlat</string>
+    <string name="widget_quick_description">Favorilerin, son çalma listesi ya da bir radyo tek dokunuşla.</string>
+    <string name="widget_nothing">Çalan bir şey yok</string>
+    <string name="widget_open">Seaglass\'ı Aç</string>
+    <string name="widget_previous">Önceki şarkı</string>
+    <string name="widget_toggle">Çal veya duraklat</string>
+    <string name="widget_next">Sonraki şarkı</string>
+    <string name="widget_favourites">Favoriler</string>
+    <string name="widget_playlist">Son çalma listesi</string>
+    <string name="widget_radio">Radyo</string>
+</resources>

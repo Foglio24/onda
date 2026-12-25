@@ -95,6 +95,8 @@ android {
         buildConfig = true
     }
     testOptions {
+        // The checks that draw the app's own layouts and screens need its resources.
+        unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.testLogging { events("passed", "failed", "skipped"); showStandardStreams = true }
             // Robolectric's Android jars, from Google's mirror of Maven Central.

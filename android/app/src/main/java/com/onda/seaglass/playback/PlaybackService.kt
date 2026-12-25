@@ -93,8 +93,11 @@ object PlaybackEvents {
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
     companion object {
-        /** The app was swiped away and the music went on ("Ferma la musica quando chiudi l'app" off). */
-        @Volatile var appClosed = false
+        /**
+         * The app isn't open: swiped away while the music went on ("Ferma la musica quando chiudi l'app" off), or
+         * never opened, with the music started from a widget or the car. MainActivity says when it is.
+         */
+        @Volatile var appClosed = true
         /** How long a paused song stays in the notifications once the app is closed. */
         private const val SILENT_WITHOUT_APP_MS = 5 * 60_000L
     }
@@ -227,9 +230,16 @@ class PlaybackService : MediaLibraryService() {
         val player = session?.player
         // "Ferma la musica quando chiudi l'app" off: what plays goes on, from its notification.
         if (Prefs.stopWhenClosed.value || player == null || !player.playWhenReady || player.playbackState == Player.STATE_ENDED) {
-            return pauseAllPlayersAndStopSelf()
+            return end()
         }
         appClosed = true
+    }
+
+    /** The music stops and the service ends, with its notification (unless the car still holds it). */
+    private fun end() {
+        saveResumeState()
+        PlayerController.release()
+        pauseAllPlayersAndStopSelf()
     }
 
     /** With the app closed, music that stops takes the service and its notification away a few minutes later. */
@@ -239,10 +249,7 @@ class PlaybackService : MediaLibraryService() {
         if (!appClosed || (player.playWhenReady && player.playbackState != Player.STATE_ENDED)) return
         closing = scope.launch {
             delay(SILENT_WITHOUT_APP_MS)
-            if (appClosed) {
-                saveResumeState()
-                pauseAllPlayersAndStopSelf()
-            }
+            if (appClosed) end()
         }
     }
 
@@ -267,7 +274,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         SelfUpdate.playbackEnded()
-        appClosed = false
+        Widgets.show(this, null, playing = false)
         SystemSound.closed(this)
         saveResumeState()
         ListeningLog.close()
@@ -286,6 +293,12 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (!events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED)) return
+            val playing = player.playWhenReady && (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
+            Widgets.show(this@PlaybackService, player.currentMediaItem?.toTrack(), playing)
+        }
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             PlaybackEvents.error.value = null
             retried = null

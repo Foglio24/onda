@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Over the colour: darker towards the bottom, so white text reads on any cover's. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="270" android:startColor="#33000000" android:endColor="#A6000000" />
+    <corners android:radius="@dimen/widget_corner" />
+</shape>

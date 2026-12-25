@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets' names in the launcher's list, and what they show before Seaglass has drawn them. Everything else is in
+     L10n's tables, and these are the same words (WidgetsCheck compares them). -->
+<resources>
+    <string name="widget_playing_name">قيد التشغيل</string>
+    <string name="widget_playing_description">الأغنية قيد التشغيل مع عناصر التحكم بها.</string>
+    <string name="widget_quick_name">تشغيل سريع</string>
+    <string name="widget_quick_description">المفضلة أو آخر قائمة تشغيل أو راديو بلمسة واحدة.</string>
+    <string name="widget_nothing">لا يتم تشغيل شيء</string>
+    <string name="widget_open">فتح Seaglass</string>
+    <string name="widget_previous">الأغنية السابقة</string>
+    <string name="widget_toggle">تشغيل أو إيقاف مؤقت</string>
+    <string name="widget_next">الأغنية التالية</string>
+    <string name="widget_favourites">المفضلة</string>
+    <string name="widget_playlist">آخر قائمة تشغيل</string>
+    <string name="widget_radio">راديو</string>
+</resources>

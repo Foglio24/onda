@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets' names in the launcher's list, and what they show before Seaglass has drawn them. Everything else is in
+     L10n's tables, and these are the same words (WidgetsCheck compares them). -->
+<resources>
+    <string name="widget_playing_name">再生中</string>
+    <string name="widget_playing_description">再生中の曲と、その操作ボタン。</string>
+    <string name="widget_quick_name">クイック再生</string>
+    <string name="widget_quick_description">お気に入り、最後のプレイリスト、ラジオをタップ1回で再生。</string>
+    <string name="widget_nothing">再生停止中</string>
+    <string name="widget_open">Seaglass を開く</string>
+    <string name="widget_previous">前の曲</string>
+    <string name="widget_toggle">再生／一時停止</string>
+    <string name="widget_next">次の曲</string>
+    <string name="widget_favourites">お気に入り</string>
+    <string name="widget_playlist">最後のプレイリスト</string>
+    <string name="widget_radio">ラジオ</string>
+</resources>

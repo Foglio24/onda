@@ -21,7 +21,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONObject
+import kotlin.coroutines.resume
 
 /** The player as the screens see it: the queue, what plays, and every action on it. */
 object PlayerController {
@@ -126,6 +128,24 @@ object PlayerController {
 
     /** Called when the app opens: shows a song still playing in the background. */
     fun connect() = withController { }
+
+    /** Waits for the connection, so that [state] is the player's. */
+    suspend fun connected() = suspendCancellableCoroutine { waiting ->
+        withController { if (waiting.isActive) waiting.resume(Unit) }
+    }
+
+    /** Lets the service go, so it can end: connected to it, the app would keep it (and its notification). */
+    fun release() {
+        future?.let(MediaController::releaseFuture)
+        controller = null
+        future = null
+        pending.clear()
+        queuedAhead = 0
+        lastIndex = -1
+        // Where the queue came from stays: the service writes it down once more as it closes.
+        _state.value = State(shuffle = shuffled, source = source, playlistId = playlistId)
+        updateArtworkColor(null)
+    }
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {

@@ -13,6 +13,7 @@ import com.onda.seaglass.account.Account
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.data.SelfUpdate
 import com.onda.seaglass.playback.PlayerController
+import com.onda.seaglass.playback.Widgets
 import com.onda.seaglass.ui.AppRoot
 import com.onda.seaglass.ui.Launch
 
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         if (leftAt == 0L || SystemClock.elapsedRealtime() - leftAt > 5 * 60_000) justOpened = true
         com.onda.seaglass.playback.PlaybackService.appClosed = false
+        PlayerController.connect()
         com.onda.seaglass.data.Downloads.setVisible(true)
         SelfUpdate.appOpened()
     }
@@ -85,6 +87,8 @@ class MainActivity : ComponentActivity() {
         leftAt = SystemClock.elapsedRealtime()
         com.onda.seaglass.data.Downloads.setVisible(false)
         SelfUpdate.appClosed()
+        // Back to the Home screen, where the widgets are: the theme or the language may be another now.
+        Widgets.refresh(this)
         super.onStop()
     }
 

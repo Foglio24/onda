@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets' names in the launcher's list, and what they show before Seaglass has drawn them. Everything else is in
+     L10n's tables, and these are the same words (WidgetsCheck compares them). -->
+<resources>
+    <string name="widget_playing_name">Playing now</string>
+    <string name="widget_playing_description">The song playing, with its controls.</string>
+    <string name="widget_quick_name">Quick play</string>
+    <string name="widget_quick_description">Your favorites, the last playlist or a radio with one tap.</string>
+    <string name="widget_nothing">Not playing</string>
+    <string name="widget_open">Open Seaglass</string>
+    <string name="widget_previous">Previous song</string>
+    <string name="widget_toggle">Play or pause</string>
+    <string name="widget_next">Next song</string>
+    <string name="widget_favourites">Favorites</string>
+    <string name="widget_playlist">Last playlist</string>
+    <string name="widget_radio">Radio</string>
+</resources>

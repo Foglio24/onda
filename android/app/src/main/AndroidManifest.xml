@@ -101,6 +101,33 @@
             </intent-filter>
         </receiver>
 
+        <!-- The Home screen's widgets, and their buttons. -->
+        <receiver
+            android:name=".playback.NowPlayingWidget"
+            android:exported="false"
+            android:label="@string/widget_playing_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_playing" />
+        </receiver>
+        <receiver
+            android:name=".playback.QuickPlayWidget"
+            android:exported="false"
+            android:label="@string/widget_quick_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick" />
+        </receiver>
+        <receiver
+            android:name=".playback.WidgetReceiver"
+            android:exported="false" />
+
         <!-- Android Auto: Seaglass plays music on the car's screen, with its covers from the provider. -->
         <meta-data
             android:name="com.google.android.gms.car.application"
