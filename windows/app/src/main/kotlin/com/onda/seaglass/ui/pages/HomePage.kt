@@ -83,6 +83,9 @@ private fun mixName(mix: DailyMix) = tr("Mix del giorno · %@", mix.artist)
 /** Something of the library one click away on the Home: Brani preferiti or a playlist. */
 private class Shortcut(val id: String, val title: String, val count: Int, val route: Route, val artwork: @Composable (Modifier, Dp) -> Unit)
 
+/** The songs picked, less those of the artists hidden since they were. */
+internal fun withoutHidden(picks: Load<List<Track>>): Load<List<Track>> = if (picks is Load.Done) Load.Done(HiddenArtists.keep(picks.value)) else picks
+
 /**
  * The Home, in each style's way, as on the iPhone and the Mac. Seaglass: the day's mixes large, the moods in a
  * row, then rows of covers. Classico: the library a click away on its green, the day's mix on its cover's
@@ -98,7 +101,8 @@ fun HomePage() {
     val hiddenArtists by HiddenArtists.names.collectAsState()
     val mixes = remember(Recommendations.today, liked, playlists, history.firstOrNull(), events.size, hiddenArtists) { Recommendations.dailyMixes() }
     var refresh by remember { mutableStateOf(0) }
-    val picks = load(refresh) { Recommendations.quickPicks(refresh > 0) }
+    val loaded = load(refresh) { Recommendations.quickPicks(refresh > 0) }
+    val picks = remember(loaded, hiddenArtists) { withoutHidden(loaded) }
     val scope = rememberCoroutineScope()
     /** What is starting (a mix, a mood): it shows a spinner, and another click waits for it. */
     var busy by remember { mutableStateOf<String?>(null) }

@@ -2,6 +2,8 @@ package com.onda.seaglass.ui
 
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.rounded.Shuffle
@@ -61,6 +63,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -82,6 +85,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import com.onda.seaglass.data.LyricLine
 import com.onda.seaglass.data.LyricsDelays
 import com.onda.seaglass.data.LyricsRomanizer
+import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.formatDuration
 import com.onda.seaglass.ui.pages.VerseDialog
 import kotlinx.coroutines.Dispatchers
@@ -175,7 +179,7 @@ fun NowPlayingPanel() {
  * with "mostra altro". One request per song's artist; nothing when the page can't be read.
  */
 @Composable
-private fun ArtistCard(track: com.onda.seaglass.model.Track) {
+private fun ArtistCard(track: Track) {
     val palette = LocalPalette.current
     val page by produceState<com.onda.seaglass.model.ArtistPage?>(null, track.artistId, track.primaryArtist) {
         value = null
@@ -214,7 +218,7 @@ private fun ArtistCard(track: com.onda.seaglass.model.Track) {
  * it (SongDetails); "Mostra tutto" opens "Informazioni sul brano". The song's own artists open their page.
  */
 @Composable
-private fun CreditsCard(track: com.onda.seaglass.model.Track) {
+private fun CreditsCard(track: Track) {
     val palette = LocalPalette.current
     val details by produceState<com.onda.seaglass.data.SongDetails?>(null, track.videoId) {
         value = null
@@ -248,7 +252,7 @@ private fun CreditsCard(track: com.onda.seaglass.model.Track) {
  * bright. A click on it, or on "Mostra testo", opens the lyrics in the panel. Nothing when there are none.
  */
 @Composable
-private fun LyricsPreviewCard(track: com.onda.seaglass.model.Track) {
+private fun LyricsPreviewCard(track: Track) {
     val palette = LocalPalette.current
     val lyrics by NowPlayingLyrics.state.collectAsState()
     val position by Player.position.collectAsState()
@@ -481,16 +485,13 @@ private fun rememberLatin(lines: List<String>?): List<String>? {
     return latin
 }
 
-/** Under the lyrics: a verse to share as an image, and where the lyrics come from. */
+/** Under the lyrics: a verse to share as an image, and where the lyrics come from ([sources]: its menu is open). */
 @Composable
-private fun LyricsFooter(track: com.onda.seaglass.model.Track?, lines: List<String>, light: Boolean) {
-    var sharing by remember { mutableStateOf<com.onda.seaglass.model.Track?>(null) }
+private fun LyricsFooter(lines: List<String>, light: Boolean, sources: Boolean, onSources: (Boolean) -> Unit, onShare: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (track != null && lines.any { it.isNotBlank() }) FooterChip(tr("Condividi una strofa"), light) { sharing = track }
-        LyricsSourceButton(light)
+        if (lines.any { it.isNotBlank() }) FooterChip(tr("Condividi una strofa"), light, onShare)
+        LyricsSourceButton(light, sources, onSources)
     }
-    // The song may change with the dialog open: its verse stays the one being picked.
-    sharing?.let { of -> val shown = remember(of) { lines }; VerseDialog(of, shown) { sharing = null } }
 }
 
 @Composable
@@ -523,14 +524,13 @@ internal fun LyricsDelayRow(delay: Double, onChange: (Double) -> Unit) {
 
 /** "Fonte del testo": every version of the song's lyrics that was found, and the one shown; and their time. The choices are remembered for the song. */
 @Composable
-private fun LyricsSourceButton(light: Boolean) {
+private fun LyricsSourceButton(light: Boolean, menu: Boolean, onMenu: (Boolean) -> Unit) {
     val palette = LocalPalette.current
     val versions by NowPlayingLyrics.versions.collectAsState()
     val chosen by NowPlayingLyrics.chosen.collectAsState()
-    var menu by remember { mutableStateOf(false) }
     Box {
-        FooterChip(tr("Fonte del testo"), light) { NowPlayingLyrics.findVersions(); menu = true }
-        DropdownMenu(menu, { menu = false }) {
+        FooterChip(tr("Fonte del testo"), light) { NowPlayingLyrics.findVersions(); onMenu(true) }
+        DropdownMenu(menu, { onMenu(false) }) {
             val all = versions
             val shown by NowPlayingLyrics.state.collectAsState()
             val delay by NowPlayingLyrics.delay.collectAsState()
@@ -548,7 +548,7 @@ private fun LyricsSourceButton(light: Boolean) {
             )
             DropdownMenuItem(
                 text = { Text(tr("Automatica") + " · " + tr("La migliore trovata"), color = if (chosen == null) palette.accent else palette.text) },
-                onClick = { menu = false; NowPlayingLyrics.choose(null) },
+                onClick = { onMenu(false); NowPlayingLyrics.choose(null) },
             )
             when {
                 all == null -> CircularProgressIndicator(Modifier.padding(16.dp).size(18.dp), color = palette.accent, strokeWidth = 2.dp)
@@ -561,7 +561,7 @@ private fun LyricsSourceButton(light: Boolean) {
                                 color = if (chosen == version.id) palette.accent else palette.text,
                             )
                         },
-                        onClick = { menu = false; NowPlayingLyrics.choose(version) },
+                        onClick = { onMenu(false); NowPlayingLyrics.choose(version) },
                     )
                 }
             }
@@ -594,6 +594,7 @@ private fun sungWords(line: LyricLine, playing: Boolean, waiting: Color): Annota
  * a line goes there; plain ones are shown as they are. With the translation on, each line has its
  * translation under it, and before it how it's read in Latin letters if the user wants that too. [compact] is the side panel, otherwise the full player.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LyricsPanel(compact: Boolean, light: Boolean = false) {
     val palette = LocalPalette.current
@@ -610,6 +611,14 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
     val translation = rememberTranslation(state.current?.videoId, lines)
     val translated = (translation as? Translation.Done)?.lines
     val latin = rememberLatin(lines)
+    // Kept here, above the lines, which come and go as they scroll and as the song changes. The verse being picked
+    // stays that song's; the menu is of the song playing, and closes with it.
+    var sharing by remember { mutableStateOf<Pair<Track, List<String>>?>(null) }
+    var sources by remember(state.current?.videoId) { mutableStateOf(false) }
+    val footer = @Composable {
+        LyricsFooter(lines.orEmpty(), light, sources, { sources = it }) { state.current?.let { sharing = it to lines.orEmpty() } }
+    }
+    sharing?.let { (track, verses) -> VerseDialog(track, verses) { sharing = null } }
     Column(Modifier.fillMaxSize().padding(horizontal = if (compact) 16.dp else 8.dp)) {
         if (compact) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -653,17 +662,21 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
                         }
                         Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
                     }
-                    LyricsFooter(state.current, current.text.lines(), light)
+                    footer()
                 }
                 is LyricsState.Synced -> {
                     val lyricLines = current.lines
                     val active = lyricLines.indexOfLast { it.time <= position + 0.25 }.coerceAtLeast(0)
                     val list = rememberLazyListState()
-                    LaunchedEffect(active) {
+                    var wheelAt by remember { mutableStateOf<Long?>(null) }
+                    LaunchedEffect(active, sources, wheelAt) {
+                        // Still while the lyrics' time is being set, and for a moment after the wheel: the buttons are at the end.
+                        if (sources) return@LaunchedEffect
+                        wheelAt?.let { delay(it + 4_000 - System.nanoTime() / 1_000_000) }
                         // Keeps the line being sung a third of the way down.
                         list.animateScrollToItem(maxOf(0, active - 2))
                     }
-                    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 18.dp)) {
+                    LazyColumn(Modifier.fillMaxSize().onPointerEvent(PointerEventType.Scroll) { wheelAt = System.nanoTime() / 1_000_000 }, state = list, verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 18.dp)) {
                         item { Spacer(Modifier.height(16.dp)) }
                         itemsIndexed(lyricLines) { index, line ->
                             val past = index < active
@@ -689,7 +702,7 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
                                 }
                             }
                         }
-                        item { LyricsFooter(state.current, lines.orEmpty(), light) }
+                        item { footer() }
                         item { Spacer(Modifier.height(200.dp)) }
                     }
                 }

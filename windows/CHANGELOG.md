@@ -12,6 +12,7 @@
 - **The sleep timer brings the music down little by little** in its last twenty seconds instead of stopping it at once. The volume slider stays where it is, and the next song starts at its usual volume.
 
 ### Fixed
+- The lyrics wait four seconds after you turn the wheel before going back to the line being sung: their end, with its buttons, was hard to reach.
 - Changing song quickly could show "no lyrics" for a moment, from the search of the song before.
 
 ### Not here yet

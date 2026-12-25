@@ -38,6 +38,7 @@ import com.onda.seaglass.data.MonthlyRecap
 import com.onda.seaglass.data.NowPlayingLyrics
 import com.onda.seaglass.data.RecapPeriod
 import com.onda.seaglass.model.Track
+import com.onda.seaglass.ui.pages.Load
 import com.onda.seaglass.ui.pages.RecapPage
 import com.onda.seaglass.ui.pages.RecapStoryCard
 import com.onda.seaglass.ui.pages.SettingsPage
@@ -45,6 +46,8 @@ import com.onda.seaglass.ui.pages.SharedStory
 import com.onda.seaglass.ui.pages.VerseDialog
 import com.onda.seaglass.ui.pages.VersePicker
 import com.onda.seaglass.ui.pages.VerseStory
+import com.onda.seaglass.ui.pages.value
+import com.onda.seaglass.ui.pages.withoutHidden
 import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -135,6 +138,57 @@ class ScreensTest {
         assertEquals(0.0, LyricsDelays[song.videoId], "another version starts from its own times")
         Prefs.latinLyrics.value = false
         onNodeWithText("Condividi una strofa").assertDoesNotExist()
+    }
+
+    /** Forty lines four seconds apart, the first one sung at [from]. */
+    private fun fortyLines(from: Double) = LyricsState.Synced(List(40) { LyricLine(it, from + it * 4.0, "Riga di prova ${it + 1}") })
+
+    /** The panel with the song's lyrics at their end, where the buttons are. */
+    private fun ComposeUiTest.lyricsAtTheirEnd() {
+        Player.play(listOf(song, song.copy(videoId = "screens-b", title = "Un'altra")), 0, "Prova")
+        waitUntil(timeoutMillis = 5_000) { Player.state.value.current?.videoId == song.videoId }
+        waitUntil(timeoutMillis = 20_000) { NowPlayingLyrics.state.value !is LyricsState.Loading }
+        NowPlayingLyrics.show(fortyLines(from = -200.0), 0.0)
+        setContent { SeaglassTheme { Box(Modifier.background(LocalPalette.current.card)) { LyricsPanel(compact = true) } } }
+        waitUntil(timeoutMillis = 5_000) { runCatching { onNodeWithText("Condividi una strofa").assertIsDisplayed() }.isSuccess }
+    }
+
+    @Test
+    fun theVersesDialogStaysWhenTheLyricsMoveOnAndTheSongChanges() = runDesktopComposeUiTest(width = 500, height = 800) {
+        lyricsAtTheirEnd()
+        onNodeWithText("Condividi una strofa").performClick()
+        onNodeWithText("Scegli almeno una riga").assertExists()
+        // The first line is the one sung: the list goes back up, away from its buttons.
+        NowPlayingLyrics.show(fortyLines(from = 0.0), 0.0)
+        waitForIdle()
+        onNodeWithText("Scegli almeno una riga").assertExists()
+        Player.next()
+        waitUntil(timeoutMillis = 5_000) { Player.state.value.current?.videoId == "screens-b" }
+        // What the app's own watcher of the songs shows first.
+        NowPlayingLyrics.show(LyricsState.Loading, 0.0)
+        waitForIdle()
+        onNodeWithText("Riga di prova 2").assertExists().performClick()
+        onNodeWithText("Crea l'immagine").assertExists()
+    }
+
+    @Test
+    fun theLyricsWaitWhileTheirTimeIsBeingSet() = runDesktopComposeUiTest(width = 500, height = 800) {
+        lyricsAtTheirEnd()
+        onNodeWithText("Fonte del testo").performClick()
+        onNodeWithContentDescription("Mostra il testo dopo").assertExists()
+        NowPlayingLyrics.show(fortyLines(from = 0.0), 0.0)
+        waitForIdle()
+        onNodeWithContentDescription("Mostra il testo dopo").assertExists().performClick()
+        assertEquals(0.5, NowPlayingLyrics.delay.value)
+    }
+
+    @Test
+    fun aHiddenArtistLeavesThePicksOnScreen() {
+        val picks = Load.Done(listOf(song, song.copy(videoId = "screens-c", artists = listOf("Marea"))))
+        assertEquals(2, withoutHidden(picks).value?.size)
+        HiddenArtists.hide("Le Onde")
+        assertEquals(listOf("screens-c"), withoutHidden(picks).value?.map { it.videoId })
+        HiddenArtists.show("Le Onde")
     }
 
     @Test
