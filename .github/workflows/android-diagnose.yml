@@ -16,8 +16,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [published, asis, nobuttons]
-        copy: [1, 2, 3, 4]
+        include:
+          - { variant: plainsave, copy: 1 }
+          - { variant: plainsave, copy: 2 }
+          - { variant: plainsave, copy: 3 }
+          - { variant: plainsave, copy: 4 }
+          - { variant: published-lower, copy: 1 }
+          - { variant: published-lower, copy: 2 }
+          - { variant: published-lower, copy: 3 }
+          - { variant: nosegment, copy: 1 }
+          - { variant: nosegment, copy: 2 }
+          - { variant: oldglass, copy: 1 }
+          - { variant: oldglass, copy: 2 }
+          - { variant: asis, copy: 1 }
     defaults:
       run:
         working-directory: android
@@ -31,7 +42,7 @@ jobs:
       - name: Install the Android 17 SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
       - name: The version already published
-        if: matrix.variant == 'published'
+        if: startsWith(matrix.variant, 'published')
         working-directory: .
         run: |
           git fetch --depth=1 origin 6c1174c69124e2a68d793d40a6241ebd3389dc04
@@ -67,6 +78,10 @@ jobs:
               sub("Glass.kt", ("if (state != null) Modifier.hazeGlass(", "if (state != null) hazeGlass("), ("else Modifier.background(if (dark) Color(0xCC1C1C24)", "else background(if (dark) Color(0xCC1C1C24)"))
           elif variant == "nostory":
               sub(recap, ("{ recap?.let { RecapStoryCard(it, tint) } }", "{ Text(\"story\") }"))
+          elif variant == "plainsave":
+              sub("SharedPicture.kt", ("        PillButton(tr(\"Salva\"), Icons.Rounded.Download, Modifier.weight(1f)) {", "        PillButton(tr(\"Salva\"), Icons.Rounded.Download, Modifier.weight(1f), filled = true) {"))
+          elif variant == "published-lower":
+              sub(recap, ("            item {\n                // Drawn at three pixels", "            item { Spacer(Modifier.height(36.dp)) }\n            item {\n                // Drawn at three pixels"))
           elif variant == "nobuttons":
               sub(recap, ("            if (recap != null) item {", "            if (recap != null && picking) item {"))
           PY
@@ -99,7 +114,7 @@ jobs:
             done
             adb exec-out screencap -p > $out/$1.png; echo "$(date +%T) $1: $(stat -c %s $out/$1.png) bytes"
           }
-          sudo apt-get install -y gdb > /dev/null 2>&1
+          sudo apt-get update > /dev/null 2>&1; sudo apt-get install -y gdb 2>&1 | tail -1
           shot 00-library 12 --es scene library
           for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do
             shot $n-recap 9 --es scene recap
