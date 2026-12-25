@@ -28,13 +28,16 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
 import com.onda.seaglass.account.Account
+import com.onda.seaglass.account.SecureStore
 import com.onda.seaglass.audio.Equalizer
 import com.onda.seaglass.audio.Player
 import com.onda.seaglass.core.L10n
+import com.onda.seaglass.core.Paths
 import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.ListenBrainz
 import com.onda.seaglass.data.LocalMusic
 import com.onda.seaglass.data.NowPlayingLyrics
 import com.onda.seaglass.data.Recommendations
@@ -44,13 +47,34 @@ import com.onda.seaglass.ui.SeaglassTheme
 import com.onda.seaglass.ui.SpaceBar
 import com.onda.seaglass.ui.Shell
 import com.onda.seaglass.update.AppUpdater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.awt.Dimension
+import java.io.File
 import kotlin.system.exitProcess
+
+/** ListenBrainz's token is kept with DPAPI (a process of Windows's): read away from the start of the app. */
+private fun connectListenBrainz() {
+    val settings = object : ListenBrainz.Store {
+        override fun get(key: String) = Prefs.store.string(key)
+        override fun set(key: String, value: String?) = Prefs.store.set(key, value)
+    }
+    val secrets = object : ListenBrainz.Store {
+        override fun get(key: String) = SecureStore.get(key)
+        override fun set(key: String, value: String?) = SecureStore.set(key, value)
+    }
+    CoroutineScope(Dispatchers.IO).launch {
+        ListenBrainz.init(File(Paths.data, "listenbrainz-pending.json"), settings, secrets, "Seaglass (Windows)", BuildConfig.VERSION)
+        ListenBrainz.start()
+    }
+}
 
 fun main(args: Array<String>) {
     if ("--self-test" in args) exitProcess(SelfTest.run())
     if (!WindowsIntegration.claimSingleInstance(args)) exitProcess(0)
     L10n.load(Prefs.language.value)
+    Prefs.loadLists()
     Library.init()
     com.onda.seaglass.data.ListeningLog.init()
     com.onda.seaglass.data.RecentSearches.init()
@@ -63,6 +87,7 @@ fun main(args: Array<String>) {
     NowPlayingLyrics.init()
     Account.init()
     com.onda.seaglass.data.LastFM.init()
+    connectListenBrainz()
     AppUpdater.start()
     com.onda.seaglass.data.NewReleases.start()
     WindowsIntegration.startMediaKeys()

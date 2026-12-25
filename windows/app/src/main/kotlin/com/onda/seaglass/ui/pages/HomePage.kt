@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.onda.seaglass.audio.Player
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.DailyMix
+import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.ListeningLog
 import com.onda.seaglass.data.Mood
@@ -94,7 +95,8 @@ fun HomePage() {
     val liked by Library.liked.collectAsState()
     val playlists by Library.playlists.collectAsState()
     val events by ListeningLog.events.collectAsState()
-    val mixes = remember(Recommendations.today, liked, playlists, history.firstOrNull(), events.size) { Recommendations.dailyMixes() }
+    val hiddenArtists by HiddenArtists.names.collectAsState()
+    val mixes = remember(Recommendations.today, liked, playlists, history.firstOrNull(), events.size, hiddenArtists) { Recommendations.dailyMixes() }
     var refresh by remember { mutableStateOf(0) }
     val picks = load(refresh) { Recommendations.quickPicks(refresh > 0) }
     val scope = rememberCoroutineScope()

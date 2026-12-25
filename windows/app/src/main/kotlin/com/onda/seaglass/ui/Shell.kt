@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Folder
@@ -96,7 +97,7 @@ import com.onda.seaglass.ui.pages.HistoryPage
 import com.onda.seaglass.ui.pages.HomePage
 import com.onda.seaglass.ui.pages.LikedPage
 import com.onda.seaglass.ui.pages.LocalSongsPage
-import com.onda.seaglass.ui.pages.MonthlyRecapPage
+import com.onda.seaglass.ui.pages.RecapPage
 import com.onda.seaglass.ui.pages.SmartCollection
 import com.onda.seaglass.ui.pages.SmartCollectionPage
 import com.onda.seaglass.ui.pages.LibraryAddButton
@@ -383,7 +384,7 @@ private fun MainPanel() {
                 Route.History -> HistoryPage()
                 Route.LocalSongs -> LocalSongsPage()
                 is Route.Smart -> SmartCollectionPage(route.key)
-                Route.Recap -> MonthlyRecapPage()
+                is Route.Recap -> RecapPage(route.year)
                 is Route.Artist -> ArtistPageView(route)
                 is Route.Album -> AlbumPageView(route.id)
                 is Route.RemotePlaylist -> RemotePlaylistPageView(route)
@@ -438,8 +439,10 @@ private fun LibraryPanel(collapsed: Boolean) {
             add(LibraryEntry("smart:${kind.key}", kind.title, tr("%lld brani", kind.tracks(liked, history, events).size), Route.Smart(kind.key), icon = kind.icon,
                 tile = Brush.linearGradient(listOf(mixBlack(kind.tint, 0.35f), kind.tint))))
         }
-        add(LibraryEntry("recap", tr("Riepilogo del mese"), tr("Scheda da salvare o condividere"), Route.Recap, icon = Icons.Rounded.BarChart,
+        add(LibraryEntry("recap", tr("Riepilogo del mese"), tr("Scheda da salvare o condividere"), Route.Recap(), icon = Icons.Rounded.BarChart,
             tile = Brush.linearGradient(listOf(Color(0xFF8A3A00), Color(0xFFFF9500)))))
+        add(LibraryEntry("year", tr("Il tuo anno"), tr("Scheda da salvare o condividere"), Route.Recap(year = true), icon = Icons.Rounded.EmojiEvents,
+            tile = Brush.linearGradient(listOf(Color(0xFF8A0D45), Color(0xFFFF375F)))))
         playlists.forEach { playlist ->
             add(LibraryEntry("playlist:${playlist.id}", playlist.name, tr("Playlist · %lld brani", playlist.tracks.size), Route.Playlist(playlist.id),
                 artwork = playlist.tracks.firstOrNull()?.resized(120), icon = Icons.AutoMirrored.Rounded.QueueMusic))

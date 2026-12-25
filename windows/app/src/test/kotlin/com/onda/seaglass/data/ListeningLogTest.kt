@@ -1,7 +1,10 @@
 package com.onda.seaglass.data
 
+import com.onda.seaglass.core.Paths
 import com.onda.seaglass.model.Track
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -58,6 +61,37 @@ class ListeningLogTest {
         ListeningLog.remove(setOf("a"))
         assertEquals(listOf("b"), ListeningLog.events.value.map { it.videoId }, "removed from the history: forgotten here too")
         ListeningLog.remove()
+    }
+
+    private fun until(condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!condition() && System.currentTimeMillis() < end) Thread.sleep(20)
+        assertTrue(condition())
+    }
+
+    /** A log grown full: its oldest plays move to the archive, and the recap still finds them all. */
+    @Test
+    fun nothingIsLostWhenTheLogIsFull() {
+        val file = File(Paths.data, "listening.json")
+        // As an earlier version left it: full.
+        val before = (1..3200).map { ListenEvent("v$it", "Artista", it * 1000L, 100.0, 200.0, false, "Brano $it") }
+        file.parentFile.mkdirs()
+        file.writeText(JSONArray(before.map { it.toJson() }).toString())
+        ListeningLog.init()
+        assertEquals(before, ListeningLog.events.value, "read as it was")
+        ListeningLog.start(track("nuovo"), resuming = false)
+        ListeningLog.listened(33.0)
+        until { ListeningLog.events.value.size == 3000 }
+        ListeningLog.close()
+        assertEquals("nuovo", ListeningLog.events.value.last().videoId)
+        assertEquals(33.0, ListeningLog.events.value.last().listened, "the play going on isn't disturbed")
+        val all = runBlocking { ListeningLog.everything() }
+        assertEquals(before.map { it.videoId } + "nuovo", all.map { it.videoId }, "every play, once, in order")
+        until { JSONArray(file.readText()).length() == 3000 }
+        ListeningLog.remove(setOf("v1", "v3200"))
+        assertEquals(3199, runBlocking { ListeningLog.everything() }.size, "removed from the history: from the archive too")
+        ListeningLog.remove()
+        assertEquals(0, runBlocking { ListeningLog.everything() }.size)
     }
 
     @Test

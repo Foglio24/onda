@@ -1,5 +1,7 @@
 package com.onda.seaglass.core
 
+import com.onda.seaglass.data.HiddenArtists
+import com.onda.seaglass.data.LyricsDelays
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
@@ -42,6 +44,12 @@ class JsonStore(private val file: File) {
 
 /** The app's settings, each as a flow the interface follows. */
 object Prefs {
+    /** What keeps its own list in the settings, as text: the hidden artists and each song's lyrics delay. */
+    fun loadLists() {
+        HiddenArtists.load(store.string("recommendations.hiddenArtists")) { store.set("recommendations.hiddenArtists", it) }
+        LyricsDelays.load(store.string("lyrics.delays")) { store.set("lyrics.delays", it) }
+    }
+
     val store: JsonStore by lazy { JsonStore(File(Paths.data, "settings.json")) }
 
     class Setting<T>(private val key: String, default: T, private val read: (JsonStore, String, T) -> T) {
@@ -163,6 +171,8 @@ object Prefs {
         lyricsChoices.value = all.takeLast(MOST_LYRICS_CHOICES).joinToString("\n") { "${it[0]}\t${it[1]}" }
     }
 
+    /** "Testo in lettere latine". */
+    val latinLyrics = bool("lyrics.latin", false)
     val lyricsTranslate = bool("lyrics.translate", false)
     /** The language lyrics are translated into; empty for the app's. */
     val translationTarget = Setting("lyrics.translationTarget", "") { s, k, d -> s.string(k) ?: d }

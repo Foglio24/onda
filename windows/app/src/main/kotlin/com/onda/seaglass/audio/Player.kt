@@ -5,9 +5,11 @@ import com.onda.seaglass.core.Log
 import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Downloads
+import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.LocalMusic
+import com.onda.seaglass.data.Recommendations
 import com.onda.seaglass.data.SongCache
 import com.onda.seaglass.data.Streams
 import com.onda.seaglass.model.Track
@@ -483,7 +485,7 @@ object Player {
 
     // MARK: Sleep timer
 
-    /** Stops the music in [minutes] (0: off; -1: at the end of the song). */
+    /** Stops the music in [minutes], going down little by little at the end (0: off; -1: at the end of the song). */
     fun setSleepTimer(minutes: Int) {
         sleepJob?.cancel()
         when {
@@ -492,10 +494,16 @@ object Player {
             else -> {
                 val at = System.currentTimeMillis() + minutes * 60_000L
                 _state.value = _state.value.copy(sleepAt = at, sleepAtEnd = false)
+                val clock = { System.nanoTime() / 1_000_000 }
                 sleepJob = scope.launch(Dispatchers.Main) {
-                    delay(minutes * 60_000L)
-                    pause()
-                    _state.value = _state.value.copy(sleepAt = 0)
+                    SleepFade.run(
+                        end = clock() + minutes * 60_000L, now = clock, wait = { delay(it) }, fades = { true },
+                        quiet = { engine.quiet = it }, minutes = {},
+                        pause = {
+                            pause()
+                            _state.value = _state.value.copy(sleepAt = 0)
+                        },
+                    )
                 }
             }
         }
@@ -722,7 +730,8 @@ object Player {
             withContext(Dispatchers.Main) {
                 val current = _state.value
                 val known = current.queue.map { it.track.videoId }.toSet()
-                val fresh = radio.filter { it.videoId !in known }.take(25)
+                val fresh = Recommendations.suitable(radio).filter { it.videoId !in known }
+                    .ifEmpty { HiddenArtists.keep(radio).filter { it.videoId !in known } }.take(25)
                 if (fresh.isEmpty()) return@withContext
                 _state.value = current.copy(queue = current.queue + fresh.map { QueueEntry(it) })
                 if (andPlay) jump(current.queue.size) else prepareNext()
@@ -791,7 +800,7 @@ object Player {
         }
     }
 
-    // Last.fm: the song is scrobbled once it has been listened to for half its length or 4 minutes.
+    // Last.fm and ListenBrainz: the song goes there once it has been listened to for half its length or 4 minutes.
     private var listeningTo: String? = null
     private var listened = 0.0
     private var startedAt = 0L
@@ -807,6 +816,7 @@ object Player {
             startedAt = System.currentTimeMillis()
             scrobbled = false
             com.onda.seaglass.data.LastFM.nowPlaying(track)
+            com.onda.seaglass.data.ListenBrainz.nowPlaying(track)
         }
         val step = position - _position.value
         if (_state.value.isPlaying && step > 0 && step < 1.5) {
@@ -817,6 +827,7 @@ object Player {
         if (!scrobbled && length > 30 && listened >= minOf(length / 2, 240.0)) {
             scrobbled = true
             com.onda.seaglass.data.LastFM.scrobble(track, startedAt)
+            com.onda.seaglass.data.ListenBrainz.listened(track, startedAt)
         }
     }
 

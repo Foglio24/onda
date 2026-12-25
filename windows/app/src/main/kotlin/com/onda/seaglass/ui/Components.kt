@@ -4,6 +4,8 @@ package com.onda.seaglass.ui
 
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.PersonOff
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.shadow
@@ -48,6 +50,7 @@ import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.WorkspacePremium
+import com.onda.seaglass.data.HiddenArtists
 import kotlinx.coroutines.launch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -296,6 +299,14 @@ fun TrackMenu(track: Track, expanded: Boolean, onDismiss: () -> Unit, extra: (@C
                 item(tr("Rimuovi download"), Icons.Rounded.RemoveCircleOutline) { Downloads.remove(track) }()
             }
             if (track.primaryArtist.isNotEmpty()) item(tr("Vai all'artista"), Icons.Rounded.Person) { Nav.open(Route.Artist(track.artistId, track.primaryArtist)) }()
+            val artist = track.primaryArtist
+            if (artist.isNotEmpty()) {
+                val hidden = HiddenArtists.isHidden(artist)
+                item(if (hidden) tr("Consigliami di nuovo %@", artist) else tr("Non consigliarmi più %@", artist), if (hidden) Icons.Rounded.PersonAdd else Icons.Rounded.PersonOff) {
+                    if (hidden) HiddenArtists.show(artist) else HiddenArtists.hide(artist)
+                    Nav.toast(if (hidden) tr("%@ può tornare in radio e consigli.", artist) else tr("%@ non comparirà più in radio e consigli.", artist))
+                }()
+            }
             track.albumId?.let { album -> item(tr("Vai all'album"), Icons.Rounded.Album) { Nav.open(Route.Album(album)) }() }
             item(tr("Informazioni sul brano"), Icons.Rounded.Info) { Nav.open(Route.SongInfo(track)) }()
             item(tr("Copia link"), Icons.Rounded.Link) {

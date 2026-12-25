@@ -377,6 +377,8 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
         private set
     /** 0…1, the player's volume slider (applied with a ramp, so it never clicks). */
     @Volatile var volume = 0.8f
+    /** 0…1, over the volume: the sleep timer brings the music down with it and the slider stays where it is. */
+    @Volatile var quiet = 1f
     /** Seconds of the crossfade between songs; 0 = gapless. */
     @Volatile var crossfade = 0.0
     /**
@@ -610,7 +612,7 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
             equalizer.process(mix, frames)
             if (SoundParameters.state.anySwitchedOn) sound.process(mix, frames)
             // The volume moves to its new value across the block, so a change never clicks.
-            val target = volume * volume
+            val target = volume * volume * quiet
             val start = appliedVolume
             for (frame in 0 until frames) {
                 val level = start + (target - start) * (frame + 1) / frames

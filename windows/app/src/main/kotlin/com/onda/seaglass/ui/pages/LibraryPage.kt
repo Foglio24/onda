@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
@@ -149,8 +150,10 @@ fun PlaylistsPage() {
             Entry("smart:" + kind.key, kind.title, tr("%lld brani", kind.tracks(liked, history, events).size), Route.Smart(kind.key)) { modifier, large ->
                 SymbolArtwork(kind.icon, kind.tint, modifier, if (large) 64.dp else 26.dp)
             }
-        } + Entry("recap", tr("Riepilogo del mese"), tr("Scheda da salvare o condividere"), Route.Recap) { modifier, large ->
+        } + Entry("recap", tr("Riepilogo del mese"), tr("Scheda da salvare o condividere"), Route.Recap()) { modifier, large ->
             SymbolArtwork(Icons.Rounded.BarChart, Color(0xFFFF9500), modifier, if (large) 64.dp else 26.dp)
+        } + Entry("year", tr("Il tuo anno"), tr("Scheda da salvare o condividere"), Route.Recap(year = true)) { modifier, large ->
+            SymbolArtwork(Icons.Rounded.EmojiEvents, Color(0xFFFF375F), modifier, if (large) 64.dp else 26.dp)
         }
     } else {
         playlists.map { playlist ->

@@ -69,7 +69,7 @@ object NewReleases {
     private suspend fun check() {
         val found = LinkedHashMap<String, List<Release>>()
         // One page after the other: it isn't urgent, and YouTube isn't hurried.
-        for ((id, name) in artists(Library.history.value, Library.liked.value, MOST_ARTISTS)) {
+        for ((id, name) in artists(HiddenArtists.keep(Library.history.value), HiddenArtists.keep(Library.liked.value), MOST_ARTISTS)) {
             found[id] = try {
                 releases(InnerTube.artist(id), id, name)
             } catch (cancelled: CancellationException) {

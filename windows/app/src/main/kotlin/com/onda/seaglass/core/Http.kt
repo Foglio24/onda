@@ -23,8 +23,8 @@ object Http {
         .retryOnConnectionFailure(true)
         .build()
 
-    /** Runs [request] off the main thread; the response body is read by [read]. */
-    suspend fun <T> send(request: Request, read: (Response) -> T): T = withContext(Dispatchers.IO) {
+    /** Runs [request] off the main thread; the response body is read by [read]. [client]: one made from this one, with other limits. */
+    suspend fun <T> send(request: Request, client: OkHttpClient = this.client, read: (Response) -> T): T = withContext(Dispatchers.IO) {
         val call = client.newCall(request)
         val response = suspendCancellableCoroutine { continuation ->
             continuation.invokeOnCancellation { call.cancel() }

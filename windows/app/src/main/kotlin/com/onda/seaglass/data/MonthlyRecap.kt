@@ -1,19 +1,37 @@
 package com.onda.seaglass.data
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
+/** What a recap is of: a month, or a whole year. */
+sealed interface RecapPeriod {
+    val start: LocalDate
+    /** The day after its last. */
+    val end: LocalDate
+
+    data class Month(val month: YearMonth) : RecapPeriod {
+        override val start: LocalDate get() = month.atDay(1)
+        override val end: LocalDate get() = month.plusMonths(1).atDay(1)
+    }
+
+    data class Year(val year: Int) : RecapPeriod {
+        override val start: LocalDate get() = LocalDate.of(year, 1, 1)
+        override val end: LocalDate get() = LocalDate.of(year + 1, 1, 1)
+    }
+}
+
 /**
- * A month of listening as the listening log recorded it on this computer, as the iPhone's MonthlyRecap: only
- * what the log holds (plays with their artist, length listened and title), nothing estimated.
+ * A month or a year of listening as the listening log recorded it on this device, as the iPhone's
+ * MonthlyRecap: only what the log and its archive hold (plays with their artist, length listened and title),
+ * nothing estimated. The same file on Android and Windows.
  */
 data class MonthlyRecap(
-    /** The month and the part of it the log covers: from its start, or from the log's first play inside it. */
-    val month: YearMonth,
-    /** Milliseconds; null when the log holds nothing up to the month's end. */
+    val period: RecapPeriod,
+    /** The part of the period the log covers, from its start or from the log's first play inside it: milliseconds; null when the log holds nothing up to its end. */
     val coveredFrom: Long?,
-    /** The log's first play on this computer (null: it holds none). */
+    /** The log's first play on this device (null: it holds none). */
     val logStart: Long?,
     val listens: Int,
     val minutes: Int,
@@ -21,8 +39,10 @@ data class MonthlyRecap(
     val topArtists: List<Artist>,
     /** The most listened songs whose title is known. */
     val topSongs: List<Song>,
-    /** Artists listened to this month and never before in the log; null when the log doesn't reach back before the month. */
+    /** Artists listened to in the period and never before in the log; null when the log doesn't reach back before it. */
     val discoveries: List<String>?,
+    /** A year's minutes in each of its months; empty for a month. */
+    val minutesByMonth: List<Int> = emptyList(),
 ) {
     data class Artist(val name: String, val listens: Int, val minutes: Int)
 
@@ -30,8 +50,11 @@ data class MonthlyRecap(
 
     val hasFewListens: Boolean get() = listens < FEW_LISTENS
 
+    /** The year's month with the most minutes, from 1; null for a month, and for a year without listening. */
+    val busiestMonth: Int? get() = minutesByMonth.withIndex().maxByOrNull { it.value }?.takeIf { it.value > 0 }?.let { it.index + 1 }
+
     companion object {
-        /** Fewer listens than this make a month with few listens: no ranking is shown for it. */
+        /** Fewer listens than this are few: no ranking is shown for them. */
         const val FEW_LISTENS = 10
 
         /**
@@ -56,20 +79,23 @@ data class MonthlyRecap(
             return result
         }
 
-        /** The recap of [month]. [title] finds a song's title for a play recorded without one (from the library). */
+        fun make(events: List<ListenEvent>, month: YearMonth, zone: ZoneId = ZoneId.systemDefault(), title: (String) -> String? = { null }): MonthlyRecap =
+            make(events, RecapPeriod.Month(month), zone, title)
+
+        /** The recap of [period]. [title] finds a song's title for a play recorded without one (from the library). */
         fun make(
             events: List<ListenEvent>,
-            month: YearMonth,
+            period: RecapPeriod,
             zone: ZoneId = ZoneId.systemDefault(),
             title: (String) -> String? = { null },
         ): MonthlyRecap {
-            val start = month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-            val end = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val start = period.start.atStartOfDay(zone).toInstant().toEpochMilli()
+            val end = period.end.atStartOfDay(zone).toInstant().toEpochMilli()
             val plays = merged(events.sortedBy { it.date })
             val logStart = plays.firstOrNull()?.date
-            val inMonth = plays.filter { it.date in start until end }
-            val counted = inMonth.filter(ListenHistory::counts)
-            val seconds = inMonth.sumOf { maxOf(0.0, it.listened) }
+            val inPeriod = plays.filter { it.date in start until end }
+            val counted = inPeriod.filter(ListenHistory::counts)
+            val seconds = inPeriod.sumOf { maxOf(0.0, it.listened) }
 
             class ArtistEntry(val name: String, var listens: Int = 0, var seconds: Double = 0.0)
             val byArtist = LinkedHashMap<String, ArtistEntry>()
@@ -105,10 +131,18 @@ data class MonthlyRecap(
                 null
             }
             val coveredFrom = logStart?.let { maxOf(it, start) }?.takeIf { it < end }
+            val byMonth = if (period is RecapPeriod.Year) {
+                val totals = DoubleArray(12)
+                for (play in inPeriod) totals[Instant.ofEpochMilli(play.date).atZone(zone).monthValue - 1] += maxOf(0.0, play.listened)
+                totals.map { Math.round(it / 60).toInt() }
+            } else {
+                emptyList()
+            }
             return MonthlyRecap(
-                month = month, coveredFrom = coveredFrom, logStart = logStart, listens = counted.size,
+                period = period, coveredFrom = coveredFrom, logStart = logStart, listens = counted.size,
                 minutes = Math.round(seconds / 60).toInt(), artistCount = byArtist.size,
-                topArtists = artists.take(5), topSongs = songs.take(3), discoveries = discoveries,
+                topArtists = artists.take(5), topSongs = songs.take(if (period is RecapPeriod.Year) 5 else 3), discoveries = discoveries,
+                minutesByMonth = byMonth,
             )
         }
 
@@ -119,6 +153,10 @@ data class MonthlyRecap(
             for (event in events) months += YearMonth.from(Instant.ofEpochMilli(event.date).atZone(zone))
             return months.sortedDescending()
         }
+
+        /** The years with plays, the most recent first (the current one always first). */
+        fun years(events: List<ListenEvent>, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): List<Int> =
+            months(events, now, zone).map { it.year }.distinct()
 
         /** Artists as one whatever their case and spacing. */
         private fun key(name: String): String = name.trim().lowercase()

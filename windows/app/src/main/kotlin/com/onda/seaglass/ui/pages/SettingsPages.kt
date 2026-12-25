@@ -1,5 +1,7 @@
 package com.onda.seaglass.ui.pages
 
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -81,6 +83,8 @@ import com.onda.seaglass.audio.Player
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.HiddenArtists
+import com.onda.seaglass.data.ListenBrainz
 import com.onda.seaglass.data.LyricsSource
 import com.onda.seaglass.data.NewReleases
 import com.onda.seaglass.data.SongCache
@@ -336,15 +340,23 @@ fun SettingsPage() {
                 detail = tr("Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione sotto il suo testo."),
             ) { Prefs.lyricsSource.value = it }
             Toggle(tr("Scarica anche i testi"), tr("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione."), saveLyrics) { Prefs.saveLyrics.value = it }
+            val latin by Prefs.latinLyrics.state.collectAsState()
+            Toggle(tr("Testo in lettere latine"), tr("Sotto le righe in cirillico, greco e coreano, come si leggono."), latin) { Prefs.latinLyrics.value = it }
         }
 
         SectionHeader(tr("Last.fm"))
         Group { LastFMSettings() }
 
+        SectionHeader("ListenBrainz")
+        Group { ListenBrainzSettings() }
+
         SectionHeader(tr("Catalogo"))
         Group {
             Toggle(tr("Escludi i mix lunghi"), tr("Le compilation di oltre 20 minuti caricate come brani restano fuori da ricerche e consigli."), skipMixes) { Prefs.skipLongMixes.value = it }
         }
+
+        SectionHeader(tr("Artisti nascosti"))
+        Group { HiddenArtistsSettings() }
 
         SectionHeader(tr("Windows"))
         Group {
@@ -755,6 +767,58 @@ private fun LastFMSettings() {
         }
     }
     SettingRow(tr("Modifica chiavi API"), onClick = { editing = true })
+}
+
+/** ListenBrainz: the token of the user's own page there. */
+@Composable
+private fun ListenBrainzSettings() {
+    val palette = LocalPalette.current
+    val username by ListenBrainz.username.collectAsState()
+    val pending by ListenBrainz.pending.collectAsState()
+    val sending by ListenBrainz.sending.collectAsState()
+    val scope = rememberCoroutineScope()
+    var token by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val about = tr("ListenBrainz è un registro degli ascolti libero e gratuito, un'alternativa a Last.fm: si possono usare insieme. Un brano viene registrato dopo metà ascolto o 4 minuti.")
+    if (username != null) {
+        SettingRow(tr("Account"), username)
+        Toggle(tr("Invia gli ascolti"), about, sending) { ListenBrainz.setSending(it) }
+        if (pending > 0) SettingRow(tr("Ascolti in attesa"), pending.toString())
+        SettingRow(tr("Disconnetti"), onClick = { ListenBrainz.disconnect() })
+        return
+    }
+    androidx.compose.material3.OutlinedTextField(
+        token, { token = it; error = null }, label = { Text(tr("Token utente")) }, singleLine = true, isError = error != null,
+        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).typing(),
+    )
+    Text(error ?: about, color = if (error != null) MaterialTheme.colorScheme.error else palette.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        PillButton(tr("Connetti"), prominent = true) {
+            if (token.isNotBlank() && !busy) {
+                busy = true
+                error = null
+                scope.launch {
+                    runCatching { ListenBrainz.connect(token) }.onSuccess { token = "" }.onFailure { error = it.message ?: tr("Risposta non valida da ListenBrainz.") }
+                    busy = false
+                }
+            }
+        }
+        PillButton(tr("Apri la pagina con il tuo token")) { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI(ListenBrainz.TOKEN_PAGE)) } }
+        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = palette.accent, strokeWidth = 2.dp)
+    }
+}
+
+/** The artists left out of radios, mixes and suggestions, each to bring back. */
+@Composable
+private fun HiddenArtistsSettings() {
+    val names by HiddenArtists.names.collectAsState()
+    if (names.isEmpty()) SettingRow(tr("Nessun artista nascosto"), tr("Per nasconderne uno, apri il menu ··· di un suo brano."))
+    names.forEach { name -> SettingRow(name) { PillButton(tr("Mostra di nuovo")) { HiddenArtists.show(name) } } }
+    if (names.isNotEmpty()) {
+        Text(tr("Restano fuori da radio, mix e consigli. Album, playlist e ricerche che apri tu li suonano come sempre."), color = LocalPalette.current.secondary, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+    }
 }
 
 /** "Novità della …": the notes of the version that is ready, in a dialog, with its headings and bullets. */

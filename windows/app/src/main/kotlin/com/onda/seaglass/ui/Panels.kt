@@ -1,5 +1,7 @@
 package com.onda.seaglass.ui
 
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.rounded.Shuffle
@@ -78,12 +80,17 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import com.onda.seaglass.data.LyricLine
+import com.onda.seaglass.data.LyricsDelays
+import com.onda.seaglass.data.LyricsRomanizer
 import com.onda.seaglass.model.formatDuration
+import com.onda.seaglass.ui.pages.VerseDialog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsTranslator
 import com.onda.seaglass.data.NowPlayingLyrics
+import kotlinx.coroutines.withContext
 
 // MARK: What's playing
 
@@ -463,7 +470,58 @@ fun TranslateButton(light: Boolean = false, disc: Boolean = false) {
     }
 }
 
-/** "Fonte del testo": every version of the song's lyrics that was found, and the one shown. The choice is remembered for the song. */
+/** Each line in Latin letters, as it's read ("" where it already is), with "Testo in lettere latine" on; null when there's none to write. */
+@Composable
+private fun rememberLatin(lines: List<String>?): List<String>? {
+    val on by Prefs.latinLyrics.state.collectAsState()
+    val latin by produceState<List<String>?>(null, lines, on) {
+        value = null
+        if (on && !lines.isNullOrEmpty()) value = withContext(Dispatchers.Default) { LyricsRomanizer.romanize(lines) }
+    }
+    return latin
+}
+
+/** Under the lyrics: a verse to share as an image, and where the lyrics come from. */
+@Composable
+private fun LyricsFooter(track: com.onda.seaglass.model.Track?, lines: List<String>, light: Boolean) {
+    var sharing by remember { mutableStateOf<com.onda.seaglass.model.Track?>(null) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (track != null && lines.any { it.isNotBlank() }) FooterChip(tr("Condividi una strofa"), light) { sharing = track }
+        LyricsSourceButton(light)
+    }
+    // The song may change with the dialog open: its verse stays the one being picked.
+    sharing?.let { of -> val shown = remember(of) { lines }; VerseDialog(of, shown) { sharing = null } }
+}
+
+@Composable
+private fun FooterChip(title: String, light: Boolean, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    Text(
+        title, color = if (light) Color.White.copy(alpha = 0.8f) else palette.secondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.clip(CircleShape).background(if (light) Color.White.copy(alpha = 0.12f) else palette.cardHover)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
+    )
+}
+
+/** "Tempo del testo": the song's lyrics half a second later or earlier at a time, for those that run early or late. */
+@Composable
+internal fun LyricsDelayRow(delay: Double, onChange: (Double) -> Unit) {
+    val palette = LocalPalette.current
+    Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp).widthIn(min = 260.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(tr("Tempo del testo"), color = palette.text, fontSize = 14.sp)
+            if (delay != 0.0) Text(tr("Rimetti a posto"), color = palette.accent, fontSize = 12.sp, modifier = Modifier.clickable { onChange(0.0) })
+        }
+        IconButton(enabled = delay > -LyricsDelays.LIMIT, onClick = { onChange(delay - LyricsDelays.STEP) }) { Icon(Icons.Rounded.Remove, tr("Mostra il testo prima"), tint = palette.text) }
+        Text(
+            (if (delay > 0) "+" else "") + String.format(com.onda.seaglass.core.L10n.locale, "%.1f s", delay),
+            color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.width(54.dp),
+        )
+        IconButton(enabled = delay < LyricsDelays.LIMIT, onClick = { onChange(delay + LyricsDelays.STEP) }) { Icon(Icons.Rounded.Add, tr("Mostra il testo dopo"), tint = palette.text) }
+    }
+}
+
+/** "Fonte del testo": every version of the song's lyrics that was found, and the one shown; and their time. The choices are remembered for the song. */
 @Composable
 private fun LyricsSourceButton(light: Boolean) {
     val palette = LocalPalette.current
@@ -471,13 +529,12 @@ private fun LyricsSourceButton(light: Boolean) {
     val chosen by NowPlayingLyrics.chosen.collectAsState()
     var menu by remember { mutableStateOf(false) }
     Box {
-        Text(
-            tr("Fonte del testo"), color = if (light) Color.White.copy(alpha = 0.8f) else palette.secondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clip(CircleShape).background(if (light) Color.White.copy(alpha = 0.12f) else palette.cardHover)
-                .clickable { NowPlayingLyrics.findVersions(); menu = true }.padding(horizontal = 14.dp, vertical = 7.dp),
-        )
+        FooterChip(tr("Fonte del testo"), light) { NowPlayingLyrics.findVersions(); menu = true }
         DropdownMenu(menu, { menu = false }) {
             val all = versions
+            val shown by NowPlayingLyrics.state.collectAsState()
+            val delay by NowPlayingLyrics.delay.collectAsState()
+            if (shown is LyricsState.Synced) LyricsDelayRow(delay, NowPlayingLyrics::moveTo)
             val current = NowPlayingLyrics.current(all)
             if (current != null) Text(tr("Attuale: %@", current.source.title), color = palette.secondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             if (all != null && all.size > 1) DropdownMenuItem(
@@ -535,7 +592,7 @@ private fun sungWords(line: LyricLine, playing: Boolean, waiting: Color): Annota
 /**
  * The lyrics: synced ones follow the song, the line being sung large and bright, and a click on
  * a line goes there; plain ones are shown as they are. With the translation on, each line has its
- * translation under it. [compact] is the side panel, otherwise the full player.
+ * translation under it, and before it how it's read in Latin letters if the user wants that too. [compact] is the side panel, otherwise the full player.
  */
 @Composable
 fun LyricsPanel(compact: Boolean, light: Boolean = false) {
@@ -552,6 +609,7 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
     }
     val translation = rememberTranslation(state.current?.videoId, lines)
     val translated = (translation as? Translation.Done)?.lines
+    val latin = rememberLatin(lines)
     Column(Modifier.fillMaxSize().padding(horizontal = if (compact) 16.dp else 8.dp)) {
         if (compact) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -590,12 +648,12 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
                 is LyricsState.Plain -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 20.dp)) {
                     current.text.lines().forEachIndexed { index, line ->
                         Text(line, color = textColor, fontSize = if (compact) 17.sp else 24.sp, lineHeight = if (compact) 24.sp else 32.sp, fontWeight = FontWeight.Bold)
-                        translated?.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
+                        for (it in listOfNotNull(latin?.getOrNull(index), translated?.getOrNull(index)).filter { it.isNotBlank() }) {
                             Text(it, color = if (light) Color.White.copy(alpha = 0.7f) else palette.secondary, fontSize = if (compact) 14.sp else 18.sp, lineHeight = if (compact) 19.sp else 24.sp)
                         }
                         Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
                     }
-                    LyricsSourceButton(light)
+                    LyricsFooter(state.current, current.text.lines(), light)
                 }
                 is LyricsState.Synced -> {
                     val lyricLines = current.lines
@@ -617,7 +675,7 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
                                 },
                                 tween(250),
                             )
-                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { Player.seek(line.time) }.padding(4.dp)) {
+                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { Player.seek(line.time.coerceAtLeast(0.0)) }.padding(4.dp)) {
                                 Text(
                                     if (index == active && line.words.isNotEmpty()) sungWords(line, state.isPlaying, dim) else AnnotatedString(line.text.ifBlank { "♪" }),
                                     color = color,
@@ -625,13 +683,13 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
                                     lineHeight = if (compact) 27.sp else 42.sp,
                                     fontWeight = FontWeight.Bold,
                                 )
-                                translated?.getOrNull(index)?.takeIf { it.isNotBlank() }?.let {
+                                for (it in listOfNotNull(latin?.getOrNull(index), translated?.getOrNull(index)).filter { it.isNotBlank() }) {
                                     Text(it, color = color.copy(alpha = color.alpha * 0.75f), fontSize = if (compact) 15.sp else 21.sp, lineHeight = if (compact) 20.sp else 28.sp,
                                         modifier = Modifier.padding(top = 2.dp))
                                 }
                             }
                         }
-                        item { LyricsSourceButton(light) }
+                        item { LyricsFooter(state.current, lines.orEmpty(), light) }
                         item { Spacer(Modifier.height(200.dp)) }
                     }
                 }

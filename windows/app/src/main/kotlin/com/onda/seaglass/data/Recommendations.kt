@@ -53,13 +53,18 @@ object Recommendations {
             val history = Library.history.value
             val liked = Library.liked.value
             val playlists = Library.playlists.value
+            val hidden = HiddenArtists.names.value
             val downloads = Downloads.items.value.values.filter { it.isComplete }.map { it.track }
             val key = listOf(
                 today, events.size, events.lastOrNull()?.let { "${it.videoId}${it.skipped}" }, history.firstOrNull()?.videoId, history.size,
                 liked.firstOrNull()?.videoId, liked.size, downloads.size, playlists.sumOf { it.tracks.size },
             ).joinToString("|")
             cachedProfile?.let { (cachedKey, profile) -> if (cachedKey == key) return profile }
-            val profile = TasteProfile(events, history, liked, playlists.map { it.tracks }, downloads)
+            // Artists the user doesn't want suggested count for nothing: no mixes, seeds or favourites of theirs.
+            val profile = TasteProfile(
+                events.filterNot { HiddenArtists.isHidden(it.artist) }, HiddenArtists.keep(history), HiddenArtists.keep(liked),
+                playlists.map { HiddenArtists.keep(it.tracks) }, HiddenArtists.keep(downloads),
+            )
             cachedProfile = key to profile
             return profile
         }
@@ -73,7 +78,7 @@ object Recommendations {
         val radios = radios(mix.seeds)
         if (radios.none { it.isNotEmpty() }) throw NotFoundException()
         val favourites = profile.artists.firstOrNull { it.name == mix.artist }?.tracks ?: mix.seeds
-        return RecommendationMixer.dailyMix(radios, withoutLongMixes(favourites.take(20)), profile, today, mix.artist)
+        return RecommendationMixer.dailyMix(radios, suitable(favourites.take(20)), profile, today, mix.artist)
     }
 
     /** Today's "Scelti per te", worked out once a day and kept; [refresh] draws new ones. */
@@ -81,7 +86,7 @@ object Recommendations {
         val day = today
         val profile = this@Recommendations.profile
         val saved = runCatching { JSONObject(picksFile.readText()) }.getOrNull()
-        val savedTracks = Track.listFromJson(saved?.optJSONArray("tracks"))
+        val savedTracks = HiddenArtists.keep(Track.listFromJson(saved?.optJSONArray("tracks")))
         if (!refresh && saved?.optLong("day") == day && savedTracks.isNotEmpty() &&
             (saved.optBoolean("personal") || profile.favourites.isEmpty())
         ) {
@@ -93,7 +98,7 @@ object Recommendations {
             // Nothing to go on yet: the day's hits.
             val queries = listOf("top hits", "hit del momento", "viral hits", "new music friday", "top 50 italia")
             val query = queries[DailyRandom(day, "hits|$salt").nextInt(queries.size)]
-            withoutLongMixes(runCatching { InnerTube.searchSongs(query) }.getOrDefault(emptyList())).take(20)
+            suitable(runCatching { InnerTube.searchSongs(query) }.getOrDefault(emptyList())).take(20)
         } else {
             RecommendationMixer.quickPicks(radios(seeds), seeds, profile, day, salt)
         }
@@ -113,7 +118,7 @@ object Recommendations {
     suspend fun moodTracks(mood: Mood): List<Track> {
         val random = DailyRandom(today, "mood|${mood.queries.first()}")
         val query = mood.queries[random.nextInt(mood.queries.size)]
-        val found = withoutLongMixes(InnerTube.searchSongs(query))
+        val found = suitable(InnerTube.searchSongs(query))
         if (found.isEmpty()) throw NotFoundException()
         val radios = radios(found.take(3))
         val profile = this.profile
@@ -124,8 +129,11 @@ object Recommendations {
     private suspend fun radios(seeds: List<Track>): List<List<Track>> = coroutineScope {
         // The computer's own songs aren't on YouTube: they have no radio.
         seeds.filterNot { it.isLocal }.map { seed -> async { runCatching { InnerTube.radio(seed.videoId) }.getOrDefault(emptyList()) } }
-            .awaitAll().map(::withoutLongMixes)
+            .awaitAll().map(::suitable)
     }
+
+    /** What of [tracks] may be suggested: no artist the user hid, no hour-long compilations. */
+    fun suitable(tracks: List<Track>): List<Track> = HiddenArtists.keep(withoutLongMixes(tracks))
 
     /** Drops hour-long compilations uploaded as "songs", unless the user turned the filter off. */
     fun withoutLongMixes(tracks: List<Track>): List<Track> =
