@@ -16,7 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [asis, sync, recent, nosegment, oldglass, nostory, nobuttons]
+        variant: [published, asis, nobuttons]
+        copy: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: android
@@ -29,6 +30,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Install the Android 17 SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+      - name: The version already published
+        if: matrix.variant == 'published'
+        working-directory: .
+        run: |
+          git fetch --depth=1 origin 6c1174c69124e2a68d793d40a6241ebd3389dc04
+          rm -rf android/app/src Seaglass/Resources
+          git checkout FETCH_HEAD -- android Seaglass/Resources
       - name: Change one thing
         env:
           VARIANT: ${{ matrix.variant }}
@@ -91,11 +99,16 @@ jobs:
             done
             adb exec-out screencap -p > $out/$1.png; echo "$(date +%T) $1: $(stat -c %s $out/$1.png) bytes"
           }
-          shot 01-home 21
-          shot 02-library 12 --es scene library
-          shot 03-recap 12 --es scene recap
-          shot 04-year 12 --es scene recap-year
-          shot 05-recognize 12 --es scene recognize
+          sudo apt-get install -y gdb > /dev/null 2>&1
+          shot 00-library 12 --es scene library
+          for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14; do
+            shot $n-recap 9 --es scene recap
+            if ! timeout 20 "$(type -P adb)" shell echo alive | grep -q alive; then
+              echo "FROZEN at $n"
+              sudo timeout 120 gdb -p "$(pgrep -f qemu-system-x86_64 | head -1)" -batch -ex "set pagination off" -ex "thread apply all bt 14" > $out/threads.txt 2>&1
+              break
+            fi
+          done
           kill $watcher
           SH
       - name: Try the recap
@@ -122,6 +135,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: diagnosis-${{ matrix.variant }}
+          name: diagnosis-${{ matrix.variant }}-${{ matrix.copy }}
           path: diagnosis
           retention-days: 3

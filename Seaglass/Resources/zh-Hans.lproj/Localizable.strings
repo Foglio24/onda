@@ -1217,6 +1217,7 @@
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "正在播放的播放列表已开启混音：将使用该列表的过渡，而不是这里的选择。可在播放列表的混音菜单中关闭。";
 
 /* The year's recap, verses to share, Latin letters, hidden artists, ListenBrainz. */
+"ListenBrainz" = "ListenBrainz";
 "%@ non comparirà più in radio e consigli." = "%@ 不会再出现在电台和推荐中。";
 "%@ può tornare in radio e consigli." = "%@ 可以重新出现在电台和推荐中。";
 "Ancora nessun ascolto quest'anno" = "今年还没有收听";

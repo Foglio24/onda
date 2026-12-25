@@ -1217,6 +1217,7 @@
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "У играющего плейлиста включён микс: звучат его переходы, а не этот. Выключить его можно в меню «Микс» плейлиста.";
 
 /* The year's recap, verses to share, Latin letters, hidden artists, ListenBrainz. */
+"ListenBrainz" = "ListenBrainz";
 "%@ non comparirà più in radio e consigli." = "%@ больше не появится в радио и рекомендациях.";
 "%@ può tornare in radio e consigli." = "%@ снова может появляться в радио и рекомендациях.";
 "Ancora nessun ascolto quest'anno" = "В этом году пока ничего не прослушано";

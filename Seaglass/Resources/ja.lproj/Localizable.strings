@@ -1217,6 +1217,7 @@
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "再生中のプレイリストはミックスがオンです。ここでの選択ではなく、プレイリストのトランジションが使われます。プレイリストのミックスメニューでオフにできます。";
 
 /* The year's recap, verses to share, Latin letters, hidden artists, ListenBrainz. */
+"ListenBrainz" = "ListenBrainz";
 "%@ non comparirà più in radio e consigli." = "%@ はステーションとおすすめに表示されなくなります。";
 "%@ può tornare in radio e consigli." = "%@ は再びステーションとおすすめに表示されます。";
 "Ancora nessun ascolto quest'anno" = "今年はまだ再生していません";

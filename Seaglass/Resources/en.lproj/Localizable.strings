@@ -1296,6 +1296,7 @@
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "The playlist playing has its Mix on: its transitions play instead of this one. Turn it off from the playlist's Mix menu.";
 
 /* The year's recap, verses to share, Latin letters, hidden artists, ListenBrainz. */
+"ListenBrainz" = "ListenBrainz";
 "%@ non comparirà più in radio e consigli." = "%@ won't show up in radios and recommendations any more.";
 "%@ può tornare in radio e consigli." = "%@ can show up in radios and recommendations again.";
 "Ancora nessun ascolto quest'anno" = "Nothing played this year yet";

@@ -1217,6 +1217,7 @@
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "Çalan çalma listesinin miksi açık: bu seçim yerine onun geçişleri çalar. Çalma listesinin Miks menüsünden kapatabilirsiniz.";
 
 /* The year's recap, verses to share, Latin letters, hidden artists, ListenBrainz. */
+"ListenBrainz" = "ListenBrainz";
 "%@ non comparirà più in radio e consigli." = "%@ artık radyolarda ve önerilerde çıkmayacak.";
 "%@ può tornare in radio e consigli." = "%@ radyolarda ve önerilerde yeniden çıkabilir.";
 "Ancora nessun ascolto quest'anno" = "Bu yıl henüz dinleme yok";

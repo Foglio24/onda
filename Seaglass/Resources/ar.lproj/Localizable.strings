@@ -1217,6 +1217,7 @@
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "قائمة التشغيل الحالية مزيجها مفعّل: تُستخدم انتقالاتها بدلًا من هذا الاختيار. يمكن إيقافه من قائمة المزيج في قائمة التشغيل.";
 
 /* The year's recap, verses to share, Latin letters, hidden artists, ListenBrainz. */
+"ListenBrainz" = "ListenBrainz";
 "%@ non comparirà più in radio e consigli." = "لن يظهر %@ بعد الآن في الراديو والتوصيات.";
 "%@ può tornare in radio e consigli." = "يمكن أن يظهر %@ من جديد في الراديو والتوصيات.";
 "Ancora nessun ascolto quest'anno" = "لا استماع هذا العام بعد";
