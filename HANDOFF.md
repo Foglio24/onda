@@ -698,7 +698,8 @@ released as a new `windows-v` minor version.
   "Salva" came to sit there: 7 emulators out of 7 froze within five openings; with 36 dp more on top, 0.15.0's page did too
   (3 of 3); without that button's glass, 0 of 56 openings. The run stayed green, with empty pictures: `screenshots.sh` now
   says so and stops. No phone is known to do it, but other glass in the pages can scroll there. **Look at the pictures
-  before publishing.**
+  before publishing.** The last one, `46-tablet-landscape-lyrics`, stops the emulator too, and did before 0.16.0 (2 of 3 of
+  0.15.0's runs); its cause isn't known. The pictures that show Home instead of a song are YouTube refusing the runner.
 - **Don't move `main` to other workflow files while a release is running.** Android 0.14.1's first run (2026-12-25) passed
   everything and then couldn't create its release: 403, "Resource not accessible by integration". In between, `main` had
   gone from 1.53.3 back to 1.54.0, whose `build.yml` is different, and a workflow's own token can't tag a commit
