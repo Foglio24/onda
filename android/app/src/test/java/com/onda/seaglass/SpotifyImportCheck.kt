@@ -1,0 +1,224 @@
+package com.onda.seaglass
+
+import com.onda.seaglass.data.PlaylistImport
+import com.onda.seaglass.model.Playlist
+import com.onda.seaglass.model.Track
+import com.onda.seaglass.spotify.PathfinderOperation
+import com.onda.seaglass.spotify.PlayerTraffic
+import com.onda.seaglass.spotify.SpotifyException
+import com.onda.seaglass.spotify.SpotifyParse
+import com.onda.seaglass.spotify.SpotifyPlaylist
+import com.onda.seaglass.spotify.SpotifyPlaylistContent
+import com.onda.seaglass.spotify.SpotifyPlaylists
+import com.onda.seaglass.spotify.SpotifyRequest
+import com.onda.seaglass.spotify.SpotifyResponse
+import com.onda.seaglass.spotify.SpotifySessionExpired
+import com.onda.seaglass.spotify.SpotifySong
+import com.onda.seaglass.spotify.SpotifyWeb
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.URLEncoder
+
+/**
+ * Importing from a Spotify account, as Tools/SpotifyImportCheck checks it on the iPhone: what the web player
+ * sent, its answers (the shapes of "libraryV3" and "fetchPlaylist", trimmed to what is read) and an import of
+ * several playlists. The script in the page is checked by Tools/SpotifyImportCheck/hook.mjs.
+ */
+class SpotifyImportCheck {
+    private val library = """
+        {"data":{"me":{"libraryV3":{"__typename":"LibraryPage","totalCount":3,"items":[
+          {"item":{"data":{"__typename":"Playlist","uri":"spotify:playlist:AAA","name":"Estate",
+            "ownerV2":{"data":{"name":"Luca"}},
+            "images":{"items":[{"sources":[{"url":"https://i.scdn.co/image/a"}]}]}}}},
+          {"item":{"data":{"__typename":"Album","uri":"spotify:album:BBB","name":"Un album"}}},
+          {"item":{"data":{"__typename":"Folder","uri":"spotify:user:x:folder:1","name":"Cartella",
+            "playlists":[{"data":{"__typename":"Playlist","uri":"spotify:playlist:CCC","name":"Dentro la cartella"}}]}}}
+        ]}}}}
+        """
+
+    private fun page(from: Int, count: Int, total: Int): String {
+        val items = (from until from + count).joinToString(",") { """{"itemV2":{"data":{"__typename":"Track","name":"Brano $it",
+            "artists":{"items":[{"profile":{"name":"Artista"}}]},"albumOfTrack":{"name":"Album"},"trackDuration":{"totalMilliseconds":200500}}}}""" }
+        return """{"data":{"playlistV2":{"__typename":"Playlist","name":"Estate","content":{"totalCount":$total,"items":[$items]}}}}"""
+    }
+
+    // What the player sent
+
+    private val hash = "a".repeat(64)
+    private fun body(name: String, variables: String = "{}") =
+        """{"operationName":"$name","variables":$variables,"extensions":{"persistedQuery":{"version":1,"sha256Hash":"$hash"}}}"""
+
+    @Test
+    fun readsThePlayersQueries() {
+        val post = PathfinderOperation.parse("https://api-partner.spotify.com/pathfinder/v2/query", body("libraryV3", """{"limit":50}"""))!!
+        assertEquals("libraryV3", post.name)
+        assertEquals(hash, post.hash)
+        assertEquals(50, post.variables.getInt("limit"))
+        fun encode(text: String) = URLEncoder.encode(text, "UTF-8")
+        val get = PathfinderOperation.parse(
+            "https://api-partner.spotify.com/pathfinder/v1/query?operationName=fetchPlaylist&variables=${encode("""{"uri":"x"}""")}" +
+                "&extensions=${encode("""{"persistedQuery":{"version":1,"sha256Hash":"$hash"}}""")}", null,
+        )!!
+        assertEquals("https://api-partner.spotify.com/pathfinder/v1/query", get.url)
+        assertEquals("x", get.variables.getString("uri"))
+        assertNull(PathfinderOperation.parse("https://api-partner.spotify.com/pathfinder/v2/query", "not json"))
+        assertNull(PathfinderOperation.parse("https://api-partner.spotify.com/pathfinder/v2/query", """{"operationName":"x"}"""))
+        // The token is replayed to Spotify and to nobody else.
+        assertNull(PathfinderOperation.parse("https://spotify.com.example.org/pathfinder/v2/query", body("libraryV3")))
+        assertNull(PathfinderOperation.parse("http://api-partner.spotify.com/pathfinder/v2/query", body("libraryV3")))
+    }
+
+    @Test
+    fun keepsTheTokenAndTheTwoQueries() {
+        val url = "https://api-partner.spotify.com/pathfinder/v2/query"
+        val traffic = PlayerTraffic()
+        traffic.note(url, mapOf("app-platform" to "WebPlayer"), body("profileAttributes"))
+        assertNull("no token yet", traffic.library)
+        traffic.note(url, mapOf("Authorization" to "Bearer t", "client-token" to "c", "Cookie" to "sp_dc=1", "Content-Length" to "3"), body("libraryV3"))
+        assertEquals("libraryV3", traffic.library?.name)
+        assertEquals(mapOf("authorization" to "Bearer t", "client-token" to "c"), traffic.headers)
+        assertNull(traffic.playlist)
+        traffic.note(url, mapOf("authorization" to "Bearer t"), body("fetchPlaylistMetadata"))
+        assertNull("the metadata alone has no songs", traffic.playlist)
+        traffic.note(url, mapOf("authorization" to "Bearer t"), body("fetchPlaylistContents"))
+        traffic.note(url, mapOf("authorization" to "Bearer t"), body("fetchPlaylist"))
+        assertEquals("fetchPlaylist", traffic.playlist?.name)
+    }
+
+    // Asking Spotify
+
+    /** Answers each query from [answers], noting what was asked. */
+    private class FakeSpotify(own: List<Pair<String, Int>> = emptyList(), val answers: (JSONObject) -> SpotifyResponse) {
+        val asked = ArrayList<SpotifyRequest>()
+        val web = SpotifyWeb(
+            { request -> asked += request; answers(JSONObject(request.body!!)) },
+            mapOf("authorization" to "Bearer t"),
+            PathfinderOperation("libraryV3", "h1", "https://api-partner.spotify.com/pathfinder/v2/query", JSONObject("""{"flatten":false,"filters":["Playlists"]}""").apply { own.forEach { (name, value) -> put(name, value) } }),
+            PathfinderOperation("fetchPlaylist", "h2", "https://api-partner.spotify.com/pathfinder/v2/query", JSONObject("""{"uri":"spotify:playlist:first"}""")),
+        )
+    }
+
+    @Test
+    fun readsPlaylistsInFoldersToo() = runBlocking {
+        val spotify = FakeSpotify { SpotifyResponse(200, null, library) }
+        val playlists = spotify.web.playlists()
+        assertEquals(listOf("spotify:playlist:AAA", "spotify:playlist:CCC"), playlists.map { it.uri })
+        assertEquals("Luca", playlists[0].owner)
+        assertEquals("https://i.scdn.co/image/a", playlists[0].imageUrl)
+        val sent = JSONObject(spotify.asked.single().body!!)
+        assertTrue("folders opened", sent.getJSONObject("variables").getBoolean("flatten"))
+        assertEquals("h1", sent.getJSONObject("extensions").getJSONObject("persistedQuery").getString("sha256Hash"))
+        assertEquals("Bearer t", spotify.asked.single().headers["authorization"])
+    }
+
+    @Test
+    fun aListSpotifyRefusesIsAskedForAsThePageDoes() = runBlocking {
+        // The page asks for 50 at a time and with folders closed: more than that may be refused.
+        val spotify = FakeSpotify(listOf("limit" to 50, "offset" to 0)) { asked ->
+            if (asked.getJSONObject("variables").getInt("limit") > 50 || asked.getJSONObject("variables").getBoolean("flatten")) SpotifyResponse(400, null, "")
+            else SpotifyResponse(200, null, library.replace("\"totalCount\":3", "\"totalCount\":70"))
+        }
+        assertEquals(listOf("spotify:playlist:AAA", "spotify:playlist:CCC"), spotify.web.playlists().map { it.uri })
+        assertEquals(listOf(0, 0, 50), spotify.asked.map { JSONObject(it.body!!).getJSONObject("variables").getInt("offset") })
+    }
+
+    @Test
+    fun readsAPlaylistPastItsFirstHundredSongs() = runBlocking {
+        val spotify = FakeSpotify { asked ->
+            val from = asked.getJSONObject("variables").getInt("offset")
+            SpotifyResponse(200, null, page(from, minOf(100, 250 - from), 250))
+        }
+        val content = spotify.web.content("spotify:playlist:AAA")
+        assertEquals(250, content.songs.size)
+        assertEquals("Brano 249", content.songs.last()?.title)
+        assertEquals(200.5, content.songs[0]!!.durationSeconds!!, 0.001)
+        assertEquals(listOf(0, 100, 200), spotify.asked.map { JSONObject(it.body!!).getJSONObject("variables").getInt("offset") })
+        assertTrue(spotify.asked.all { JSONObject(it.body!!).getJSONObject("variables").getString("uri") == "spotify:playlist:AAA" })
+    }
+
+    @Test
+    fun saysWhichQueryFailedAndHow() {
+        fun failure(response: SpotifyResponse) = assertThrows(SpotifyException::class.java) {
+            runBlocking { FakeSpotify { response }.web.playlists() }
+        }
+        assertTrue(failure(SpotifyResponse(500, null, "")).message!!.contains("libraryV3: HTTP 500"))
+        assertTrue(failure(SpotifyResponse(200, null, "<html>")).message!!.contains("libraryV3: unreadable answer"))
+        assertTrue(failure(SpotifyResponse(200, null, """{"errors":[{"message":"PersistedQueryNotFound"}],"data":null}""")).message!!.contains("PersistedQueryNotFound"))
+        assertThrows(SpotifySessionExpired::class.java) { runBlocking { FakeSpotify { SpotifyResponse(401, null, "") }.web.playlists() } }
+    }
+
+    // Answers
+
+    @Test
+    fun keepsWhatSpotifyCantPlayAsGaps() {
+        val page = SpotifyParse.playlistPage(JSONObject("""
+            {"data":{"playlistV2":{"__typename":"Playlist","name":"Estate","content":{"totalCount":250,"items":[
+              {"itemV2":{"data":{"__typename":"Track","name":"Bohemian Rhapsody - Remastered 2011",
+                "artists":{"items":[{"profile":{"name":"Queen"}}]},"trackDuration":{"totalMilliseconds":354320}}}},
+              {"itemV2":{"data":{"__typename":"NotFound"}}},
+              {"itemV2":{"data":{"__typename":"Episode","name":"Un podcast"}}}
+            ]}}}}"""))
+        assertEquals("Estate", page.name)
+        assertEquals(250, page.total)
+        assertEquals("Bohemian Rhapsody - Remastered 2011", page.songs[0]?.title)
+        assertEquals(listOf(null, null), page.songs.drop(1))
+        assertThrows(SpotifyException::class.java) { SpotifyParse.playlistPage(JSONObject("""{"data":{}}""")) }
+        val source = SpotifyPlaylists.source("", SpotifyPlaylistContent("Estate", page.songs))
+        assertEquals("Estate", source.name)
+        assertEquals("Spotify", source.service)
+        assertEquals(PlaylistImport.Row("Bohemian Rhapsody - Remastered 2011", listOf("Queen"), null, 354.32), source.rows[0])
+        assertEquals(PlaylistImport.Issue.UNAVAILABLE, source.rows[1].issue)
+    }
+
+    // Several playlists
+
+    private fun playlist(name: String) = SpotifyPlaylist("spotify:playlist:$name", name, null, null)
+    private fun content(vararg titles: String) = SpotifyPlaylistContent(null, titles.map { SpotifySong(it, listOf("A"), null, null) })
+    private fun outcome(source: PlaylistImport.Source) = PlaylistImport.Outcome(
+        Playlist(name = source.name!!, tracks = source.rows.map { Track("v" + it.title, it.title, it.artists) }),
+        source.rows.map { PlaylistImport.Entry(it, Track("v" + it.title, it.title, it.artists), null) }, false,
+    )
+
+    @Test
+    fun anEmptyPlaylistOrOneThatFailsDoesntStopTheOthers() = runBlocking {
+        val log = ArrayList<String>()
+        val report = SpotifyPlaylists.importAll(
+            listOf("Uno", "Vuota", "Rotta", "Due").map(::playlist),
+            read = { log += "read ${it.name}"; when (it.name) {
+                "Vuota" -> content()
+                "Rotta" -> throw SpotifyException("fetchPlaylist: HTTP 500")
+                else -> content("a", "b")
+            } },
+            wasRead = { log += "all read" },
+            make = { source, _ -> log += "make ${source.name}"; outcome(source) },
+            status = {},
+        )
+        assertEquals(listOf("Uno", "Due"), report.imports.map { it.playlist.name })
+        assertEquals(listOf("Vuota"), report.empty)
+        assertEquals("Rotta", report.failed.single().first)
+        assertTrue(report.failed.single().second.contains("HTTP 500"))
+        // Everything is read before the long search, so Spotify's page can be closed.
+        assertEquals(listOf("read Uno", "read Vuota", "read Rotta", "read Due", "all read", "make Uno", "make Due"), log)
+    }
+
+    @Test
+    fun stoppedHalfwayItKeepsWhatWasMade() {
+        val made = ArrayList<String>()
+        assertThrows(CancellationException::class.java) {
+            runBlocking {
+                SpotifyPlaylists.importAll(
+                    listOf("Uno", "Due").map(::playlist), read = { content("a") }, wasRead = {},
+                    make = { source, _ -> if (source.name == "Due") throw CancellationException() else outcome(source) },
+                    status = {}, onMade = { made += it.playlist.name },
+                )
+            }
+        }
+        assertEquals(listOf("Uno"), made)
+    }
+}

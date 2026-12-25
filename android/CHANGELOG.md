@@ -1,5 +1,19 @@
 # Changelog (Android)
 
+## 0.15.0 (2026-12-25)
+
+### Added
+- **Playlists from your Spotify account**, as on the iPhone: Library, **+**, "Importa dal tuo account Spotify". Sign in on Spotify's own page (Seaglass never sees the password), tick the playlists, and each becomes a Seaglass playlist of the songs found on YouTube Music: private ones too, inside folders, and past the 100 songs of a link. The next time there is no need to sign in again; "Esci da Spotify" forgets the sign-in. Nothing is ever changed on Spotify. A Premium feature, as Spotify links are.
+- Each playlist has its summary, with the songs to check and alternatives to choose. Once the songs are being looked up you can close the page: the import goes on as long as Seaglass stays open.
+- **"Cerca di nuovo i brani mancanti"** in the summary of every import, as on the iPhone: when YouTube Music stops answering during a long import, the songs left are looked up again all together, and go where they stood in the original.
+
+### Changed
+- Imports look their songs up at an even pace after the first hundred, and stop asking once YouTube Music refuses: long lists used to have dozens of songs "not found", and the rest of Seaglass stopped working for some minutes with them.
+- "Annulla" stops an import that is under way.
+
+### Not here yet
+- From the Spotify account only playlists are imported: liked songs, Spotify's own playlists of its Home, saved albums, followed artists, podcasts and keeping playlists in sync are on the iPhone, iPad and Mac only.
+
 ## 0.14.1 (2026-12-25)
 
 ### Fixed

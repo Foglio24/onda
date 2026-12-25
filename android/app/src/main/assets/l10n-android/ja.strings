@@ -78,3 +78,5 @@
 "Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo." = "Dolby Atmos など、スマートフォンのイコライザや効果を Seaglass の音楽にも適用します。Seaglass の効果に重ねてかかるため、音が重すぎるときはどちらか一方だけを使ってください。";
 "Apri gli effetti del telefono" = "スマートフォンの効果を開く";
 "Questo telefono non ha una pagina per gli effetti audio." = "このスマートフォンには音響効果の画面がありません。";
+"Per importare da Spotify serve Android System WebView aggiornato: aggiornalo dal Play Store e riprova." = "Spotify から読み込むには最新の Android System WebView が必要です。Play ストアで更新してから、もう一度お試しください。";
+"Puoi chiudere questa pagina: l'importazione continua finché Seaglass resta aperta." = "このページは閉じてもかまいません。Seaglass を開いている間、読み込みは続きます。";

@@ -45,8 +45,8 @@ android {
         applicationId = "com.onda.seaglass"
         minSdk = 29
         targetSdk = 37
-        versionCode = 23
-        versionName = "0.14.1"
+        versionCode = 24
+        versionName = "0.15.0"
     }
 
     // Only the app's languages: the libraries' other translations stay out of the APK.
@@ -126,6 +126,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.palette)
+    // Spotify's own page, to import from the user's account (SpotifySession).
+    implementation(libs.androidx.webkit)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

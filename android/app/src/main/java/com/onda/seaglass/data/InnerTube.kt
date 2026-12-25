@@ -23,6 +23,19 @@ import java.io.IOException
 
 class NotFoundException : IOException(tr("Nessun brano trovato."))
 
+/** YouTube Music answered with an error. */
+class BadResponse(val status: Int) : IOException(
+    if (refuses(status)) tr("YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto.", status)
+    else tr("YouTube Music non ha risposto correttamente (%lld).", status),
+) {
+    /** It doesn't want this request (often: too many in a row): it is to be left alone for a while, not asked again. */
+    val isRefusal: Boolean get() = refuses(status)
+
+    private companion object {
+        fun refuses(status: Int) = status == 403 || status == 429
+    }
+}
+
 /**
  * Minimal client for the YouTube Music web API (the "WEB_REMIX" InnerTube client), ported from the
  * iPhone app. Used for search, pages and radios; the audio itself comes from [Streams].
@@ -57,7 +70,7 @@ object InnerTube {
         val text = try {
             Http.text(request)
         } catch (e: HttpException) {
-            throw IOException(tr("YouTube Music non ha risposto correttamente (%lld).", e.status))
+            throw BadResponse(e.status)
         }
         return JSONObject(text)
     }

@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -87,6 +88,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.onda.seaglass.account.Account
+import com.onda.seaglass.account.PremiumFeature
 import com.onda.seaglass.core.Sharing
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
@@ -147,6 +150,7 @@ fun LibraryScreen() {
 /** The "+" of the library: a new playlist, or one from elsewhere. */
 @Composable
 private fun AddMenu(onCreate: () -> Unit, onImport: () -> Unit, onImportYouTube: (() -> Unit)?) {
+    val app = LocalApp.current
     var menu by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.Add, tr("Nuova playlist")) }
@@ -158,6 +162,14 @@ private fun AddMenu(onCreate: () -> Unit, onImport: () -> Unit, onImportYouTube:
             DropdownMenuItem(
                 text = { Text(tr("Importa playlist")) }, leadingIcon = { Icon(Icons.Rounded.Link, null) },
                 onClick = { menu = false; onImport() },
+            )
+            DropdownMenuItem(
+                text = { Text(tr("Importa dal tuo account Spotify")) }, leadingIcon = { Icon(Icons.Rounded.LibraryMusic, null) },
+                onClick = {
+                    menu = false
+                    // Premium, as Spotify links are and as on the iPhone.
+                    if (Account.unlocks()) app.importFromSpotify() else Account.premiumPrompt.value = PremiumFeature.PLAYLIST_LINKS
+                },
             )
             onImportYouTube?.let { open ->
                 DropdownMenuItem(

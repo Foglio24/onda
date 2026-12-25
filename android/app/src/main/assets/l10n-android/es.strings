@@ -78,3 +78,5 @@
 "Lascia lavorare sulla musica di Seaglass anche l'equalizzatore e gli effetti del telefono, come Dolby Atmos. Si sommano a quelli di Seaglass: se il suono è troppo carico, usane uno solo." = "Deja que también el ecualizador y los efectos del teléfono, como Dolby Atmos, actúen sobre la música de Seaglass. Se suman a los de Seaglass: si el sonido queda recargado, usa solo uno.";
 "Apri gli effetti del telefono" = "Abrir los efectos del teléfono";
 "Questo telefono non ha una pagina per gli effetti audio." = "Este teléfono no tiene una página para los efectos de audio.";
+"Per importare da Spotify serve Android System WebView aggiornato: aggiornalo dal Play Store e riprova." = "Para importar desde Spotify hace falta Android System WebView actualizado: actualízalo desde Play Store y vuelve a intentarlo.";
+"Puoi chiudere questa pagina: l'importazione continua finché Seaglass resta aperta." = "Puedes cerrar esta página: la importación continúa mientras Seaglass siga abierta.";

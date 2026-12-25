@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything is backed up as before, but the web view's data: it holds the sign-in to Spotify (SpotifySession), which stays on this phone. Android 11 and earlier. -->
+<full-backup-content>
+    <exclude domain="root" path="app_webview" />
+</full-backup-content>

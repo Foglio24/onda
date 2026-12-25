@@ -175,7 +175,7 @@ Closing the window keeps the music playing, as with Apple Music: Seaglass's note
 - **Equaliser** with Spotify's six bands and all of its 22 presets, or a curve of your own.
 - **AI karaoke**: the song without its voice, or the voice alone, separated on the phone by the same AI model as on the iPhone (downloaded once, the first time).
 - Synced lyrics with **on-device translation**, favourites, playlists, history and a sleep timer.
-- **Playlists from elsewhere**: from Spotify, Apple Music and YouTube links, from a file for the longest Spotify ones, or from your own YouTube account.
+- **Playlists from elsewhere**: from your own Spotify account (private ones and the longest ones too) or YouTube account, from Spotify, Apple Music and YouTube links, or from a file.
 - Three looks, as on the iPhone (Seaglass, Classico and Onda, light or dark), the **Seaglass account** that keeps the library the same on every device, and **Last.fm** scrobbling.
 - **Bit-perfect output** on Android 14 and later: to USB DACs, USB-C headphones and dongles, and the other outputs Android allows it on (Bluetooth can't: it always encodes the sound again).
 - The same eleven languages as the iPhone app, with Arabic right to left.
