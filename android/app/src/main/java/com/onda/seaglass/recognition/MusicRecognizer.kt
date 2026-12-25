@@ -70,7 +70,7 @@ class MusicRecognizer(
 
     /** Stops listening and asking at once: nothing more is sent. A song found stays until [reset]. */
     fun stop() {
-        if (job?.isActive != true) return
+        if (_phase.value != Phase.Listening && _phase.value != Phase.Matching) return
         job?.cancel()
         _phase.value = Phase.Idle
     }
