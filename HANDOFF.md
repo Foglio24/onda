@@ -95,6 +95,8 @@ pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and w
   real ListenBrainz account, the fade heard from a phone. Android Auto hides apps from outside Google Play until "Unknown
   sources" is on in its developer settings: the README and the site's Android guide say how.
 - Hiding an artist doesn't take their songs out of the queue already made: only what is chosen after.
+- To fix in Android's next version: `PillButton` cuts a long title without an ellipsis (German "Wiedergeben", beside
+  another button, on a phone 360 dp wide). The new screens were also looked at in German and Arabic, light mode.
 - What the listener has open belongs to the song it was opened for (a verse to share), so its state is kept above the
   lyrics: those come and go as they scroll and at every song. Both apps' screen checks change song with it open.
 - **iPhone, iPad and Mac: 1.55.0 (135), written but not on `main`.** The same (not the widgets, Android Auto and
@@ -102,6 +104,7 @@ pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and w
   that work. Don't merge it into `main` until the owner opens 1.54 to everyone or asks for it: `main` is what TestFlight is
   uploaded from. The next free build number is 136. Differences from Android: Japanese too in Latin letters (the system has
   the dictionary), and a listen's artist is the first one named (`Track` has only the joined text).
+  All its checks passed on CI on 2026-12-25 (`build.yml`, no release), and its archive for TestFlight.
 - That branch moves the texts the iPhone now shares out of `l10n-android` into `Seaglass/Resources`. When `windows` next
   merges `main` with it, take them out of `windows/app/src/main/l10n-windows` too.
 
