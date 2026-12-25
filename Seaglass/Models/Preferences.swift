@@ -101,25 +101,6 @@ enum AudioEngineKind: String, CaseIterable, Identifiable {
     }
 }
 
-/// What happens between songs (Impostazioni → Riproduzione → Transizioni tra brani).
-enum SongTransition: String, CaseIterable, Identifiable {
-    /// Like Apple Music's AutoMix: matched beats or a crossfade suited to the two songs.
-    case autoMix
-    /// The same overlap every time, of `Preferences.crossfadeSeconds`.
-    case crossfade
-    case off
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .autoMix: return String(localized: "AutoMix")
-        case .crossfade: return String(localized: "Dissolvenza incrociata")
-        case .off: return String(localized: "Nessuna")
-        }
-    }
-}
-
 enum LyricsStyle: String, CaseIterable, Identifiable {
     case focus, fade, glow
 

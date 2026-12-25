@@ -253,7 +253,8 @@ struct QueueView: View {
         textScale == 1 ? .subheadline.weight(.semibold) : .system(size: 15 * textScale, weight: .semibold)
     }
 
-    /// AutoMix on or off, as in Apple Music's queue (off means no transitions). Where it needs
+    /// AutoMix on or off, as in Apple Music's queue (off means no transitions, or the crossfade chosen before
+    /// Modalità serata was turned on). Where it needs
     /// Premium and there is none, it shows off and turning it on explains Premium.
     /// Modalità serata on counts as AutoMix on (it is AutoMix pushed further); turning AutoMix off turns
     /// the evening off too.
@@ -266,7 +267,7 @@ struct QueueView: View {
                 return
             }
             if !isOn, partyOn { PartySession.shared.setOn(false) }
-            transition = isOn ? .autoMix : .off
+            transition = TransitionRules.chosen(afterAutoMix: isOn, from: transition)
             player.applyTransitionPreference()
         }
     }

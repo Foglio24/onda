@@ -39,6 +39,11 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | Android | 0.14.0 (versionCode 22), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.14.0` (not Latest) | `main`, `android/` |
 | Windows | 1.15.0 | `windows-v1.15.0` (not Latest) | branch **`windows`**, `windows/` |
 
+**`main` holds 1.53.3 only for its release (2026-12-25).** The owner asked for 1.53.3 (build 131: the crossfade plays when
+it is chosen, for its seconds) on GitHub and TestFlight, without 1.54's novelties, and TestFlight uploads only from `main`.
+Right after the release `main` goes back to 1.54.0 with the same fix (build 132). If you read this and `project.yml` still
+says 1.53.3, that last step is missing: 1.54.0's files are in commit 7e5dce7.
+
 **1.54.0 is on TestFlight only (2026-12-24).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
 la devo testare prima io", then "ok, carica la 1.54 su TestFlight dopo la 1.53.1". So `main` holds 1.54.0 (TestFlight is

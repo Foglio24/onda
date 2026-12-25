@@ -408,6 +408,18 @@ func checkFollow() {
     expect(EngineFollow.decide(changed, set: .song(at: 194, fade: 6)) == .song(at: nil, fade: 0), "the crossfade turned off: gone")
     changed.crossfade = 3
     expect(EngineFollow.decide(changed, set: .song(at: 194, fade: 6)) == .song(at: 197, fade: 3), "made shorter: shorter")
+    // Until 1.53.2 the one in place stayed: AutoMix's 5 s after a longer crossfade was chosen.
+    changed.crossfade = 12
+    expect(EngineFollow.decide(changed, set: .song(at: 194, fade: 6)) == .song(at: 188, fade: 12), "made longer: longer")
+    // In the last seconds, as long as there is still time for; then it stays.
+    changed.time = 190
+    let longest = EngineFollow.decide(changed, set: .song(at: 197, fade: 3))
+    expect(longest == .song(at: 191.5, fade: 8.5), "made longer 10 s from the end: over what is left (\(longest))")
+    changed.time = 190.75
+    expect(EngineFollow.decide(changed, set: longest) == longest, "and it stays")
+    // Already under way, or about to be: not touched.
+    changed.time = 193.5
+    expect(EngineFollow.decide(changed, set: .song(at: 194, fade: 6)) == .song(at: 194, fade: 6), "made longer as it starts: as it was")
     // A file that goes on in silence after the music.
     var padded = song
     padded.endsWithFile = false

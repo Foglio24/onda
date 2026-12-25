@@ -890,7 +890,7 @@
 "Ora suona %@" = "Jetzt läuft %@";
 "Ferma" = "Stoppen";
 "Ascolta: %@" = "Anhören: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Die Demo-Songs werden auf dem Gerät erstellt: Die Demo funktioniert ohne Konto und auch offline und landet nicht im Verlauf.";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "Die Demo-Songs werden auf dem Gerät erstellt: Die Demo funktioniert ohne Konto, ohne Premium und offline und landet nicht im Verlauf.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Was du gehört hast, ist pausiert und läuft beim Schließen dort weiter, wo es war.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "Mit deinen AutoMix-Einstellungen lassen sich diese Songs nicht mixen: Die Demo nutzt die Standardeinstellungen.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "Derselbe Übergang, normal und gemixt. Auch offline.";
@@ -1194,18 +1194,5 @@
 "Nuova uscita di %@" = "Neu von %@";
 "Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "Um sie zu erhalten, erlaube die Mitteilungen von Seaglass in den Einstellungen des Geräts.";
 "Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova." = "Sucht die nicht gefundenen Songs und die mit fehlgeschlagener Suche und fügt die gefundenen hinzu.";
-
-/* The quick-play widget, and Apple's own version of the app */
-"Avvio rapido" = "Schnellstart";
-"Ultima playlist" = "Letzte Playlist";
-"Radio" = "Radio";
-"Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "Deine Favoriten, die letzte Playlist oder ein Radio mit einem Tipp. Auch im Auto, bei den Widgets von CarPlay.";
-"Elimina account" = "Account löschen";
-"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "Die Website von Seaglass wird geöffnet: Nach der Bestätigung werden der Account und alles Synchronisierte sofort gelöscht.";
-"Per l'account o un problema con l'app." = "Bei Fragen zum Account oder zur App.";
-"Accedi per salvare playlist, preferiti, cronologia e preferenze e ritrovarli su tutti i tuoi dispositivi." = "Melde dich an, um Playlists, Favoriten, Verlauf und Einstellungen zu sichern und sie auf all deinen Geräten wiederzufinden.";
-"Nome e password si gestiscono sul sito di Seaglass." = "Name und Passwort werden auf der Website von Seaglass verwaltet.";
-"La stessa libreria su tutti i tuoi dispositivi." = "Dieselbe Mediathek auf all deinen Geräten.";
-"Scorri a sinistra su un artista o su un brano per toglierlo dall'iPhone: resta nei preferiti e nelle playlist." = "Wische einen Künstler oder Song nach links, um ihn von diesem Gerät zu entfernen: Er bleibt in deinen Favoriten und Playlists.";
-"Questi brani non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato." = "Diese Songs lassen sich nicht analysieren: Sie bleiben am Ende in der Reihenfolge der Playlist, und kein Wert wird erfunden.";
-"Vale per tutti i brani, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca." = "Er gilt für alle Songs, auch im Karaoke. Wenn eine Voreinstellung Frequenzen anhebt, sinkt die Gesamtlautstärke gerade so weit, dass der Klang nicht verzerrt.";
+"Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne." = "Der Partymodus ist an und nutzt immer AutoMix. Wählst du einen anderen Übergang, schaltet er sich aus.";
+"La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "Bei der laufenden Playlist ist der Mix an: Es gelten ihre Übergänge, nicht dieser. Ausschalten kannst du ihn im Mix-Menü der Playlist.";

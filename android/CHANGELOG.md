@@ -1,5 +1,12 @@
 # Changelog (Android)
 
+## 0.14.1 (2026-12-25)
+
+### Fixed
+- **"Dissolvenza incrociata" chosen while AutoMix's next mix was ready plays that very song's crossfade.** The mix already prepared used to play all the same, and so did a crossfade with the seconds of before. Turning transitions off counts at once too.
+- **Songs of the same album crossfade as any others, for the seconds chosen**, as on the iPhone and Windows. They used to follow each other with no crossfade at all. AutoMix still leaves albums as they are.
+- With less of the song left than the seconds chosen (after a jump near its end), the crossfade lasts what is left instead of being skipped.
+
 ## 0.14.0 (2026-12-23)
 
 ### Added

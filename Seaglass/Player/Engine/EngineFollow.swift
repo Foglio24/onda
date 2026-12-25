@@ -49,15 +49,17 @@ enum EngineFollow: Equatable, Sendable {
         }
         // Short songs aren't faded into each other: there would be little left of them.
         let wanted = now.end > now.crossfade * 3 ? max(0, now.crossfade) : 0
+        let possible = min(wanted, now.end - now.time - lead - 0.5)
         if now.isPlanning, now.end - now.time > wanted + patience { return .waiting }
         // What is in place stays, while it is what is wanted and can still happen.
         if case .song(let at, let fade) = set {
             if at == nil, wanted == 0, now.endsWithFile { return set }
+            // (A shorter one stays only while there is no more time for a longer one: the seconds chosen can grow.)
             if let at, now.time < at + lead, abs(at + fade - now.end) < 0.01, fade <= max(wanted, unheard) + 0.001,
-               (fade > unheard) == (wanted > 0) { return set }
+               fade >= possible - 0.001, (fade > unheard) == (wanted > 0) { return set }
         }
         // Little left (a seek near the end): a shorter crossfade, or none.
-        let fade = min(wanted, now.end - now.time - lead - 0.5)
+        let fade = possible
         if fade >= 1 { return .song(at: now.end - fade, fade: fade) }
         if now.endsWithFile { return .song(at: nil, fade: 0) }
         return .song(at: now.end - unheard, fade: unheard)

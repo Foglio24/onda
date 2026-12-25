@@ -20,12 +20,8 @@ iPad and Mac app keep the library in sync. It comes in two apps:
   beside the IPA. Its AppKit plug-in (`Mac/Bridge`, target `SeaglassMac`, embedded in the Mac
   build only) puts it in the menu bar and installs updates; the app talks to it through
   `Seaglass/Services/MacBridge.swift`.
-  Apple has a version of its own, for TestFlight's public link (`testflight.yml`), compiled with the
-  Swift condition `TESTFLIGHT`: no downloads (the code isn't in it: `DownloadManager`), nothing to buy
-  (every Premium feature open to everyone) and no updates from GitHub. Screens ask
-  `Seaglass/Services/Distribution.swift` with an ordinary `if`, so that the texts of both versions are
-  compiled, and checked, in the normal build; `#if TESTFLIGHT` is only for code that must not be there.
-  Neither version hides anything from Apple's review: what it can't have is left out.
+  The owner's own testers can have it from TestFlight instead (`testflight.yml`, internal testers
+  only): the same app with its updates from GitHub off (`Seaglass/Services/Distribution.swift`).
   Mac-only behaviour checks `ProcessInfo.processInfo.isMacCatalystApp` (so its text is compiled,
   and checked, in the iOS build too) or `#if targetEnvironment(macCatalyst)`.
 - **Android**: Kotlin, Jetpack Compose and Media3, in `android/`, for Android 10 or later. It is
@@ -36,7 +32,7 @@ Other folders:
 - `Tools/` holds the iOS checks (one folder each, run with `bash Tools/<Name>/run.sh`), the logo
   (`python3 Tools/Brand/make.py` draws it and writes every icon and banner) and the
   release, localization and download-count scripts.
-- `.github/workflows/` holds CI: `build.yml` (iOS), `testflight.yml` (iOS for TestFlight),
+- `.github/workflows/` holds CI: `build.yml` (iOS), `testflight.yml` (iOS for the internal testers),
   `android.yml`, the AltStore source and the download counter.
 - `server/account/` holds the account service: a Cloudflare Worker with D1 and the account's web
   page, deployed by `.github/workflows/account.yml` (see its README). As on Spotify, the account

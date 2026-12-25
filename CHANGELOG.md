@@ -1,13 +1,13 @@
 # Changelog
 
-## 1.54.0 (2026-12-24)
+## 1.53.3 (2026-12-25)
 
-### Added
-- **"Avvio rapido", a widget that starts the music with one tap**: Preferiti (in random order), Ultima playlist (the one you opened last) and Radio (from one of the last songs you listened to). It works with Seaglass closed, on the iPhone's and iPad's Home Screen. On an iPhone, iOS 26 shows it in the car too, among CarPlay's widgets, in cars with a touchscreen: add it in the iPhone's Impostazioni › Generali › CarPlay › your car.
-- **"Elimina account" in the app** (Impostazioni › Account): it opens the account's page where the deletion is confirmed.
-
-### Changed
-- **A version for TestFlight's public link**, made for Apple's review: it streams only, without saving music for offline listening, and has nothing to buy, with every feature open to everyone. The version on GitHub and AltStore stays complete, downloads and Premium included.
+### Fixed
+- **With "Dissolvenza incrociata" chosen, songs crossfade: AutoMix no longer plays in its place.** Modalità serata, once on, stays on until it is turned off, and it always mixes with AutoMix, whatever the transition; the settings went on showing "Dissolvenza incrociata" and choosing it again did nothing. Now, with Modalità serata on, Impostazioni › Riproduzione › Transizioni says so, and choosing another transition turns it off. If a playlist's own Mix is what is playing, the same page says that too.
+- **The crossfade lasts the seconds you chose.** The next song was loaded only when its crossfade had to begin, so the two songs were heard together for less than that, down to a moment on a slow connection. Now it is readied in the last minute of the song playing. With Motore Seaglass, seconds raised while a song plays count from that song on.
+- In a playlist with its Mix on, the songs it can't mix crossfade for the seconds chosen in the settings, no longer always 5.
+- Turning AutoMix off and on again from the player or the queue no longer forgets that a crossfade was chosen.
+- A transition changed on another device and brought over by the account's sync counts at once, not at the next opening.
 
 ## 1.53.2 (2026-12-24)
 

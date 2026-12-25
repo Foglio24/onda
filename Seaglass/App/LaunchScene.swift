@@ -36,11 +36,11 @@ enum LaunchScene {
         scene == nil ? nil : UserDefaults.standard.string(forKey: "SeaglassEngineRecording").map { URL(fileURLWithPath: $0, isDirectory: true) }
     }
 
-    /// `cut` with `-SeaglassStreams <port>`: the demo songs' links are those of Tools/CutScene's server on this machine,
-    /// which stops serving some of them halfway: "/<videoId>/<how many times it was looked up>/opus".
+    /// `cut` or `crossfade` with `-SeaglassStreams <port>`: the demo songs' links are those of Tools/CutScene's server on
+    /// this machine, which stops serving some of them halfway, and is slow to answer for others: "/<videoId>/<how many times it was looked up>/opus".
     nonisolated static func renditions(of videoId: String) -> [AudioRendition]? {
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-        guard arguments["SeaglassScene"] as? String == "cut", let port = arguments["SeaglassStreams"] as? String else { return nil }
+        guard ["cut", "crossfade"].contains(arguments["SeaglassScene"] as? String), let port = arguments["SeaglassStreams"] as? String else { return nil }
         let lookup = lookups.withLock { counts in
             counts[videoId, default: 0] += 1
             return counts[videoId] ?? 1
@@ -415,6 +415,10 @@ enum LaunchScene {
             // CI (Tools/CutScene): songs whose links stop halfway, as some of YouTube's do.
             router.openPlayer()
             Task { await cutCheck() }
+        case "crossfade":
+            // CI (Tools/CrossfadeScene): "Dissolvenza incrociata" chosen with Modalità serata left on.
+            router.openPlayer()
+            Task { await crossfadeCheck() }
         case "local":
             // CI (Tools/LocalScene/run.sh): the songs the script put in Documents/Musica, as a person copies
             // them there with Files. What the app finds in them, then each played for a few seconds: the log
@@ -1110,6 +1114,56 @@ enum LaunchScene {
                "nothing was left to Apple's engine: \(defaults.string(forKey: Preferences.lastEngineFallback) ?? "-")")
         print(failed ? "engine-around: FAIL" : "engine-around: PASS")
         print("engine-around: done")
+    }
+
+    /// "Dissolvenza incrociata" chosen while Modalità serata was left on: AutoMix stops, and three songs overlap for the
+    /// seconds chosen (changed while the second plays), from a server that takes seconds to answer. The player says how
+    /// long each overlap was; Tools/CrossfadeScene measures them.
+    private static func crossfadeCheck() async {
+        let player = PlayerController.shared, defaults = UserDefaults.standard
+        var failed = false
+        func expect(_ condition: Bool, _ text: String) {
+            print("crossfade-scene: \(condition ? "ok" : "FAIL") \(text) (\(player.current?.title ?? "-") at \(String(format: "%.2f", player.progress.currentTime)) s, "
+                  + "\(player.streamInfo ?? "-"), \(player.isOnSeaglassEngine ? "Seaglass" : "Apple"), \(player.autoMixNote ?? "-"))")
+            if !condition { failed = true }
+        }
+        func until(_ seconds: Double, _ condition: () -> Bool) async -> Bool {
+            for _ in 0..<Int(seconds * 20) {
+                if condition() { return true }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            return condition()
+        }
+        player.autoRadio = false
+        // Other songs each time: one heard before is on the device.
+        for (engine, quality) in [(AudioEngineKind.apple, AudioQuality.max), (.apple, .high), (.seaglass, .max)] {
+            let run = "\(engine.rawValue) \(quality.rawValue)"
+            print("crossfade-scene: run \(run)")
+            defaults.set(engine.rawValue, forKey: Preferences.audioEngine)
+            for key in [Preferences.wifiQuality, Preferences.cellularQuality] { defaults.set(quality.rawValue, forKey: key) }
+            // As a phone was left: a crossfade chosen, the evening still on.
+            defaults.set(SongTransition.crossfade.rawValue, forKey: Preferences.songTransition)
+            defaults.set(4.0, forKey: Preferences.crossfade)
+            PartySession.shared.setOn(true)
+            let songs = ["A", "B", "C"].map {
+                Track(videoId: "CutSlow\($0)\(engine == .apple ? "A" : "S")\(quality == .max ? "O" : "A")", title: "Slow \($0)",
+                      artists: ["Seaglass Demo"], duration: 30)
+            }
+            player.play(songs, source: "Crossfade demo")
+            expect(await until(20) { player.isPlaying && player.progress.currentTime > 0.3 }, "\(run): a song starts")
+            expect(player.partyActive, "\(run): the evening is on, over the crossfade chosen")
+            player.chooseTransition(.crossfade)
+            print("crossfade-scene: chosen")
+            expect(!player.partyActive && Preferences.songTransitionSetting == .crossfade && player.autoMixNote == nil,
+                   "\(run): the crossfade chosen: the evening and AutoMix off")
+            expect(await until(40) { player.current?.id == songs[1].id }, "\(run): the second song comes in")
+            defaults.set(8.0, forKey: Preferences.crossfade)
+            expect(await until(40) { player.current?.id == songs[2].id }, "\(run): the third song comes in")
+            expect(await until(20) { player.isPlaying && player.progress.currentTime > 9 }, "\(run): and plays on")
+            player.pause()
+        }
+        print(failed ? "crossfade-scene: FAIL" : "crossfade-scene: PASS")
+        print("crossfade-scene: done")
     }
 
     /// Songs whose links stop halfway (Tools/CutScene): each goes on from where it was, by another link or in AAC,
