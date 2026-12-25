@@ -61,6 +61,7 @@ shot 08d-equalizer 8 --es scene equalizer --es query rock
 # Importing from Spotify: its sign-in page, and a public playlist read signed out and looked up on YouTube
 # Music (what follows the sign-in, which needs an account).
 shot 08f-spotify-login 25 --es scene spotify
+shot 08f2-spotify-choice 8 --es scene spotify --es query choice
 shot 08g-spotify-reading 20 --es scene spotify --es query 37i9dQZF1DXcBWIGoYBM5M
 sleep 40
 adb exec-out screencap -p > "$out/08h-spotify-imported.png"

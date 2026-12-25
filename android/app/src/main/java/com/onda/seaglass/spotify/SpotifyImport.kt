@@ -14,6 +14,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /**
  * An import from the user's Spotify account, step by step. It lives here and not in its screen because looking
@@ -75,6 +76,18 @@ object SpotifyImport {
         }
     }
 
+    /** An account's playlists, made up: the list is only seen after a sign-in, which the emulator's pictures can't do. */
+    fun showSample() {
+        _step.value = Step.Choosing(List(12) { SpotifyPlaylist("spotify:playlist:sample$it", "Playlist ${it + 1}", "Seaglass", null) })
+    }
+
+    /** What was chosen in the summary of the playlist at [index]: kept here, so that it stays when the summary is opened again, or after a rotation. */
+    fun changed(index: Int, outcome: PlaylistImport.Outcome) {
+        val done = _step.value as? Step.Done ?: return
+        if (index !in done.report.imports.indices) return
+        _step.value = Step.Done(done.report.copy(imports = done.report.imports.toMutableList().also { it[index] = outcome }))
+    }
+
     private suspend fun importAll(selected: List<SpotifyPlaylist>, connect: suspend ((String) -> Unit) -> SpotifyWeb) {
         val made = ArrayList<PlaylistImport.Outcome>()
         var line = ""
@@ -87,11 +100,14 @@ object SpotifyImport {
                 selected,
                 read = { playlist ->
                     val before = line
-                    val reader = web ?: connect(::say).also { web = it }
+                    // Android may have closed the page meanwhile, for its memory.
+                    val reader = web?.takeIf { pageIsOpen } ?: connect(::say).also { web = it }
+                    say(before)
                     try {
                         reader.content(playlist.uri)
-                    } catch (_: SpotifySessionExpired) {
+                    } catch (e: IOException) {
                         // The token lasts about an hour: the player opened again has a new one.
+                        if (e !is SpotifySessionExpired && pageIsOpen) throw e
                         val fresh = connect(::say).also { web = it }
                         say(before)
                         fresh.content(playlist.uri)
@@ -137,6 +153,8 @@ object SpotifyImport {
         }
     }
 
+    private val pageIsOpen: Boolean get() = SpotifySession.view.value != null
+
     private fun closePage() {
         web = null
         SpotifySession.close()
@@ -150,7 +168,7 @@ object SpotifyImport {
 
     /** The screen was closed. Only the songs' search goes on without it: reading Spotify stops, and what was shown is over. */
     fun leave() {
-        if (_step.value is Step.Importing && SpotifySession.view.value == null) return
+        if (_step.value is Step.Importing && !pageIsOpen) return
         job?.cancel()
         closePage()
         listed = emptyList()

@@ -105,6 +105,12 @@ fun AppRoot(launch: State<Launch?>) {
         var welcomeOpen by rememberSaveable { mutableStateOf(false) }
         // Saved, as the welcome screen: Spotify may ask for a code sent by email.
         var spotifyOpen by rememberSaveable { mutableStateOf(false) }
+        fun closeSpotify() {
+            if (!spotifyOpen) return
+            // Its page would go on unseen.
+            com.onda.seaglass.spotify.SpotifyImport.leave()
+            spotifyOpen = false
+        }
         val welcomeDue by Account.welcome.collectAsStateWithLifecycle()
         val signedIn by Account.signedIn.collectAsStateWithLifecycle()
         val style = LocalStyle.current
@@ -131,7 +137,7 @@ fun AppRoot(launch: State<Launch?>) {
                 override fun open(route: String) {
                     playerOpen = false
                     welcomeOpen = false
-                    spotifyOpen = false
+                    closeSpotify()
                     nav.navigate(route)
                 }
                 override fun back() {
@@ -139,7 +145,7 @@ fun AppRoot(launch: State<Launch?>) {
                 }
                 override fun openPlayer() {
                     welcomeOpen = false
-                    spotifyOpen = false
+                    closeSpotify()
                     playerOpen = true
                 }
                 override fun showMenu(track: Track, playlistId: String?, playlistIndex: Int?) {
@@ -318,7 +324,7 @@ fun AppRoot(launch: State<Launch?>) {
                 }
 
                 AnimatedVisibility(spotifyOpen, enter = slideInVertically(tween(320)) { it }, exit = slideOutVertically(tween(260)) { it }) {
-                    SpotifyImportScreen(onClose = { spotifyOpen = false })
+                    SpotifyImportScreen(onClose = ::closeSpotify)
                 }
 
                 menu?.let { request ->
@@ -378,9 +384,14 @@ private suspend fun handleLaunch(
         "settings" -> if (Prefs.interfaceStyle.value.isFlat) nav.navigate("settings") else tab(scene)
         "profile" -> app.openProfile()
         "account-welcome" -> onWelcome()
-        // Spotify's sign-in page; with a public playlist's id, everything that comes after it. On the emulator only: it's a Premium feature.
+        // Spotify's sign-in page; with "choice", an account's playlists (made up); with a public playlist's id, everything
+        // that comes after them. On the emulator only: it's a Premium feature.
         "spotify" -> if (com.onda.seaglass.account.Account.screenshots) {
-            request.query?.let { com.onda.seaglass.spotify.SpotifyImport.importPublic(context, it) }
+            when (val query = request.query) {
+                null -> {}
+                "choice" -> com.onda.seaglass.spotify.SpotifyImport.showSample()
+                else -> com.onda.seaglass.spotify.SpotifyImport.importPublic(context, query)
+            }
             app.importFromSpotify()
         }
         "equalizer" -> {

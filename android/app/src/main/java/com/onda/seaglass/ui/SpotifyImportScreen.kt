@@ -70,8 +70,8 @@ import com.onda.seaglass.spotify.SpotifySession
 /**
  * "Importa dal tuo account Spotify", as on the iPhone: sign in on Spotify's own page (the first time), tick the
  * playlists, and each becomes a Seaglass playlist of the songs found on YouTube Music. Over the whole app, so
- * that Spotify's page has all the room there is. Closed while songs are being looked up, the import goes on
- * (see [SpotifyImport.leave]) and this screen shows it again when it's opened.
+ * that Spotify's page has all the room there is. [onClose] also leaves the import (see AppRoot): closed while
+ * songs are being looked up, it goes on ([SpotifyImport.leave]) and this screen shows it again when it's opened.
  */
 @Composable
 fun SpotifyImportScreen(onClose: () -> Unit) {
@@ -81,14 +81,10 @@ fun SpotifyImportScreen(onClose: () -> Unit) {
     val page by SpotifySession.view.collectAsStateWithLifecycle()
     val login by SpotifySession.showsLogin.collectAsStateWithLifecycle()
 
-    fun close() {
-        SpotifyImport.leave()
-        onClose()
-    }
     BackHandler {
         // Spotify's sign-in has steps of its own (the email, then a code).
         val web = page
-        if (login && web != null && web.canGoBack()) web.goBack() else close()
+        if (login && web != null && web.canGoBack()) web.goBack() else onClose()
     }
     LaunchedEffect(Unit) { SpotifyImport.start(context) }
 
@@ -112,7 +108,7 @@ fun SpotifyImportScreen(onClose: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = ::close) { Icon(Icons.Rounded.Close, tr("Chiudi"), tint = Ink) }
+            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, tr("Chiudi"), tint = Ink) }
             Text(
                 title, Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, color = Ink, fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -148,7 +144,7 @@ fun SpotifyImportScreen(onClose: () -> Unit) {
                             ActionButton(tr("Riprova")) { SpotifyImport.retry(context) }
                         }
                         is SpotifyImport.Step.Done -> Results(now.report) { only ->
-                            close()
+                            onClose()
                             only?.let { app.open("local/$it") }
                         }
                     }
@@ -245,8 +241,7 @@ private fun ColumnScope.Choice(playlists: List<SpotifyPlaylist>, onImport: (List
 /** The playlists made, each with its summary a tap away; with only one, its summary straight away. [onDone] gets that one's id, to open it. */
 @Composable
 private fun ColumnScope.Results(report: SpotifyPlaylists.Report, onDone: (String?) -> Unit) {
-    // What is chosen in a summary stays when it's opened again.
-    var imports by remember(report) { mutableStateOf(report.imports) }
+    val imports = report.imports
     val alone = report.imports.size == 1 && report.empty.isEmpty() && report.failed.isEmpty()
     var open by rememberSaveable { mutableStateOf(if (alone) 0 else null) }
     LazyColumn(Modifier.weight(1f).widthIn(max = 720.dp).fillMaxWidth()) {
@@ -277,7 +272,7 @@ private fun ColumnScope.Results(report: SpotifyPlaylists.Report, onDone: (String
     ActionButton(tr("Fine"), Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) { onDone(null) }
     open?.let { index ->
         val outcome = imports.getOrNull(index) ?: return@let
-        ImportSummaryDialog(outcome, onChange = { changed -> imports = imports.toMutableList().also { it[index] = changed } }) {
+        ImportSummaryDialog(outcome, onChange = { SpotifyImport.changed(index, it) }) {
             if (alone) onDone(outcome.playlist.id) else open = null
         }
     }
