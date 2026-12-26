@@ -26,7 +26,7 @@ codesign --force --sign - --timestamp=none "$work/Seaglass.app"
 pkill -x Seaglass 2>/dev/null
 NSUnbufferedIO=YES "$work/Seaglass.app/Contents/MacOS/Seaglass" -AppleLanguages "(en)" -SeaglassScene cut -SeaglassStreams "$port" >"$out/cut.log" 2>&1 &
 pid=$!
-for _ in $(seq 1 480); do
+for _ in $(seq 1 660); do
   grep -q "^cut: done" "$out/cut.log" && break
   kill -0 "$pid" 2>/dev/null || { echo "::error::The app quit during the scene"; break; }
   sleep 1
