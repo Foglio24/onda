@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Signs an archive prepared by prepare.sh with the App Store Connect key and uploads it to TestFlight,
-# for internal testers only:
+# Signs an archive prepared by prepare.sh with the App Store Connect key and uploads it to TestFlight:
+# internal testers get it at once, the public link's after Apple's review.
 #   bash Tools/TestFlight/upload.sh Seaglass.xcarchive
 # Needs APPLE_TEAM_ID, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID and APPSTORE_PRIVATE_KEY (credentials.py).
 # Apple keeps the distribution certificate and signs for the key: no certificate is stored here.
@@ -29,7 +29,7 @@ anonymous() {
          -e 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/***/g'
 }
 
-# method, team and "internal only" are the same both times: first the signed app comes here to be
+# method and team are the same both times: first the signed app comes here to be
 # checked, then the same archive goes to App Store Connect.
 export_archive() {
   local destination="$1" log="$work/$1.log"
@@ -42,7 +42,6 @@ export_archive() {
 	<key>destination</key><string>$destination</string>
 	<key>teamID</key><string>$APPLE_TEAM_ID</string>
 	<key>signingStyle</key><string>automatic</string>
-	<key>testFlightInternalTestingOnly</key><true/>
 	<key>manageAppVersionAndBuildNumber</key><false/>
 	<key>uploadSymbols</key><true/>
 </dict>
@@ -73,4 +72,4 @@ python3 Tools/check_privacy.py "$app"
 echo "Signed by Apple, with its App Group."
 
 export_archive upload "App Store Connect refused the upload: see above"
-echo "Uploaded. Apple takes a few minutes to process it, then it's in TestFlight for the internal testers."
+echo "Uploaded. Apple takes a few minutes to process it, then it's in TestFlight."

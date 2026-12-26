@@ -106,8 +106,3 @@
 "Impossibile riprodurre il brano." = "曲を再生できませんでした。";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "公開されている Spotify、Apple Music、YouTube、YouTube Music のプレイリストまたはアルバムのリンクを貼り付けてください。Spotify が最初の100曲しか表示しない場合は、ファイルから完全なリストを読み込めます。";
 "Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "Google、Apple、Facebook で Spotify にログインしていますか？ spotify.com の「パスワードを忘れた」から、そのアカウントのメールアドレスでパスワードを作成し、ここに戻ってください。";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "クイック再生";
-"Radio" = "ラジオ";
-"Ultima playlist" = "最後のプレイリスト";

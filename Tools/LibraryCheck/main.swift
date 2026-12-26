@@ -64,4 +64,22 @@ let many = (1...45).map { Track(videoId: "v\($0)", title: "Song \($0)", artists:
 let cut = PlaylistShare.text(name: "Everything", tracks: many)
 expect(cut.contains("30. Song 30 – Artist") && !cut.contains("Song 31") && cut.contains("15"), "A long playlist is cut, and says so")
 expect(PlaylistShare.text(name: "Mix", tracks: [missingArtist]).contains("1. Example Song\n"), "A song without artist has no dash")
+// The quick-play widget's Radio: what the last songs listened to suggest, another each time.
+let own = Track(videoId: "local-0123456789abcdef", title: "Own Song", artists: ["Me"])
+var episode = Track(videoId: "episode0001", title: "Episode", artists: ["Show"])
+episode.podcastID = "MPSPshow"
+let first: (Int) -> Int = { _ in 0 }
+expect(QuickPlay.radioSeed(history: [own, episode, studio, live], liked: [unrelated], playing: nil, pick: first)?.id == studio.id,
+       "the user's own songs and episodes have no radio")
+expect(QuickPlay.radioSeed(history: [studio, live], liked: [], playing: studio.id, pick: first)?.id == live.id,
+       "not again the radio of the song playing")
+expect(QuickPlay.radioSeed(history: [studio], liked: [], playing: studio.id, pick: first)?.id == studio.id,
+       "unless there is no other")
+expect(QuickPlay.radioSeed(history: [], liked: [unrelated], playing: nil, pick: first)?.id == unrelated.id,
+       "without a history, a favourite's")
+expect(QuickPlay.radioSeed(history: [own], liked: [], playing: nil, pick: first) == nil, "nothing to start from")
+let long = (0..<200).map { Track(videoId: "video-\($0)", title: "Song \($0)", artists: ["Artist"]) }
+expect(QuickPlay.radioSeed(history: long, liked: [], playing: nil, pick: { $0 - 1 })?.id == long[QuickPlay.recentSongs - 1].id,
+       "only among the latest songs")
+
 print("LibraryCheck: \(checks) checks passed")
