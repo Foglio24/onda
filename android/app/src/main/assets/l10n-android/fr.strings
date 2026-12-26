@@ -106,3 +106,8 @@
 "Impossibile riprodurre il brano." = "Impossible de lire le morceau.";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Collez le lien d’une playlist ou d’un album public Spotify, Apple Music, YouTube ou YouTube Music. Si Spotify n’affiche que les 100 premiers morceaux, vous pouvez importer la liste complète depuis un fichier.";
 "Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "Vous vous connectez à Spotify avec Google, Apple ou Facebook ? Créez un mot de passe sur spotify.com avec « Mot de passe oublié », avec l’e-mail de ce compte, puis revenez ici.";
+
+/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
+"Avvio rapido" = "Lecture rapide";
+"Radio" = "Radio";
+"Ultima playlist" = "Dernière playlist";

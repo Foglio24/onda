@@ -106,3 +106,8 @@
 "Impossibile riprodurre il brano." = "Couldn’t play the song.";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Paste a link to a public Spotify, Apple Music, YouTube or YouTube Music playlist or album. If Spotify only shows the first 100 songs, you can import a complete list from a file.";
 "Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "Do you sign in to Spotify with Google, Apple or Facebook? Create a password on spotify.com with “Forgot password”, using that account's email, then come back here.";
+
+/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
+"Avvio rapido" = "Quick play";
+"Radio" = "Radio";
+"Ultima playlist" = "Last playlist";
