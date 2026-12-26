@@ -15,6 +15,8 @@ import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.Recommendations
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.uniqued
+import com.onda.seaglass.room.ListenTogether
+import com.onda.seaglass.room.RoomAsk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -194,12 +196,31 @@ object PlayerController {
     fun play(tracks: List<Track>, start: Int = 0, shuffle: Boolean? = null, source: String = "", playlistId: String? = null) {
         if (tracks.isEmpty()) return
         withController { player ->
+            if (ListenTogether.takes(asked(tracks, start, shuffle))) return@withController
             player.shuffleModeEnabled = false
             val (items, index) = arranged(tracks, start, shuffle, source, playlistId)
             player.setMediaItems(items, index, 0)
             player.prepare()
             player.play()
         }
+    }
+
+    /** [play]'s songs as asked of a room, in the order they'd play here: its queue has no shuffle of its own. */
+    private fun asked(tracks: List<Track>, start: Int, shuffle: Boolean?): RoomAsk.Start {
+        val first = if (shuffle == true) tracks.indices.random() else start.coerceIn(tracks.indices)
+        if (!(shuffle ?: shuffled)) return RoomAsk.Start(tracks, first)
+        return RoomAsk.Start(listOf(tracks[first]) + tracks.filterIndexed { i, _ -> i != first }.shuffled(), 0)
+    }
+
+    /** The queue gives way to another one, set by a room: nothing of it is remembered. */
+    fun newQueue() {
+        queuedAhead = 0
+        lastIndex = -1
+        played.clear()
+        source = ""
+        playlistId = null
+        shuffled = false
+        unshuffled = emptyList()
     }
 
     /**
@@ -234,6 +255,8 @@ object PlayerController {
     /** A song and then a radio of similar ones (what a tap on a search result does). */
     fun playRadio(track: Track) {
         play(listOf(track))
+        // In someone else's room theirs goes on from it.
+        if (ListenTogether.follows) return
         // The phone's own songs aren't on YouTube: no radio after them.
         if (com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)) return
         PlaybackEvents.radioLoading.value = true
@@ -253,26 +276,57 @@ object PlayerController {
 
     /** Right after the song playing, before the songs added earlier. */
     fun playNext(track: Track) = withController { player ->
-        if (player.mediaItemCount == 0) {
-            play(listOf(track))
-        } else {
-            player.addMediaItem(player.currentMediaItemIndex + 1, track.toMediaItem())
-            queuedAhead++
+        when {
+            ListenTogether.takes(RoomAsk.PlayNext(listOf(track))) -> Unit
+            player.mediaItemCount == 0 -> play(listOf(track))
+            else -> addNext(player, listOf(track))
         }
     }
 
     /** After the song playing and the songs added before it, ahead of the rest of the queue. */
     fun addToQueue(track: Track) = withController { player ->
-        if (player.mediaItemCount == 0) {
-            play(listOf(track))
-        } else {
-            val position = (player.currentMediaItemIndex + 1 + queuedAhead).coerceAtMost(player.mediaItemCount)
-            player.addMediaItem(position, track.toMediaItem())
-            queuedAhead++
+        when {
+            ListenTogether.takes(RoomAsk.Add(listOf(track))) -> Unit
+            player.mediaItemCount == 0 -> play(listOf(track))
+            else -> add(player, listOf(track))
         }
     }
 
+    // What the buttons do to the queue, also when someone in a room asks for it (`RoomDeck`): there [player] is the
+    // service's own.
+
+    internal fun addNext(player: Player, tracks: List<Track>) {
+        player.addMediaItems(player.currentMediaItemIndex + 1, tracks.map { it.toMediaItem() })
+        queuedAhead += tracks.size
+    }
+
+    internal fun add(player: Player, tracks: List<Track>) {
+        val position = (player.currentMediaItemIndex + 1 + queuedAhead).coerceAtMost(player.mediaItemCount)
+        player.addMediaItems(position, tracks.map { it.toMediaItem() })
+        queuedAhead += tracks.size
+    }
+
+    internal fun skip(player: Player, index: Int) {
+        if (index !in 0 until player.mediaItemCount) return
+        player.seekToDefaultPosition(index)
+        player.play()
+    }
+
+    internal fun remove(player: Player, index: Int) {
+        val current = player.currentMediaItemIndex
+        if (index !in 0 until player.mediaItemCount || index == current) return
+        // One of the songs added to the queue, or one before the song playing (which moves up one).
+        if (index > current && index <= current + queuedAhead) queuedAhead--
+        if (index < current) lastIndex--
+        player.removeMediaItem(index)
+    }
+
+    internal fun move(player: Player, from: Int, to: Int) {
+        if (from in 0 until player.mediaItemCount && to in 0 until player.mediaItemCount) player.moveMediaItem(from, to)
+    }
+
     fun toggle() = withController { player ->
+        if (ListenTogether.takes(if (state.value.isPlaying) RoomAsk.Pause else RoomAsk.Play)) return@withController
         if (player.isPlaying) {
             player.pause()
         } else {
@@ -284,38 +338,34 @@ object PlayerController {
 
     /** Pauses what plays; nothing to do, and no service to start, when nothing does. */
     fun pause() {
-        if (state.value.isPlaying) withController { it.pause() }
+        if (state.value.isPlaying && !ListenTogether.pausesHere(true)) withController { it.pause() }
     }
 
-    fun next() = withController { it.seekToNextMediaItem() }
+    fun next() = withController { if (!ListenTogether.takes(RoomAsk.Next)) it.seekToNextMediaItem() }
 
     /** Back to the start of the song, or to the previous one in its first seconds. */
-    fun previous() = withController { it.seekToPrevious() }
+    fun previous() = withController { if (!ListenTogether.takes(RoomAsk.Previous)) it.seekToPrevious() }
 
-    fun seek(positionMs: Long) = withController { it.seekTo(positionMs) }
+    fun seek(positionMs: Long) = withController { if (!ListenTogether.takes(RoomAsk.Seek(positionMs / 1000.0))) it.seekTo(positionMs) }
 
     fun skipTo(index: Int) = withController { player ->
-        if (index in 0 until player.mediaItemCount) {
-            player.seekToDefaultPosition(index)
-            player.play()
-        }
+        if (!taken(player, index) { RoomAsk.Jump(index, it) }) skip(player, index)
     }
 
     fun removeFromQueue(index: Int) = withController { player ->
-        val current = player.currentMediaItemIndex
-        if (index in 0 until player.mediaItemCount && index != current) {
-            // One of the songs added to the queue, or one before the song playing (which moves up one).
-            if (index > current && index <= current + queuedAhead) queuedAhead--
-            if (index < current) lastIndex--
-            player.removeMediaItem(index)
-        }
+        if (!taken(player, index) { RoomAsk.Remove(index, it) }) remove(player, index)
     }
 
     fun moveInQueue(from: Int, to: Int) = withController { player ->
-        if (from in 0 until player.mediaItemCount && to in 0 until player.mediaItemCount) player.moveMediaItem(from, to)
+        if (!taken(player, from) { RoomAsk.Move(from, to, it) }) move(player, from, to)
     }
 
+    /** What is asked of the song at [index], by its ID, when a room takes it. */
+    private inline fun taken(player: Player, index: Int, ask: (String) -> RoomAsk): Boolean =
+        ListenTogether.inRoom && index in 0 until player.mediaItemCount && ListenTogether.takes(ask(player.getMediaItemAt(index).mediaId))
+
     fun clearUpNext() = withController { player ->
+        if (ListenTogether.forbids()) return@withController
         val count = player.mediaItemCount
         if (player.currentMediaItemIndex + 1 < count) player.removeMediaItems(player.currentMediaItemIndex + 1, count)
         queuedAhead = 0
@@ -327,6 +377,7 @@ object PlayerController {
      * end); the songs added to the queue stay first, in their order.
      */
     fun toggleShuffle() = withController { player ->
+        if (ListenTogether.forbids()) return@withController
         player.shuffleModeEnabled = false
         val count = player.mediaItemCount
         val current = player.currentMediaItemIndex
@@ -356,6 +407,7 @@ object PlayerController {
     }
 
     fun cycleRepeat() = withController { player ->
+        if (ListenTogether.forbids(always = true)) return@withController
         player.repeatMode = when (player.repeatMode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
@@ -387,6 +439,7 @@ object PlayerController {
     fun resume(point: ResumePoint) {
         val items: List<MediaItem> = point.tracks.map { it.toMediaItem() }
         withController { player ->
+            if (ListenTogether.takes(RoomAsk.Start(point.tracks, point.index))) return@withController
             source = point.source
             playlistId = point.playlistId
             player.setMediaItems(items, point.index, point.positionMs)

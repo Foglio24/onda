@@ -71,6 +71,8 @@ interface AppActions {
     fun openProfile() {}
     /** Playlists from the user's Spotify account, over the whole app. */
     fun importFromSpotify() {}
+    /** "Ascolta insieme", over the whole app. */
+    fun openRoom() {}
     /** Another tab, as a tap on it in the bar. */
     fun selectTab(route: String) {}
 }

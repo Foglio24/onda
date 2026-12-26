@@ -53,6 +53,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
@@ -109,6 +110,7 @@ import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.SongTransition
 import com.onda.seaglass.data.Updates
 import com.onda.seaglass.playback.BitPerfect
+import com.onda.seaglass.room.ListenTogether
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -132,6 +134,7 @@ fun SettingsScreen() {
     val bytes = remember(downloads) { Formatter.formatShortFileSize(context, Downloads.bytes) }
     val lastfm by com.onda.seaglass.data.LastFM.username.collectAsStateWithLifecycle()
     val listenBrainz by ListenBrainz.username.collectAsStateWithLifecycle()
+    val room by ListenTogether.state.collectAsStateWithLifecycle()
     // AutoMix without Premium plays as crossfade, and says so.
     val shownTransition = if (transition == SongTransition.AUTOMIX && !unlocked) SongTransition.CROSSFADE else transition
     // In the flat styles the settings open from the profile menu, over a tab, with a way back.
@@ -152,6 +155,8 @@ fun SettingsScreen() {
                 SettingsRow(tr("Riproduzione"), Icons.Rounded.PlayArrow, SystemColors.orange, shownTransition.title) { app.open("settings/playback") }
                 ListDivider(58.dp)
                 SettingsRow(tr("Testi"), Icons.Rounded.FormatQuote, SystemColors.purple) { app.open("settings/lyrics") }
+                ListDivider(58.dp)
+                SettingsRow(tr("Ascolta insieme"), Icons.Rounded.Group, SystemColors.green, room.info?.code.orEmpty()) { app.openRoom() }
             }
         }
         item {

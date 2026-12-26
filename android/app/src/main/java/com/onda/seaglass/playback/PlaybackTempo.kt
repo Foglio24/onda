@@ -2,6 +2,7 @@ package com.onda.seaglass.playback
 
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.data.Prefs
+import com.onda.seaglass.room.ListenTogether
 import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -33,8 +34,8 @@ object PlaybackTempo {
         return if (abs(rounded) < 0.003) 0.0 else rounded
     }
 
-    /** The tempo that plays: the one set, unless Premium is locked or bit-perfect output is on. */
-    fun effective(): Double = if (Account.unlocks() && !BitPerfect.active) Prefs.tempo.value else 0.0
+    /** The tempo that plays: the one set, unless Premium is locked, bit-perfect output is on or others are listening too. */
+    fun effective(): Double = if (Account.unlocks() && !BitPerfect.active && !ListenTogether.inRoom) Prefs.tempo.value else 0.0
 
     /** "+4.5%", "−15%", "0%", in the app's language. */
     fun percent(value: Double, digits: Int = 1): String {

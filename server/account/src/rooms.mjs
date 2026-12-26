@@ -301,7 +301,8 @@ export class Room extends DurableObject {
     if (!room.open && from !== room.host) return this.refuse(socket, "not_open");
     const holder = this.sockets().find((other) => other.deserializeAttachment()?.id === room.host);
     if (!holder) return this.refuse(socket, "host_away");
-    this.tell(holder, { type: "ask", from, ...asked });
+    // (`by` and not `from`, which a move has already.)
+    this.tell(holder, { type: "ask", by: from, ...asked });
   }
 
   // MARK: People

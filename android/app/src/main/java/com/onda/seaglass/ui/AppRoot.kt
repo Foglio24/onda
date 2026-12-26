@@ -77,6 +77,7 @@ import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlaybackEvents
 import com.onda.seaglass.playback.PlayerController
+import com.onda.seaglass.room.ListenTogether
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
@@ -111,6 +112,7 @@ fun AppRoot(launch: State<Launch?>) {
             com.onda.seaglass.spotify.SpotifyImport.leave()
             spotifyOpen = false
         }
+        var roomOpen by rememberSaveable { mutableStateOf(false) }
         val welcomeDue by Account.welcome.collectAsStateWithLifecycle()
         val signedIn by Account.signedIn.collectAsStateWithLifecycle()
         val style = LocalStyle.current
@@ -163,6 +165,9 @@ fun AppRoot(launch: State<Launch?>) {
                 override fun importFromSpotify() {
                     spotifyOpen = true
                 }
+                override fun openRoom() {
+                    roomOpen = true
+                }
                 override fun selectTab(route: String) {
                     playerOpen = false
                     switchTab(route)
@@ -180,7 +185,8 @@ fun AppRoot(launch: State<Launch?>) {
         LaunchedEffect(welcomeDue) {
             if (!welcomeDue) return@LaunchedEffect
             // Never over the player, a menu or a dialog.
-            val free = !playerOpen && menu == null && picker == null && !profileOpen && !spotifyOpen && Account.premiumPrompt.value == null &&
+            val free = !playerOpen && menu == null && picker == null && !profileOpen && !spotifyOpen && !roomOpen &&
+                ListenTogether.invitation.value == null && Account.premiumPrompt.value == null &&
                 com.onda.seaglass.core.CrashLog.pending() == null
             if (free) welcomeOpen = true
             Account.welcomeOffered(shown = free)
@@ -189,6 +195,15 @@ fun AppRoot(launch: State<Launch?>) {
         // Closed while it went on: its end is said wherever the user is; opened again, its screen shows what it did.
         LaunchedEffect(Unit) {
             for (made in com.onda.seaglass.spotify.SpotifyImport.finished) if (!spotifyOpen) actions.toast(tr("Playlist importate: %lld", made))
+        }
+        LaunchedEffect(Unit) { ListenTogether.notices.collect(actions::toast) }
+        val roomEnd = ListenTogether.state.collectAsStateWithLifecycle().value.end
+        LaunchedEffect(roomEnd) {
+            // Why a room ended is said once, wherever the user is; the room's own sheet shows it itself.
+            val message = roomEnd?.message() ?: return@LaunchedEffect
+            if (roomOpen) return@LaunchedEffect
+            actions.toast(message)
+            ListenTogether.forget()
         }
         LaunchedEffect(launch.value?.id) {
             val request = launch.value ?: return@LaunchedEffect
@@ -340,6 +355,8 @@ fun AppRoot(launch: State<Launch?>) {
                     )
                 }
                 picker?.let { track -> PlaylistPicker(track, onDismiss = { picker = null }) }
+                if (roomOpen) RoomSheet(onDismiss = { roomOpen = false })
+                RoomInvitation(onJoined = { roomOpen = true })
                 PremiumDialog()
                 CrashReportDialog()
             }

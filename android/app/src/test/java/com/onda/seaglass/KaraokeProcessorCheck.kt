@@ -126,7 +126,13 @@ class KaraokeProcessorCheck {
         println("Voice left once in step: ${"%.4f".format(left)}")
         assertTrue(left < 0.01)
 
+        // Only the speed changed: the voice stays away, with nothing to check again.
+        processor.flush(AudioProcessor.StreamMetadata(frame * 1_000_000L / rate))
+        val same = play(4096)
+        assertTrue(voiceLeft(same, frame - 4096) < 0.01)
+
         // A check that doesn't match (another song) stops it, ramped, and asks for a jump.
+        frame += rate
         processor.flush(AudioProcessor.StreamMetadata(frame * 1_000_000L / rate))
         val mismatches = processor.mismatches
         play(4096)

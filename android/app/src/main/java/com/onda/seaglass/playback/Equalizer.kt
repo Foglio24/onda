@@ -356,12 +356,14 @@ class EqualizerProcessor : BaseAudioProcessor() {
     private var active = false
     /** Transposed direct form II memory: two values per section and channel. */
     private var memory = DoubleArray(0)
+    private val continuity = StreamContinuity()
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioProcessor.AudioFormat.NOT_SET
         channels = inputAudioFormat.channelCount
         sampleRate = inputAudioFormat.sampleRate
         memory = DoubleArray(channels * EqualizerBands.COUNT * 2)
+        continuity.configured(sampleRate)
         version = -1
         return inputAudioFormat
     }
@@ -369,6 +371,7 @@ class EqualizerProcessor : BaseAudioProcessor() {
     override fun queueInput(inputBuffer: ByteBuffer) {
         val size = inputBuffer.remaining()
         if (size == 0) return
+        continuity.passed(size / (2 * channels))
         if (Equalizer.version != version) {
             version = Equalizer.version
             val gains = Equalizer.activeGains
@@ -408,7 +411,7 @@ class EqualizerProcessor : BaseAudioProcessor() {
         output.flip()
     }
 
-    override fun onFlush() {
-        memory.fill(0.0)
+    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        if (!continuity.goesOn(streamMetadata)) memory.fill(0.0)
     }
 }

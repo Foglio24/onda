@@ -27,9 +27,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.onda.seaglass.account.Account
+import com.onda.seaglass.core.L10n
+import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.InterfaceStyle
@@ -49,17 +52,27 @@ import com.onda.seaglass.playback.PlaybackService
 import com.onda.seaglass.playback.PlayerController
 import com.onda.seaglass.recognition.MusicRecognizer.Phase
 import com.onda.seaglass.recognition.RecognizedSong
+import com.onda.seaglass.room.RoomEnd
+import com.onda.seaglass.room.RoomGlimpse
+import com.onda.seaglass.room.RoomInfo
+import com.onda.seaglass.room.RoomPerson
+import com.onda.seaglass.room.RoomState
 import com.onda.seaglass.ui.AppActions
 import com.onda.seaglass.ui.Background
 import com.onda.seaglass.ui.DelayRow
+import com.onda.seaglass.ui.DialogColor
 import com.onda.seaglass.ui.GlassSurface
 import com.onda.seaglass.ui.HomeScreen
+import com.onda.seaglass.ui.InvitationText
 import com.onda.seaglass.ui.LocalApp
 import com.onda.seaglass.ui.LyricsPanel
 import com.onda.seaglass.ui.MonthlyRecapScreen
 import com.onda.seaglass.ui.PlayerLyrics
 import com.onda.seaglass.ui.RecapStoryCard
 import com.onda.seaglass.ui.RecognitionPage
+import com.onda.seaglass.ui.RoomChip
+import com.onda.seaglass.ui.RoomInvitation
+import com.onda.seaglass.ui.RoomPage
 import com.onda.seaglass.ui.SeaglassTheme
 import com.onda.seaglass.ui.SearchScreen
 import com.onda.seaglass.ui.SettingsPage
@@ -335,5 +348,110 @@ class ScreensCheck {
         picture("recognition-found")
         found.value = Result.success(null)
         compose.onNodeWithText("Il brano non è su YouTube Music.").assertIsDisplayed()
+    }
+
+    private val people = listOf(RoomPerson(1, "Marta", true), RoomPerson(2, "Luca", true), RoomPerson(3, "Zoë", false))
+    private fun room(me: Int, open: Boolean = true, connected: Boolean = true, paused: Boolean = false) =
+        RoomInfo("K7QXM2", me = me, host = 1, open = open, people = people, connected = connected, pausedForMe = paused, onlyHere = false)
+
+    /** Each step of "Ascolta insieme", with the buttons it has then. */
+    @Test
+    fun listeningTogether() = roomScreens("")
+
+    /** The longest translations on a narrow phone: no title is cut. */
+    @Test
+    @Config(qualifiers = "de-w360dp-h800dp-night-xhdpi")
+    fun listeningTogetherInGermanOnANarrowPhone() = roomScreens("-de")
+
+    private fun roomScreens(suffix: String) {
+        L10n.load(RuntimeEnvironment.getApplication())
+        val state = androidx.compose.runtime.mutableStateOf(RoomState())
+        val did = ArrayList<String>()
+        show {
+            androidx.compose.material3.Surface(color = DialogColor, modifier = Modifier.fillMaxSize()) {
+                RoomPage(
+                    state.value, "Luca", "https://account.mystudioappweb.com",
+                    onOpen = { did += "open $it" }, onJoin = { code, name -> did += "join $code $name" }, onLeave = { did += "leave" }, onCloseRoom = { did += "close" },
+                    onEveryone = { did += "everyone $it" }, onShare = { did += "share $it" }, onResume = { did += "resume" },
+                )
+            }
+        }
+        fun tap(title: String) {
+            compose.onNodeWithText(tr(title)).performScrollTo().performClick()
+            compose.waitForIdle()
+        }
+        picture("room-outside$suffix")
+        tap("Apri una stanza")
+        compose.onNodeWithText(tr("Codice o link di una stanza")).performScrollTo().performTextInput("https://account.mystudioappweb.com/r/k7qxm2")
+        tap("Entra nella stanza")
+        picture("room-joining$suffix")
+        state.value = RoomState(entering = true)
+        tap("Annulla")
+        state.value = RoomState(end = RoomEnd.CLOSED)
+        compose.onNodeWithText(tr("La stanza è stata chiusa.")).assertExists()
+        state.value = RoomState(info = room(me = 1))
+        compose.waitForIdle()
+        picture("room-holder$suffix")
+        tap("Condividi link")
+        tap("Tutti possono scegliere la musica")
+        tap("Chiudi la stanza per tutti")
+        state.value = RoomState(info = room(me = 2, open = false, paused = true))
+        compose.waitForIdle()
+        picture("room-guest$suffix")
+        tap("Riprendi con gli altri")
+        tap("Esci dalla stanza")
+        assertEquals(listOf("open Luca", "join K7QXM2 Luca", "leave", "share K7QXM2", "everyone false", "close", "resume", "leave"), did)
+        // One who only listens has no way to close it for the others.
+        compose.onNodeWithText(tr("Chiudi la stanza per tutti")).assertDoesNotExist()
+        state.value = RoomState(info = room(me = 2, connected = false))
+        compose.onNodeWithText(tr("Connessione alla stanza persa: sto riprovando.")).assertExists()
+    }
+
+    /** A link opened from outside only asks. (A field to type in never settles inside a dialog here, whichever it is: it's drawn outside.) */
+    @Test
+    fun aRoomsLinkAsks() {
+        val typed = androidx.compose.runtime.mutableStateOf("")
+        show {
+            androidx.compose.material3.Surface(color = DialogColor, modifier = Modifier.padding(24.dp)) {
+                InvitationText("K7QXM2", Result.success(RoomGlimpse(2, "Marta", full = false)), inRoom = false, typed.value) { typed.value = it }
+            }
+        }
+        compose.onNodeWithText("Marta ti invita ad ascoltare insieme.").assertExists()
+        compose.onNodeWithText("Se entri, la musica che stai ascoltando lascia il posto a quella della stanza.").assertExists()
+        compose.onNodeWithText("Il tuo nome").performTextInput("Luca")
+        assertEquals("Luca", typed.value)
+        picture("room-invitation")
+    }
+
+    @Test
+    fun aRoomsLinkThatLeadsNowhere() {
+        val glimpse = androidx.compose.runtime.mutableStateOf<Result<RoomGlimpse?>?>(null)
+        var closed = 0
+        show { RoomInvitation("K7QXM2", glimpse.value, "Luca", inRoom = false, onJoin = { error("nothing to join") }, onDismiss = { closed += 1 }) }
+        for ((found, text) in listOf(
+            null to "Cerco la stanza K7QXM2…",
+            Result.success(null) to "Questa stanza non c'è più: chiedi un nuovo link.",
+            Result.success(RoomGlimpse(20, "Marta", full = true)) to "Questa stanza è al completo.",
+            Result.failure<RoomGlimpse?>(java.io.IOException("offline")) to "Connessione non riuscita. Controlla la rete e riprova.",
+        )) {
+            glimpse.value = found
+            compose.onNodeWithText(text).assertExists()
+            compose.onNodeWithText("Entra nella stanza").assertDoesNotExist()
+            compose.onNodeWithText("Chiudi").performClick()
+        }
+        assertEquals(4, closed)
+    }
+
+    @Test
+    fun theRoomInThePlayersBar() {
+        show {
+            Column(Modifier.padding(top = 60.dp)) {
+                RoomChip(room(me = 2), Modifier.padding(12.dp)) {}
+                RoomChip(room(me = 2, connected = false), Modifier.padding(12.dp)) {}
+                RoomChip(room(me = 2, paused = true), Modifier.padding(12.dp)) {}
+            }
+        }
+        compose.onNodeWithText("Ascolti insieme a Marta.").assertIsDisplayed()
+        picture("room-chip")
     }
 }

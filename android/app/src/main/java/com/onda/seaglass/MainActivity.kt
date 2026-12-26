@@ -14,6 +14,7 @@ import com.onda.seaglass.core.L10n
 import com.onda.seaglass.data.SelfUpdate
 import com.onda.seaglass.playback.PlayerController
 import com.onda.seaglass.playback.Widgets
+import com.onda.seaglass.room.ListenTogether
 import com.onda.seaglass.ui.AppRoot
 import com.onda.seaglass.ui.Launch
 
@@ -41,7 +42,7 @@ class MainActivity : ComponentActivity() {
 
     /** Whether the intent asks for something: a sign-in's answer, the player, a link or a scene. */
     private fun open(intent: Intent?): Boolean {
-        if (signInCallback(intent)) return true
+        if (signInCallback(intent) || roomLink(intent)) return true
         launch.value = Launch.from(intent)
         return launch.value != null || intent?.getBooleanExtra(SelfUpdate.EXTRA_INSTALL, false) == true
     }
@@ -111,6 +112,16 @@ class MainActivity : ComponentActivity() {
         if (data.scheme != "com.onda.player.auth") return false
         returnedFromSignIn = true
         Account.handleCallback(data.toString())
+        return true
+    }
+
+    /** A room's link (`seaglass://r/<code>`, from the room's page): it only opens the question whether to join. */
+    private fun roomLink(intent: Intent?): Boolean {
+        val data = intent?.data ?: return false
+        if (data.scheme != ListenTogether.SCHEME) return false
+        ListenTogether.invite(data.toString().take(100))
+        // Asked once: the same intent comes back when the activity is made again.
+        intent.data = null
         return true
     }
 

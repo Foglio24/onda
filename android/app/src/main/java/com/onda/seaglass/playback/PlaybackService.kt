@@ -40,6 +40,7 @@ import com.onda.seaglass.playback.karaoke.Karaoke
 import com.onda.seaglass.playback.karaoke.KaraokeMode
 import com.onda.seaglass.playback.karaoke.KaraokeProcessor
 import com.onda.seaglass.account.Account
+import com.onda.seaglass.room.ListenTogether
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -103,6 +104,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private var session: MediaLibrarySession? = null
+    /** The player itself: the session's own passes through the room first ([RoomPlayer]). */
+    private var player: Player? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var extending = false
     private var retried: String? = null
@@ -129,7 +132,9 @@ class PlaybackService : MediaLibraryService() {
             // The phone's volume, for "Pausa quando il volume è a zero".
             .setDeviceVolumeControlEnabled(true)
             .build()
+        this.player = player
         player.addListener(listener)
+        ListenTogether.attach(RoomDeck(player, pausesHere = { ListenTogether.pausesHere(it) }, onEntered = { transitions?.stop() }))
         SystemSound.opened(this, player.audioSessionId)
         scope.launch {
             Prefs.systemEffects.flow.collect { SystemSound.apply(this@PlaybackService) }
@@ -142,12 +147,12 @@ class PlaybackService : MediaLibraryService() {
                 SystemSound.apply(this@PlaybackService)
             }
         }
-        // Karaoke plays one song's parts, and a changed tempo plays the songs one after the other:
-        // transitions wait until they're off (as on the iPhone).
+        // Karaoke plays one song's parts, a changed tempo plays the songs one after the other, and a room's
+        // devices stay together only without mixes: transitions wait until they're off (as on the iPhone).
         transitions = Transitions(
             this, player, mainFilter, scope, gainOf = ::gainOf,
             allowed = {
-                !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF && PlaybackTempo.effective() == 0.0 &&
+                !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF && PlaybackTempo.effective() == 0.0 && !ListenTogether.inRoom &&
                     !SleepTimer.atSongEnd.value && transitions?.volumes?.quiet == 1f
             },
         ).also { it.start() }
@@ -166,13 +171,18 @@ class PlaybackService : MediaLibraryService() {
         // don't take the tempo back.
         scope.launch {
             val premium = combine(Account.signedIn, Account.details, Account.premiumEnabled) { _, _, _ -> Account.unlocks() }
-            combine(Prefs.tempo, Prefs.keyLock.flow, BitPerfect.status, premium) { tempo, keyLock, bitPerfect, unlocked ->
-                (if (unlocked && bitPerfect !is BitPerfect.Status.Active) tempo else 0.0) to keyLock
+            val together = ListenTogether.state.map { it.info != null }.distinctUntilChanged()
+            combine(Prefs.tempo, Prefs.keyLock.flow, BitPerfect.status, premium, together) { tempo, keyLock, bitPerfect, unlocked, inRoom ->
+                (if (unlocked && !inRoom && bitPerfect !is BitPerfect.Status.Active) tempo else 0.0) to keyLock
             }.distinctUntilChanged().collect { (tempo, keyLock) ->
                 if (tempo != 0.0) transitions?.stop()
                 val speed = (1 + tempo).toFloat()
                 player.playbackParameters = PlaybackParameters(speed, if (keyLock) 1f else speed)
             }
+        }
+        // An update of the app waits for the room to end too.
+        scope.launch {
+            ListenTogether.state.map { it.info != null }.distinctUntilChanged().collect { noteMusic() }
         }
         // The sleep timer: the music goes down over its last seconds, then pauses. "Fine del brano" pauses
         // where the song ends, with no mix into the next one.
@@ -182,7 +192,8 @@ class PlaybackService : MediaLibraryService() {
                 SleepFade.run(
                     end, now = SystemClock::elapsedRealtime, wait = { delay(it) },
                     fades = { player.isPlaying && !BitPerfect.active },
-                    quiet = { transitions?.volumes?.quiet = it }, minutes = { SleepTimer.left.value = it }, pause = player::pause,
+                    quiet = { transitions?.volumes?.quiet = it }, minutes = { SleepTimer.left.value = it },
+                    pause = { if (!ListenTogether.pausesHere(true)) player.pause() },
                 )
                 SleepTimer.set(null)
             }
@@ -204,7 +215,7 @@ class PlaybackService : MediaLibraryService() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaLibrarySession.Builder(this, player, LibraryCallback(scope, CarLibrary.app))
+        session = MediaLibrarySession.Builder(this, RoomPlayer(player), LibraryCallback(scope, CarLibrary.app))
             .setSessionActivity(open)
             .build()
         // The car's pages follow the library (nobody is told when no car is looking).
@@ -227,7 +238,7 @@ class PlaybackService : MediaLibraryService() {
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
         saveResumeState()
-        val player = session?.player
+        val player = player
         // "Ferma la musica quando chiudi l'app" off: what plays goes on, from its notification.
         if (Prefs.stopWhenClosed.value || player == null || !player.playWhenReady || player.playbackState == Player.STATE_ENDED) {
             return end()
@@ -238,6 +249,8 @@ class PlaybackService : MediaLibraryService() {
     /** The music stops and the service ends, with its notification (unless the car still holds it). */
     private fun end() {
         saveResumeState()
+        // (Before the pause that comes with it, which would be everyone's.)
+        ListenTogether.leave()
         PlayerController.release()
         pauseAllPlayersAndStopSelf()
     }
@@ -245,7 +258,7 @@ class PlaybackService : MediaLibraryService() {
     /** With the app closed, music that stops takes the service and its notification away a few minutes later. */
     private fun stopWhenSilent() {
         closing?.cancel()
-        val player = session?.player ?: return
+        val player = player ?: return
         if (!appClosed || (player.playWhenReady && player.playbackState != Player.STATE_ENDED)) return
         closing = scope.launch {
             delay(SILENT_WITHOUT_APP_MS)
@@ -255,24 +268,27 @@ class PlaybackService : MediaLibraryService() {
 
     /** "Pausa quando il volume è a zero". */
     private fun volumeChanged(level: Int) {
-        val player = session?.player ?: return
+        val player = player ?: return
         if (!Prefs.pauseAtZeroVolume.value) return
         when (volumePause.changed(level, player.playWhenReady, SystemClock.elapsedRealtime())) {
-            VolumePause.Action.PAUSE -> player.pause()
+            VolumePause.Action.PAUSE -> if (!ListenTogether.pausesHere(true)) player.pause()
             // Another app may have raised it, for its own sound.
-            VolumePause.Action.RESUME -> if (getSystemService(AudioManager::class.java)?.isMusicActive != true) player.play()
+            VolumePause.Action.RESUME -> if (getSystemService(AudioManager::class.java)?.isMusicActive != true) {
+                if (!ListenTogether.pausesHere(false)) player.play()
+            }
             VolumePause.Action.NONE -> Unit
         }
     }
 
-    /** Music playing, or loading to play: an automatic update of the app waits for it to stop. */
+    /** Music playing, or loading to play, or others listening too: an automatic update of the app waits for it to stop. */
     private fun noteMusic() {
-        val player = session?.player
-        SelfUpdate.playing = player != null && player.playWhenReady &&
+        val player = player
+        SelfUpdate.playing = ListenTogether.inRoom || player != null && player.playWhenReady &&
             player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
     }
 
     override fun onDestroy() {
+        ListenTogether.detach()
         SelfUpdate.playbackEnded()
         Widgets.show(this, null, playing = false)
         SystemSound.closed(this)
@@ -289,6 +305,7 @@ class PlaybackService : MediaLibraryService() {
             release()
         }
         session = null
+        player = null
         super.onDestroy()
     }
 
@@ -304,7 +321,7 @@ class PlaybackService : MediaLibraryService() {
             retried = null
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) mediaItem?.toTrack()?.let(Library::recordPlay)
             // A queue set to start inside a song ("Riprendi", a session restored) takes up its last play.
-            val resuming = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && (session?.player?.currentPosition ?: 0) > 3_000
+            val resuming = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && (player?.currentPosition ?: 0) > 3_000
             mediaItem?.toTrack()?.let { ListeningLog.start(it, resuming) } ?: ListeningLog.close()
             applyVolume()
             extendIfNeeded()
@@ -336,7 +353,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            val player = session?.player ?: return
+            val player = player ?: return
             val videoId = player.currentMediaItem?.mediaId
             val status = (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
             // Links expire after a few hours: look the song up again once.
@@ -347,6 +364,8 @@ class PlaybackService : MediaLibraryService() {
                 return
             }
             PlaybackEvents.error.value = error.cause?.message ?: error.message
+            // Silent here until the room goes on to a song this phone can play.
+            if (ListenTogether.follows) return
             failures += 1
             if (failures < 3 && player.hasNextMediaItem()) {
                 player.seekToNextMediaItem()
@@ -367,7 +386,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
     private fun applyVolume() {
-        val player = session?.player ?: return
+        val player = player ?: return
         val transitions = transitions ?: return
         if (transitions.fading) return
         transitions.volumes.main = player.currentMediaItem?.mediaId?.let(::gainOf) ?: 1f
@@ -375,7 +394,9 @@ class PlaybackService : MediaLibraryService() {
 
     /** Similar songs after the last one, when "Radio automatica" is on and the queue is about to end. */
     private fun extendIfNeeded(resume: Boolean = false) {
-        val player = session?.player ?: return
+        val player = player ?: return
+        // (In a room only its holder's queue grows: the others get it from there.)
+        if (ListenTogether.follows) return
         if (shuffleAgain(player, resume)) return
         if (extending || !Prefs.autoRadio.value || player.repeatMode != Player.REPEAT_MODE_OFF) return
         val remaining = if (player.shuffleModeEnabled) {
@@ -397,7 +418,7 @@ class PlaybackService : MediaLibraryService() {
             val fresh = Recommendations.suitable(radio).filter { it.videoId !in present && it.videoId !in history }
                 .ifEmpty { HiddenArtists.keep(radio).filter { it.videoId !in present } }
                 .take(25)
-            if (fresh.isNotEmpty()) {
+            if (fresh.isNotEmpty() && !ListenTogether.follows) {
                 player.addMediaItems(fresh.map { it.toMediaItem() })
                 if (resume && player.playbackState == Player.STATE_ENDED) {
                     player.seekToNextMediaItem()
@@ -429,7 +450,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** The queue and where it stood, for "Riprendi da dove eri". */
     private fun saveResumeState() {
-        val player = session?.player ?: return
+        val player = player ?: return
         if (player.mediaItemCount == 0) return
         val index = player.currentMediaItemIndex
         val start = maxOf(0, index - 20)

@@ -5,6 +5,7 @@ import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import com.onda.seaglass.playback.StreamContinuity
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -32,12 +33,14 @@ class MixFilter : BaseAudioProcessor() {
     private var appliedHigh = -1f
     // Filter state per channel: x1, x2, y1, y2 for each of the two biquads.
     private var state = DoubleArray(0)
+    private val continuity = StreamContinuity()
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioProcessor.AudioFormat.NOT_SET
         channels = inputAudioFormat.channelCount
         sampleRate = inputAudioFormat.sampleRate
         state = DoubleArray(channels * 8)
+        continuity.configured(sampleRate)
         appliedBass = -1f
         appliedHigh = -1f
         return inputAudioFormat
@@ -46,6 +49,7 @@ class MixFilter : BaseAudioProcessor() {
     override fun queueInput(inputBuffer: ByteBuffer) {
         val size = inputBuffer.remaining()
         if (size == 0) return
+        continuity.passed(size / (2 * channels))
         val output = replaceOutputBuffer(size)
         val bass = bassCut
         val high = highPass
@@ -84,8 +88,8 @@ class MixFilter : BaseAudioProcessor() {
         output.flip()
     }
 
-    override fun onFlush() {
-        state.fill(0.0)
+    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        if (!continuity.goesOn(streamMetadata)) state.fill(0.0)
     }
 
     override fun onReset() {

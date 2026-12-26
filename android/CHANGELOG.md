@@ -1,5 +1,20 @@
 # Changelog (Android)
 
+## 0.17.0 (2026-12-26)
+
+### Added
+- **"Ascolta insieme"**: open a room and send its link, or its six-letter code, and everyone in it hears the same song at the same moment, each on their own device: Android, Windows, iPhone, iPad and Mac together. No account is needed. It is in Impostazioni › Ascolta insieme and in the player's ··· menu; in a room, the top of the player says who you are listening with.
+  - Everyone can pause, skip, choose songs and change the queue, from the notification, the headphones and the car too. Whoever opened the room can keep that for themselves.
+  - Whoever runs the room can leave: it passes on to someone else and the music goes on.
+  - A phone call, headphones pulled out, the sleep timer and "Pausa quando il volume è a zero" stop only your phone. After the call you are back where the others are; otherwise "Riprendi con gli altri" takes you there.
+  - A room's link opens Seaglass, which asks before joining.
+  - In a room songs change without AutoMix or crossfades, without repeat and at normal speed, so the devices stay together. Files on your phone play only for you.
+  - The room gets only the name you type and the queue, and deletes them when it closes. The music never goes through it.
+
+### Fixed
+- With the equalizer, "Modalità notte" or another sound option on, a change of speed (**Tempo**, or the end of an AutoMix mix) made a faint click. Karaoke no longer lets the voice back for a moment either.
+- Long button titles, such as "Riproduci" in German, were cut off on narrow phones.
+
 ## 0.16.0 (2026-12-25)
 
 ### Added
