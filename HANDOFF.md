@@ -95,11 +95,11 @@ pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and w
   real ListenBrainz account, the fade heard from a phone. Android Auto hides apps from outside Google Play until "Unknown
   sources" is on in its developer settings: the README and the site's Android guide say how.
 - Hiding an artist doesn't take their songs out of the queue already made: only what is chosen after.
+- **iPhone, iPad and Mac: the same novelties are written, as 1.55.0 (build 135), but not here on `main`**: they are on the
+  branch `claude/canzone-auto-mix-taglio-2xt8x1` (this `main` plus that work), whose HANDOFF.md has the details. All its
+  checks passed. Don't merge it until the owner opens 1.54 to everyone or asks for it: TestFlight is uploaded from `main`.
 - What the listener has open belongs to the song it was opened for (a verse to share), so its state is kept above the
   lyrics: those come and go as they scroll and at every song. Both apps' screen checks change song with it open.
-- **Left: the iPhone, iPad and Mac** (year's recap, lyrics tools, hidden artists, the timer's fade, ListenBrainz), on the
-  working branch until the owner opens 1.54 to everyone. With it: move the strings they share out of `l10n-android` and
-  `l10n-windows`, and declare ListenBrainz in `PrivacyInfo.xcprivacy` and SECURITY.
 
 **Xcode 27 by April 2027.** Apple's mail about build 134 (ITMS-90725, only a warning): from April 2027 uploads must be built
 with the iOS 27 SDK. `build.yml` and `testflight.yml` run on `macos-26`, whose newest Xcode is 26.6; GitHub's `xcode-27`
@@ -154,7 +154,7 @@ request made here (it can't come from the API key) and **expires on 2028-01-24**
 ones need a new certificate (same steps: a key and a request, the owner uploads it at developer.apple.com → Certificates →
 Developer ID Application, G2, then a `.p12` made with `openssl pkcs12 -legacy`, with `DeveloperIDG2CA.cer` in it, in base64).
 The first signed release is 1.53.4 (build 133, 2026-12-25: 1.53.3's app, released from `main` as 1.53.3 was); README, the
-site and its Mac guide say so. The next free iOS build number is 135 (134 is 1.54.0 with "Collega a Spotify").
+site and its Mac guide say so. The next free iOS build number is 136 (134 is 1.54.0 with "Collega a Spotify"; 135 is 1.55.0, below).
 
 **The account's welcome screen (2026-12-23).** The owner asked whether to make the account compulsory. The advice was
 not yet (the service sends no emails, so a forgotten password locks someone out of their music; few users; privacy law),
