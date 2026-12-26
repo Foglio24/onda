@@ -172,6 +172,8 @@
 "Con la radio automatica arriveranno brani simili." = "Automatic radio will add similar songs.";
 "Aggiungi brani dal menu ··· di ogni canzone." = "Add songs from the ··· menu of any song.";
 "Questo brano non è disponibile." = "This song isn't available.";
+"YouTube dà solo l'inizio di questo brano." = "YouTube only gives the beginning of this song.";
+"Per ora YouTube dà a questo dispositivo solo l'inizio dei brani." = "For now YouTube gives this device only the beginning of songs.";
 
 /* Karaoke */
 "Normale" = "Normal";
@@ -416,6 +418,8 @@
 /* YouTube Music */
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music didn't respond correctly (%lld).";
 "YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music isn't accepting more requests for now (%lld). Try again in a few minutes.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca da sola i brani che mancano dalle %@, quando è aperta." = "YouTube Music isn't accepting more searches for now. Seaglass looks up the missing songs by itself from %@, while it's open.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca di nuovo da sola alle %@, se lasci aperta questa pagina." = "YouTube Music isn't accepting more searches for now. Seaglass searches again by itself at %@, if you leave this page open.";
 "Nessun brano trovato." = "No songs found.";
 
 /* Equalizer */
@@ -506,6 +510,7 @@
 "primo audio %@" = "first audio %@";
 "Opus non riuscito: AAC" = "Opus failed: AAC";
 "Ultimo ripiego su AAC" = "Last fallback to AAC";
+"Ultimo brano interrotto da YouTube" = "Last song cut off by YouTube";
 "Ultimo ripiego sul Motore Apple" = "Last fallback to the Apple engine";
 
 /* Playlist Mix */
@@ -614,7 +619,7 @@
 
 /* Playlist import and recovery */
 "Importa playlist da file" = "Import playlist from file";
-"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Paste a link to a public Spotify, Apple Music, YouTube or YouTube Music playlist or album. If Spotify only shows the first 100 songs, you can import a complete list from a file.";
+"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Le playlist di Spotify restano sincronizzate: i brani aggiunti o tolti lì cambiano anche qui." = "Paste a link to a public Spotify, Apple Music, YouTube or YouTube Music playlist or album. Spotify playlists stay in sync: songs added or removed there change here too.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "File not recognized. Choose a Spotify Playlist JSON file or a CSV with song titles and artists.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "The CSV file cannot be read. Check that it was exported correctly.";
 "Brano non disponibile %lld" = "Unavailable song %lld";
@@ -947,6 +952,7 @@
 "Playlist %lld di %lld: %@" = "Playlist %lld of %lld: %@";
 "Esci da Spotify" = "Sign out of Spotify";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "%lld playlists imported. Open a playlist to check the songs that weren't found.";
+"Una playlist importata. Aprila per controllare i brani non trovati." = "One playlist imported. Open it to check the songs that weren't found.";
 "Il brano in riproduzione, con i suoi comandi." = "The song playing, with its controls.";
 "La tua playlist" = "Your playlist";
 "Widget" = "Widgets";
@@ -1055,11 +1061,17 @@
 /* Spotify sync */
 "Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Sign in to Spotify again from Library › Import from your Spotify account.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify didn't return the whole playlist: trying again later.";
+"Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "Spotify no longer shows this playlist: it may have become private or been deleted. Here it stays as it is.";
+"Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "For now it has the first 100 songs: the others arrive with the next Spotify sync.";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Already in Seaglass: it will be linked and updated, not copied again";
 "Tieni sincronizzate con Spotify" = "Keep in sync with Spotify";
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "When you open Seaglass (at most every 6 hours, or with “Sync now” on the playlist), songs added on Spotify are added here too and songs removed on Spotify are removed. Changes you make in Seaglass stay; nothing is changed on Spotify.";
 "Sincronizza ora con Spotify" = "Sync now with Spotify";
 "Scollega da Spotify" = "Unlink from Spotify";
+"Collega a Spotify" = "Link to Spotify";
+"Collega" = "Link";
+"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "Choose the Spotify playlist to keep “%@” in sync with. The songs you already have stay.";
+"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglass has a playlist with this name: if it has the same songs it will be linked, not copied again";
 "Sincronizzazione in corso…" = "Syncing…";
 "Non ancora sincronizzata" = "Not synced yet";
 "Aggiornata %@" = "Updated %@";
@@ -1290,3 +1302,121 @@
 "Vale per tutti i brani, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca." = "It applies to every song, karaoke included. When a preset raises some frequencies, the overall volume goes down just enough to keep the sound from distorting.";
 "Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne." = "Party mode is on and always uses AutoMix. Choosing another transition turns it off.";
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "The playlist playing has its Mix on: its transitions play instead of this one. Turn it off from the playlist's Mix menu.";
+
+/* The year's recap, verses to share, Latin letters, hidden artists, ListenBrainz. */
+"ListenBrainz" = "ListenBrainz";
+"%@ non comparirà più in radio e consigli." = "%@ won't show up in radios and recommendations any more.";
+"%@ può tornare in radio e consigli." = "%@ can show up in radios and recommendations again.";
+"Ancora nessun ascolto quest'anno" = "Nothing played this year yet";
+"%lld ascolti e %lld minuti quest'anno: la classifica compare da %lld ascolti." = "%lld listens and %lld minutes this year: the ranking shows from %lld listens.";
+"Anno" = "Year";
+"Apri la pagina con il tuo token" = "Open the page with your token";
+"Artisti nascosti" = "Hidden artists";
+"Ascolti in attesa" = "Pending listens";
+"Condividi una strofa" = "Share a verse";
+"Connetti" = "Connect";
+"Consigliami di nuovo %@" = "Recommend %@ again";
+"Non consigliarmi più %@" = "Don't recommend %@ any more";
+"Crea l'immagine" = "Make the picture";
+"Gli artisti che hai scelto di non sentire più in radio, mix e consigli. Si aggiungono dal menu ··· di un brano." = "The artists you chose not to hear any more in radios, mixes and recommendations. Add one from a song's ··· menu.";
+"Il mese con più musica: %@" = "The month with the most music: %@";
+"Il tuo anno" = "Your year";
+"Invia gli ascolti" = "Send listens";
+"ListenBrainz è un registro degli ascolti libero e gratuito, un'alternativa a Last.fm: si possono usare insieme. Un brano viene registrato dopo metà ascolto o 4 minuti." = "ListenBrainz is an open, free record of what you listen to, an alternative to Last.fm: you can use both. A song is recorded after half of it or 4 minutes.";
+"Mostra di nuovo" = "Show again";
+"Nessun artista nascosto" = "No hidden artists";
+"Per nasconderne uno, apri il menu ··· di un suo brano." = "To hide one, open the ··· menu of one of their songs.";
+"Restano fuori da radio, mix e consigli. Album, playlist e ricerche che apri tu li suonano come sempre." = "They stay out of radios, mixes and recommendations. Albums, playlists and searches you open yourself play them as always.";
+"Rimetti a posto" = "Put it back";
+"Risposta non valida da ListenBrainz." = "Invalid answer from ListenBrainz.";
+"Scegli almeno una riga" = "Pick at least one line";
+"Scegli altre righe" = "Pick other lines";
+"Se non segue la voce, spostalo per questo brano" = "If it doesn't follow the voice, move it for this song";
+"Tempo del testo" = "Lyrics timing";
+"Testo in lettere latine" = "Lyrics in Latin letters";
+"Tocca le righe da mettere nell'immagine: fino a %lld di seguito." = "Tap the lines to put in the picture: up to %lld in a row.";
+"Token non valido: copialo di nuovo dalla pagina di ListenBrainz." = "Invalid token: copy it again from ListenBrainz's page.";
+"Token utente" = "User token";
+"Sotto le righe in cirillico, greco, coreano, cinese e giapponese, come si leggono." = "Under lines in Cyrillic, Greek, Korean, Chinese and Japanese, how they sound.";
+
+/* Listening together. */
+"Ascolta insieme" = "Listen together";
+"Apri una stanza" = "Open a room";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "The same song at the same moment, each on your own device. Open a room and send the link: anyone with Seaglass can join, even without an account.";
+"Il tuo nome" = "Your name";
+"È quello che vedono gli altri nella stanza." = "It's what the others in the room see.";
+"Codice o link di una stanza" = "A room's code or link";
+"Solo per entrare in una stanza già aperta." = "Only to join a room that's already open.";
+"Alla stanza arrivano solo il nome che scrivi e la coda, e tutto si elimina quando si chiude. La musica ognuno la riceve da sé." = "The room only gets the name you type and the queue, and everything is deleted when it closes. Each device gets the music by itself.";
+"Entra nella stanza" = "Join the room";
+"Esci dalla stanza" = "Leave the room";
+"Chiudi la stanza per tutti" = "Close the room for everyone";
+"Connessione alla stanza…" = "Connecting to the room…";
+"Condividi link" = "Share link";
+"tu" = "you";
+"Tiene la stanza" = "Runs the room";
+"Si sta ricollegando…" = "Reconnecting…";
+"Tutti possono scegliere la musica" = "Everyone can choose the music";
+"Spento, solo tu metti in pausa, salti e scegli i brani." = "Off, only you pause, skip and choose the songs.";
+"In questa stanza la musica la sceglie solo %@." = "In this room only %@ chooses the music.";
+"In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "In a room songs change without AutoMix or crossfades, without repeat and at normal speed, so the devices stay together.";
+"Connessione alla stanza persa: sto riprovando." = "Lost the connection to the room: trying again.";
+"Connessione alla stanza persa." = "Lost the connection to the room.";
+"In pausa solo per te: gli altri continuano." = "Paused only for you: the others go on.";
+"Riprendi con gli altri" = "Rejoin the others";
+"Questo brano è un file del tuo dispositivo: gli altri non lo sentono." = "This song is a file on your device: the others can't hear it.";
+"%@ ascolta un file del suo dispositivo." = "%@ is playing a file on their device.";
+"I file del dispositivo non si possono ascoltare insieme." = "Files on your device can't be listened to together.";
+"Stanza aperta: manda il link per ascoltare insieme." = "The room is open: send the link to listen together.";
+"Ascolti insieme a %@." = "You're listening with %@.";
+"Ascoltate insieme in %lld." = "%lld of you are listening together.";
+"%@ ha perso la connessione: riprova tra poco." = "%@ lost their connection: try again soon.";
+"Vuoi entrare nella stanza %@?" = "Join room %@?";
+"Cerco la stanza %@…" = "Looking for room %@…";
+"Se entri, la musica che stai ascoltando lascia il posto a quella della stanza." = "If you join, what you're listening to gives way to the room's music.";
+"Se entri, esci dalla stanza in cui sei ora." = "If you join, you leave the room you're in now.";
+"La stanza è stata chiusa." = "The room was closed.";
+"Questa stanza non c'è più: chiedi un nuovo link." = "This room is gone: ask for a new link.";
+"Questa stanza è al completo." = "This room is full.";
+"Ora sei nella stanza da un'altra finestra o un altro dispositivo." = "You're now in the room from another window or device.";
+"Per entrare serve l'ultima versione di Seaglass." = "You need the latest version of Seaglass to join.";
+"Troppi tentativi: riprova tra qualche minuto." = "Too many attempts: try again in a few minutes.";
+"Le stanze non sono disponibili in questo momento: riprova più tardi." = "Rooms aren't available right now: try again later.";
+"Non disponibile in una stanza." = "Not available in a room.";
+"Lo sceglie chi tiene la stanza." = "Whoever runs the room chooses that.";
+
+/* Ascolta insieme: rooms nearby, over Bluetooth. */
+"Qui vicino" = "Nearby";
+"Con il Bluetooth trovi le stanze aperte accanto a te, e chi è vicino trova la tua. Va acceso su entrambi i dispositivi, con Seaglass aperto." = "Over Bluetooth you find the rooms open next to you, and people nearby find yours. It has to be on on both devices, with Seaglass open.";
+"Chi è vicino e ha quest'opzione accesa riceve l'invito quando apre Seaglass. Su iPhone e iPad la stanza si trova solo finché Seaglass è sullo schermo." = "People nearby who have this option on get the invitation when they open Seaglass. On iPhone and iPad the room can be found only while Seaglass is on the screen.";
+"Questo dispositivo non ha un Bluetooth adatto." = "This device has no suitable Bluetooth.";
+"Il Bluetooth è spento: accendilo per trovarvi." = "Bluetooth is off: turn it on to find each other.";
+"Seaglass non ha il permesso di usare il Bluetooth." = "Seaglass isn't allowed to use Bluetooth.";
+"Apri impostazioni Bluetooth" = "Open Bluetooth settings";
+"Dispositivi vicini" = "Nearby devices";
+"Cerco stanze qui vicino…" = "Looking for rooms nearby…";
+"C'è una stanza qui vicino" = "There's a room nearby";
+"%@ ascolta musica qui vicino" = "%@ is listening to music nearby";
+"Persone nella stanza: %lld" = "People in the room: %lld";
+"Entra" = "Join";
+"Non ora" = "Not now";
+"Stanza di %@" = "%@'s room";
+"La tua stanza" = "Your room";
+"Invita" = "Invite";
+"Invita nella stanza" = "Invite to the room";
+"Aggiungi brani" = "Add songs";
+"Codice QR" = "QR code";
+"Fai inquadrare questo codice con la fotocamera del telefono." = "Let the others point their phone's camera at this code.";
+"Vuoi entrare nella stanza di %@?" = "Join %@'s room?";
+"Gli altri vedono il nome che scrivi e i brani che aggiungi." = "The others see the name you type and the songs you add.";
+"Entri come %@" = "You join as %@";
+"Chi c'è nella stanza" = "Who's in the room";
+"Esci e lascia la stanza agli altri" = "Leave, and let the others go on";
+"Aggiunto da %@" = "Added by %@";
+"Simili a quello che ascoltate" = "Like what you're listening to";
+"Dove vuoi ascoltare?" = "Where do you want to listen?";
+"Su questo dispositivo" = "On this device";
+"Sul dispositivo di %@" = "On %@'s device";
+"La musica si sente qui, insieme agli altri." = "The music plays here too, together with the others.";
+"Questo resta in silenzio: vedi la coda e scegli i brani." = "This one stays silent: you see the queue and choose the songs.";
+"Ascolta dal dispositivo di %@" = "Listening on %@'s device";

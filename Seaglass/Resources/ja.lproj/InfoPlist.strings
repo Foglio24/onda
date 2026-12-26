@@ -6,3 +6,6 @@
 
 /* Photos permission, asked only when saving the monthly recap's image. */
 "NSPhotoLibraryAddUsageDescription" = "Seaglassが写真に保存するのは、保存を選んだときの月間まとめの画像だけです。";
+
+/* Bluetooth permission, asked only when "Dispositivi vicini" is turned on. */
+"NSBluetoothAlwaysUsageDescription" = "Seaglass は「一緒に聴く」で「近くのデバイス」をオンにしたときにのみ Bluetooth を使用し、近くで開いているルームを見つけ、近くの人があなたのルームを見つけられるようにします。";
