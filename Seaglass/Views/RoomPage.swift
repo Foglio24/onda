@@ -18,7 +18,7 @@ struct RoomPage: View {
             }
             .padding(.horizontal, 10)
             .padding(.top, 10)
-            RoomPanel(info: info, inset: 20) { router.showRoom = false }
+            RoomPanel(info: info, inset: 20, isPage: true) { router.showRoom = false }
             VStack(spacing: 10) {
                 if let notice = together.notice {
                     Label(notice, systemImage: "person.2.fill")
@@ -80,6 +80,8 @@ private struct RoomTransport: View {
 struct RoomPanel: View {
     let info: RoomInfo
     var inset: CGFloat = 16
+    /// The page itself: an iPad and a Mac may have the queue's panel open behind it.
+    var isPage = false
     /// Once out of the room.
     var left: () -> Void = {}
 
@@ -131,6 +133,7 @@ struct RoomPanel: View {
         }
         .onAppear {
             // A room just opened begins with the invitation.
+            guard isPage else { return }
             if let first = LaunchScene.roomOver { over = first } else if together.takeJustOpened() { over = .invite }
         }
         .sheet(item: $over) { opened($0).appEnvironment() }

@@ -48,9 +48,11 @@ struct SettingsView: View {
                                         ? String(localized: "Tradotti") : nil)
                     }
                     if account.isAvailable {
-                        NavigationLink { ListenTogetherView() } label: {
+                        // The room's page takes the place of the settings.
+                        Button { AppRouter.shared.openRoom() } label: {
                             SettingsRow("Ascolta insieme", symbol: "person.2.fill", tint: .green, value: together.state.info?.code)
                         }
+                        .foregroundStyle(.primary)
                     }
                 }
                 .classicSettingsSection(classic)
