@@ -22,11 +22,7 @@ struct EqualizerView: View {
                     Label("Equalizzatore", systemImage: "slider.vertical.3")
                 }
             } footer: {
-                if Distribution.current.allowsDownloads {
-                    Text("Vale per tutti i brani, in streaming e scaricati, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca.")
-                } else {
-                    Text("Vale per tutti i brani, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca.")
-                }
+                Text("Vale per tutti i brani, in streaming e scaricati, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca.")
             }
 
             Section {

@@ -4,12 +4,7 @@ import WebKit
 /// "Importa dal tuo account Spotify": sign in on Spotify's own page (the first time), tick what to bring
 /// (the liked songs, playlists, the ones Spotify made for the user, saved albums, followed artists and
 /// podcasts), and each becomes Seaglass's own, its songs found on YouTube Music.
-///
-/// With `linking`, "Collega a Spotify" on a playlist's page (or Preferiti's): one Spotify playlist is chosen
-/// and that Seaglass playlist follows it, instead of a new one being made.
 struct SpotifyImportSheet: View {
-    /// The playlist to link (`SpotifySync.likedID`: Preferiti, to the liked songs); nil to import.
-    var linking: UUID?
     /// What was made, and why the import stopped early, if it did.
     let onFinished: (SpotifyAccountImport.Result) -> Void
 
@@ -92,7 +87,7 @@ struct SpotifyImportSheet: View {
         } else if let library, !importing {
             List {
                 // Offered also when the library didn't say how many there are (read with playlists only).
-                if linking == nil ? (library.likedCount ?? 1) > 0 : linking == SpotifySync.likedID {
+                if (library.likedCount ?? 1) > 0 {
                     Section {
                         row(SpotifyLink.likedURI, title: String(localized: "Brani che ti piacciono"),
                             subtitle: library.likedCount.map { String(localized: "\($0) brani") },
@@ -102,20 +97,16 @@ struct SpotifyImportSheet: View {
                         Text("Vanno nei Preferiti di Seaglass, insieme a quelli che hai già.")
                     }
                 }
-                if linking != SpotifySync.likedID, !library.playlists.isEmpty {
+                if !library.playlists.isEmpty {
                     Section {
                         ForEach(library.playlists) { playlist($0) }
                     } header: {
                         header("Playlist", ids: library.playlists.map(\.uri))
                     } footer: {
-                        if let linkedName {
-                            Text("Scegli la playlist di Spotify con cui tenere sincronizzata «\(linkedName)». I brani che hai già restano.")
-                        } else {
-                            Text("Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music.")
-                        }
+                        Text("Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music.")
                     }
                 }
-                if linking != SpotifySync.likedID, !home.isEmpty {
+                if !home.isEmpty {
                     Section {
                         ForEach(home) { playlist($0) }
                     } header: {
@@ -124,7 +115,7 @@ struct SpotifyImportSheet: View {
                         Text("Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro.")
                     }
                 }
-                if linking == nil, !library.albums.isEmpty {
+                if !library.albums.isEmpty {
                     Section {
                         ForEach(library.albums) { album in
                             row(album.uri, title: album.name, subtitle: album.artists.joined(separator: ", "))
@@ -135,7 +126,7 @@ struct SpotifyImportSheet: View {
                         Text("Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista.")
                     }
                 }
-                if linking == nil, !library.artists.isEmpty {
+                if !library.artists.isEmpty {
                     Section {
                         ForEach(library.artists) { artist in
                             row(artist.uri, title: artist.name, subtitle: nil)
@@ -146,7 +137,7 @@ struct SpotifyImportSheet: View {
                         Text("Li seguirai anche in Seaglass, e la Home partirà da loro per i consigli.")
                     }
                 }
-                if linking == nil, !library.shows.isEmpty {
+                if !library.shows.isEmpty {
                     Section {
                         ForEach(library.shows) { show in
                             row(show.uri, title: show.name, subtitle: show.publisher)
@@ -158,17 +149,14 @@ struct SpotifyImportSheet: View {
                     }
                 }
                 Section {
-                    if linking == nil { Toggle("Tieni sincronizzate con Spotify", isOn: $keepInSync) }
+                    Toggle("Tieni sincronizzate con Spotify", isOn: $keepInSync)
                 } footer: {
                     Text("Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente.")
                 }
             }
             .safeAreaInset(edge: .bottom) {
                 Button { startImport(selection(from: library)) } label: {
-                    Group {
-                        if linking == nil { Text("Importa la selezione (\(selected.count))") } else { Text("Collega") }
-                    }
-                    .frame(maxWidth: .infinity)
+                    Text("Importa la selezione (\(selected.count))").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -185,28 +173,16 @@ struct SpotifyImportSheet: View {
         }
     }
 
-    /// The name of the playlist being linked (nil when importing, or for Preferiti).
-    private var linkedName: String? { linking.flatMap { Library.shared.playlist($0)?.name } }
-
     private func playlist(_ playlist: SpotifyPlaylist) -> some View {
-        var note: String?
-        if linking == nil, keepInSync {
-            if SpotifySync.shared.unlinkedImport(named: playlist.name) != nil {
-                note = String(localized: "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo")
-            } else if SpotifySync.shared.mayHaveCopy(named: playlist.name) {
-                note = String(localized: "In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo")
-            }
-        }
-        return row(playlist.uri, title: playlist.name, subtitle: playlist.owner, note: note)
+        let linkable = keepInSync && SpotifySync.shared.unlinkedImport(named: playlist.name) != nil
+        return row(playlist.uri, title: playlist.name, subtitle: playlist.owner,
+                   note: linkable ? String(localized: "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo") : nil)
     }
 
     /// A row to tick; `note`, in the accent colour, replaces the subtitle.
     private func row(_ id: String, title: String, subtitle: String?, note: String? = nil) -> some View {
         Button {
-            if selected.contains(id) { selected.remove(id) }
-            // A playlist follows one Spotify playlist: choosing another takes its place.
-            else if linking != nil { selected = [id] }
-            else { selected.insert(id) }
+            if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: selected.contains(id) ? "checkmark.circle.fill" : "circle")
@@ -229,17 +205,15 @@ struct SpotifyImportSheet: View {
         return HStack {
             Text(title)
             Spacer()
-            if linking == nil {
-                Group {
-                    if all {
-                        Button("Nessuno") { selected.subtract(ids) }
-                    } else {
-                        Button("Tutti") { selected.formUnion(ids) }
-                    }
+            Group {
+                if all {
+                    Button("Nessuno") { selected.subtract(ids) }
+                } else {
+                    Button("Tutti") { selected.formUnion(ids) }
                 }
-                .font(.caption.weight(.semibold))
-                .textCase(nil)
             }
+            .font(.caption.weight(.semibold))
+            .textCase(nil)
         }
     }
 
@@ -266,7 +240,6 @@ struct SpotifyImportSheet: View {
             do {
                 let found = try await spotify.library()
                 library = found
-                chooseLinked(among: found.playlists)
                 // The Home's playlists come after: reading them opens another page of the player.
                 let known = Set(found.playlists.map(\.uri))
                 homeTask = Task {
@@ -282,19 +255,6 @@ struct SpotifyImportSheet: View {
         }
     }
 
-    /// Linking, the choice is made already when it is plain: the liked songs for Preferiti, or the Spotify
-    /// playlist with the same name.
-    private func chooseLinked(among playlists: [SpotifyPlaylist]) {
-        guard linking != nil, selected.isEmpty else { return }
-        if linking == SpotifySync.likedID {
-            selected = [SpotifyLink.likedURI]
-        } else if let linkedName, let same = playlists.first(where: {
-            $0.name.compare(linkedName, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-        }) {
-            selected = [same.uri]
-        }
-    }
-
     private func startImport(_ chosen: SpotifySelection) {
         importing = true
         work?.cancel()
@@ -302,13 +262,7 @@ struct SpotifyImportSheet: View {
             // The Home may still be loading in the same web page.
             await homeTask?.value
             do {
-                let result: SpotifyAccountImport.Result
-                if let linking, linking != SpotifySync.likedID {
-                    guard let playlist = chosen.playlists.first else { importing = false; return }
-                    result = try await spotify.link(linking, to: playlist)
-                } else {
-                    result = try await spotify.importSelection(chosen, keepInSync: linking != nil || keepInSync)
-                }
+                let result = try await spotify.importSelection(chosen, keepInSync: keepInSync)
                 onFinished(result)
                 dismiss()
             } catch is CancellationError {

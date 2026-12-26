@@ -235,11 +235,7 @@ struct MixOrderView: View {
                     } header: {
                         Text("Senza analisi")
                     } footer: {
-                        if Distribution.current.allowsDownloads {
-                            Text("Questi brani non sono sul dispositivo o non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato. Scaricali per includerli.")
-                        } else {
-                            Text("Questi brani non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato.")
-                        }
+                        Text("Questi brani non sono sul dispositivo o non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato. Scaricali per includerli.")
                     }
                     .classicRows(classic)
                     .listRowBackground(classic ? Color.clear : nil)

@@ -104,3 +104,8 @@
 "Cuffie, altoparlanti e altre uscite" = "Kulaklıklar, hoparlörler ve diğer çıkışlar";
 "Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "Onları bulmak için Android, ağındaki cihazlara erişim izni ister.";
 "Impossibile riprodurre il brano." = "Şarkı çalınamadı.";
+
+/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
+"Avvio rapido" = "Hızlı başlat";
+"Radio" = "Radyo";
+"Ultima playlist" = "Son çalma listesi";

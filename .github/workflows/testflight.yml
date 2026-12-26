@@ -1,11 +1,10 @@
-# Seaglass for TestFlight, whose public link goes through Apple's review: the iPhone and iPad app of
-# build.yml compiled as TestFlight's version (Seaglass/Services/Distribution.swift: no downloads, no
-# Premium to buy, no updates from GitHub), signed by Apple with an App Store Connect key. Started by
-# hand, on main. The IPA for AltStore and the Mac app stay build.yml's, with everything.
+# Seaglass for TestFlight's internal testers: the iPhone and iPad app of build.yml, without the updates
+# from GitHub (Seaglass/Services/Distribution.swift), signed by Apple with an App Store Connect key.
+# Started by hand, on main. The IPA for AltStore and the Mac app stay build.yml's.
 #
 # Two jobs, so what builds the app (Xcode's packages, Homebrew, other people's actions) never sees the
 # key: "archive" makes and checks an unsigned archive, "upload" only signs and sends it. A push that
-# changes the app runs "archive" alone, as a check: nothing else compiles TestFlight's version.
+# changes any of this runs "archive" alone, as a check.
 #
 # Secrets: APPLE_TEAM_ID, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_PRIVATE_KEY (HANDOFF.md, TestFlight).
 name: TestFlight
@@ -14,18 +13,13 @@ on:
   workflow_dispatch:
     inputs:
       upload:
-        description: "Sign it and send it to TestFlight (off: only build and check it)"
+        description: "Sign it and send it to the internal testers (off: only build and check it)"
         type: boolean
         default: true
   push:
     branches: ["claude/**", "feature/**"]
     paths:
       - ".github/workflows/testflight.yml"
-      - "Seaglass/**"
-      - "Shared/**"
-      - "Widgets/**"
-      - "project.yml"
-      - "Tools/check_downloads.sh"
       - "Tools/TestFlight/**"
       - "Tools/check_privacy.py"
       - "Entitlements/**"
@@ -36,7 +30,7 @@ permissions:
 
 concurrency:
   group: testflight-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  cancel-in-progress: false
 
 jobs:
   archive:
@@ -78,8 +72,12 @@ jobs:
         run: |
           xcodebuild -version
           echo "path=$(xcode-select -p)" >> "$GITHUB_OUTPUT"
+          # What keeps a build from ever reaching the public link or the App Store.
+          xcodebuild -help > "$RUNNER_TEMP/help.txt" 2>&1 || true
+          grep -A 3 "testFlightInternalTestingOnly" "$RUNNER_TEMP/help.txt" \
+            || { echo "::error::This Xcode has no testFlightInternalTestingOnly"; exit 1; }
 
-      - name: Check what the two versions do
+      - name: Check who updates the app
         run: bash Tools/UpdateCheck/run.sh
 
       - name: Install XcodeGen

@@ -104,3 +104,8 @@
 "Cuffie, altoparlanti e altre uscite" = "ヘッドフォン、スピーカー、その他の出力先";
 "Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "見つけるには、ネットワーク上の機器へのアクセス許可がAndroidから求められます。";
 "Impossibile riprodurre il brano." = "曲を再生できませんでした。";
+
+/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
+"Avvio rapido" = "クイック再生";
+"Radio" = "ラジオ";
+"Ultima playlist" = "最後のプレイリスト";

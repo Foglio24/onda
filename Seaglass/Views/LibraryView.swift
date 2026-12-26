@@ -302,21 +302,13 @@ struct LibraryView: View {
             NavigationLink { TrackCollectionView(collection: .liked) } label: {
                 tile("Preferiti", symbol: "heart.fill", tint: .pink, count: library.liked.count)
             }
-            if library.showsDownloads {
-                NavigationLink { DownloadsView() } label: {
-                    if downloads.batchTotal > 0 {
-                        tile("Download", symbol: "arrow.down", tint: .blue,
-                             detail: String(localized: "\(downloads.batchTotal - downloads.batchDone) in corso"),
-                             progress: downloads.batchFraction)
-                    } else {
-                        tile("Download", symbol: "arrow.down", tint: .blue, count: library.downloads.count)
-                    }
-                }
-            } else {
-                // Four tiles in any case, as many as the grid's columns ask for.
-                NavigationLink { PodcastsView() } label: {
-                    tile("Podcast", symbol: "mic.fill", tint: .purple,
-                         detail: String(localized: "\(podcasts.followed.count) seguiti"))
+            NavigationLink { DownloadsView() } label: {
+                if downloads.batchTotal > 0 {
+                    tile("Download", symbol: "arrow.down", tint: .blue,
+                         detail: String(localized: "\(downloads.batchTotal - downloads.batchDone) in corso"),
+                         progress: downloads.batchFraction)
+                } else {
+                    tile("Download", symbol: "arrow.down", tint: .blue, count: library.downloads.count)
                 }
             }
             NavigationLink { TrackCollectionView(collection: .history) } label: {
@@ -462,7 +454,7 @@ struct LibraryView: View {
             }
         case .smart:
             covers {
-                ForEach(SmartCollectionKind.shown(in: library)) { kind in
+                ForEach(SmartCollectionKind.allCases) { kind in
                     NavigationLink { SmartCollectionView(kind: kind) } label: {
                         cover(kind.title, String(localized: "\(SmartCollectionSource.tracks(kind).count) brani")) {
                             SymbolArtwork(symbol: kind.symbol, tint: kind.tint, large: showsGrid)
@@ -589,14 +581,12 @@ struct LibraryView: View {
                                   tint: likedTint)
                 }
             }
-            if library.showsDownloads {
-                NavigationLink { DownloadsView() } label: {
-                    classicLibraryRow(
-                        title: String(localized: "Download"),
-                        subtitle: String(localized: "\(library.downloads.count) brani")
-                    ) {
-                        SymbolArtwork(symbol: "arrow.down.circle.fill", tint: .blue)
-                    }
+            NavigationLink { DownloadsView() } label: {
+                classicLibraryRow(
+                    title: String(localized: "Download"),
+                    subtitle: String(localized: "\(library.downloads.count) brani")
+                ) {
+                    SymbolArtwork(symbol: "arrow.down.circle.fill", tint: .blue)
                 }
             }
             NavigationLink { TrackCollectionView(collection: .history) } label: {
@@ -609,7 +599,7 @@ struct LibraryView: View {
             }
         }
         if shows(.playlists) {
-            ForEach(SmartCollectionKind.shown(in: library)) { kind in
+            ForEach(SmartCollectionKind.allCases) { kind in
                 NavigationLink { SmartCollectionView(kind: kind) } label: {
                     classicLibraryRow(
                         title: kind.title,
@@ -708,7 +698,7 @@ struct LibraryView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                if style == .classic, library.showsDownloads {
+                if style == .classic {
                     NavigationLink { DownloadsView() } label: {
                         classicGridCell(title: String(localized: "Download"),
                                         subtitle: String(localized: "\(library.downloads.count) brani")) {
@@ -789,7 +779,7 @@ struct LibraryView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                ForEach(SmartCollectionKind.shown(in: library)) { kind in
+                ForEach(SmartCollectionKind.allCases) { kind in
                     NavigationLink { SmartCollectionView(kind: kind) } label: {
                         classicGridCell(title: kind.title,
                                         subtitle: String(localized: "\(SmartCollectionSource.tracks(kind).count) brani")) {
@@ -1007,9 +997,6 @@ struct TrackCollectionView: View {
     @EnvironmentObject private var downloads: DownloadManager
     @State private var editMode: EditMode = .inactive
     @ObservedObject private var spotifySync = SpotifySync.shared
-    /// "Collega a Spotify" (see `SpotifyImportSheet.linking`).
-    @State private var showSpotifyLink = false
-    @State private var paywall: PremiumFeature?
     @Environment(\.interfaceStyle) private var style
 
     /// Preferiti linked to the liked songs on Spotify (see `SpotifySync`).
@@ -1074,11 +1061,6 @@ struct TrackCollectionView: View {
             }
             collectionToolbar
         }
-        .sheet(isPresented: $showSpotifyLink) {
-            SpotifyImportSheet(linking: SpotifySync.likedID) { _ in }
-                .appEnvironment()
-        }
-        .premiumPaywall($paywall)
     }
 
     /// Onda's head of the page: the collection's symbol on the wave's gradient, its name with the little
@@ -1129,23 +1111,14 @@ struct TrackCollectionView: View {
                 Button("Svuota") { library.clearHistory() }
             }
         }
-        if collection == .liked && !editMode.isEditing {
+        if spotifyLink != nil && !editMode.isEditing {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    if spotifyLink != nil {
-                        Button { spotifySync.syncNow(SpotifySync.likedID) } label: {
-                            Label("Sincronizza ora con Spotify", systemImage: "arrow.triangle.2.circlepath")
-                        }
-                        Button { spotifySync.unlink(SpotifySync.likedID) } label: {
-                            Label("Scollega da Spotify", systemImage: "xmark.circle")
-                        }
-                    } else {
-                        Button {
-                            guard AccountService.shared.unlocks(.playlistLinks) else { paywall = .playlistLinks; return }
-                            showSpotifyLink = true
-                        } label: {
-                            Label("Collega a Spotify", systemImage: "arrow.triangle.2.circlepath")
-                        }
+                    Button { spotifySync.syncNow(SpotifySync.likedID) } label: {
+                        Label("Sincronizza ora con Spotify", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    Button { spotifySync.unlink(SpotifySync.likedID) } label: {
+                        Label("Scollega da Spotify", systemImage: "xmark.circle")
                     }
                 } label: {
                     Label { Text(verbatim: "Spotify") } icon: { Image(systemName: "ellipsis.circle") }
@@ -1161,8 +1134,7 @@ struct TrackCollectionView: View {
                                    description: Text("Tocca il cuore nel player, o scorri un brano verso destra."))
         case .downloads:
             ContentUnavailableView("Nessun download", systemImage: "arrow.down.circle",
-                                   description: Distribution.current.allowsDownloads
-                                       ? Text("Tocca ··· accanto a un brano e scegli Scarica.") : nil)
+                                   description: Text("Tocca ··· accanto a un brano e scegli Scarica."))
         case .history:
             ContentUnavailableView("Cronologia vuota", systemImage: "clock",
                                    description: Text("I brani che ascolti appariranno qui."))

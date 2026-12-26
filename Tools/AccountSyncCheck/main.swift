@@ -99,10 +99,6 @@ let upload = SyncLimits.uploadable(snapshot(liked: [a, noTitle, lastfm, oddVideo
 expect(ids(upload.liked) == ids([a, lastfm, plainArtwork]), "Only songs the service takes are sent")
 expect(upload.liked[2].artworkURL == nil, "Artwork that isn't https is left out")
 expect(upload.playlists[0].title == "Playlist", "A blank playlist name is sent as a name")
-// Which song it was on Spotify: how a playlist is told on the user's other devices (SpotifyLink.rows(recognizing:in:)).
-let imported = a.retainingIdentity(of: Track(videoId: nil, title: "Spotify's title", artists: ["Someone"]))
-expect(SyncLimits.uploadable(snapshot(liked: [imported])).liked.first?.sourceIDs == ["someone|spotify's title"],
-       "An imported song keeps its Spotify identity in the account")
 merged = LibraryMerge.merge(local: snapshot(liked: [a, noTitle]), base: upload, remote: upload)
 expect(ids(merged.liked) == ids([a, noTitle]), "A song never sent isn't removed from the device")
 

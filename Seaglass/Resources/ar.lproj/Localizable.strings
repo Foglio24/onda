@@ -893,7 +893,7 @@
 "Ora suona %@" = "يُشغَّل الآن %@";
 "Ferma" = "إيقاف";
 "Ascolta: %@" = "استمع: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "تُنشأ الأغاني التجريبية على جهازك: يعمل العرض دون حساب ودون اتصال أيضًا، ولا يظهر في السجل.";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "تُنشأ الأغاني التجريبية على جهازك: يعمل العرض دون حساب ودون Premium ودون اتصال، ولا يظهر في السجل.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "ما كنت تستمع إليه متوقف مؤقتًا، وسيُستأنف من حيث توقف عند الإغلاق.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "بإعدادات AutoMix الخاصة بك لا تُمزج هاتان الأغنيتان: يستخدم العرض الإعدادات الافتراضية.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "الانتقال نفسه، عاديًا وممزوجًا. حتى دون اتصال.";
@@ -984,10 +984,6 @@
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "عند فتح Seaglass (مرة كل 6 ساعات على الأكثر، أو عبر «مزامنة الآن» في قائمة التشغيل) تُضاف هنا الأغاني المضافة في Spotify وتُزال الأغاني المحذوفة منه. تبقى تعديلاتك في Seaglass، ولا يتغيّر شيء في Spotify.";
 "Sincronizza ora con Spotify" = "زامن الآن مع Spotify";
 "Scollega da Spotify" = "فك الربط مع Spotify";
-"Collega a Spotify" = "الربط مع Spotify";
-"Collega" = "ربط";
-"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "اختر قائمة تشغيل Spotify لإبقاء «%@» متزامنة معها. تبقى الأغاني الموجودة لديك.";
-"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "توجد في Seaglass قائمة تشغيل بهذا الاسم: إذا كانت تحتوي على الأغاني نفسها فستُربط دون نسخها من جديد";
 "Sincronizzazione in corso…" = "جارٍ المزامنة…";
 "Non ancora sincronizzata" = "لم تُزامن بعد";
 "Aggiornata %@" = "حُدّثت %@";
@@ -1201,21 +1197,6 @@
 "Nuova uscita di %@" = "إصدار جديد من %@";
 "Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "لتلقيها، اسمح بإشعارات Seaglass في إعدادات الجهاز.";
 "Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova." = "يبحث عن الأغاني غير الموجودة وتلك التي فشل البحث عنها، ويضيف ما يجده.";
-
-/* The quick-play widget, and Apple's own version of the app */
-"Avvio rapido" = "تشغيل سريع";
-"Ultima playlist" = "آخر قائمة تشغيل";
-"Radio" = "راديو";
-"Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "المفضلة أو آخر قائمة تشغيل أو راديو بلمسة واحدة. وفي السيارة أيضًا، ضمن أدوات CarPlay.";
-"Elimina account" = "حذف الحساب";
-"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "يُفتح موقع Seaglass: بعد التأكيد يُحذف الحساب وكل ما تمت مزامنته فورًا.";
-"Per l'account o un problema con l'app." = "للحساب أو لمشكلة في التطبيق.";
-"Accedi per salvare playlist, preferiti, cronologia e preferenze e ritrovarli su tutti i tuoi dispositivi." = "سجّل الدخول لحفظ قوائم التشغيل والمفضلة والسجل والتفضيلات، والعثور عليها على جميع أجهزتك.";
-"Nome e password si gestiscono sul sito di Seaglass." = "تتم إدارة الاسم وكلمة السر على موقع Seaglass.";
-"La stessa libreria su tutti i tuoi dispositivi." = "المكتبة نفسها على جميع أجهزتك.";
-"Scorri a sinistra su un artista o su un brano per toglierlo dall'iPhone: resta nei preferiti e nelle playlist." = "اسحب فنانًا أو أغنية إلى اليسار لإزالتها من هذا الجهاز: تبقى في المفضلة وقوائم التشغيل.";
-"Questi brani non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato." = "لا يمكن تحليل هذه الأغاني: تبقى في النهاية بترتيب قائمة التشغيل، ولا تُختلق أي قيمة.";
-"Vale per tutti i brani, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca." = "يُطبّق على كل الأغاني، بما فيها الكاريوكي. عندما يرفع إعداد مسبق بعض الترددات، ينخفض مستوى الصوت العام بالقدر اللازم لتجنب التشوه.";
 "Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne." = "وضع السهرة مفعّل ويستخدم AutoMix دائمًا. إذا اخترت انتقالًا آخر فسيتوقف.";
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "قائمة التشغيل الحالية مزيجها مفعّل: تُستخدم انتقالاتها بدلًا من هذا الاختيار. يمكن إيقافه من قائمة المزيج في قائمة التشغيل.";
 

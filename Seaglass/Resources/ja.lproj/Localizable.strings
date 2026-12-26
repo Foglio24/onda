@@ -893,7 +893,7 @@
 "Ora suona %@" = "%@ を再生中";
 "Ferma" = "停止";
 "Ascolta: %@" = "聴く：%@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "デモ曲はデバイス上で作られます。アカウントがなくても、オフラインでも試せて、履歴には残りません。";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "デモ曲はデバイス上で作られます。アカウントやPremiumがなくても、オフラインでも試せて、履歴には残りません。";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "聴いていた曲は一時停止中です。閉じると止めたところから再開します。";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "現在のAutoMix設定ではこの2曲はミックスされないため、デモは既定の設定を使います。";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "同じつなぎを通常とミックスで。オフラインでも。";
@@ -984,10 +984,6 @@
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Seaglassを開いたとき（最大6時間ごと、またはプレイリストの「今すぐ同期」）、Spotifyで追加された曲はここにも追加され、Spotifyで削除された曲は削除されます。Seaglassでの変更はそのまま残り、Spotify側は何も変更されません。";
 "Sincronizza ora con Spotify" = "今すぐSpotifyと同期";
 "Scollega da Spotify" = "Spotifyとのリンクを解除";
-"Collega a Spotify" = "Spotifyとリンク";
-"Collega" = "リンク";
-"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "「%@」と同期するSpotifyのプレイリストを選んでください。すでにある曲はそのまま残ります。";
-"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglassに同じ名前のプレイリストがあります：同じ曲が入っていれば、もう一度コピーせずにリンクします";
 "Sincronizzazione in corso…" = "同期中…";
 "Non ancora sincronizzata" = "まだ同期されていません";
 "Aggiornata %@" = "更新：%@";
@@ -1201,21 +1197,6 @@
 "Nuova uscita di %@" = "%@の新着リリース";
 "Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "受け取るには、端末の設定で Seaglass の通知を許可してください。";
 "Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova." = "見つからなかった曲と検索に失敗した曲を検索し、見つかった曲を追加します。";
-
-/* The quick-play widget, and Apple's own version of the app */
-"Avvio rapido" = "クイック再生";
-"Ultima playlist" = "最後のプレイリスト";
-"Radio" = "ラジオ";
-"Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "お気に入り、最後のプレイリスト、ラジオをタップ1回で再生。車の中でも、CarPlayのウィジェットから使えます。";
-"Elimina account" = "アカウントを削除";
-"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "Seaglass の Web サイトが開きます。確認後、アカウントと同期済みのデータはすべてただちに削除されます。";
-"Per l'account o un problema con l'app." = "アカウントや App の問題について。";
-"Accedi per salvare playlist, preferiti, cronologia e preferenze e ritrovarli su tutti i tuoi dispositivi." = "サインインすると、プレイリスト、お気に入り、履歴、設定を保存して、すべてのデバイスで使えます。";
-"Nome e password si gestiscono sul sito di Seaglass." = "名前とパスワードは Seaglass の Web サイトで管理します。";
-"La stessa libreria su tutti i tuoi dispositivi." = "すべてのデバイスで同じライブラリを使えます。";
-"Scorri a sinistra su un artista o su un brano per toglierlo dall'iPhone: resta nei preferiti e nelle playlist." = "アーティストや曲を左にスワイプすると、このデバイスから削除されます。お気に入りやプレイリストには残ります。";
-"Questi brani non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato." = "これらの曲は解析できません。プレイリストの順のまま最後に置かれ、値を推測で補うことはありません。";
-"Vale per tutti i brani, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca." = "カラオケを含むすべての曲に適用されます。プリセットで周波数を上げると、音割れしないよう全体の音量が必要なだけ下がります。";
 "Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne." = "パーティーモードがオンのため、常に AutoMix が使われます。別のトランジションを選ぶとオフになります。";
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "再生中のプレイリストはミックスがオンです。ここでの選択ではなく、プレイリストのトランジションが使われます。プレイリストのミックスメニューでオフにできます。";
 
