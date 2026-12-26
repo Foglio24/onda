@@ -71,7 +71,7 @@ tell it (`Track.sourceIDs` holds each Spotify song's identity and does go throug
 `isCopy`), and the playlist's menu and Preferiti's have "Collega a Spotify". The link still stays on each device, on purpose.
 Not tried with a real Spotify account by us. Uploaded to TestFlight on 2026-12-25 for the internal testers ("Carica su
 TestFlight"): once Apple approves 130, the build to add to the "Pubblico" group is the newest of this line
-(139, 1.55.1, which Apple reviews as a new version), not 132.
+(141, 1.55.2, which Apple reviews as a new version), not 132.
 
 **Android 0.15.0 and Windows 1.16.0 (2026-12-25): playlists from the Spotify account.** The owner: "su android e windows
 manca l'importazione delle playlist tramite account spotify". Android had none; on Windows it was hidden inside the links'
