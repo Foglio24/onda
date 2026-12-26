@@ -363,6 +363,8 @@
 "C'è già un'importazione in corso." = "Импорт уже выполняется.";
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music ответил некорректно (%lld).";
 "YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music пока не принимает новые запросы (%lld). Повторите через несколько минут.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca da sola i brani che mancano dalle %@, quando è aperta." = "YouTube Music пока не принимает новые поисковые запросы. Seaglass сама найдёт недостающие песни после %@, пока она открыта.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca di nuovo da sola alle %@, se lasci aperta questa pagina." = "YouTube Music пока не принимает новые поисковые запросы. Seaglass сама повторит поиск в %@, если оставить эту страницу открытой.";
 "Nessun brano trovato." = "Песни не найдены.";
 "Equalizzatore" = "Эквалайзер";
 "Disattivato" = "Выкл.";
@@ -544,7 +546,7 @@
 "Già nei preferiti" = "Уже в избранном";
 "Cambia" = "Изменить";
 "Importa playlist da file" = "Импорт плейлиста из файла";
-"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Вставьте ссылку на открытый плейлист или альбом Spotify, Apple Music, YouTube или YouTube Music. Если Spotify показывает только первые 100 песен, полный список можно импортировать из файла.";
+"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Le playlist di Spotify restano sincronizzate: i brani aggiunti o tolti lì cambiano anche qui." = "Вставьте ссылку на открытый плейлист или альбом Spotify, Apple Music, YouTube или YouTube Music. Плейлисты Spotify остаются синхронизированными: песни, добавленные или удалённые там, меняются и здесь.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "Файл не распознан. Выберите JSON-файл плейлиста Spotify или CSV с названиями песен и исполнителями.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "Не удаётся прочитать файл CSV. Убедитесь, что он экспортирован правильно.";
 "Brano non disponibile %lld" = "Недоступная песня %lld";
@@ -871,6 +873,7 @@
 "Playlist %lld di %lld: %@" = "Плейлист %lld из %lld: %@";
 "Esci da Spotify" = "Выйти из Spotify";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "Импортировано плейлистов: %lld. Откройте плейлист, чтобы проверить ненайденные треки.";
+"Una playlist importata. Aprila per controllare i brani non trovati." = "Импортирован один плейлист. Откройте его, чтобы проверить ненайденные треки.";
 "Il brano in riproduzione, con i suoi comandi." = "Песня, которая сейчас играет, и кнопки управления.";
 "La tua playlist" = "Ваш плейлист";
 "Widget" = "Виджеты";
@@ -979,6 +982,8 @@
 /* Spotify sync */
 "Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Снова войдите в Spotify: Медиатека › Импорт из аккаунта Spotify.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify вернул плейлист не целиком: попробую позже.";
+"Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "Spotify больше не показывает этот плейлист: возможно, он стал закрытым или удалён. Здесь он остаётся как есть.";
+"Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "Пока здесь первые 100 песен: остальные появятся при следующей синхронизации со Spotify.";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Уже есть в Seaglass: плейлист будет связан и обновлён, а не скопирован снова";
 "Tieni sincronizzate con Spotify" = "Синхронизировать со Spotify";
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "При открытии Seaglass (не чаще раза в 6 часов или по кнопке «Синхронизировать» в плейлисте) треки, добавленные в Spotify, добавляются и сюда, а удалённые там — удаляются. Ваши изменения в Seaglass сохраняются; в Spotify ничего не меняется.";

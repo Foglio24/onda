@@ -146,6 +146,12 @@ final class Library: ObservableObject {
         return playlist(playlistID)?.importReport?.entries.filter { added.contains($0.id) } ?? []
     }
 
+    /// The Spotify sync has read an imported playlist to its end (see `PlaylistImportReport.isWhole`).
+    func importIsWhole(_ playlistID: UUID) {
+        guard playlist(playlistID)?.importReport?.mayBeTruncated == true else { return }
+        updatePlaylist(playlistID) { $0.importReport?.isWhole() }
+    }
+
     func ignoreImportedTrack(_ entryID: UUID, in playlistID: UUID) {
         updatePlaylist(playlistID) { playlist in
             guard var report = playlist.importReport else { return }

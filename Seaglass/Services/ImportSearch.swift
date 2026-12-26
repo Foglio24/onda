@@ -3,40 +3,66 @@ import Foundation
 /// How an import asks YouTube Music for its songs. An import is hundreds of searches in a row, and YouTube
 /// Music answers so many and then refuses them all for some minutes, the rest of Seaglass's with them. So
 /// the first ones go out at once and the others at an even pace, and a refusal is taken for what it is:
-/// nothing more is asked for a while. The songs left are looked up again later, when the user asks for it
-/// (the import's summary) or at the next Spotify sync.
+/// nothing more is asked for a while, for longer each time it refuses again, and slowly after that. The songs
+/// left are looked up later (`ImportResume`). Its numbers are careful guesses: YouTube Music doesn't say its limits.
+///
+/// What was asked and refused is remembered when Seaglass is closed: opening it again isn't a way to ask more.
 actor ImportPace {
-    static let shared = ImportPace()
+    static let shared = ImportPace(load: {
+        UserDefaults.standard.data(forKey: "importPace").flatMap { try? JSONDecoder().decode(State.self, from: $0) }
+    }, save: { state in
+        if let data = try? JSONEncoder().encode(state) { UserDefaults.standard.set(data, forKey: "importPace") }
+    })
 
     /// Searches that go out without waiting: most playlists have fewer songs.
-    static let burst: Double = 100
+    static let burst: Double = 60
     /// Seconds between two searches after those.
-    static let interval: TimeInterval = 1
-    /// Seconds YouTube Music is left alone after a refusal.
+    static let interval: TimeInterval = 1.5
+    /// The same after a refusal, for as long as it is remembered (`caution`), and how many go out together.
+    static let slowInterval: TimeInterval = 3
+    static let slowBurst: Double = 4
+    /// Seconds YouTube Music is left alone after a refusal. Each one that follows doubles them, up to an hour.
     static let rest: TimeInterval = 5 * 60
+    static let longestRest: TimeInterval = 60 * 60
+    /// Seconds a refusal is remembered after its rest.
+    static let caution: TimeInterval = 60 * 60
+
+    struct State: Codable, Equatable {
+        /// Searches that can go out now; below zero, the ones already waiting for their turn.
+        var allowance = ImportPace.burst
+        var counted: TimeInterval?
+        /// The last refusal: its HTTP status, when its rest ends, and how many came one after the other.
+        var status = 0
+        var until: TimeInterval?
+        var refusals = 0
+    }
 
     private let now: @Sendable () async -> TimeInterval
     private let wait: @Sendable (TimeInterval) async throws -> Void
-    /// Searches that can go out now; below zero, the ones already waiting for their turn.
-    private var allowance = ImportPace.burst
-    private var counted: TimeInterval?
-    private var refused: (status: Int, until: TimeInterval)?
+    private let save: @Sendable (State) -> Void
+    private var state: State
 
-    init(now: (@Sendable () async -> TimeInterval)? = nil, wait: (@Sendable (TimeInterval) async throws -> Void)? = nil) {
-        let start = ContinuousClock.now
-        self.now = now ?? {
-            let passed = ContinuousClock.now - start
-            return Double(passed.components.seconds) + Double(passed.components.attoseconds) / 1e18
-        }
+    init(now: (@Sendable () async -> TimeInterval)? = nil, wait: (@Sendable (TimeInterval) async throws -> Void)? = nil,
+         load: () -> State? = { nil }, save: @escaping @Sendable (State) -> Void = { _ in }) {
+        self.now = now ?? { Date.now.timeIntervalSince1970 }
         self.wait = wait ?? { try await Task.sleep(for: .seconds($0)) }
+        self.save = save
+        state = load() ?? State()
+    }
+
+    /// Seconds before YouTube Music can be asked again, nil when it can be.
+    var restLeft: TimeInterval? {
+        get async { rest(at: await now()) }
+    }
+
+    private func rest(at time: TimeInterval) -> TimeInterval? {
+        guard let until = state.until, time < until, until - time <= Self.longestRest else { return nil }
+        return until - time
     }
 
     /// The refusal in force, nil when YouTube Music can be asked.
     var refusal: InnerTubeError? {
-        get async {
-            guard let refused, await now() < refused.until else { return nil }
-            return .badResponse(refused.status)
-        }
+        get async { await restLeft == nil ? nil : .badResponse(state.status) }
     }
 
     /// Sends one of an import's requests when its turn comes. While YouTube Music is refusing, nothing is
@@ -51,20 +77,58 @@ actor ImportPace {
         }
     }
 
+    /// A refusal is remembered for a while after its rest (a clock set back would remember it for ever).
+    private func isCautious(_ time: TimeInterval) -> Bool {
+        guard let until = state.until else { return false }
+        return abs(time - until) < Self.caution
+    }
+
     private func turn() async throws {
         if let refusal = await refusal { throw refusal }
         let time = await now()
-        if let counted { allowance = min(Self.burst, allowance + max(0, time - counted) / Self.interval) }
-        counted = time
-        allowance -= 1
-        guard allowance < 0 else { return }
-        try await wait(-allowance * Self.interval)
+        let cautious = isCautious(time)
+        let interval = cautious ? Self.slowInterval : Self.interval
+        if let counted = state.counted {
+            state.allowance = min(cautious ? Self.slowBurst : Self.burst, state.allowance + max(0, time - counted) / interval)
+        }
+        state.counted = time
+        state.allowance -= 1
+        save(state)
+        guard state.allowance < 0 else { return }
+        try await wait(-state.allowance * interval)
         // Refused while this one was waiting.
         if let refusal = await refusal { throw refusal }
     }
 
     private func stop(_ status: Int) async {
-        refused = (status, await now() + Self.rest)
+        let time = await now()
+        // Those that were on their way with the first one refused: the same refusal.
+        guard rest(at: time) == nil else { return }
+        state.refusals = isCautious(time) ? state.refusals + 1 : 1
+        state.status = status
+        let until = time + min(Self.longestRest, Self.rest * pow(2, Double(state.refusals - 1)))
+        state.until = until
+        state.allowance = 1
+        state.counted = until
+        save(state)
+    }
+}
+
+/// The songs an import needs no search for: the ones an earlier import (or the Spotify sync) already found, which
+/// keep what they were in the original (`Track.sourceIDs`). The same playlist imported again, or another one with
+/// songs in common, asks YouTube Music for the new ones only.
+struct ImportKnownSongs: Sendable {
+    private var songs: [String: [Track]] = [:]
+
+    init(_ tracks: [Track]) {
+        for track in tracks where track.videoId != nil {
+            for id in track.sourceIDs ?? [] { songs[id, default: []].append(track) }
+        }
+    }
+
+    /// Only one that an import would choose itself: an unresolved song of Last.fm's keeps the first result it got.
+    func match(_ wanted: Track) -> Track? {
+        songs[wanted.id].flatMap { InnerTube.bestImportCandidate(in: $0, wanted: wanted) }
     }
 }
 
@@ -127,6 +191,19 @@ extension InnerTube {
         guard let wider, let query = queries.first, wanted.duration != nil else { return nil }
         let recordings = try await pace.ask { try await wider(query) }
         return bestWiderCandidate(in: recordings, wanted: wanted)
+    }
+}
+
+extension InnerTube {
+    /// Suggestions are not automatic matches: the user can choose an alternate recording. While YouTube Music is
+    /// refusing it isn't asked for these either (`ImportPace`), and the refusal is thrown.
+    func importSuggestions(for wanted: Track, query: String? = nil) async throws -> [Track] {
+        let typed = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let search = typed.isEmpty ? "\(wanted.primaryArtist) \(wanted.title)" : typed
+        let songs = try await ImportPace.shared.ask { try await searchSongs(search) }
+        // The wider search is a bonus: without it, the songs found are still shown.
+        let others = (try? await ImportPace.shared.ask { try await searchRecordings(search) })?.map(\.track) ?? []
+        return (songs + others).uniqued().filter { $0.videoId != nil }.sorted { Self.matchScore($0, wanted) > Self.matchScore($1, wanted) }
     }
 }
 

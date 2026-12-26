@@ -210,16 +210,6 @@ struct InnerTube {
         return patterns.contains { note.range(of: "^(\($0))$", options: .regularExpression) != nil }
     }
 
-    /// Suggestions are not automatic matches: the user can choose an alternate recording.
-    func importSuggestions(for wanted: Track, query: String? = nil) async throws -> [Track] {
-        let typed = query?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let search = typed.isEmpty ? "\(wanted.primaryArtist) \(wanted.title)" : typed
-        let songs = try await searchSongs(search)
-        // The wider search is a bonus: without it, the songs found are still shown.
-        let others = (try? await searchRecordings(search))?.map(\.track) ?? []
-        return (songs + others).uniqued().filter { $0.videoId != nil }.sorted { Self.matchScore($0, wanted) > Self.matchScore($1, wanted) }
-    }
-
     static func bestImportCandidate(in results: [Track], wanted: Track) -> Track? {
         let wantedArtist = importKey(wanted.primaryArtist), wantedTitle = importKey(baseTitle(wanted.title))
         guard wantedArtist.count >= 2, !wantedTitle.isEmpty else { return nil }
@@ -250,7 +240,7 @@ struct InnerTube {
         return Set(patterns.filter { value.range(of: "\\b" + NSRegularExpression.escapedPattern(for: $0) + "\\b", options: .regularExpression) != nil })
     }
 
-    private static func matchScore(_ candidate: Track, _ wanted: Track) -> Int {
+    static func matchScore(_ candidate: Track, _ wanted: Track) -> Int {
         var score = 0
         let wantedArtist = normalized(wanted.primaryArtist)
         let candidateArtists = normalized(candidate.artist)

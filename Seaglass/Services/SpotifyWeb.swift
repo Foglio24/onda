@@ -29,6 +29,8 @@ struct SpotifyPlaylistContent {
     /// How many rows Spotify says the playlist has (nil: it didn't say). The sync only trusts a reading
     /// that has them all.
     var total: Int? = nil
+    /// Keys (`SpotifyLink.key`) of the songs Spotify lists but can't play (see `SpotifyLink.rows`).
+    var unplayable: Set<String> = []
 
     var isComplete: Bool { total == songs.count }
 }
@@ -104,6 +106,8 @@ enum SpotifyImportError: LocalizedError {
     case unavailable
     case sessionExpired
     case noPlaylists
+    /// A playlist imported with its link has no page any more.
+    case notPublic
     /// Spotify refused or garbled an answer: which query, and how (shown, so a report says where it failed).
     case failed(String)
 
@@ -112,6 +116,7 @@ enum SpotifyImportError: LocalizedError {
         case .cancelled: return String(localized: "Accesso a Spotify annullato.")
         case .unavailable, .sessionExpired:
             return String(localized: "Spotify non ha risposto correttamente. Riprova più tardi.")
+        case .notPublic: return String(localized: "Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è.")
         case .noPlaylists: return String(localized: "Non ci sono playlist nel tuo account Spotify.")
         case .failed(let detail): return String(localized: "Spotify non ha risposto correttamente (\(detail)). Riprova più tardi.")
         }
@@ -177,7 +182,8 @@ protocol SpotifyTransport: AnyObject {
 final class SpotifyWeb {
     private let transport: SpotifyTransport
     private let headers: [String: String]
-    private let library: PathfinderOperation
+    /// Nil for a reader without an account, which reads public playlists only.
+    private let library: PathfinderOperation?
     private let playlist: PathfinderOperation?
     private weak var learner: SpotifyLearner?
     private var learned: [SpotifyPage: PathfinderOperation]
@@ -186,7 +192,7 @@ final class SpotifyWeb {
     /// Spotify playlists stop at 10,000 songs; a guard against a loop if a total is wrong.
     private static let maxItems = 10_000
 
-    init(transport: SpotifyTransport, headers: [String: String], library: PathfinderOperation, playlist: PathfinderOperation?,
+    init(transport: SpotifyTransport, headers: [String: String], library: PathfinderOperation?, playlist: PathfinderOperation?,
          learner: SpotifyLearner? = nil, learned: [SpotifyPage: PathfinderOperation] = [:]) {
         self.transport = transport
         self.headers = headers
@@ -223,6 +229,7 @@ final class SpotifyWeb {
     }
 
     func playlists() async throws -> [SpotifyPlaylist] {
+        guard let library else { throw SpotifyImportError.unavailable }
         var found: [SpotifyPlaylist] = []
         var seen = Set<String>()
         var offset = 0
@@ -257,6 +264,7 @@ final class SpotifyWeb {
     }
 
     private func everyKind() async throws -> SpotifyLibraryContents {
+        guard let library else { throw SpotifyImportError.unavailable }
         var contents = SpotifyLibraryContents()
         var seen = Set<String>()
         var offset = 0
@@ -502,11 +510,41 @@ enum SpotifyParse {
     static func playlistPage(_ json: Any?) throws -> Page {
         guard let playlist = J.dict(J.value(json, "data", "playlistV2")) else { throw SpotifyImportError.unavailable }
         let content = J.dict(J.value(playlist, "content"))
+        // Private, deleted or not given ("NotFound", "GenericError"): not a playlist without songs.
+        if content == nil, let type = playlist["__typename"] as? String, type != "Playlist" {
+            throw SpotifyImportError.failed("playlistV2: \(type)")
+        }
         let songs = J.array(content?["items"]).map { item in
             song(J.dict(J.value(item, "itemV2", "data")) ?? J.dict(J.value(item, "item", "data")))
         }
         let reported = (content?["totalCount"] as? NSNumber)?.intValue
         return Page(name: J.string(playlist["name"]), total: reported ?? songs.count, songs: songs, reportedTotal: reported)
+    }
+
+    /// The page Spotify makes to show a playlist or an album inside other sites: its first 100 songs, without an
+    /// account and without saying how many there are. Nil when the page isn't a playlist (private, or deleted).
+    static func embed(_ json: Any?) -> SpotifyPlaylistContent? {
+        guard let entity = J.dict(J.value(json, "props", "pageProps", "state", "data", "entity")),
+              let list = entity["trackList"] as? [Any] else { return nil }
+        var unplayable = Set<String>()
+        let songs = list.map { item -> SpotifySong? in
+            let title = (J.string(J.value(item, "title")) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if let type = J.string(J.value(item, "entityType")), type != "track" { return nil }
+            guard !title.isEmpty else { return nil }
+            // "One,\u{a0}Two": the space is a no-break one.
+            let artists = (J.string(J.value(item, "subtitle")) ?? "").replacingOccurrences(of: "\u{a0}", with: " ").components(separatedBy: ", ")
+            if (J.value(item, "isPlayable") as? Bool) == false { unplayable.insert(SpotifyLink.key(title: title, artists: artists)) }
+            return SpotifySong(title: title, artists: artists, album: nil,
+                               durationSeconds: (J.value(item, "duration") as? NSNumber).map { $0.doubleValue / 1000 })
+        }
+        return SpotifyPlaylistContent(name: J.string(entity["name"]), songs: songs, unplayable: unplayable)
+    }
+
+    /// How many songs a playlist's own page says it has.
+    static func songCount(in html: String) -> Int? {
+        guard let tag = html.range(of: #"<meta[^>]*music:song_count[^>]*>"#, options: .regularExpression),
+              let count = html[tag].range(of: #"content="\d+""#, options: .regularExpression) else { return nil }
+        return Int(html[tag][count].filter(\.isNumber))
     }
 
     static func song(_ data: [String: Any]?) -> SpotifySong? {

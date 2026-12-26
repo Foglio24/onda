@@ -33,7 +33,7 @@ struct PlaylistImportReport: Codable, Hashable {
     let service: String
     var entries: [PlaylistImportEntry]
     /// The public Spotify embed can stop at 100 without saying how many remain.
-    let mayBeTruncated: Bool
+    private(set) var mayBeTruncated: Bool
 
     var pending: [PlaylistImportEntry] { entries.filter { $0.issue != nil && $0.isIgnored != true } }
     var ignored: [PlaylistImportEntry] { entries.filter { $0.issue != nil && $0.isIgnored == true } }
@@ -115,6 +115,9 @@ struct PlaylistImportReport: Codable, Hashable {
         entries[position].issue = issue
         return false
     }
+
+    /// The Spotify sync read the playlist to its end: the songs past the first 100 are here too.
+    mutating func isWhole() { mayBeTruncated = false }
 
     mutating func ignore(_ entryID: UUID) {
         guard let position = entries.firstIndex(where: { $0.id == entryID && $0.issue != nil }) else { return }

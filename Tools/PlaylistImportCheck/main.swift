@@ -68,6 +68,11 @@ expect(report.ignored.count == 1 && report.pending.count == 1, "an ignored entry
 report.restore(duplicateID)
 expect(report.pending.count == 2 && report.entries[3].issue == .duplicate, "restoring retains the original reason")
 let missing = PlaylistImportReport.assemble(service: "Spotify", rows: source, matches: [], mayBeTruncated: false)
+do {
+    var cut = assembled.report
+    cut.isWhole()
+    expect(!cut.mayBeTruncated && cut.entries == assembled.report.entries, "once the whole playlist was read, the summary no longer says it may be cut")
+}
 expect(missing.report.pending.count == source.count && missing.report.pending.allSatisfy { $0.issue == .searchFailed },
        "missing search results never silently drop source rows")
 
@@ -182,6 +187,89 @@ expect(InnerTube.bestImportCandidate(in: [studio, wrongArtist, tooLong], wanted:
     expect(abs(slow.time - 60 * ImportPace.interval) < 1.5, "then one search every \(ImportPace.interval) s (\(slow.time) s for 60)")
 }
 await refusalChecks()
+
+/// What a refusal costs, and what is remembered of it when Seaglass is closed and opened again.
+@MainActor func restChecks() async {
+    final class Kept: @unchecked Sendable { var state: ImportPace.State? }
+    let tube = FakeYouTube(patience: 0), kept = Kept()
+    func open() -> ImportPace {
+        ImportPace(now: { await tube.time }, wait: { await tube.wait($0) }, load: { kept.state }, save: { kept.state = $0 })
+    }
+    func ask(_ pace: ImportPace) async -> Bool { (try? await pace.ask { try await tube.search("Artist Song") }) != nil }
+    var pace = open()
+    // Four searches go out together: refused together, they are one refusal.
+    await withTaskGroup(of: Void.self) { group in for _ in 0..<4 { group.addTask { _ = await ask(pace) } } }
+    var left = await pace.restLeft
+    expect(left == ImportPace.rest, "the searches refused together are one refusal (\(left ?? 0) s of rest)")
+
+    // Closed and opened again: the same rest, and nothing asked.
+    pace = open()
+    tube.time += 60
+    let asked = tube.asked
+    let early = await ask(pace)
+    left = await pace.restLeft
+    expect(!early && tube.asked == asked && left == ImportPace.rest - 60, "a refusal outlives Seaglass being closed")
+
+    // Refused again as soon as it asks: twice the rest, then twice again, never more than an hour.
+    var rests: [TimeInterval] = []
+    for _ in 0..<5 {
+        tube.time += (await pace.restLeft ?? 0) + 1
+        let before = tube.asked
+        _ = await ask(pace)
+        expect(tube.asked == before + 1, "after the rest, it asks again")
+        rests.append(await pace.restLeft ?? 0)
+    }
+    expect(rests == [600, 1200, 2400, 3600, 3600], "each refusal that follows doubles the rest (\(rests))")
+
+    // Answered again after a rest: no hundred searches at once, an even and slower pace.
+    tube.time += (await pace.restLeft ?? 0) + 1
+    tube.patience = 10_000
+    var start = tube.time
+    for _ in 1...61 { _ = await ask(pace) }
+    expect(abs(tube.time - start - 60 * ImportPace.slowInterval) < 2, "after a refusal the searches go out one at a time (\(tube.time - start) s for 60)")
+    // Long after, as if it had never happened.
+    tube.time += ImportPace.caution + ImportPace.burst * ImportPace.interval
+    start = tube.time
+    for _ in 1...Int(ImportPace.burst) { _ = await ask(pace) }
+    expect(tube.time == start, "an hour later, a playlist goes at once again")
+    tube.patience = 0
+    _ = await ask(pace)
+    left = await pace.restLeft
+    expect(left == ImportPace.rest, "and a new refusal starts from the short rest")
+
+    // The searches made count for the next opening too.
+    tube.time += (left ?? 0) + ImportPace.caution + 1_000
+    tube.patience = 10_000
+    pace = open()
+    for _ in 1...Int(ImportPace.burst) { _ = await ask(pace) }
+    start = tube.time
+    pace = open()
+    _ = await ask(pace)
+    expect(tube.time > start, "opening Seaglass again doesn't give another \(Int(ImportPace.burst)) searches at once")
+
+    // A clock set back doesn't leave YouTube Music refusing for days.
+    tube.patience = 0
+    _ = await ask(pace)
+    tube.time -= 3 * 86_400
+    left = await pace.restLeft
+    expect(left == nil, "a clock set back ends the rest")
+}
+await restChecks()
+
+// MARK: Songs already in the library
+
+do {
+    let hotline = Track(videoId: nil, title: "Hotline", artists: ["Drake", "Guest"], duration: 200)
+    let there = song("Hotline", "Drake", video: "h1", duration: 201).retainingIdentity(of: hotline)
+    let known = ImportKnownSongs([song("Other", "Drake", video: "o1"), there])
+    expect(known.match(hotline)?.videoId == "h1", "a song an import already brought in is taken from the library, without a search")
+    expect(known.match(song("Hotline", "Someone")) == nil, "another artist's isn't")
+    expect(known.match(song("Hotline", "Drake", duration: 320)) == nil, "nor a version of another length")
+    // A song of Last.fm's keeps its first search result, whatever it was: only a song that agrees is taken.
+    let wrong = song("Something else", "Tribute Band", video: "w1").retainingIdentity(of: song("Rare", "Singer"))
+    expect(ImportKnownSongs([wrong]).match(song("Rare", "Singer")) == nil, "nor a song that only once stood for it")
+    expect(ImportKnownSongs([song("Hotline", "Drake", video: "h1")]).match(hotline) == nil, "nor one that never came from an import")
+}
 
 // MARK: The wider search
 

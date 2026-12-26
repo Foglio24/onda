@@ -418,6 +418,8 @@
 /* YouTube Music */
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music didn't respond correctly (%lld).";
 "YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music isn't accepting more requests for now (%lld). Try again in a few minutes.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca da sola i brani che mancano dalle %@, quando è aperta." = "YouTube Music isn't accepting more searches for now. Seaglass looks up the missing songs by itself from %@, while it's open.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca di nuovo da sola alle %@, se lasci aperta questa pagina." = "YouTube Music isn't accepting more searches for now. Seaglass searches again by itself at %@, if you leave this page open.";
 "Nessun brano trovato." = "No songs found.";
 
 /* Equalizer */
@@ -617,7 +619,7 @@
 
 /* Playlist import and recovery */
 "Importa playlist da file" = "Import playlist from file";
-"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Paste a link to a public Spotify, Apple Music, YouTube or YouTube Music playlist or album. If Spotify only shows the first 100 songs, you can import a complete list from a file.";
+"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Le playlist di Spotify restano sincronizzate: i brani aggiunti o tolti lì cambiano anche qui." = "Paste a link to a public Spotify, Apple Music, YouTube or YouTube Music playlist or album. Spotify playlists stay in sync: songs added or removed there change here too.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "File not recognized. Choose a Spotify Playlist JSON file or a CSV with song titles and artists.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "The CSV file cannot be read. Check that it was exported correctly.";
 "Brano non disponibile %lld" = "Unavailable song %lld";
@@ -950,6 +952,7 @@
 "Playlist %lld di %lld: %@" = "Playlist %lld of %lld: %@";
 "Esci da Spotify" = "Sign out of Spotify";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "%lld playlists imported. Open a playlist to check the songs that weren't found.";
+"Una playlist importata. Aprila per controllare i brani non trovati." = "One playlist imported. Open it to check the songs that weren't found.";
 "Il brano in riproduzione, con i suoi comandi." = "The song playing, with its controls.";
 "La tua playlist" = "Your playlist";
 "Widget" = "Widgets";
@@ -1058,6 +1061,8 @@
 /* Spotify sync */
 "Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Sign in to Spotify again from Library › Import from your Spotify account.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify didn't return the whole playlist: trying again later.";
+"Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "Spotify no longer shows this playlist: it may have become private or been deleted. Here it stays as it is.";
+"Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "For now it has the first 100 songs: the others arrive with the next Spotify sync.";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Already in Seaglass: it will be linked and updated, not copied again";
 "Tieni sincronizzate con Spotify" = "Keep in sync with Spotify";
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "When you open Seaglass (at most every 6 hours, or with “Sync now” on the playlist), songs added on Spotify are added here too and songs removed on Spotify are removed. Changes you make in Seaglass stay; nothing is changed on Spotify.";

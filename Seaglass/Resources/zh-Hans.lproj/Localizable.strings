@@ -363,6 +363,8 @@
 "C'è già un'importazione in corso." = "已有导入正在进行。";
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music 未正确响应（%lld）。";
 "YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music 暂时不再接受请求（%lld）。请几分钟后重试。";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca da sola i brani che mancano dalle %@, quando è aperta." = "YouTube Music 暂时不再接受搜索。Seaglass 打开时，会从 %@ 起自动查找缺少的歌曲。";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca di nuovo da sola alle %@, se lasci aperta questa pagina." = "YouTube Music 暂时不再接受搜索。如果你保持此页面打开，Seaglass 会在 %@ 自动重新搜索。";
 "Nessun brano trovato." = "未找到歌曲。";
 "Equalizzatore" = "均衡器";
 "Disattivato" = "关闭";
@@ -544,7 +546,7 @@
 "Già nei preferiti" = "已在收藏中";
 "Cambia" = "更改";
 "Importa playlist da file" = "从文件导入播放列表";
-"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "粘贴公开的 Spotify、Apple Music、YouTube 或 YouTube Music 播放列表或专辑链接。如果 Spotify 只显示前 100 首歌曲，你可以从文件导入完整列表。";
+"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Le playlist di Spotify restano sincronizzate: i brani aggiunti o tolti lì cambiano anche qui." = "粘贴公开的 Spotify、Apple Music、YouTube 或 YouTube Music 播放列表或专辑链接。Spotify 播放列表会保持同步：在那边添加或移除的歌曲，这里也会随之更改。";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "无法识别文件。请选择 Spotify 播放列表 JSON 文件，或包含歌曲标题和艺人的 CSV 文件。";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "无法读取 CSV 文件。请确认它已正确导出。";
 "Brano non disponibile %lld" = "不可用的歌曲 %lld";
@@ -871,6 +873,7 @@
 "Playlist %lld di %lld: %@" = "播放列表 %lld/%lld：%@";
 "Esci da Spotify" = "退出 Spotify";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "已导入 %lld 个播放列表。打开播放列表可检查未找到的歌曲。";
+"Una playlist importata. Aprila per controllare i brani non trovati." = "已导入 1 个播放列表。打开它可检查未找到的歌曲。";
 "Il brano in riproduzione, con i suoi comandi." = "正在播放的歌曲及其控制按钮。";
 "La tua playlist" = "你的播放列表";
 "Widget" = "小组件";
@@ -979,6 +982,8 @@
 /* Spotify sync */
 "Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "请在“资料库 › 从你的 Spotify 账户导入”中重新登录 Spotify。";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify 没有返回完整的播放列表：稍后重试。";
+"Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "Spotify 不再显示此播放列表：它可能已设为私密或已被删除。这里的内容保持不变。";
+"Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "目前有前 100 首歌曲：其余歌曲会在下次与 Spotify 同步时加入。";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "已在 Seaglass 中：将被关联并更新，不会再复制一份";
 "Tieni sincronizzate con Spotify" = "与 Spotify 保持同步";
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "打开 Seaglass 时（最多每 6 小时一次，或在播放列表中点按“立即同步”），在 Spotify 上添加的歌曲也会添加到这里，在 Spotify 上移除的歌曲也会移除。你在 Seaglass 中的修改会保留；Spotify 上不会做任何更改。";

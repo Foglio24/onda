@@ -33,6 +33,8 @@ final class SpotifyAccountImport: ObservableObject {
         let stopped: String?
         /// One line for each other kind brought in ("Preferiti: 120 brani aggiunti", …).
         var notes: [String] = []
+        /// Why songs, albums or artists are missing, when it is YouTube Music that stopped answering.
+        var refused: String?
     }
 
     private var web: SpotifyWeb?
@@ -111,9 +113,7 @@ final class SpotifyAccountImport: ObservableObject {
         }
         try Task.checkCancellation()
         if outcomes.isEmpty && notes.isEmpty { throw ImportError.empty }
-        // Why songs, albums or artists are missing, when it is YouTube Music that stopped answering.
-        if let refusal = await ImportPace.shared.refusal { notes.append(refusal.localizedDescription) }
-        return Result(outcomes: outcomes, stopped: nil, notes: notes)
+        return Result(outcomes: outcomes, stopped: nil, notes: notes, refused: await ImportResume.notice())
     }
 
     // MARK: Songs
@@ -138,7 +138,7 @@ final class SpotifyAccountImport: ObservableObject {
         // Signing in again may have changed the text meanwhile.
         status = label
         let sync = SpotifySync.shared
-        if keepInSync, let existing = sync.unlinkedImport(named: playlist.name) {
+        if keepInSync, let existing = sync.unlinkedImport(named: playlist.name, of: content) {
             sync.link(existing.id, uri: playlist.uri, name: playlist.name, report: existing.importReport)
             return await update(existing, with: content)
         }

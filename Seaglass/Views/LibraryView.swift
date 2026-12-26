@@ -143,7 +143,7 @@ struct LibraryView: View {
                 Button("Importa") { importPlaylist() }
                 Button("Annulla", role: .cancel) {}
             } message: {
-                Text("Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file.")
+                Text("Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Le playlist di Spotify restano sincronizzate: i brani aggiunti o tolti lì cambiano anche qui.")
             }
             .alert("Ops", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -923,7 +923,8 @@ struct LibraryView: View {
         .padding(.vertical, 2)
     }
 
-    /// The Spotify sheet has closed: one playlist opens its summary, several are counted.
+    /// The Spotify sheet has closed: one playlist opens its summary (which says when its songs left are looked up),
+    /// several are counted.
     private func showSpotifyResult() {
         guard let result = spotifyResult else { return }
         spotifyResult = nil
@@ -932,10 +933,13 @@ struct LibraryView: View {
             return
         }
         var lines: [String] = []
-        if !result.outcomes.isEmpty {
+        if result.outcomes.count == 1 {
+            lines.append(String(localized: "Una playlist importata. Aprila per controllare i brani non trovati."))
+        } else if !result.outcomes.isEmpty {
             lines.append(String(localized: "\(result.outcomes.count) playlist importate. Apri una playlist per controllare i brani non trovati."))
         }
         lines += result.notes
+        if let refused = result.refused { lines.append(refused) }
         if let stopped = result.stopped { lines.append(stopped) }
         spotifySummary = lines.joined(separator: "\n")
     }

@@ -71,6 +71,7 @@ jobs:
           bash Tools/LocalPlayableCheck/run.sh
           bash Tools/PlaylistImportCheck/run.sh
           bash Tools/SpotifyImportCheck/run.sh
+          bash Tools/SpotifySyncCheck/run.sh
           bash Tools/YouTubeImportCheck/run.sh
           bash Tools/VolumeLevelCheck/run.sh
           bash Tools/SpotifyHistoryCheck/run.sh
@@ -461,6 +462,14 @@ jobs:
       - name: Check the new features in the Mac app
         timeout-minutes: 15
         run: bash Tools/FeatureScenes/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
+
+      # A public playlist of more than 100 songs, read from Spotify with no account. It talks to Spotify, so it
+      # doesn't block the build.
+      - name: Check a long Spotify playlist on the Mac (live)
+        if: ${{ !inputs.release }}
+        continue-on-error: true
+        timeout-minutes: 4
+        run: bash Tools/SpotifyScene/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
 
       # Signed in to a throwaway account on the live account service, as the sign-in sheet leaves it:
       # the session stays in the Mac's keychain and Settings › Account shows the account. It talks

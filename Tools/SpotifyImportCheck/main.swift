@@ -273,6 +273,39 @@ func libraryPage(total: Int, uris: [String]) -> String {
 
 await readerChecks()
 
+// MARK: A public playlist's pages, read without an account (SpotifyParse.embed, songCount)
+
+func embed(_ rows: [[String: Any]], name: String = "Estate") -> Any {
+    ["props": ["pageProps": ["state": ["data": ["entity": ["name": name, "trackList": rows]]]]]]
+}
+do {
+    // Spotify writes a no-break space after the commas.
+    let page = SpotifyParse.embed(embed([
+        ["title": "Duet", "subtitle": "A,\u{a0}B", "duration": 200_000, "entityType": "track", "isPlayable": true],
+        ["title": "Gone", "subtitle": "C", "duration": 100_000, "entityType": "track", "isPlayable": false],
+        ["title": " ", "subtitle": "D"],
+        ["title": "Episode", "subtitle": "Show", "entityType": "episode"],
+    ]))
+    expect(page?.name == "Estate" && page?.songs.count == 4, "the embedded page gives the name and a row per song")
+    expect(page?.songs.first??.artists == ["A", "B"] && page?.songs.first??.durationSeconds == 200, "the artists are told apart")
+    expect(page?.songs[1]?.title == "Gone" && page?.songs[2] == nil && page?.songs[3] == nil, "a row without a title, or that isn't a song, has none")
+    expect(page?.unplayable == ["gone|c"], "a song Spotify can't play is looked up, but isn't counted as Spotify's")
+    expect(page?.isComplete == false, "the page doesn't say how many songs there are: alone it isn't whole")
+    expect(SpotifyLink.key(title: "Duet", artists: page?.songs.first??.artists ?? []) == SpotifyLink.key(title: "Duet", artists: ["A", "B"]),
+           "and the songs have the same key as in the player")
+    // What Spotify answers for a private playlist, or one that isn't there: a page without a list.
+    expect(SpotifyParse.embed(["props": ["pageProps": ["status": 500, "title": "Page not available"]]]) == nil, "a page that isn't a playlist isn't an empty one")
+    expect(SpotifyParse.songCount(in: #"<head><meta property="og:title" content="x"/><meta name="music:song_count" content="150"/>"#) == 150,
+           "the playlist's page says how many songs it has")
+    expect(SpotifyParse.songCount(in: "<meta name=\"description\" content=\"150\"/>") == nil, "and nothing is made up when it doesn't")
+}
+do {
+    let missing: Any = ["data": ["playlistV2": ["__typename": "GenericError", "message": "Failed to fetch playlist"]]]
+    let gone: Any = ["data": ["playlistV2": ["__typename": "NotFound", "message": "not found"]]]
+    expect((try? SpotifyParse.playlistPage(missing)) == nil && (try? SpotifyParse.playlistPage(gone)) == nil,
+           "a playlist Spotify can't give isn't read as an empty one")
+}
+
 // MARK: Keeping an imported playlist in step with Spotify (SpotifyLink, SpotifySyncPlan)
 
 func song(_ id: String, _ title: String) -> Track {
@@ -302,6 +335,23 @@ let linkRows = SpotifyLink.rows(from: imported.report)
 expect(linkRows == [SpotifyLink.Row(key: key("One"), videoId: "v1"), SpotifyLink.Row(key: key("Two"), videoId: "v2"),
                     SpotifyLink.Row(key: key("Lost"), videoId: nil)],
        "the link keeps the playable rows in order, with the songs found (and none for one not found)")
+
+// The link of a playlist imported with its address: without the songs Spotify can't play, which another reading may leave out.
+expect(SpotifyLink.rows(from: imported.report, leaving: [key("Two")]).map(\.key) == [key("One"), key("Lost")], "a row left out isn't the link's")
+
+// The same name isn't the same playlist: linking another one's songs would take the first's out.
+expect(SpotifyLink.isSame(imported.report, as: [key("One"), key("New"), key("Two")]), "a playlist imported before is told by its songs")
+expect(!SpotifyLink.isSame(imported.report, as: [key("X"), key("Y"), key("One"), key("Z")]), "one with the same name and other songs isn't it")
+expect(!SpotifyLink.isSame(imported.report, as: []), "nor is an empty reading")
+
+do {
+    // The links kept by earlier versions, without the new fields.
+    let old = #"{"uri":"spotify:playlist:X","name":"X","rows":[{"key":"a|b","videoId":"v"}],"lastSync":0}"#
+    let link = try? JSONDecoder().decode(SpotifyLink.self, from: Data(old.utf8))
+    expect(link?.rows.count == 1 && link?.byLink == nil && link?.waits == nil, "the links of earlier versions still open")
+    expect(SpotifyLink.playlistID(of: "spotify:playlist:AbC123") == "AbC123" && SpotifyLink.playlistID(of: SpotifyLink.likedURI) == nil,
+           "only a playlist has a public page, the liked songs don't")
+}
 
 // Nothing changed on Spotify: nothing changes here.
 let same = SpotifySyncPlan.make(previous: linkRows, current: [key("One"), key("Two"), key("Lost")])

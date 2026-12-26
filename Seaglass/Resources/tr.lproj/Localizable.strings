@@ -363,6 +363,8 @@
 "C'è già un'importazione in corso." = "Zaten süren bir içe aktarma var.";
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music doğru yanıt vermedi (%lld).";
 "YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music şimdilik daha fazla istek kabul etmiyor (%lld). Birkaç dakika sonra yeniden dene.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca da sola i brani che mancano dalle %@, quando è aperta." = "YouTube Music şimdilik daha fazla arama kabul etmiyor. Seaglass açıkken eksik şarkıları saat %@ itibarıyla kendisi arar.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca di nuovo da sola alle %@, se lasci aperta questa pagina." = "YouTube Music şimdilik daha fazla arama kabul etmiyor. Bu sayfayı açık bırakırsan Seaglass saat %@ olduğunda kendisi yeniden arar.";
 "Nessun brano trovato." = "Şarkı bulunamadı.";
 "Equalizzatore" = "Ekolayzır";
 "Disattivato" = "Kapalı";
@@ -544,7 +546,7 @@
 "Già nei preferiti" = "Zaten favorilerinde";
 "Cambia" = "Değiştir";
 "Importa playlist da file" = "Dosyadan çalma listesi içe aktar";
-"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Herkese açık bir Spotify, Apple Music, YouTube veya YouTube Music çalma listesinin ya da albümünün bağlantısını yapıştır. Spotify yalnızca ilk 100 şarkıyı gösteriyorsa tam listeyi bir dosyadan içe aktarabilirsin.";
+"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Le playlist di Spotify restano sincronizzate: i brani aggiunti o tolti lì cambiano anche qui." = "Herkese açık bir Spotify, Apple Music, YouTube veya YouTube Music çalma listesinin ya da albümünün bağlantısını yapıştır. Spotify çalma listeleri eşitlenmiş kalır: orada eklenen veya kaldırılan şarkılar burada da değişir.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "Dosya tanınmadı. Bir Spotify çalma listesi JSON dosyası ya da şarkı başlıkları ve sanatçıları içeren bir CSV seç.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "CSV dosyası okunamıyor. Doğru dışa aktarıldığından emin ol.";
 "Brano non disponibile %lld" = "Kullanılamayan şarkı %lld";
@@ -871,6 +873,7 @@
 "Playlist %lld di %lld: %@" = "Çalma listesi %lld / %lld: %@";
 "Esci da Spotify" = "Spotify'dan çıkış yap";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "%lld çalma listesi içe aktarıldı. Bulunamayan şarkıları kontrol etmek için bir çalma listesini aç.";
+"Una playlist importata. Aprila per controllare i brani non trovati." = "Bir çalma listesi içe aktarıldı. Bulunamayan şarkıları kontrol etmek için aç.";
 "Il brano in riproduzione, con i suoi comandi." = "Çalan şarkı ve denetimleri.";
 "La tua playlist" = "Çalma listen";
 "Widget" = "Widget'lar";
@@ -979,6 +982,8 @@
 /* Spotify sync */
 "Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Arşiv › Spotify hesabından içe aktar bölümünden Spotify’a yeniden giriş yap.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify çalma listesinin tamamını vermedi: daha sonra yeniden denenecek.";
+"Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "Spotify bu çalma listesini artık göstermiyor: gizli yapılmış veya silinmiş olabilir. Burada olduğu gibi kalır.";
+"Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "Şimdilik ilk 100 şarkı var: diğerleri Spotify ile bir sonraki eşitlemede gelir.";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Zaten Seaglass’ta: yeniden kopyalanmadan bağlanıp güncellenecek";
 "Tieni sincronizzate con Spotify" = "Spotify ile senkronize tut";
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Seaglass’ı açtığında (en fazla 6 saatte bir veya çalma listesindeki “Şimdi eşzamanla” ile) Spotify’da eklenen şarkılar buraya da eklenir, Spotify’dan kaldırılanlar kaldırılır. Seaglass’taki değişikliklerin kalır; Spotify’da hiçbir şey değişmez.";

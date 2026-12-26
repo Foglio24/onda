@@ -62,10 +62,13 @@ struct SeaglassApp: App {
                         LocalMusic.shared.refresh(minimumInterval: 30)
                         // The playlists linked to Spotify, when their last sync is old enough.
                         SpotifySync.shared.syncIfDue()
+                        // The songs of an import that YouTube Music refused, once it can be asked again.
+                        ImportResume.shared.appIsInFront(true)
                         Task { await NewReleases.shared.checkIfDue() }
                     case .background:
                         account.appEnteredBackground()
                         ListenTogether.shared.appIsInFront(false)
+                        ImportResume.shared.appIsInFront(false)
                         NewReleases.shared.schedule()
                     default: break
                     }

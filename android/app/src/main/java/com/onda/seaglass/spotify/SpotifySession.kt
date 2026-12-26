@@ -48,7 +48,12 @@ object SpotifySession : SpotifyTransport {
     private const val PLAYER = "https://open.spotify.com"
     private const val HOME = "$PLAYER/"
     private const val LIBRARY = "$PLAYER/collection/playlists"
-    private val LOGIN = "https://accounts.spotify.com/login?continue=" + Uri.encode(HOME)
+    /**
+     * Spotify's own form with email and password. Without "allow_password" its page sends a code by email first, and
+     * from here that was refused before any code went out ("Ops, qualcosa è andato storto": POST login/code/send, 400
+     * internal_error), with no way on to the password. "Accesso senza password" in the form leads to the other ways in.
+     */
+    private val LOGIN = "https://accounts.spotify.com/login?allow_password=1&continue=" + Uri.encode(HOME)
     private const val SIGN_IN_TIME = 10 * 60_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -60,6 +65,10 @@ object SpotifySession : SpotifyTransport {
     private val _showsLogin = MutableStateFlow(false)
     /** Whether the page is Spotify's own sign-in (shown) or the player being read (covered). */
     val showsLogin: StateFlow<Boolean> = _showsLogin
+
+    /** What this phone's web view calls itself, kept to go back to it (see [asComputer]). */
+    private var ownAgent: String? = null
+    private var ownMetadata: UserAgentMetadata? = null
 
     private var traffic = PlayerTraffic()
     private val replies = HashMap<Int, CompletableDeferred<SpotifyResponse>>()
@@ -101,12 +110,9 @@ object SpotifySession : SpotifyTransport {
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            userAgentString = desktopAgent(userAgentString)
+            ownAgent = userAgentString
         }
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
-            val metadata = WebSettingsCompat.getUserAgentMetadata(view.settings)
-            WebSettingsCompat.setUserAgentMetadata(view.settings, UserAgentMetadata.Builder(metadata).setMobile(false).setPlatform("Linux").build())
-        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) ownMetadata = WebSettingsCompat.getUserAgentMetadata(view.settings)
         view.webViewClient = Client()
         WebViewCompat.addWebMessageListener(view, SpotifyHook.HANDLER, setOf(PLAYER)) { _, message, _, mainFrame, _ ->
             if (!mainFrame || message.type != WebMessageCompat.TYPE_STRING) return@addWebMessageListener
@@ -115,6 +121,22 @@ object SpotifySession : SpotifyTransport {
         WebViewCompat.addDocumentStartJavaScript(view, SpotifyHook.SCRIPT, setOf(PLAYER))
         _view.value = view
         return view
+    }
+
+    /**
+     * Whether the page takes this for a computer: only the player, which on a phone asks to open Spotify's app instead of
+     * playing. Spotify's sign-in gets the web view's own name: it looks at who is asking, and a name that doesn't fit the
+     * phone is a reason to refuse.
+     */
+    @SuppressLint("RequiresFeature")
+    private fun asComputer(view: WebView, computer: Boolean) {
+        val agent = ownAgent ?: return
+        view.settings.userAgentString = if (computer) desktopAgent(agent) else agent
+        // Only read, and so only there, where the web view can change it.
+        val metadata = ownMetadata ?: return
+        WebSettingsCompat.setUserAgentMetadata(
+            view.settings, if (computer) UserAgentMetadata.Builder(metadata).setMobile(false).setPlatform("Linux").build() else metadata,
+        )
     }
 
     /** Puts the page into [container], a view of the import's screen. */
@@ -171,6 +193,7 @@ object SpotifySession : SpotifyTransport {
             _showsLogin.value = true
             try {
                 status(tr("Completa l'accesso a Spotify qui sotto."))
+                asComputer(view, false)
                 view.loadUrl(LOGIN)
                 withTimeoutOrNull(SIGN_IN_TIME) { moves.first { isSignedIn || _view.value == null } } ?: throw SpotifyLoginCancelled()
                 if (_view.value == null) throw gone()
@@ -180,6 +203,7 @@ object SpotifySession : SpotifyTransport {
             }
         }
         status(tr("Lettura delle playlist da Spotify…"))
+        asComputer(view, true)
         return capture()
     }
 
@@ -206,7 +230,7 @@ object SpotifySession : SpotifyTransport {
 
     /** A reader for the public playlist [id], without signing in: the emulator's check of everything after the sign-in (see AppRoot). */
     suspend fun connectToPublic(context: Context, id: String): SpotifyWeb {
-        open(context)
+        asComputer(open(context), true)
         traffic = PlayerTraffic()
         val playlist = learnPlaylist(id) ?: throw SpotifyException("fetchPlaylist: not sent by the player")
         return SpotifyWeb(this, traffic.headers, null, playlist)

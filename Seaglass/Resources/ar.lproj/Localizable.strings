@@ -363,6 +363,8 @@
 "C'è già un'importazione in corso." = "هناك عملية استيراد جارية بالفعل.";
 "YouTube Music non ha risposto correttamente (%lld)." = "لم يستجب YouTube Music بشكل صحيح (%lld).";
 "YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "لا يقبل YouTube Music المزيد من الطلبات حاليًا (%lld). حاول مرة أخرى بعد بضع دقائق.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca da sola i brani che mancano dalle %@, quando è aperta." = "لا يقبل YouTube Music المزيد من عمليات البحث حاليًا. يبحث Seaglass تلقائيًا عن الأغاني الناقصة بدءًا من %@ ما دام مفتوحًا.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca di nuovo da sola alle %@, se lasci aperta questa pagina." = "لا يقبل YouTube Music المزيد من عمليات البحث حاليًا. يعيد Seaglass البحث تلقائيًا عند %@ إذا تركت هذه الصفحة مفتوحة.";
 "Nessun brano trovato." = "لم يُعثر على أغانٍ.";
 "Equalizzatore" = "معادل الصوت";
 "Disattivato" = "متوقف";
@@ -544,7 +546,7 @@
 "Già nei preferiti" = "موجودة بالفعل في المفضلة";
 "Cambia" = "تغيير";
 "Importa playlist da file" = "استيراد قائمة تشغيل من ملف";
-"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "الصق رابط قائمة تشغيل أو ألبوم عام من Spotify أو Apple Music أو YouTube أو YouTube Music. إذا عرض Spotify أول 100 أغنية فقط، يمكنك استيراد القائمة كاملة من ملف.";
+"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Le playlist di Spotify restano sincronizzate: i brani aggiunti o tolti lì cambiano anche qui." = "الصق رابط قائمة تشغيل أو ألبوم عام من Spotify أو Apple Music أو YouTube أو YouTube Music. تبقى قوائم تشغيل Spotify متزامنة: الأغاني التي تُضاف أو تُزال هناك تتغير هنا أيضًا.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "لم يُتعرّف على الملف. اختر ملف JSON لقائمة تشغيل Spotify أو ملف CSV يتضمن عناوين الأغاني والفنانين.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "تعذّرت قراءة ملف CSV. تحقّق من أنه صُدّر بشكل صحيح.";
 "Brano non disponibile %lld" = "أغنية غير متاحة %lld";
@@ -871,6 +873,7 @@
 "Playlist %lld di %lld: %@" = "قائمة التشغيل %lld من %lld: %@";
 "Esci da Spotify" = "تسجيل الخروج من Spotify";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "تم استيراد %lld من قوائم التشغيل. افتح قائمة تشغيل لمراجعة الأغاني التي لم يتم العثور عليها.";
+"Una playlist importata. Aprila per controllare i brani non trovati." = "تم استيراد قائمة تشغيل واحدة. افتحها لمراجعة الأغاني التي لم يتم العثور عليها.";
 "Il brano in riproduzione, con i suoi comandi." = "الأغنية قيد التشغيل مع عناصر التحكم بها.";
 "La tua playlist" = "قائمة التشغيل الخاصة بك";
 "Widget" = "الأدوات";
@@ -979,6 +982,8 @@
 /* Spotify sync */
 "Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "سجّل الدخول إلى Spotify من جديد من المكتبة › الاستيراد من حسابك على Spotify.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "لم يُرجع Spotify قائمة التشغيل كاملة: ستُعاد المحاولة لاحقًا.";
+"Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "لم يعد Spotify يعرض قائمة التشغيل هذه: ربما أصبحت خاصة أو حُذفت. تبقى هنا كما هي.";
+"Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "توجد حاليًا أول 100 أغنية: تصل البقية مع المزامنة التالية مع Spotify.";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "موجودة في Seaglass: ستُربط وتُحدَّث دون نسخها من جديد";
 "Tieni sincronizzate con Spotify" = "إبقاؤها متزامنة مع Spotify";
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "عند فتح Seaglass (مرة كل 6 ساعات على الأكثر، أو عبر «مزامنة الآن» في قائمة التشغيل) تُضاف هنا الأغاني المضافة في Spotify وتُزال الأغاني المحذوفة منه. تبقى تعديلاتك في Seaglass، ولا يتغيّر شيء في Spotify.";

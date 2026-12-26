@@ -6,6 +6,7 @@ struct PlaylistImportReviewView: View {
     @EnvironmentObject private var library: Library
     @ObservedObject private var importer = PlaylistImporter.shared
     @ObservedObject private var sync = SpotifySync.shared
+    @ObservedObject private var resume = ImportResume.shared
     @State private var error: String?
 
     var body: some View {
@@ -16,7 +17,9 @@ struct PlaylistImportReviewView: View {
                         LabeledContent { Text(verbatim: String(playlist.tracks.count)) } label: { Text("Brani nella playlist") }
                         LabeledContent { Text(verbatim: String(report.entries.count)) } label: { Text("Elementi letti") }
                         LabeledContent { Text(verbatim: String(report.pending.count)) } label: { Text("Da controllare") }
-                        if report.mayBeTruncated {
+                        if report.mayBeTruncated, sync.link(of: playlistID) != nil {
+                            Label("Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify.", systemImage: "arrow.triangle.2.circlepath")
+                        } else if report.mayBeTruncated {
                             Label("Spotify potrebbe aver mostrato solo i primi 100 brani. Controlla la playlist originale; per importare una lista più lunga usa un file Spotify JSON o CSV.", systemImage: "exclamationmark.triangle.fill")
                                 .foregroundStyle(.orange)
                         }
@@ -56,6 +59,8 @@ struct PlaylistImportReviewView: View {
                 }
                 .scrollContentBackground(.hidden)
                 .background { BrowseBackground() }
+                // The wait is over: the songs are being looked up again.
+                .onChange(of: resume.next) { if resume.next == nil { error = nil } }
                 .navigationTitle("Importazione")
                 .navigationBarTitleDisplayMode(.inline)
             } else {
@@ -72,7 +77,7 @@ struct PlaylistImportReviewView: View {
                 error = nil
                 Task {
                     do { try await importer.searchAgain(playlistID) { _ in true } }
-                    catch { self.error = error.localizedDescription }
+                    catch { self.error = await ImportResume.notice() ?? error.localizedDescription }
                 }
             } label: {
                 if let status = importer.status {
@@ -88,6 +93,8 @@ struct PlaylistImportReviewView: View {
         } footer: {
             if let error {
                 Text(error).foregroundStyle(.orange)
+            } else if refused, let next = resume.next {
+                Text("YouTube Music per ora non accetta altre ricerche. Seaglass cerca da sola i brani che mancano dalle \(ImportResume.clock(next.timeIntervalSinceNow)), quando è aperta.")
             } else if !refused {
                 Text("Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova.")
             } else {
@@ -127,6 +134,8 @@ private struct PlaylistImportAlternativesView: View {
     @State private var searching = false
     @State private var searched = false
     @State private var error: String?
+    /// YouTube Music is refusing: when this search is made again, by itself.
+    @State private var restEnds: Date?
     @State private var duplicate = false
 
     var body: some View {
@@ -150,6 +159,9 @@ private struct PlaylistImportAlternativesView: View {
             Section("Risultati su YouTube Music") {
                 if searching {
                     ProgressView()
+                } else if let restEnds {
+                    Text("YouTube Music per ora non accetta altre ricerche. Seaglass cerca di nuovo da sola alle \(ImportResume.clock(restEnds.timeIntervalSinceNow)), se lasci aperta questa pagina.")
+                        .foregroundStyle(.secondary)
                 } else if let error {
                     Text(error).foregroundStyle(.secondary)
                     Button("Riprova") { Task { await search() } }
@@ -190,6 +202,11 @@ private struct PlaylistImportAlternativesView: View {
             query = "\(entry.original.primaryArtist) \(entry.original.title)".trimmingCharacters(in: .whitespaces)
             await search()
         }
+        .task(id: restEnds) {
+            guard let restEnds else { return }
+            try? await Task.sleep(for: .seconds(max(0, restEnds.timeIntervalSinceNow) + 1))
+            if !Task.isCancelled { await search() }
+        }
         .alert("Brano già presente", isPresented: $duplicate) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -203,7 +220,13 @@ private struct PlaylistImportAlternativesView: View {
         searching = true
         defer { searching = false; searched = true }
         error = nil
-        do { results = try await InnerTube.shared.importSuggestions(for: entry.original, query: query) }
-        catch { results = []; self.error = error.localizedDescription }
+        do {
+            results = try await InnerTube.shared.importSuggestions(for: entry.original, query: query)
+            restEnds = nil
+        } catch {
+            results = []
+            self.error = error.localizedDescription
+            restEnds = await ImportPace.shared.restLeft.map { Date(timeIntervalSinceNow: $0) }
+        }
     }
 }

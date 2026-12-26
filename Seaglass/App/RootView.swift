@@ -836,12 +836,12 @@ private struct ClassicTabs: View {
 }
 
 /// The web view at the window's size but invisible and out of the way of touches, only while a sync
-/// runs: Spotify's player loads and answers as it does in the import sheet.
+/// or an import by link reads Spotify's web player: Spotify's player loads and answers as it does in the import sheet.
 private struct SpotifySyncHost: View {
     @ObservedObject private var sync = SpotifySync.shared
 
     var body: some View {
-        if sync.isRunning, !sync.sheetIsOpen {
+        if sync.usesPage, !sync.sheetIsOpen {
             SpotifyWebHost()
                 .opacity(0.01)
                 .allowsHitTesting(false)

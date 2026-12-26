@@ -363,6 +363,8 @@
 "C'è già un'importazione in corso." = "Ya hay una importación en curso.";
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music no respondió correctamente (%lld).";
 "YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music no acepta más solicitudes por ahora (%lld). Inténtalo de nuevo en unos minutos.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca da sola i brani che mancano dalle %@, quando è aperta." = "YouTube Music no acepta más búsquedas por ahora. Seaglass busca por sí sola las canciones que faltan a partir de las %@, mientras está abierta.";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca di nuovo da sola alle %@, se lasci aperta questa pagina." = "YouTube Music no acepta más búsquedas por ahora. Seaglass vuelve a buscar por sí sola a las %@, si dejas abierta esta página.";
 "Nessun brano trovato." = "No se encontraron canciones.";
 "Equalizzatore" = "Ecualizador";
 "Disattivato" = "Desactivado";
@@ -544,7 +546,7 @@
 "Già nei preferiti" = "Ya está en favoritos";
 "Cambia" = "Cambiar";
 "Importa playlist da file" = "Importar playlist desde archivo";
-"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Pega el enlace de una playlist o un álbum público de Spotify, Apple Music, YouTube o YouTube Music. Si Spotify solo muestra las primeras 100 canciones, puedes importar la lista completa desde un archivo.";
+"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Le playlist di Spotify restano sincronizzate: i brani aggiunti o tolti lì cambiano anche qui." = "Pega el enlace de una playlist o un álbum público de Spotify, Apple Music, YouTube o YouTube Music. Las playlists de Spotify quedan sincronizadas: las canciones que se añaden o quitan allí también cambian aquí.";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "Archivo no reconocido. Elige un archivo JSON de playlist de Spotify o un CSV con títulos y artistas.";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "No se puede leer el archivo CSV. Comprueba que se haya exportado correctamente.";
 "Brano non disponibile %lld" = "Canción no disponible %lld";
@@ -871,6 +873,7 @@
 "Playlist %lld di %lld: %@" = "Playlist %lld de %lld: %@";
 "Esci da Spotify" = "Cerrar sesión de Spotify";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "%lld playlists importadas. Abre una playlist para revisar las canciones que no se encontraron.";
+"Una playlist importata. Aprila per controllare i brani non trovati." = "Una playlist importada. Ábrela para revisar las canciones que no se encontraron.";
 "Il brano in riproduzione, con i suoi comandi." = "La canción que suena, con sus controles.";
 "La tua playlist" = "Tu playlist";
 "Widget" = "Widgets";
@@ -979,6 +982,8 @@
 /* Spotify sync */
 "Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Vuelve a iniciar sesión en Spotify desde Biblioteca › Importar desde tu cuenta de Spotify.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify no devolvió la playlist completa: se volverá a intentar más tarde.";
+"Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "Spotify ya no muestra esta playlist: puede que ahora sea privada o que se haya eliminado. Aquí se queda como está.";
+"Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "Por ahora están las primeras 100 canciones: las demás llegan con la próxima sincronización con Spotify.";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Ya está en Seaglass: se vinculará y actualizará, sin volver a copiarla";
 "Tieni sincronizzate con Spotify" = "Mantener sincronizadas con Spotify";
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Al abrir Seaglass (como mucho cada 6 horas, o con «Sincronizar ahora» en la playlist), las canciones añadidas en Spotify se añaden aquí también y las quitadas en Spotify se quitan. Los cambios hechos en Seaglass se mantienen; en Spotify no se cambia nada.";

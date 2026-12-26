@@ -125,14 +125,32 @@ final class SpotifySession: NSObject, ObservableObject {
         // The query for a playlist's songs only runs when a playlist opens: open the first one.
         var playlistOperation: PathfinderOperation?
         if let first = try await reader.playlists().first, let id = first.uri.components(separatedBy: ":").last {
-            load(Self.home + "playlist/" + id)
-            playlistOperation = try? await waitFor(seconds: 30, "fetchPlaylist") { [self] () -> PathfinderOperation? in
-                operations.values.filter { Self.isPlaylist($0.name) }.min { $0.name.count < $1.name.count }
-            }
+            playlistOperation = try? await learnPlaylist(id)
         }
         // The player is still loading the playlist: a request sent now is cancelled when the page moves on.
         try await settle()
         return SpotifyWeb(transport: self, headers: headers, library: libraryOperation, playlist: playlistOperation, learner: self)
+    }
+
+    /// Opens a playlist in the player, which then asks for its songs.
+    private func learnPlaylist(_ id: String) async throws -> PathfinderOperation {
+        load(Self.home + "playlist/" + (id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? id))
+        return try await waitFor(seconds: 30, "fetchPlaylist") { [self] () -> PathfinderOperation? in
+            guard headers["authorization"] != nil else { return nil }
+            return operations.values.filter { Self.isPlaylist($0.name) }.min { $0.name.count < $1.name.count }
+        }
+    }
+
+    /// A reader for a public playlist, without signing in: Spotify's web player opens it for anyone, and reads it
+    /// past the 100 songs of the embedded page.
+    func connectToPublic(_ id: String) async throws -> SpotifyWeb {
+        headers = [:]
+        operations = [:]
+        noted = []
+        showsLogin = false
+        let operation = try await learnPlaylist(id)
+        try await settle()
+        return SpotifyWeb(transport: self, headers: headers, library: nil, playlist: operation, learner: self)
     }
 
     /// Opens a page of the player and returns the queries it sent (see `SpotifyLearner`): the one with

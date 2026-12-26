@@ -31,6 +31,24 @@ enum LaunchScene {
     /// A screenshot scene is open: every screen is shown as it is, Premium's included.
     static var isActive: Bool { scene != nil }
 
+    /// Reads a public playlist of Spotify's as an import by link does: its page, then the web player for the songs past the
+    /// first 100. YouTube Music is asked nothing, and nothing is added to the library.
+    private static func spotifyPublicCheck(_ id: String) async {
+        defer { print("spotify-public: done") }
+        // The window has to be there for the web view.
+        try? await Task.sleep(for: .seconds(2))
+        do {
+            let page = try await SpotifyPublicPage.counted(id)
+            print("spotify-public: its page has \(page.songs.count) songs")
+        } catch {
+            return print("spotify-public: skipped, Spotify's page can't be read here: \(error.localizedDescription)")
+        }
+        let whole = await SpotifySync.shared.readPublic("spotify:playlist:" + id)
+        let read = whole?.songs.count ?? 0
+        print("spotify-public: the web player gave \(read) of \(whole?.total ?? -1)")
+        print("spotify-public: \(whole?.isComplete == true && read > SpotifyPublicPage.most && !SpotifySync.shared.usesPage ? "PASS" : "FAIL")")
+    }
+
     /// `-SeaglassEngineRecording <folder>`: what Motore Seaglass plays is written there (Tools/EngineScene).
     static var engineRecording: URL? {
         scene == nil ? nil : UserDefaults.standard.string(forKey: "SeaglassEngineRecording").map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -316,6 +334,10 @@ enum LaunchScene {
             // CI (Tools/FeatureScenes/run.sh): the order suggested for a playlist analysed in part.
             select(.library)
             Task { await mixOrderCheck() }
+        case "spotify-public":
+            // CI (Tools/SpotifyScene/run.sh): a public playlist of more than 100 songs, read with no account.
+            select(.library)
+            Task { await spotifyPublicCheck(value) }
         case "automix-demo-check":
             // CI (Tools/FeatureScenes/run.sh): the demo played over a queue that plays, then closed. The
             // queue, its song and its position must be as they were, playing on; a queue that was

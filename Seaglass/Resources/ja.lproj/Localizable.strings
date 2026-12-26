@@ -363,6 +363,8 @@
 "C'è già un'importazione in corso." = "すでに読み込み中です。";
 "YouTube Music non ha risposto correttamente (%lld)." = "YouTube Music から正しい応答がありませんでした（%lld）。";
 "YouTube Music non accetta altre richieste per ora (%lld). Riprova tra qualche minuto." = "YouTube Music は現在これ以上のリクエストを受け付けていません（%lld）。数分後にもう一度お試しください。";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca da sola i brani che mancano dalle %@, quando è aperta." = "YouTube Music は現在これ以上の検索を受け付けていません。Seaglass を開いている間、%@ 以降に足りない曲を自動で検索します。";
+"YouTube Music per ora non accetta altre ricerche. Seaglass cerca di nuovo da sola alle %@, se lasci aperta questa pagina." = "YouTube Music は現在これ以上の検索を受け付けていません。このページを開いたままにすると、%@ に Seaglass が自動でもう一度検索します。";
 "Nessun brano trovato." = "曲が見つかりません。";
 "Equalizzatore" = "イコライザ";
 "Disattivato" = "オフ";
@@ -544,7 +546,7 @@
 "Già nei preferiti" = "すでにお気に入りにあります";
 "Cambia" = "変更";
 "Importa playlist da file" = "ファイルからプレイリストを読み込む";
-"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "公開されている Spotify、Apple Music、YouTube、YouTube Music のプレイリストまたはアルバムのリンクを貼り付けてください。Spotify が最初の100曲しか表示しない場合は、ファイルから完全なリストを読み込めます。";
+"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Le playlist di Spotify restano sincronizzate: i brani aggiunti o tolti lì cambiano anche qui." = "公開されている Spotify、Apple Music、YouTube、YouTube Music のプレイリストまたはアルバムのリンクを貼り付けてください。Spotify のプレイリストは同期されたままになり、Spotify で追加・削除した曲はここにも反映されます。";
 "File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista." = "ファイルを認識できません。Spotify のプレイリスト JSON ファイルか、曲名とアーティストを含む CSV を選んでください。";
 "Il file CSV non è leggibile. Controlla che sia esportato correttamente." = "CSV ファイルを読み込めません。正しく書き出されているか確認してください。";
 "Brano non disponibile %lld" = "利用できない曲 %lld";
@@ -871,6 +873,7 @@
 "Playlist %lld di %lld: %@" = "プレイリスト %lld / %lld: %@";
 "Esci da Spotify" = "Spotify からログアウト";
 "%lld playlist importate. Apri una playlist per controllare i brani non trovati." = "%lld 件のプレイリストを読み込みました。見つからなかった曲はプレイリストを開いて確認してください。";
+"Una playlist importata. Aprila per controllare i brani non trovati." = "1 件のプレイリストを読み込みました。見つからなかった曲はプレイリストを開いて確認してください。";
 "Il brano in riproduzione, con i suoi comandi." = "再生中の曲と、その操作ボタン。";
 "La tua playlist" = "あなたのプレイリスト";
 "Widget" = "ウィジェット";
@@ -979,6 +982,8 @@
 /* Spotify sync */
 "Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "「ライブラリ › Spotify アカウントから読み込む」でSpotifyに再ログインしてください。";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotifyからプレイリスト全体を取得できませんでした。あとで再試行します。";
+"Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "Spotify にこのプレイリストが表示されなくなりました。非公開になったか、削除された可能性があります。ここではそのまま残ります。";
+"Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "今は最初の 100 曲だけです。残りは次回の Spotify との同期で追加されます。";
 "Già in Seaglass: verrà collegata e aggiornata, senza copiarla di nuovo" = "Seaglassに追加済み：もう一度コピーせず、リンクして更新します";
 "Tieni sincronizzate con Spotify" = "Spotifyと同期したままにする";
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Seaglassを開いたとき（最大6時間ごと、またはプレイリストの「今すぐ同期」）、Spotifyで追加された曲はここにも追加され、Spotifyで削除された曲は削除されます。Seaglassでの変更はそのまま残り、Spotify側は何も変更されません。";
