@@ -66,7 +66,7 @@ final class SpotifySync: ObservableObject {
     /// Links a playlist to its Spotify playlist, as the import found it: the import report holds one
     /// entry per Spotify row, with the song it became.
     func link(_ playlistID: UUID, uri: String, name: String, report: PlaylistImportReport?) {
-        link(playlistID, uri: uri, name: name, rows: report.map { SpotifyLink.rows(from: $0) } ?? [])
+        link(playlistID, uri: uri, name: name, rows: report.map(SpotifyLink.rows(from:)) ?? [])
     }
 
     /// Links a playlist to a Spotify playlist as it is now, by the songs the two have in common: for one

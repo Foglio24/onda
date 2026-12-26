@@ -33,6 +33,21 @@ struct SpotifyLink: Codable, Equatable {
         return parts.count == 3 && parts[0] == "spotify" && parts[1] == "playlist" ? String(parts[2]) : nil
     }
 
+    /// Whether a playlist imported before is this Spotify playlist (`keys`: its songs now): at least half of the
+    /// shorter of the two, as an import may have read the first 100 only and Spotify may have changed since. The
+    /// name alone isn't enough: linked to another playlist, its songs would be taken for removed on Spotify.
+    static func isSame(_ report: PlaylistImportReport, as keys: [String]) -> Bool {
+        let before = Set(rows(from: report).map(\.key)), now = Set(keys)
+        let common = before.intersection(now).count
+        return common > 0 && common * 2 >= min(before.count, now.count)
+    }
+
+    /// The rows an import by link leaves, without the songs Spotify listed but can't play (`out`: their keys). Another
+    /// reading may not have them: counted here, they would look like songs removed on Spotify.
+    static func rows(from report: PlaylistImportReport, leaving out: Set<String>) -> [Row] {
+        rows(from: report).filter { !out.contains($0.key) }
+    }
+
     struct Row: Codable, Equatable {
         /// The song's title and artists, folded (see `SpotifyLink.key`): what is compared between syncs.
         var key: String
@@ -60,23 +75,11 @@ struct SpotifyLink: Codable, Equatable {
 
     /// The rows an import leaves: one per source row it found playable, with the song it matched.
     /// The report keeps one entry per source row, in order (see `PlaylistImportReport.assemble`).
-    /// `leaving`: the keys of songs Spotify listed but can't play. Another reading may not have them: counted
-    /// here, they would look like songs removed on Spotify.
-    static func rows(from report: PlaylistImportReport, leaving out: Set<String> = []) -> [Row] {
+    static func rows(from report: PlaylistImportReport) -> [Row] {
         report.entries.compactMap { entry in
             guard entry.issue != .unavailable, entry.issue != .unsupported else { return nil }
-            let key = key(of: entry.original)
-            return out.contains(key) ? nil : Row(key: key, videoId: entry.matchedVideoID)
+            return Row(key: key(of: entry.original), videoId: entry.matchedVideoID)
         }
-    }
-
-    /// Whether a playlist imported before is this Spotify playlist (`keys`: its songs now): at least half of the
-    /// shorter of the two, as an import may have read the first 100 only and Spotify may have changed since. The
-    /// name alone isn't enough: linked to another playlist, its songs would be taken for removed on Spotify.
-    static func isSame(_ report: PlaylistImportReport, as keys: [String]) -> Bool {
-        let before = Set(rows(from: report).map(\.key)), now = Set(keys)
-        let common = before.intersection(now).count
-        return common > 0 && common * 2 >= min(before.count, now.count)
     }
 
     /// The rows of a playlist that was imported on another device and came here with the Seaglass account,
