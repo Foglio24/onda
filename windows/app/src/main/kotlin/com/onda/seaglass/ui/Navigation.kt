@@ -108,8 +108,19 @@ object Nav {
     enum class FullSide { NONE, LYRICS, QUEUE }
     var fullPlayerSide by mutableStateOf(FullSide.LYRICS)
 
-    /** "Ascolta insieme"'s dialog. */
+    /** "Ascolta insieme"'s dialog, to open a room or join one. */
     var room by mutableStateOf(false)
+
+    /** What's open over a room: its invitation, who's there, where to listen, the songs to add, how to leave. */
+    enum class RoomOver { INVITE, PEOPLE, DEVICE, ADD, LEAVE }
+    var roomOver by mutableStateOf<RoomOver?>(null)
+
+    /** The room, where its queue is: beside the page, or the cover in the full player. Outside one, how to get in. */
+    fun openRoom() {
+        if (!com.onda.seaglass.room.ListenTogether.inRoom) room = true
+        else if (fullPlayer) fullPlayerSide = FullSide.QUEUE
+        else panel = Panel.QUEUE
+    }
 
     /** "Aggiungi a una playlist" for this song (the dialog shows while it's set). */
     var addToPlaylist by mutableStateOf<List<Track>?>(null)

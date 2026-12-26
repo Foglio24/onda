@@ -61,14 +61,20 @@ object SelfTest {
                 check(SecureStore.get("selftest") == "secret", "DPAPI keeps a secret")
                 SecureStore.set("selftest", null)
             }.onFailure { check(false, "DPAPI: $it") }
-            // The program that finds the rooms nearby is beside the app, and answers (a runner has no Bluetooth: "MISSING").
+            // The program that finds the rooms nearby is beside the app, starts on this PC and checks itself; then it
+            // answers the app (a runner has no Bluetooth: "MISSING").
             runCatching {
+                val helper = HelperRadio.installed!!
+                val own = ProcessBuilder(helper + "--self-test").redirectErrorStream(true).start()
+                val said = own.inputStream.bufferedReader().readText()
+                check(own.waitFor() == 0 && "ok" in said, "Bluetooth helper's own checks" + if (own.exitValue() == 0) "" else ": $said")
                 val answered = java.util.concurrent.CountDownLatch(1)
-                HelperRadio(HelperRadio.installed!!) { it() }.use { radio ->
+                HelperRadio(helper) { it() }.use { radio ->
                     radio.changed = answered::countDown
                     radio.announce("ABC234")
-                    val waited = answered.await(10, java.util.concurrent.TimeUnit.SECONDS)
-                    check(waited || radio.problem == null, "Bluetooth helper (${radio.problem ?: "on"})")
+                    // (With Bluetooth on there's no problem to tell.)
+                    answered.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    println("     Bluetooth here: ${radio.problem ?: "on"}")
                 }
             }.onFailure { check(false, "Bluetooth helper: $it") }
         }

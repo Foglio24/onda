@@ -82,7 +82,6 @@ object WindowsIntegration {
 
     /** Ends the app: installs a downloaded update first when automatic updates are on. */
     fun quit() {
-        runCatching { ListenTogether.closeRadio() }
         if (Prefs.autoUpdate.value) runCatching { AppUpdater.installNow() }
         runCatching { ListenTogether.shutdown() }
         runCatching { Player.shutdown() }

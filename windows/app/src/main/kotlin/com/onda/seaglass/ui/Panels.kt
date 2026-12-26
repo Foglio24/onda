@@ -87,6 +87,7 @@ import com.onda.seaglass.data.LyricsDelays
 import com.onda.seaglass.data.LyricsRomanizer
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.formatDuration
+import com.onda.seaglass.room.ListenTogether
 import com.onda.seaglass.ui.pages.VerseDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -321,6 +322,8 @@ private fun PanelCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = nu
 /** The queue: what plays, what comes next (to reorder or remove), with AutoMix's plan for the next song. */
 @Composable
 fun QueuePanel(light: Boolean = false) {
+    // In a room the queue is everyone's: the player's own doesn't say who added what.
+    if (ListenTogether.state.collectAsState().value.info != null) return RoomPanel(light)
     val palette = LocalPalette.current
     val state by Player.state.collectAsState()
     val text = if (light) Color.White else palette.text

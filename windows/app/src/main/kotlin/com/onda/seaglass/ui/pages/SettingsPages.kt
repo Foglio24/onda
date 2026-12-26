@@ -240,7 +240,7 @@ fun SettingsPage() {
 
         SectionHeader(tr("Ascolta insieme"))
         Group {
-            SettingRow(tr("Apri una stanza o entra con un codice"), tr("Una stanza con un link: lo stesso brano nello stesso momento, ognuno sul suo dispositivo."), onClick = { Nav.room = true }) {
+            SettingRow(tr("Apri una stanza o entra con un codice"), tr("Una stanza con un link: lo stesso brano nello stesso momento, ognuno sul suo dispositivo."), onClick = { Nav.openRoom() }) {
                 Icon(Icons.Rounded.Group, null, tint = palette.accent)
             }
         }

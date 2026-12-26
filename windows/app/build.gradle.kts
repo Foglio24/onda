@@ -49,6 +49,8 @@ dependencies {
     implementation(compose.materialIconsExtended)
     implementation(libs.okhttp)
     implementation(libs.json)
+    // The room's QR code ("Ascolta insieme").
+    implementation(libs.zxing)
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.swing)
     implementation(libs.jna)

@@ -132,7 +132,7 @@ fun Shell() {
     LaunchedEffect(welcomeDue) {
         if (!welcomeDue) return@LaunchedEffect
         // Never over the full player or a dialog.
-        val free = !Nav.fullPlayer && Nav.premium == null && Nav.addToPlaylist == null && Nav.saveTo == null && !Nav.room && ListenTogether.invitation.value == null
+        val free = !Nav.fullPlayer && Nav.premium == null && Nav.addToPlaylist == null && Nav.saveTo == null && !Nav.room && Nav.roomOver == null && ListenTogether.invitation.value == null
         if (free) Nav.accountWelcome = true
         Account.welcomeOffered(shown = free)
     }
@@ -558,7 +558,7 @@ private fun RightPanel() {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val title = when (Nav.panel) {
-                Nav.Panel.QUEUE -> tr("Coda")
+                Nav.Panel.QUEUE -> if (ListenTogether.state.collectAsState().value.info != null) tr("Ascolta insieme") else tr("Coda")
                 Nav.Panel.LYRICS -> tr("Testo")
                 else -> state.source?.takeIf { it.isNotBlank() } ?: tr("In riproduzione")
             }

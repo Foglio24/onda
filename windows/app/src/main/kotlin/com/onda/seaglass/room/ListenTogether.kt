@@ -34,15 +34,17 @@ object ListenTogether {
     /** The music is heard from the holder's device: this one only shows it. */
     val silent: Boolean get() = state.value.info?.listens == false
 
-    /** A room to join, from a link: the app asks first ([com.onda.seaglass.ui.RoomInvitation]). */
-    private val _invitation = MutableStateFlow<String?>(null)
-    val invitation: StateFlow<String?> = _invitation
+    /** A room to join, from a link or found next door ([nearby]): the app asks first ([com.onda.seaglass.ui.RoomInvitation]). */
+    data class Invitation(val code: String, val nearby: NearbyRoom? = null)
+
+    private val _invitation = MutableStateFlow<Invitation?>(null)
+    val invitation: StateFlow<Invitation?> = _invitation
 
     const val LINK = "seaglass://r/"
 
     fun invite(link: String) {
         val code = RoomMessages.code(link) ?: return
-        if (state.value.info?.code != code) _invitation.value = code
+        if (state.value.info?.code != code) _invitation.value = Invitation(code)
     }
 
     fun closeInvitation() {
@@ -77,15 +79,13 @@ object ListenTogether {
         scope.launch { nearby.watch(open) }
     }
 
-    /** "Non ora", or gone to its question: the card has been answered. */
-    fun dismiss(room: NearbyRoom) {
-        scope.launch { nearby.dismiss(room.code) }
-    }
-
-    /** A room next door was chosen: as with a link, the question comes first. */
+    /**
+     * A room next door was chosen, or is offered for the first time: as with a link, the question comes first. It isn't
+     * offered again by itself, whatever the answer; the dialog still lists it.
+     */
     fun enter(room: NearbyRoom) {
-        dismiss(room)
-        _invitation.value = room.code
+        scope.launch { nearby.dismiss(room.code) }
+        _invitation.value = Invitation(room.code, room)
     }
 
     /** The name the others see: the one typed last, or to begin with the account's first name. */

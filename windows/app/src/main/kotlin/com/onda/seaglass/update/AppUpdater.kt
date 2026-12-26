@@ -257,6 +257,8 @@ object AppUpdater {
         val expected = lastRelease?.sha256 ?: return false
         if (!ready.file.isFile || sha256(ready.file) != expected) return false
         installerStarted = true
+        // The installer replaces the Bluetooth helper too: it must be over by then.
+        runCatching { ListenTogether.closeRadio() }
         val arguments = mutableListOf(ready.file.absolutePath, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/SEAGLASSUPDATE=1")
         if (background) arguments += "/SEAGLASSBACKGROUND"
         ProcessBuilder(arguments).inheritIO().start()
