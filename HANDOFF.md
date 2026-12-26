@@ -36,8 +36,8 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.53.6 (build 138) for everyone; 1.55.1 (139) on TestFlight only since 2026-12-26 20:01 UTC. **Ready on the working branch, not out yet:** 1.53.7 (140) for everyone, then 1.55.2 (141) for TestFlight only, see below. The next free build is 142 | `v1.53.6`, the repository's "Latest"; AltStore source at 1.53.6 / 138 | `main` (it holds 1.55.1) |
-| Android | 0.18.0 (versionCode 27); 0.18.1 (28) ready with 1.53.7, not out yet. Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.18.0` (not Latest) | `main`, `android/` |
-| Windows | 1.19.1 | `windows-v1.19.1` (not Latest) | branch **`windows`**, `windows/` |
+| Android | 0.18.2 (versionCode 29). Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.18.2` (not Latest) | `main`, `android/` |
+| Windows | 1.19.2 | `windows-v1.19.2` (not Latest) | branch **`windows`**, `windows/` |
 
 **Two lines of the iPhone and Mac app (2026-12-26).** The owner: "pubblicale come versione 1.53.5 (versione con download e
 premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se è la versione legittima con la base della
@@ -80,9 +80,15 @@ in it, the player's queries sent from inside it; `spotify/SpotifyImport.kt`: the
 rotation doesn't stop them; `ui/SpotifyImportScreen.kt`). `spotify/SpotifyWeb.kt`, `spotify/SpotifyPlaylists.kt`,
 `data/ImportPace.kt` and `data/PlaylistImport.kt` are the **same files on Android and Windows**: change both. Checked with
 the real Spotify without an account: the script, a public playlist read and imported (CI's `08f` to `08h` pictures);
-`Tools/SpotifyImportCheck/hook.mjs` runs the iPhone's and Android's scripts. **Never tried with a real account**: the
-sign-in page's end and the account's list of playlists (`libraryV3`, the same query as on the iPhone). An error names the
-query that failed: ask the owner for a screenshot. Playlists only: liked songs, Home's playlists, albums, artists,
+`Tools/SpotifyImportCheck/hook.mjs` runs the iPhone's and Android's scripts. **With a real account** (the owner's, 0.18.1) the
+sign-in works and the account's list didn't come: "libraryV3: not sent by the player". Two states end so, and the photo didn't
+say which: a player opened **as for nobody** (it goes to its Home, asks `home` and never `libraryV3`: measured with an anonymous
+token) or one **still loading** after 30 s. 0.18.2 lets Spotify's page land after the sign-in, opens a player for nobody once
+more (`awaitLibrary`), waits up to 60 s for one that has asked nothing, and its error says which it was (`PlayerTraffic.summary`,
+place, progress, seconds). On CI's emulator, with made-up answers, all three work (a first token that is nobody's, a script held for
+40 s, tokens that stay nobody's: run 52017265477, its files removed since); **the owner's cause is not proven**: ask
+whether it reads the playlists now, or for the new screenshot. What was ruled out there: the page's width, the change of user
+agent after the sign-in, web views 124 and 133. Playlists only: liked songs, Home's playlists, albums, artists,
 podcasts and sync are still iPhone and Mac only.
 
 **1.53.3 (2026-12-25): the crossfade that didn't play.** The owner: "quando metto la dissolvenza incrociata … continua a
@@ -109,7 +115,8 @@ Metrolist list. Design and decisions: `docs/superpowers/specs/2026-12-26-listen-
   A new command or a new automatism must choose one of the two. In a room: no AutoMix, crossfade, repeat or other tempo.
 - **Keeping together**: Android and Windows also nudge the speed for small differences; the iPhone only jumps, because changing
   AVPlayer's rate while it plays was heard as a 20-40 ms jump. So iPhones may stay up to about 6 hundredths apart.
-- `Tools/RoomScene` plays with a made-up room (`DemoRoom`) in the Mac app on both engines and measures the distance.
+- `Tools/RoomScene` plays with a made-up room (`DemoRoom`) in the Mac app on both engines and measures the distance: 0.12 s at most
+  by the app's own idea of the room's time, and that idea 0.08 s from the real one (so up to 0.2 s in all, on a busy runner).
 - **Never tried on real devices together.** Known limits: Android may not let a phone whose app has long been in the
   background with the music paused start by itself; a paused iPhone app in the background is suspended, and reconnects on return.
 
@@ -308,7 +315,7 @@ Android 0.18.1 and Windows 1.19.1 have the same pace, and the import's summary s
 have no Spotify sync yet**: it is the next thing to bring there (`SpotifyImport.importPublic` is a start on Android).
 Android 0.18.1 also fixes the sign-in to Spotify ("Ops, qualcosa è andato storto"): Spotify's page starts with a code by email and
 refuses it inside an app; `accounts.spotify.com/login?allow_password=1` opens the one for email and password, with the web view's
-own user agent (1.53.7, 1.55.2 and Windows 1.19.1 open the same page). In the app on CI's emulator that page answers made-up details as it should ("Incorrect email address or password"), where the old one failed: nobody has signed in with a real account yet, ask the owner.
+own user agent (1.53.7, 1.55.2 and Windows 1.19.1 open the same page). In the app on CI's emulator that page answers made-up details as it should ("Incorrect email address or password"), where the old one failed; the owner has signed in with it.
 1.40.0 (the owner asked for "a Dolby Atmos made by you", then for anything that improves the sound):
 real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Audio spaziale Seaglass**
 remixes a song on five channels (C, L, R, Ls, Rs) from the karaoke's stems (`Player/SpatialUpmix.swift`:
