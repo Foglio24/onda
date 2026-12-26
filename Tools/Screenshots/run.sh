@@ -60,7 +60,8 @@ shot() {
   echo "Saved $name"
 }
 
-# Whether a picture shows nothing under the status bar.
+# Whether a picture shows nothing between the status bar and the bottom, where iPadOS 27 draws the window's corner on a page
+# that isn't there yet.
 blank() {
   sips -s format bmp -Z 120 "$1" --out "$out/.blank.bmp" >/dev/null 2>&1 || return 1
   python3 - "$out/.blank.bmp" <<'PY'
@@ -71,7 +72,7 @@ width, height = struct.unpack_from("<ii", data, 18)
 bits, = struct.unpack_from("<H", data, 28)
 row = (width * bits + 31) // 32 * 4
 seen = [data[start + y * row + x * (bits // 8) + channel]
-        for y in range(abs(height)) if (y if height > 0 else -height - 1 - y) < abs(height) * 0.9
+        for y in range(abs(height)) if 0.1 <= (y if height > 0 else -height - 1 - y) / abs(height) < 0.9
         for x in range(width) for channel in range(3)]
 sys.exit(0 if max(seen) - min(seen) <= 24 else 1)
 PY
