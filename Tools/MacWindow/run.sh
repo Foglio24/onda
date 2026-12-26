@@ -13,34 +13,33 @@ for window in list where (window[kCGWindowOwnerName as String] as? String) == "S
 }
 SWIFT
 swiftc "$tool/windows.swift" -o "$tool/windows" || exit 1
-told=0
-one() { # <scene> [more arguments]
-  local scene="$1"; shift
+busy() { ps -o %cpu= -p "$(pgrep -x Seaglass | head -1)" 2>/dev/null | tr -d ' '; }
+one() { # <app> <label> <seconds> <scene> [more arguments]
+  local app="$1" label="$2" seconds="$3" scene="$4"; shift 4
   script -q "$tool/log" "$app/Contents/MacOS/Seaglass" -AppleLanguages "(en)" -SeaglassScene "$scene" "$@" >/dev/null 2>&1 </dev/null &
-  local found="" i
-  for i in $(seq 1 24); do found=$("$tool/windows"); [ -n "$found" ] && break; sleep 0.5; done
-  sleep 1.5; found=$("$tool/windows")
-  echo "window: $scene $*: ${found:-NONE}"
-  if [ -z "$found" ] && [ "$told" -lt 2 ]; then
-    told=$((told + 1))
-    echo "all of them: $("$tool/windows" all)"
-    echo "--- its own output"; tail -20 "$tool/log"
-    echo "--- the system's log"
-    log show --last 16s --style compact --predicate 'process == "Seaglass" AND (subsystem CONTAINS "UIKit" OR subsystem CONTAINS "AppKit" OR subsystem CONTAINS "FrontBoard" OR category CONTAINS[c] "window" OR category CONTAINS[c] "scene" OR messageType >= 16)' 2>/dev/null | cut -c1-260 | tail -45
-    sample Seaglass 1 -mayDie 2>/dev/null | grep -A45 "Call graph" | cut -c1-170 | head -45
+  sleep "$seconds"
+  echo "window: $label $scene $*: $("$tool/windows") cpu $(busy)"
+  if [ -n "${TELL:-}" ]; then
+    sample Seaglass 2 -mayDie -file "$tool/sample.txt" >/dev/null 2>&1
+    echo "--- the app's own frames, and the deepest ones"
+    grep -E "\(in Seaglass\)" "$tool/sample.txt" | sed -E 's/^[ +!:|]*//' | cut -c1-230 | sort | uniq -c | sort -rn | head -40
+    awk '/Call graph/{on=1} /Total number in stack/{on=0} on' "$tool/sample.txt" | awk '/main-thread/{on=1;print;next} /Thread_/{on=0} on' | sed -E 's/^[ +!:|]*//' | cut -c1-200 | sed -n '30,230p'
+    echo "--- most seen"; sed -n '/Sort by top of stack/,$p' "$tool/sample.txt" | head -25
   fi
-  pkill -x Seaglass; for i in $(seq 1 20); do pgrep -x Seaglass >/dev/null || break; sleep 0.2; done
+  pkill -9 -x Seaglass; for i in $(seq 1 20); do pgrep -x Seaglass >/dev/null || break; sleep 0.2; done
 }
-one home; one home
-for round in 1 2; do
-  one library-playlist
-  one library-playlist -theme.style seaglass
-  one library-playlist -SeaglassWindowSize 960x640
-  one library-playlist -theme.style seaglass -SeaglassWindowSize 960x640
-  one sidebar-demo -theme.style seaglass
-  one library-playlist -theme.style seaglass -SeaglassWindowSize 960x640
-  one sidebar-demo -SeaglassWindowSize 960x640
-  one player-demo -SeaglassWindowSize 1440x900
-  one library-playlist -SeaglassWindowSize 1440x900
-  one library-playlist-end -SeaglassWindowSize 960x640
-done
+old="$tool/old"; mkdir "$old"
+curl -sSL -o "$tool/old.zip" https://github.com/Foglio24/onda/releases/download/v1.53.5/Seaglass-mac.zip && ditto -x -k "$tool/old.zip" "$old"
+old="$old/Seaglass.app"
+one "$app" new 12 home
+TELL=1 one "$app" new 14 library-playlist
+one "$old" 1.53.5 14 library-playlist
+one "$old" 1.53.5 14 library-playlist-end
+one "$app" new 14 library-playlist-end
+one "$app" new 14 library-playlist -theme.style classic
+one "$app" new 14 library-playlist -theme.style onda
+one "$app" new 14 library-playlist -theme.mode light
+one "$app" new 14 library-playlist -SeaglassShuffled YES
+TELL=1 one "$app" new 80 mix-order
+one "$app" new 14 history
+one "$app" new 14 library-playlist
