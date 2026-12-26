@@ -1,0 +1,31 @@
+# Temporary: songs whose links stop halfway, on the published 1.53.4 and 1.53.5.
+name: Cut songs on published versions
+
+on:
+  push:
+    branches: ["claude/canzone-auto-mix-taglio-2xt8x1"]
+    paths: [".github/workflows/cut-compare.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  scene:
+    runs-on: macos-26
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [v1.53.4, v1.53.5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the published app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir app
+          gh release download "${{ matrix.version }}" --pattern Seaglass-mac.zip --dir app
+          ditto -x -k app/Seaglass-mac.zip app
+          ls app
+      - name: Play the songs
+        run: bash Tools/CutScene/run.sh app/Seaglass.app cut-out
