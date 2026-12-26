@@ -12,6 +12,10 @@ import Foundation
 /// file (`completedFile()`). A prepared stream (`start(prepareOnly: true)`) reads only its first
 /// range, then waits for `resume()`.
 ///
+/// After the first range the file is asked for in 1 MB ranges, four at a time (YouTube serves ranges at full
+/// speed, a whole-file request only at about playback speed, see `ChunkedDownload`). On a slow line it is one
+/// at a time, played as it comes, until enough of the song is in (see `StreamLead`).
+///
 /// An address YouTube stops serving, even halfway through the song, is asked for again once (see
 /// `StreamAddress`) and the song goes on from the same byte. When the rest can't be had, `completedFile()`
 /// throws and the item ends where what is decoded does: `failure` tells that end from the song's own.
@@ -23,11 +27,6 @@ final class OpusStream: NSObject, @unchecked Sendable {
     /// The item stops at the song's own end (`forwardPlaybackEndTime`), so it is never heard, and
     /// the cached file doesn't have it.
     static let tailPadding = 256 << 10
-    /// Ranges after the first, fetched four at a time: YouTube serves ranges at full speed, a
-    /// whole-file request only at about playback speed (see `ChunkedDownload`).
-    private static let rangeSize = 1 << 20
-    private static let parallelRequests = 4
-
     enum Source: Sendable {
         /// A web address, read in ranges.
         case remote(URL)
@@ -89,6 +88,8 @@ final class OpusStream: NSObject, @unchecked Sendable {
         /// Threads of Seaglass's own engine waiting for more of the song (see `decoded(through:)`).
         var blocked: [DispatchSemaphore] = []
         var prepareOnly = false
+        /// When the song may have started to be heard (system uptime): not while it is only prepared.
+        var heardSince: TimeInterval?
         var resumeWaiter: CheckedContinuation<Void, Error>?
         /// The first requests AVFoundation made to the resource loader, for the checks.
         var requestLog: [String] = []
@@ -151,6 +152,7 @@ final class OpusStream: NSObject, @unchecked Sendable {
         withState { state in
             state.prepareOnly = prepareOnly
             state.timing.started = ProcessInfo.processInfo.systemUptime
+            if !prepareOnly { state.heardSince = state.timing.started }
         }
         network = Task(priority: .userInitiated) { [weak self] in
             await self?.read()
@@ -161,6 +163,7 @@ final class OpusStream: NSObject, @unchecked Sendable {
     func resume() {
         let waiter = withState { state -> CheckedContinuation<Void, Error>? in
             state.prepareOnly = false
+            if state.heardSince == nil { state.heardSince = ProcessInfo.processInfo.systemUptime }
             defer { state.resumeWaiter = nil }
             return state.resumeWaiter
         }
@@ -300,9 +303,12 @@ final class OpusStream: NSObject, @unchecked Sendable {
             switch source {
             case .remote(let url):
                 let address = StreamAddress(url, renewed: renewed)
-                let total = try await streamFirstRange(of: address)
+                let (total, speed) = try await streamFirstRange(of: address)
                 try await waitIfPrepared()
-                if total > firstRange { try await fetchRest(of: address, from: firstRange, total: total) }
+                if total > firstRange {
+                    let start = try await streamLead(of: address, from: firstRange, total: total, speed: speed)
+                    try await fetchRest(of: address, from: start, total: total)
+                }
             case .local(let data, let chunk, let pace):
                 var offset = 0
                 while offset < data.count {
@@ -333,10 +339,10 @@ final class OpusStream: NSObject, @unchecked Sendable {
         try Task.checkCancellation()
     }
 
-    /// Reads the first range as it arrives; returns the file's length.
-    private func streamFirstRange(of address: StreamAddress) async throws -> Int {
+    /// Reads the first range as it arrives; returns the file's length, and the bytes a second it came at.
+    private func streamFirstRange(of address: StreamAddress) async throws -> (total: Int, speed: Double) {
         while true {
-            let url = await address.url
+            let url = await address.url, began = ProcessInfo.processInfo.systemUptime
             var request = URLRequest(url: url)
             request.setValue("bytes=0-\(firstRange - 1)", forHTTPHeaderField: "Range")
             let receiver = RangeReceiver { [weak self] data in
@@ -353,11 +359,15 @@ final class OpusStream: NSObject, @unchecked Sendable {
             }
             if response.statusCode == 200 {
                 // The whole file came in this one answer.
-                return 0
+                return (0, 0)
             }
             guard response.statusCode == 206, let total = Self.length(in: response) else { throw StreamError.badResponse }
-            return total
+            return (total, Self.speed(of: receiver.count, since: began))
         }
+    }
+
+    private static func speed(of bytes: Int, since began: TimeInterval) -> Double {
+        Double(bytes) / max(ProcessInfo.processInfo.systemUptime - began, 0.001)
     }
 
     /// The file's whole length, from "Content-Range: bytes 0-524287/3433755".
@@ -365,15 +375,74 @@ final class OpusStream: NSObject, @unchecked Sendable {
         response?.value(forHTTPHeaderField: "Content-Range")?.split(separator: "/").last.flatMap { Int($0) }
     }
 
+    /// The ranges after the first one at a time, played as they come, for as long as four at a time could leave the
+    /// song in silence (see `StreamLead`): none, on most lines. Returns where the rest starts.
+    private func streamLead(of address: StreamAddress, from start: Int, total: Int, speed: Double) async throws -> Int {
+        // The song's length is usually known; if not, Opus at 160 kbit/s is taken for granted.
+        let duration = fallbackDuration.flatMap { $0 > 0 ? $0 : nil }
+        let lead = StreamLead(total: total, bytesPerSecond: duration.map { Double(total) / $0 } ?? 20_000)
+        var received = start, speed = speed
+        while received < total {
+            let now = ProcessInfo.processInfo.systemUptime
+            let heard = now - (withState { $0.heardSince } ?? now)
+            if lead.allowsParallel(received: received, speed: speed, heard: heard) { break }
+            let end = min(received + StreamLead.rangeSize, total)
+            try await streamRange(of: address, from: received, to: end, total: total)
+            speed = Self.speed(of: end - received, since: now)
+            received = end
+        }
+        return received
+    }
+
+    /// One range, handed to the parser as it comes. Broken off, it is taken up from the byte it stopped at; given up
+    /// after three tries in a row that bring nothing, or refused by another address too.
+    private func streamRange(of address: StreamAddress, from start: Int, to end: Int, total: Int) async throws {
+        var next = start, attempt = 0
+        while next < end {
+            try Task.checkCancellation()
+            let url = await address.url, from = next
+            var request = URLRequest(url: url)
+            request.setValue("bytes=\(from)-\(end - 1)", forHTTPHeaderField: "Range")
+            request.timeoutInterval = 15
+            // Another length would be another file: its bytes don't go on from these.
+            let receiver = RangeReceiver(limit: end - from, accepts: { answer in
+                answer.statusCode == 206 && Self.length(in: answer) == total
+                    && answer.value(forHTTPHeaderField: "Content-Range")?.hasPrefix("bytes \(from)-") == true
+            }, onData: { [weak self] data in
+                guard let self else { return }
+                self.work.async(qos: .userInitiated, flags: .enforceQoS) { self.feed(data) }
+            })
+            var failure: Error = StreamError.badResponse
+            do {
+                _ = try await receiver.run(request, in: Self.session)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch StreamError.refused(let status) {
+                try await address.renew(url, refused: status)
+                continue
+            } catch {
+                failure = error
+            }
+            next += receiver.count
+            if next > from {
+                attempt = 0
+            } else {
+                attempt += 1
+                if attempt >= 3 { throw failure }
+                try await Task.sleep(for: .milliseconds(300 * attempt))
+            }
+        }
+    }
+
     /// The rest in 1 MB ranges, four at a time, handed to the parser in order.
     private func fetchRest(of address: StreamAddress, from start: Int, total: Int) async throws {
-        let offsets = Array(stride(from: start, to: total, by: Self.rangeSize))
+        let offsets = Array(stride(from: start, to: total, by: StreamLead.rangeSize))
         try await withThrowingTaskGroup(of: (Int, Data).self) { group in
             var pending = offsets.makeIterator()
-            for _ in 0..<Self.parallelRequests {
+            for _ in 0..<StreamLead.parallelRequests {
                 guard let offset = pending.next() else { break }
                 group.addTask {
-                    let data = try await Self.range(address, offset, min(offset + Self.rangeSize, total), of: total)
+                    let data = try await Self.range(address, offset, min(offset + StreamLead.rangeSize, total), of: total)
                     return (offset, data)
                 }
             }
@@ -387,7 +456,7 @@ final class OpusStream: NSObject, @unchecked Sendable {
                 }
                 if let offset = pending.next() {
                     group.addTask {
-                        let data = try await Self.range(address, offset, min(offset + Self.rangeSize, total), of: total)
+                        let data = try await Self.range(address, offset, min(offset + StreamLead.rangeSize, total), of: total)
                         return (offset, data)
                     }
                 }
@@ -816,14 +885,22 @@ private final class SessionDispatcher: NSObject, URLSessionDataDelegate, @unchec
 
 /// Reads one range, handing its bytes over as they arrive.
 private final class RangeReceiver: @unchecked Sendable {
+    private let limit: Int
+    private let accepts: (HTTPURLResponse) -> Bool
     private let onData: (Data) -> Void
+    /// The bytes handed over: to be read once `run` is over.
+    private(set) var count = 0
     private var response: HTTPURLResponse?
     private var continuation: CheckedContinuation<HTTPURLResponse, Error>?
     private var cancelled = false
     /// The status of an answer that isn't the audio.
     private var rejected: Int?
 
-    init(onData: @escaping (Data) -> Void) {
+    /// Hands over at most `limit` bytes, of an answer that `accepts` says is the one asked for.
+    init(limit: Int = .max, accepts: @escaping (HTTPURLResponse) -> Bool = { [200, 206].contains($0.statusCode) },
+         onData: @escaping (Data) -> Void) {
+        self.limit = limit
+        self.accepts = accepts
         self.onData = onData
     }
 
@@ -843,7 +920,7 @@ private final class RangeReceiver: @unchecked Sendable {
 
     // On the session's delegate queue, one at a time.
     func received(_ response: URLResponse, completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 || http.statusCode == 206 else {
+        guard let http = response as? HTTPURLResponse, accepts(http) else {
             rejected = (response as? HTTPURLResponse)?.statusCode ?? 0
             completionHandler(.cancel)
             return
@@ -853,6 +930,9 @@ private final class RangeReceiver: @unchecked Sendable {
     }
 
     func received(_ data: Data) {
+        let data = data.prefix(limit - count)
+        guard !data.isEmpty else { return }
+        count += data.count
         onData(data)
     }
 

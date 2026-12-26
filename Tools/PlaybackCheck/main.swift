@@ -169,6 +169,68 @@ private struct PlaybackCheck {
         expect(stopped.still == 0.89, "a stop nothing makes up for stays one")
         let skipped = CutStep.measure(usual + [step(17, 18, after: 0.25)]), back = CutStep.measure(usual + [step(17, 16, after: 0.25)])
         expect(skipped.skipped == 0.75 && back.back == 1, "music skipped, and music heard twice")
+
+        // An Opus song on a slow line (OpusStream, StreamLead): it never stops for what is still to come, as long as the
+        // line is faster than the music. Its first range is 128 KB when it was made ready, and heard from its start.
+        for (size, name) in [(4_200_000, "3:30"), (9_600_000, "8:00")] {
+            for first in [128 << 10, 512 << 10] {
+                let stops = [30.0, 60, 100, 150, 250, 400, 600, 1_000, 5_000].map { SlowLine(speed: $0 * 1_000, total: size).silence(first: first) }
+                expect(stops.allSatisfy { $0 == 0 }, "a song of \(name) with \(first >> 10) KB in goes on at 240 kbit/s and up: silent for "
+                       + stops.map { String(Int($0.rounded())) }.joined(separator: ", ") + " s")
+            }
+        }
+        // As fast as ever where the line allows it.
+        for first in [128 << 10, 512 << 10] {
+            expect(StreamLead(total: 4_200_000, bytesPerSecond: 20_000).allowsParallel(received: first, speed: 2_000_000, heard: 0),
+                   "on a fast line the rest is asked for together after \(first >> 10) KB")
+        }
         print("Playback checks passed: \(checks)")
+    }
+}
+
+/// A line that gives `speed` bytes a second to all the requests together, with a song of 160 kbit/s coming by it.
+private struct SlowLine {
+    let speed: Double
+    let total: Int
+    private let music = 20_000.0
+
+    /// The longest the song waits in silence, its first range in and playing from its start.
+    func silence(first: Int) -> Double {
+        let lead = StreamLead(total: total, bytesPerSecond: music)
+        var clock = 0.0, received = first, longest = 0.0, ends = Double(first) / music
+        /// What came at `clock` plays from there on, late when all there was has been heard.
+        func came(_ bytes: Int) {
+            received += bytes
+            if clock > ends {
+                longest = max(longest, clock - ends)
+                ends = clock
+            }
+            ends += Double(bytes) / music
+        }
+        while received < total, !lead.allowsParallel(received: received, speed: speed, heard: clock) {
+            // Heard as it comes, 16 KB at a time.
+            var left = min(StreamLead.rangeSize, total - received)
+            while left > 0 {
+                let piece = min(16 << 10, left)
+                clock += Double(piece) / speed
+                came(piece)
+                left -= piece
+            }
+        }
+        // The rest a few ranges at a time, each heard only once it is whole and those before it are.
+        var asked = received, flying: [(start: Int, left: Double)] = [], whole: Set<Int> = []
+        while received < total {
+            while flying.count < StreamLead.parallelRequests, asked < total {
+                flying.append((asked, Double(min(StreamLead.rangeSize, total - asked))))
+                asked += StreamLead.rangeSize
+            }
+            let least = flying.map(\.left).min() ?? 0
+            clock += least * Double(flying.count) / speed
+            for index in flying.indices { flying[index].left -= least }
+            whole.formUnion(flying.filter { $0.left < 1 }.map(\.start))
+            flying.removeAll { $0.left < 1 }
+            while whole.remove(received) != nil { came(min(StreamLead.rangeSize, total - received)) }
+        }
+        return longest
     }
 }

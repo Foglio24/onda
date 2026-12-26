@@ -3,7 +3,7 @@
 // The progressive parser finds the same packets as the whole-file one, whatever the pieces; the
 // PCM decoded piece by piece is the PCM of the whole-file conversion (to Apple Lossless); the
 // first half second is ready after the first kilobytes; a prepared stream stops after its first
-// range and carries on when resumed; and AVPlayer opens the stream through the resource loader
+// range and carries on when resumed; on a slow line a song never waits in silence; and AVPlayer opens the stream through the resource loader
 // (its length, before all of it is in, and a seek), where it can play here.
 // Run from the repository root: bash Tools/OpusStreamCheck/run.sh
 import AVFoundation
@@ -307,6 +307,8 @@ struct OpusStreamCheck {
             player.pause()
         }
         server.terminate()
+
+        await slowLineChecks(encoded.packets, preSkip: encoded.preSkip, duration: seconds, folder: folder)
 
         // A cancelled stream gives up, and says so.
         let cancelled = OpusStream(source: .local(file, chunk: 512), destination: nil, duration: nil, firstRange: 64 << 10)
