@@ -85,3 +85,7 @@
 "Mostra il testo prima" = "歌詞を早める";
 "Per te" = "あなたへ";
 "Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso." = "キリル文字、ギリシャ文字、韓国語、中国語の行の下に読み方を表示します。日本語は対象外です。";
+"Apri impostazioni posizione" = "位置情報の設定を開く";
+"Con la tua versione di Android il Bluetooth trova i dispositivi solo a posizione accesa. Seaglass non legge dove sei." = "お使いのAndroidのバージョンでは、位置情報がオンのときだけBluetoothで近くのデバイスを見つけられます。Seaglassが現在地を読み取ることはありません。";
+"Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "お使いのAndroidのバージョンでは、近くのデバイスを見つけるのに位置情報の権限が必要です。Seaglassが現在地を読み取ることはありません。";
+"Dai il permesso" = "許可する";

@@ -1,5 +1,6 @@
 package com.onda.seaglass.room
 
+import android.content.Context
 import android.os.SystemClock
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.core.Http
@@ -16,6 +17,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
@@ -79,6 +82,46 @@ object ListenTogether {
 
     fun closeInvitation() {
         _invitation.value = null
+    }
+
+    // MARK: Nearby
+
+    private var nearby: Nearby? = null
+    private val _around = MutableStateFlow(NearbyState())
+    /** The rooms next door ("Dispositivi vicini"). */
+    val around: StateFlow<NearbyState> = _around
+
+    /** From the app's first screen: found while holding a room, and looking around when it's opened, if the switch is on. */
+    fun startNearby(context: Context) {
+        if (nearby != null) return
+        val nearby = Nearby(BluetoothRadio(context.applicationContext), { room.look(it) }, scope) { SystemClock.elapsedRealtimeNanos() / 1e9 }
+        this.nearby = nearby
+        scope.launch { nearby.state.collect { _around.value = it } }
+        scope.launch {
+            combine(state, Prefs.roomNearby.flow) { room, on -> Triple(on, room.info?.code, room.info?.holds == true) }.distinctUntilChanged()
+                .collect { (on, code, holds) -> nearby.update(on, code, holds) }
+        }
+    }
+
+    /** The app is on the screen, or not. */
+    fun appInFront(inFront: Boolean) {
+        if (inFront) nearby?.glance() else nearby?.away()
+    }
+
+    /** The page with the list is open; also once a permission has been answered. */
+    fun watchNearby(open: Boolean) {
+        nearby?.watch(open)
+    }
+
+    /** "Non ora", or gone to its question: the card has been answered. */
+    fun dismiss(room: NearbyRoom) {
+        nearby?.dismiss(room.code)
+    }
+
+    /** A room next door was chosen: as with a link, the question comes first. */
+    fun enter(room: NearbyRoom) {
+        dismiss(room)
+        _invitation.value = room.code
     }
 
     /** The name the others see: the one typed last, or to begin with the account's first name. */

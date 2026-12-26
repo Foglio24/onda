@@ -325,6 +325,21 @@ fun AppRoot(launch: State<Launch?>) {
                     }
                 }
 
+                // A room next door ("Dispositivi vicini"), while the user isn't doing something else.
+                val near = ListenTogether.around.collectAsStateWithLifecycle().value.offered
+                val asking = ListenTogether.invitation.collectAsStateWithLifecycle().value != null
+                val offered = near.takeIf { toast == null && !asking && !roomOpen && !playerOpen && !spotifyOpen && !welcomeOpen && menu == null && picker == null && !profileOpen }
+                var lastOffered by remember { mutableStateOf(offered) }
+                if (offered != null) lastOffered = offered
+                AnimatedVisibility(
+                    offered != null,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp).padding(bottom = bottomPadding),
+                    enter = fadeIn() + slideInVertically { it },
+                    exit = fadeOut(),
+                ) {
+                    lastOffered?.let { room -> NearbyCard(room, onEnter = { ListenTogether.enter(room) }, onDismiss = { ListenTogether.dismiss(room) }) }
+                }
+
                 // Over the tabs and the mini player too, as the common streaming apps' profile menu.
                 if (style.isFlat) ProfileDrawer(profileOpen) { profileOpen = false }
 

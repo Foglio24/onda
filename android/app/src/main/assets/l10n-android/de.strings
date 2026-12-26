@@ -85,3 +85,7 @@
 "Mostra il testo prima" = "Songtext früher anzeigen";
 "Per te" = "Für dich";
 "Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso." = "Unter Zeilen in Kyrillisch, Griechisch, Koreanisch und Chinesisch steht, wie sie klingen. Japanisch ist nicht dabei.";
+"Apri impostazioni posizione" = "Standorteinstellungen öffnen";
+"Con la tua versione di Android il Bluetooth trova i dispositivi solo a posizione accesa. Seaglass non legge dove sei." = "Mit deiner Android-Version findet Bluetooth Geräte nur bei eingeschaltetem Standort. Seaglass liest nicht, wo du bist.";
+"Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "Mit deiner Android-Version ist für Geräte in der Nähe die Standortberechtigung nötig. Seaglass liest nicht, wo du bist.";
+"Dai il permesso" = "Berechtigung erteilen";

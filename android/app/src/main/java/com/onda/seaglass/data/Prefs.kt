@@ -275,6 +275,8 @@ object Prefs {
     val lastPlaylist = Choice("playback.lastPlaylist", "", { it ?: "" }, { it })
     /** The name typed last to listen together with others. */
     val roomName = Choice("room.name", "", { it ?: "" }, { it })
+    /** "Dispositivi vicini" in "Ascolta insieme": off until the user turns it on. */
+    val roomNearby = Flag("room.nearby", false)
     /** "Mischia persistente": a shuffled queue starts over in a new order instead of ending. */
     val persistentShuffle = Flag("playback.persistentShuffle", false)
     /** "Salva i brani che ascolti": downloaded on Wi-Fi once really listened to. */
@@ -325,7 +327,7 @@ object Prefs {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
         listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, saveLyrics, latinLyrics, autoMixBass,
-            pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects).forEach { it.load(prefs) }
+            pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects, roomNearby).forEach { it.load(prefs) }
         listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown, lastPlaylist, roomName).forEach { it.load(prefs) }
         loadLyricsChoices(prefs.getString("lyrics.choices", null))
         LyricsDelays.load(prefs.getString("lyrics.delays", null)) { prefs.edit().putString("lyrics.delays", it).apply() }

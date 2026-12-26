@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         L10n.load(this)
         PlayerController.connect()
+        ListenTogether.startNearby(this)
         askedFor = open(intent)
         allowScreenshots(launch.value)
         setContent { AppRoot(launch) }
@@ -82,12 +83,14 @@ class MainActivity : ComponentActivity() {
         PlayerController.connect()
         com.onda.seaglass.data.Downloads.setVisible(true)
         SelfUpdate.appOpened()
+        ListenTogether.appInFront(true)
     }
 
     override fun onStop() {
         leftAt = SystemClock.elapsedRealtime()
         com.onda.seaglass.data.Downloads.setVisible(false)
         SelfUpdate.appClosed()
+        ListenTogether.appInFront(false)
         // Back to the Home screen, where the widgets are: the theme or the language may be another now.
         Widgets.refresh(this)
         super.onStop()

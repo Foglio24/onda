@@ -85,3 +85,7 @@
 "Mostra il testo prima" = "Sözleri daha erken göster";
 "Per te" = "Senin için";
 "Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso." = "Kiril, Yunan, Kore ve Çin yazısındaki satırların altında nasıl okundukları. Japonca dahil değildir.";
+"Apri impostazioni posizione" = "Konum ayarlarını aç";
+"Con la tua versione di Android il Bluetooth trova i dispositivi solo a posizione accesa. Seaglass non legge dove sei." = "Android sürümünüzde Bluetooth, cihazları yalnızca konum açıkken bulur. Seaglass nerede olduğunuzu okumaz.";
+"Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "Android sürümünüzde yakındaki cihazları bulmak için konum izni gerekir. Seaglass nerede olduğunuzu okumaz.";
+"Dai il permesso" = "İzin ver";

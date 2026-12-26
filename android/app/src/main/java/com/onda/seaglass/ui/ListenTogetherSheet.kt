@@ -1,5 +1,13 @@
 package com.onda.seaglass.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +22,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -58,9 +67,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.Prefs
+import com.onda.seaglass.room.BluetoothRadio
 import com.onda.seaglass.room.ListenTogether
+import com.onda.seaglass.room.NearbyProblem
+import com.onda.seaglass.room.NearbyRoom
+import com.onda.seaglass.room.NearbyState
 import com.onda.seaglass.room.RoomEnd
 import com.onda.seaglass.room.RoomGlimpse
 import com.onda.seaglass.room.RoomInfo
@@ -114,8 +129,25 @@ internal fun RoomChip(info: RoomInfo, modifier: Modifier = Modifier, onOpen: () 
 fun RoomSheet(onDismiss: () -> Unit) {
     val state by ListenTogether.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var askedAgain by rememberSaveable { mutableStateOf(true) }
     // Why the last room ended has been read once the sheet closes.
-    DisposableEffect(Unit) { onDispose(ListenTogether::forget) }
+    DisposableEffect(Unit) {
+        ListenTogether.watchNearby(true)
+        onDispose {
+            ListenTogether.watchNearby(false)
+            ListenTogether.forget()
+        }
+    }
+    val nearbyOn by Prefs.roomNearby.flow.collectAsStateWithLifecycle()
+    val around by ListenTogether.around.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        ListenTogether.watchNearby(true)
+        // Refused for good, Android asks no more: its settings are the only way.
+        val forGood = answers.any { (name, given) -> !given && activity?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, name) } == false }
+        if (forGood && askedAgain) context.startSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        askedAgain = true
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -125,15 +157,44 @@ fun RoomSheet(onDismiss: () -> Unit) {
             state, ListenTogether.name, ListenTogether.origin,
             onOpen = ListenTogether::open, onJoin = ListenTogether::join, onLeave = ListenTogether::leave, onCloseRoom = ListenTogether::close,
             onEveryone = ListenTogether::setOpen, onShare = { shareText(context, ListenTogether.room.link(it)) }, onResume = { ListenTogether.pausesHere(false) },
+            nearby = NearbyPart(
+                nearbyOn, around,
+                onSwitch = { on ->
+                    Prefs.roomNearby.set(on)
+                    askedAgain = false
+                    if (on) permissions.launch(BluetoothRadio.permissions().toTypedArray())
+                },
+                onEnter = { room ->
+                    ListenTogether.enter(room)
+                    onDismiss()
+                },
+                onSolve = { problem ->
+                    when (problem) {
+                        NearbyProblem.OFF -> context.startSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
+                        NearbyProblem.LOCATION_OFF -> context.startSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                        else -> permissions.launch(BluetoothRadio.permissions().toTypedArray())
+                    }
+                },
+            ),
         )
     }
 }
+
+private fun Context.startSettings(action: String, data: Uri? = null) {
+    runCatching { startActivity(Intent(action, data)) }
+}
+
+/** What the page shows of "Dispositivi vicini". */
+class NearbyPart(
+    val on: Boolean = false, val around: NearbyState = NearbyState(), val onSwitch: (Boolean) -> Unit = {}, val onEnter: (NearbyRoom) -> Unit = {},
+    val onSolve: (NearbyProblem) -> Unit = {},
+)
 
 @Composable
 fun RoomPage(
     state: RoomState, name: String, origin: String,
     onOpen: (String) -> Unit, onJoin: (String, String) -> Unit, onLeave: () -> Unit, onCloseRoom: () -> Unit,
-    onEveryone: (Boolean) -> Unit, onShare: (String) -> Unit, onResume: () -> Unit,
+    onEveryone: (Boolean) -> Unit, onShare: (String) -> Unit, onResume: () -> Unit, nearby: NearbyPart = NearbyPart(),
 ) {
     val info = state.info
     Column(
@@ -142,13 +203,13 @@ fun RoomPage(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(tr("Ascolta insieme"), style = SectionTitle)
-        if (info != null) InRoom(info, origin, onLeave, onCloseRoom, onEveryone, onShare, onResume)
-        else Outside(state, name, onOpen, onJoin, onLeave)
+        if (info != null) InRoom(info, origin, onLeave, onCloseRoom, onEveryone, onShare, onResume, nearby)
+        else Outside(state, name, onOpen, onJoin, onLeave, nearby)
     }
 }
 
 @Composable
-private fun Outside(state: RoomState, name: String, onOpen: (String) -> Unit, onJoin: (String, String) -> Unit, onLeave: () -> Unit) {
+private fun Outside(state: RoomState, name: String, onOpen: (String) -> Unit, onJoin: (String, String) -> Unit, onLeave: () -> Unit, nearby: NearbyPart) {
     var typed by rememberSaveable { mutableStateOf(name) }
     var link by rememberSaveable { mutableStateOf("") }
     val code = RoomMessages.code(link)
@@ -165,6 +226,12 @@ private fun Outside(state: RoomState, name: String, onOpen: (String) -> Unit, on
         return
     }
     state.end?.message()?.let { Text(it, color = Destructive, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+    if (nearby.around.rooms.isNotEmpty()) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()).padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Text(tr("Qui vicino"), color = Secondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            nearby.around.rooms.forEach { NearbyRow(it) { nearby.onEnter(it) } }
+        }
+    }
     NameField(typed) { typed = it }
     val ready = typed.isNotBlank()
     BigButton(tr("Apri una stanza"), icon = Icons.Rounded.Group, enabled = ready && link.isBlank()) { onOpen(typed) }
@@ -178,6 +245,7 @@ private fun Outside(state: RoomState, name: String, onOpen: (String) -> Unit, on
     )
     // (One thing at a time: with a code typed, joining is what's meant.)
     if (link.isNotBlank()) BigButton(tr("Entra nella stanza"), enabled = ready && code != null, onClick = go)
+    NearbySwitch(nearby, tr("Con il Bluetooth trovi le stanze aperte accanto a te, e chi è vicino trova la tua. Va acceso su entrambi i dispositivi, con Seaglass aperto."))
     Text(
         tr("Alla stanza arrivano solo il nome che scrivi e la coda, e tutto si elimina quando si chiude. La musica ognuno la riceve da sé."),
         color = Secondary, fontSize = 13.sp, lineHeight = 17.sp,
@@ -196,6 +264,7 @@ private fun NameField(name: String, onChange: (String) -> Unit) {
 @Composable
 private fun InRoom(
     info: RoomInfo, origin: String, onLeave: () -> Unit, onCloseRoom: () -> Unit, onEveryone: (Boolean) -> Unit, onShare: (String) -> Unit, onResume: () -> Unit,
+    nearby: NearbyPart,
 ) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()).padding(horizontal = 16.dp, vertical = 14.dp),
@@ -225,6 +294,7 @@ private fun InRoom(
             }
             Switch(info.open, onEveryone, colors = SwitchDefaults.colors(checkedTrackColor = LocalAccent.current))
         }
+        NearbySwitch(nearby, tr("Chi è vicino e ha quest'opzione accesa riceve l'invito quando apre Seaglass. Su iPhone e iPad la stanza si trova solo finché Seaglass è sullo schermo."))
     } else {
         Text(
             if (info.open) tr("Anche tu puoi mettere in pausa, saltare e scegliere i brani.") else tr("In questa stanza la musica la sceglie solo %@.", info.hostName),
@@ -270,6 +340,97 @@ private fun Person(person: RoomPerson, info: RoomInfo) {
 
 /** A name's first letter, whole when it is an emoji or has an accent of its own. */
 private fun initial(name: String): String = name.trim().let { text -> if (text.isEmpty()) "?" else text.substring(0, text.offsetByCodePoints(0, 1)).uppercase() }
+
+/** "Dispositivi vicini": the switch, and what keeps it from working. */
+@Composable
+private fun NearbySwitch(nearby: NearbyPart, caption: String) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor())) {
+        Row(
+            Modifier.fillMaxWidth().clickable { nearby.onSwitch(!nearby.on) }.padding(horizontal = 16.dp, vertical = 10.dp).semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(tr("Dispositivi vicini"), color = Ink, fontSize = 16.sp)
+                Text(caption, color = Secondary, fontSize = 13.sp, lineHeight = 17.sp)
+            }
+            Switch(nearby.on, nearby.onSwitch, colors = SwitchDefaults.colors(checkedTrackColor = LocalAccent.current))
+        }
+        val problem = nearby.around.problem
+        if (nearby.on && problem != null) {
+            // Before Android 12 the permission and the switch are the position's.
+            val position = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp)) {
+                Text(
+                    when (problem) {
+                        NearbyProblem.MISSING -> tr("Questo dispositivo non ha un Bluetooth adatto.")
+                        NearbyProblem.OFF -> tr("Il Bluetooth è spento: accendilo per trovarvi.")
+                        NearbyProblem.LOCATION_OFF -> tr("Con la tua versione di Android il Bluetooth trova i dispositivi solo a posizione accesa. Seaglass non legge dove sei.")
+                        NearbyProblem.NOT_ALLOWED ->
+                            if (position) tr("Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei.")
+                            else tr("Seaglass non ha il permesso di usare il Bluetooth.")
+                    },
+                    color = Destructive, fontSize = 14.sp, lineHeight = 18.sp,
+                )
+                if (problem != NearbyProblem.MISSING) {
+                    val title = when (problem) {
+                        NearbyProblem.OFF -> tr("Apri impostazioni Bluetooth")
+                        NearbyProblem.LOCATION_OFF -> tr("Apri impostazioni posizione")
+                        else -> tr("Dai il permesso")
+                    }
+                    Text(
+                        title, color = LocalAccent.current, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth().clickable { nearby.onSolve(problem) }.padding(vertical = 12.dp),
+                    )
+                }
+            }
+        } else if (nearby.around.looking && nearby.around.rooms.isEmpty()) {
+            Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CircularProgressIndicator(Modifier.size(16.dp), color = LocalAccent.current, strokeWidth = 2.dp)
+                Text(tr("Cerco stanze qui vicino…"), color = Secondary, fontSize = 14.sp)
+            }
+        }
+    }
+}
+
+/** What a room next door is, in words. */
+private fun title(room: NearbyRoom): String = if (room.host.isEmpty()) tr("C'è una stanza qui vicino") else tr("%@ ascolta musica qui vicino", room.host)
+
+@Composable
+private fun NearbyRow(room: NearbyRoom, onEnter: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onEnter).padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(LocalAccent.current), contentAlignment = Alignment.Center) {
+            Text(initial(room.host), color = LocalPalette.current.onAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title(room), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(tr("Persone nella stanza: %lld", room.people), color = Secondary, fontSize = 13.sp)
+        }
+        Text(tr("Entra"), color = LocalAccent.current, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** A room next door, offered at the bottom of whatever page is open. Entering still asks first. */
+@Composable
+internal fun NearbyCard(room: NearbyRoom, onEnter: () -> Unit, onDismiss: () -> Unit) {
+    GlassSurface(corner = 22.dp, tint = if (LocalPalette.current.dark) Color.Black.copy(alpha = 0.35f) else null) {
+        Column(Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Icon(Icons.Rounded.Group, null, Modifier.size(28.dp), tint = LocalAccent.current)
+                Column(Modifier.weight(1f)) {
+                    Text(title(room), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(tr("Vuoi ascoltare insieme?"), color = Secondary, fontSize = 14.sp)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BigButton(tr("Non ora"), Modifier.weight(1f), filled = false, onClick = onDismiss)
+                BigButton(tr("Entra"), Modifier.weight(1f), onClick = onEnter)
+            }
+        }
+    }
+}
 
 /** A button as wide as the sheet; tall enough for a long title on two lines. */
 @Composable
