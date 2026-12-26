@@ -108,6 +108,9 @@ object Nav {
     enum class FullSide { NONE, LYRICS, QUEUE }
     var fullPlayerSide by mutableStateOf(FullSide.LYRICS)
 
+    /** "Ascolta insieme"'s dialog. */
+    var room by mutableStateOf(false)
+
     /** "Aggiungi a una playlist" for this song (the dialog shows while it's set). */
     var addToPlaylist by mutableStateOf<List<Track>?>(null)
 

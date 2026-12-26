@@ -42,6 +42,9 @@ sealed interface RoomMessage {
  */
 object RoomMessages {
     const val VERSION = 1
+    /** A code's letters, and the longest name a room takes. */
+    const val CODE = 6
+    const val NAME = 40
     private const val SONGS = 100
     private const val ALPHABET = "2-9A-HJ-NP-Za-hj-np-z"
     private val codePattern = Regex("[$ALPHABET]{6}")
@@ -141,7 +144,7 @@ object RoomMessages {
         val people = json.getJSONArray("people")
         return RoomMessage.People(
             json.getInt("host"), json.opt("open") as? Boolean ?: no(),
-            (0 until minOf(people.length(), 100)).map { people.getJSONObject(it) }.map { RoomPerson(it.getInt("id"), line(it.opt("name"), 40), it.optBoolean("here")) },
+            (0 until minOf(people.length(), 100)).map { people.getJSONObject(it) }.map { RoomPerson(it.getInt("id"), line(it.opt("name"), NAME), it.optBoolean("here")) },
         )
     }
 
@@ -165,7 +168,7 @@ object RoomMessages {
     private fun of(type: String) = JSONObject().put("type", type)
 
     fun hello(name: String, key: String?): String =
-        of("hello").put("v", VERSION).put("name", line(name, 40)).apply { key?.let { put("key", it) } }.toString()
+        of("hello").put("v", VERSION).put("name", line(name, NAME)).apply { key?.let { put("key", it) } }.toString()
 
     fun time(id: Long): String = of("time").put("id", id).toString()
 

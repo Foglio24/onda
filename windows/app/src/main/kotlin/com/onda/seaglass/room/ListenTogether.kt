@@ -21,7 +21,8 @@ object ListenTogether {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     /** (`seaglass.rooms`: the checks' local copy of the service.) */
-    val room = Room(Http.client, System.getProperty("seaglass.rooms") ?: Account.ORIGIN, Player.RoomDeck, scope) { System.nanoTime() / 1e9 }
+    val origin: String = System.getProperty("seaglass.rooms") ?: Account.ORIGIN
+    val room = Room(Http.client, origin, Player.RoomDeck, scope) { System.nanoTime() / 1e9 }
         .also { it.onRefused = ::refused }
     val state: StateFlow<RoomState> get() = room.state
 
@@ -71,6 +72,11 @@ object ListenTogether {
 
     fun forget() {
         scope.launch { room.forget() }
+    }
+
+    /** Back with the others after a pause of one's own. */
+    fun resumeHere() {
+        scope.launch { room.pauseForMe(false) }
     }
 
     /** The app is closing: the others see it at once, not when the room notices. */
@@ -132,7 +138,7 @@ object ListenTogether {
         }
         return when {
             !info.connected -> tr("Connessione alla stanza persa: sto riprovando.")
-            !info.mayChoose -> tr("In questa stanza la musica la sceglie solo %@.", info.hostName.ifEmpty { tr("chi l'ha aperta") })
+            !info.mayChoose -> tr("In questa stanza la musica la sceglie solo %@.", info.hostName)
             songs != null -> tr("I file del dispositivo non si possono ascoltare insieme.")
             else -> tr("Non disponibile in una stanza.")
         }
@@ -140,7 +146,7 @@ object ListenTogether {
 
     private fun refused(code: String) {
         when (code) {
-            "host_away" -> Nav.toast(tr("%@ ha perso la connessione: riprova tra poco.", room.info?.hostName.orEmpty().ifEmpty { tr("Chi tiene la stanza") }))
+            "host_away" -> Nav.toast(tr("%@ ha perso la connessione: riprova tra poco.", room.info?.hostName.orEmpty()))
             "not_open" -> Nav.toast(cantChoose(RoomAsk.Play))
         }
     }

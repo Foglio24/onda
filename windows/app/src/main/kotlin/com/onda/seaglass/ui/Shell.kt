@@ -85,6 +85,7 @@ import com.onda.seaglass.account.Account
 import com.onda.seaglass.audio.Player
 import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.room.ListenTogether
 import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.LocalMusic
@@ -131,7 +132,7 @@ fun Shell() {
     LaunchedEffect(welcomeDue) {
         if (!welcomeDue) return@LaunchedEffect
         // Never over the full player or a dialog.
-        val free = !Nav.fullPlayer && Nav.premium == null && Nav.addToPlaylist == null && Nav.saveTo == null
+        val free = !Nav.fullPlayer && Nav.premium == null && Nav.addToPlaylist == null && Nav.saveTo == null && !Nav.room && ListenTogether.invitation.value == null
         if (free) Nav.accountWelcome = true
         Account.welcomeOffered(shown = free)
     }
@@ -175,6 +176,7 @@ fun Shell() {
                     }
                 }
             }
+            RoomBanner()
             MixBanner()
             PlayerBar()
         }
@@ -200,6 +202,8 @@ fun Shell() {
         AddToPlaylistDialog()
         SaveToDialog()
         PremiumDialog()
+        RoomDialog()
+        RoomInvitation()
     }
 }
 

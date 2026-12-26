@@ -107,6 +107,11 @@ Root: HKCU; Subkey: "Software\Classes\com.onda.player.auth"; ValueType: string; 
 Root: HKCU; Subkey: "Software\Classes\com.onda.player.auth"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\com.onda.player.auth\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Seaglass.exe,0"
 Root: HKCU; Subkey: "Software\Classes\com.onda.player.auth\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Seaglass.exe"" ""%1"""
+; A room's link (seaglass://r/CODE): the app only asks whether to join.
+Root: HKCU; Subkey: "Software\Classes\seaglass"; ValueType: string; ValueName: ""; ValueData: "URL:Seaglass"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\seaglass"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\seaglass\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Seaglass.exe,0"
+Root: HKCU; Subkey: "Software\Classes\seaglass\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Seaglass.exe"" ""%1"""
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Seaglass"; ValueData: """{app}\Seaglass.exe"" --background"; Tasks: autostart; Flags: uninsdeletevalue
 
 [Run]

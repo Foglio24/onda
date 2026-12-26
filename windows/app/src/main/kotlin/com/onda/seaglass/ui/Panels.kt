@@ -824,6 +824,7 @@ private fun RowControls(mix: String?, ink: Color, light: Boolean) {
             BarDivider(light = light)
             KaraokeButton(light = light)
             TempoButton(light = light)
+            RoomButton(light = light)
             FullPlayerSleepTimer(light = light)
             BarDivider(light = light)
             VolumeControl(width = 110.dp, light = light)
@@ -883,6 +884,7 @@ private fun SeaglassControls(mix: String?) {
             BarButton(Icons.Rounded.Shuffle, tr("Casuale"), active = state.shuffle, size = 20, light = true, disc = true) { Player.setShuffle(!state.shuffle) }
             KaraokeButton(light = true, disc = true)
             TempoButton(light = true, disc = true)
+            RoomButton(light = true, disc = true)
             FullPlayerSleepTimer(light = true, disc = true)
             RepeatButton(20, light = true, disc = true)
         }

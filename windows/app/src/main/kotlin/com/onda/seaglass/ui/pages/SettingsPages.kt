@@ -6,6 +6,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -235,6 +236,13 @@ fun SettingsPage() {
                 if (signedIn) details?.email else tr("Accedi per sincronizzare la libreria con iPhone, iPad e Mac."),
                 onClick = { Nav.open(Route.Account) },
             ) { Icon(Icons.Rounded.AccountCircle, null, tint = palette.accent) }
+        }
+
+        SectionHeader(tr("Ascolta insieme"))
+        Group {
+            SettingRow(tr("Apri una stanza o entra con un codice"), tr("Una stanza con un link: lo stesso brano nello stesso momento, ognuno sul suo dispositivo."), onClick = { Nav.room = true }) {
+                Icon(Icons.Rounded.Group, null, tint = palette.accent)
+            }
         }
 
         SectionHeader(tr("Aspetto"))

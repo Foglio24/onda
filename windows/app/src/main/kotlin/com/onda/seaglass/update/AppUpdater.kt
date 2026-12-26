@@ -7,6 +7,7 @@ import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.core.Http
 import com.onda.seaglass.core.Paths
 import com.onda.seaglass.core.Prefs
+import com.onda.seaglass.room.ListenTogether
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -112,7 +113,7 @@ object AppUpdater {
         // Off the window's thread: the installer is checked again (its SHA-256) before it runs.
         scope.launch {
             val idle = isIdle(
-                Prefs.autoUpdate.value, windowVisible, Player.state.value.isPlaying, justStopped,
+                Prefs.autoUpdate.value, windowVisible, Player.state.value.isPlaying || ListenTogether.inRoom, justStopped,
                 Downloads.items.value.values.any { it.isActive },
             )
             if (!idle || !installNow(background = true)) return@launch
