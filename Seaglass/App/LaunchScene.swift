@@ -1283,8 +1283,11 @@ enum LaunchScene {
         }
 
         // The rest of the song by another link: nothing is heard of it.
+        // (After a song that comes whole, songs cut off are counted from the first again.)
         await listen("Once", stop: 0.8, endsIn: "Opus")
+        await everySong(.apple)
         await listen("Once", .seaglass, stop: 0.8, endsIn: "Opus")
+        await everySong(.seaglass)
         // Another link is cut too: AAC, from where the song was.
         await listen("Twice", stop: 2, endsIn: "AAC")
         await listen("Twice", .seaglass, stop: 3, endsIn: "AAC")
@@ -1298,8 +1301,6 @@ enum LaunchScene {
         await listen("Ever", stop: 6, endsIn: nil)
         await listen("Ever", .seaglass, stop: 6, endsIn: nil)
         await listen("Ever", quality: .high, stop: 6, endsIn: nil)
-        await everySong(.apple)
-        await everySong(.seaglass)
         player.pause()
         print(failed ? "cut: FAIL" : "cut: PASS")
         print("cut: done")
