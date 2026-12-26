@@ -189,9 +189,11 @@ private fun FlatPlayerBar() {
     val liked by Library.liked.collectAsState()
     val track = state.current
     BoxWithConstraints(Modifier.fillMaxWidth().height(84.dp).background(palette.bar).padding(horizontal = 16.dp)) {
-    // In a narrow window the controls keep their room and the song's title gives way (shortened).
     val compact = maxWidth < 1150.dp
-    val controlsWidth = (maxWidth * 0.4f).coerceIn(300.dp, 640.dp)
+    // The buttons on the right always have the room they need: in a narrower window the controls, then the title, give way.
+    val buttons = if (compact) 410.dp else 460.dp
+    val controlsWidth = (maxWidth * 0.4f).coerceIn(300.dp, 640.dp).coerceAtMost(maxOf(300.dp, maxWidth - buttons - 230.dp))
+    val sides = (maxWidth - controlsWidth) / 2
     val icon = if (compact) 18 else 20
     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         // The song.
@@ -239,7 +241,7 @@ private fun FlatPlayerBar() {
             Scrubber(Modifier.fillMaxWidth().padding(top = 2.dp))
         }
         // The panels, Tempo, the timer, the volume, the full player.
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.widthIn(min = sides), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             // Three groups, apart: what the right side shows, the sound's tools, the volume.
             BarButton(Icons.Rounded.ViewSidebar, tr("In riproduzione"), active = Nav.panel == Nav.Panel.NOW_PLAYING, size = icon) { Nav.togglePanel(Nav.Panel.NOW_PLAYING) }
             BarButton(Icons.Rounded.SpeakerNotes, tr("Testo"), active = Nav.panel == Nav.Panel.LYRICS, size = icon) { Nav.togglePanel(Nav.Panel.LYRICS) }

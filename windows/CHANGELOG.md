@@ -1,5 +1,21 @@
 # Seaglass for Windows changelog
 
+## 1.18.0 (2026-12-26)
+
+### Added
+- **"Ascolta insieme"**: open a room and send its link, or its six-letter code, and everyone in it hears the same song at the same moment, each on their own device: Windows, Android, iPhone, iPad and Mac together. No account is needed. The button is in the player bar and in the full player, and in Impostazioni › Ascolta insieme.
+  - Everyone can pause, skip, choose songs and change the queue. Whoever opened the room can keep that for themselves.
+  - Whoever runs the room can leave: it passes on to someone else and the music goes on.
+  - The sleep timer and "Pausa quando il volume è a zero" pause only your device; "Riprendi con gli altri" takes you back to where the others are.
+  - A room's link opens Seaglass, which asks before joining.
+  - In a room songs change without AutoMix or crossfades, without repeat and at normal speed, so the devices stay together. Files on your computer play only for you.
+  - The room gets only the name you type and the queue, and deletes them when it closes. The music never goes through it.
+
+### Fixed
+- **Tempo**: going back to normal speed jumped ahead by up to a fifth of a second, and changing speed cut the sound for an instant. Neither is heard any more.
+- In Classico and Onda the volume and the full-screen button were cut off when the window wasn't wide.
+- Pausing while a song was still loading didn't hold: it started anyway.
+
 ## 1.17.0 (2026-12-25)
 
 ### Added
