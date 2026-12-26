@@ -1,0 +1,60 @@
+# Temporary: is the app slower to open when Xcode 27 builds it? (Some pictures of the first Xcode 27 runs are black.)
+name: Launch time
+
+on:
+  push:
+    branches: ["claude/canzone-auto-mix-taglio-2xt8x1"]
+    paths: [".github/workflows/launch-check.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        include:
+          - { machine: macos-26, xcode: "26.6", name: old }
+          - { machine: xcode-27, xcode: "27.2", name: new }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ matrix.xcode }}
+      - run: brew install xcodegen
+      - uses: ./.github/actions/karaoke-model
+      - uses: ./.github/actions/beat-model
+      - name: Build
+        run: |
+          mkdir -p Support && xcodegen generate
+          for kind in Debug Release; do
+            xcodebuild -project Seaglass.xcodeproj -scheme Seaglass -configuration $kind -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
+              -skipPackagePluginValidation -skipMacroValidation -quiet ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+            tar -czf ${{ matrix.name }}-$kind.tgz -C build-sim/Build/Products/$kind-iphonesimulator Seaglass.app
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: "launch-${{ matrix.name }}", path: "*.tgz", retention-days: 2 }
+
+  launch:
+    needs: build
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-26, xcode-27]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "launch-*", merge-multiple: true }
+      - name: Open them
+        run: |
+          for one in old-Debug new-Debug old-Release new-Release; do mkdir -p $one && tar -xzf $one.tgz -C $one; done
+          bash Tools/LaunchTime/run.sh 15 out old-Debug=old-Debug/Seaglass.app new-Debug=new-Debug/Seaglass.app \
+            old-Release=old-Release/Seaglass.app new-Release=new-Release/Seaglass.app
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with: { name: "launch-times-${{ matrix.machine }}", path: out, retention-days: 7, if-no-files-found: ignore }
