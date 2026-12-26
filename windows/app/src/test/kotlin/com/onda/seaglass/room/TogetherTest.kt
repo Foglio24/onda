@@ -37,9 +37,10 @@ class TogetherTest {
             input.flush()
             while (true) {
                 val words = output.readLine()?.split(' ') ?: error("$name ended")
-                if (words.size == 11) return State(
+                if (words.size == 14) return State(
                     words[0].toInt(), words[1].toDouble(), words[2].toDouble(), words[3] == "true", words[4], words[5] == "true", words[6].toIntOrNull() ?: 0,
                     words[7] == "true", words[8].toInt(), words[9], words[10].toDouble(),
+                    words[11] == "true", words[12], words[13],
                 )
             }
         }
@@ -57,6 +58,8 @@ class TogetherTest {
     private data class State(
         val index: Int, val offset: Double, val place: Double, val playing: Boolean, val code: String, val holds: Boolean, val people: Int,
         val connected: Boolean, val queue: Int, val end: String, val rate: Double,
+        /** A song is open to be heard; the queue's songs; who added each. */
+        val sounds: Boolean, val songs: String, val by: String,
     )
 
     private fun until(what: String, seconds: Double, now: () -> Any = {}, condition: () -> Boolean) {
@@ -64,6 +67,53 @@ class TogetherTest {
         while (!condition()) {
             assertTrue(System.nanoTime() < end, "$what ${now()}")
             Thread.sleep(50)
+        }
+    }
+
+    /** The music comes from Anna's; Bruno's, next to it, only shows it, until it's asked to play too. */
+    @Test
+    fun oneOfTwoOnlyShowsTheMusic() {
+        val address = System.getenv("SEAGLASS_ROOMS")
+        assumeTrue("no local service", address != null)
+        Peer("anna", address!!).use { anna ->
+            Peer("bruno", address).use { bruno ->
+                fun both() = "${anna.state}, ${bruno.state}"
+                fun shown(what: String) = until(what, 5.0, ::both) {
+                    val a = anna.state
+                    val b = bruno.state
+                    a.sounds && !b.sounds && a.playing == b.playing && a.index == b.index && abs(a.offset - b.offset) < 0.3 && a.songs == b.songs && a.by == b.by
+                }
+                anna.tell("play 1")
+                bruno.tell("play 3")
+                until("both have music of their own", 10.0) { anna.state.place > 1 && bruno.state.place > 1 }
+                anna.tell("open Anna")
+                until("the room opens", 10.0) { anna.state.code != "null" }
+                val code = anna.state.code
+                bruno.tell("watch $code Bruno")
+                until("Bruno is in", 10.0) { bruno.state.people == 2 && bruno.state.queue == 4 }
+                shown("Bruno's own music stops, and Anna's is shown")
+                bruno.tell("add 0")
+                until("the song is there for both, and whose it is", 4.0, ::both) { bruno.state.songs == "0,1,0,2,3" && bruno.state.by == "-,-,2,-,-" }
+                shown("the same queue")
+                bruno.tell("next")
+                until("the next song on Anna's", 4.0, ::both) { anna.state.index == 2 && anna.state.place > 0.5 }
+                shown("a guest's button moves the holder's player")
+                bruno.tell("toggle")
+                until("paused", 3.0, ::both) { !anna.state.playing && !bruno.state.playing }
+                bruno.tell("toggle")
+                shown("and on again")
+                bruno.tell("listens true")
+                until("heard on both", 15.0, ::both) { bruno.state.sounds && bruno.state.rate == 1.0 && abs(anna.state.offset - bruno.state.offset) < 0.06 }
+                bruno.tell("listens false")
+                shown("and on Anna's alone")
+                // The holder goes: the room is Bruno's, silent until asked.
+                val place = anna.state.place
+                anna.tell("leave")
+                until("Bruno holds the room", 4.0, ::both) { bruno.state.holds && bruno.state.sounds }
+                assertTrue(!bruno.state.playing && abs(bruno.state.place - place) < 1.0, "paused where it was: $place, ${bruno.state}")
+                bruno.tell("toggle")
+                until("and it plays", 4.0, ::both) { bruno.state.playing && bruno.state.place > place + 0.5 }
+            }
         }
     }
 

@@ -31,6 +31,8 @@ object ListenTogether {
     val inRoom: Boolean get() = state.value.info != null
     /** Someone else holds the room: this player plays what theirs does. */
     val follows: Boolean get() = state.value.info?.let { !it.holds } == true
+    /** The music is heard from the holder's device: this one only shows it. */
+    val silent: Boolean get() = state.value.info?.listens == false
 
     /** A room to join, from a link: the app asks first ([com.onda.seaglass.ui.RoomInvitation]). */
     private val _invitation = MutableStateFlow<String?>(null)
@@ -64,7 +66,10 @@ object ListenTogether {
 
     /** The window is in front of the user, or away (closed to the notification area, minimized). */
     fun windowInFront(inFront: Boolean) {
-        scope.launch { if (inFront) nearby.glance() else nearby.away() }
+        scope.launch {
+            if (inFront) nearby.glance() else nearby.away()
+            room.appInFront(inFront)
+        }
     }
 
     /** The page with the list is open. */
@@ -91,9 +96,19 @@ object ListenTogether {
         scope.launch { room.open(name) }
     }
 
-    fun join(code: String, name: String) {
+    /** [listens]: the music is heard here too; otherwise only on the device of who holds the room. */
+    fun join(code: String, name: String, listens: Boolean = true) {
         Prefs.roomName.value = name.trim()
-        scope.launch { room.join(code, name) }
+        scope.launch { room.join(code, name, listens) }
+    }
+
+    fun setListens(listens: Boolean) {
+        scope.launch { room.setListens(listens) }
+    }
+
+    /** What's pressed in the room's own queue (its places, not the player's). */
+    fun choose(ask: RoomAsk) {
+        scope.launch { if (!room.choose(ask)) Nav.toast(cantChoose(ask)) }
     }
 
     fun leave() {

@@ -8,7 +8,11 @@ import java.net.URI
 /** What plays in a room: the song at [index] of its queue was at [position] seconds at [at], the service's time in milliseconds. */
 data class RoomNow(val index: Int, val position: Double, val playing: Boolean, val at: Double)
 
-data class RoomPerson(val id: Int, val name: String, val here: Boolean)
+data class RoomPerson(
+    val id: Int, val name: String, val here: Boolean,
+    /** False: they hear the music from the holder's device, and theirs is silent. */
+    val listens: Boolean = true,
+)
 
 /** What a guest asks the holder's player to do. A song of the queue is told by its place and its ID: the queue may have moved. */
 sealed interface RoomAsk {
@@ -22,14 +26,17 @@ sealed interface RoomAsk {
     data class Move(val from: Int, val to: Int, val videoId: String) : RoomAsk
     data class Add(val tracks: List<Track>) : RoomAsk
     data class PlayNext(val tracks: List<Track>) : RoomAsk
+    /** Where in the holder's queue songs asked for go: said by the room to the player only ([RoomBrain]), never sent. */
+    data class Insert(val index: Int, val tracks: List<Track>) : RoomAsk
     data class Start(val tracks: List<Track>, val index: Int) : RoomAsk
 }
 
 sealed interface RoomMessage {
     data class People(val host: Int, val open: Boolean, val people: List<RoomPerson>) : RoomMessage
-    data class Welcome(val me: Int, val key: String, val time: Double, val code: String, val people: People, val now: RoomNow?, val queue: List<Track>) : RoomMessage
+    data class Welcome(val me: Int, val key: String, val time: Double, val code: String, val people: People, val now: RoomNow?, val queue: List<Track>, val by: List<Int?>) : RoomMessage
     data class Time(val id: Long, val time: Double) : RoomMessage
-    data class Now(val now: RoomNow, val queue: List<Track>?) : RoomMessage
+    /** [by]: who added each song of [queue], as a person's ID; null when nobody in particular did. */
+    data class Now(val now: RoomNow, val queue: List<Track>?, val by: List<Int?> = emptyList()) : RoomMessage
     data class Ask(val by: Int, val ask: RoomAsk) : RoomMessage
     data class Closed(val reason: String) : RoomMessage
     data class Error(val code: String) : RoomMessage
@@ -78,16 +85,18 @@ object RoomMessages {
     private fun message(json: JSONObject): RoomMessage? = when (json.optString("type")) {
         "welcome" -> {
             val room = json.getJSONObject("room")
-            val queue = room.optJSONArray("queue")?.takeIf { it.length() > 0 }?.let(::songs).orEmpty()
+            val array = room.optJSONArray("queue")?.takeIf { it.length() > 0 }
+            val queue = array?.let(::songs).orEmpty()
             val key = json.opt("key") as? String ?: no()
             val code = code(room.optString("code")) ?: no()
-            RoomMessage.Welcome(json.getInt("you"), key, number(json, "time"), code, people(room), room.optJSONObject("now")?.let { now(it, queue.size) }, queue)
+            RoomMessage.Welcome(json.getInt("you"), key, number(json, "time"), code, people(room), room.optJSONObject("now")?.let { now(it, queue.size) }, queue, array?.let(::whose).orEmpty())
         }
         "time" -> RoomMessage.Time(json.getLong("id"), number(json, "time"))
         "people" -> people(json)
         "now" -> {
-            val queue = json.optJSONArray("queue")?.let(::songs)
-            RoomMessage.Now(now(json, queue?.size ?: SONGS), queue)
+            val array = json.optJSONArray("queue")
+            val queue = array?.let(::songs)
+            RoomMessage.Now(now(json, queue?.size ?: SONGS), queue, array?.let(::whose).orEmpty())
         }
         "ask" -> RoomMessage.Ask(json.getInt("by"), ask(json))
         "closed" -> RoomMessage.Closed(json.optString("reason"))
@@ -137,6 +146,11 @@ object RoomMessages {
         return (0 until array.length()).map { song(array.getJSONObject(it)) }
     }
 
+    /** (Apart from the songs: it's the room's business, and not part of what a song is.) */
+    private fun whose(array: JSONArray): List<Int?> = (0 until array.length()).map { at ->
+        (array.getJSONObject(at).opt("by") as? Number)?.toDouble()?.takeIf { it % 1 == 0.0 && it > 0 && it < 1e9 }?.toInt()
+    }
+
     private fun now(json: JSONObject, songs: Int) =
         RoomNow(whole(json, "index", songs), place(json), json.opt("playing") as? Boolean ?: no(), number(json, "at"))
 
@@ -144,7 +158,7 @@ object RoomMessages {
         val people = json.getJSONArray("people")
         return RoomMessage.People(
             json.getInt("host"), json.opt("open") as? Boolean ?: no(),
-            (0 until minOf(people.length(), 100)).map { people.getJSONObject(it) }.map { RoomPerson(it.getInt("id"), line(it.opt("name"), NAME), it.optBoolean("here")) },
+            (0 until minOf(people.length(), 100)).map { people.getJSONObject(it) }.map { RoomPerson(it.getInt("id"), line(it.opt("name"), NAME), it.optBoolean("here"), it.opt("listens") != false) },
         )
     }
 
@@ -167,21 +181,30 @@ object RoomMessages {
 
     private fun of(type: String) = JSONObject().put("type", type)
 
-    fun hello(name: String, key: String?): String =
-        of("hello").put("v", VERSION).put("name", line(name, NAME)).apply { key?.let { put("key", it) } }.toString()
+    fun hello(name: String, key: String?, listens: Boolean = true): String =
+        of("hello").put("v", VERSION).put("name", line(name, NAME)).apply {
+            key?.let { put("key", it) }
+            if (!listens) put("listens", false)
+        }.toString()
 
     fun time(id: Long): String = of("time").put("id", id).toString()
 
     fun settings(open: Boolean): String = of("settings").put("open", open).toString()
 
+    fun listens(listens: Boolean): String = of("listens").put("listens", listens).toString()
+
     fun leave(): String = of("leave").toString()
 
     fun close(): String = of("close").toString()
 
-    fun now(now: RoomNow, queue: List<Track>?): String = of("now")
+    fun now(now: RoomNow, queue: List<Track>?, by: List<Int?> = emptyList()): String = of("now")
         .put("index", now.index).put("position", Math.round(now.position.coerceIn(0.0, 86_400.0) * 1000) / 1000.0)
         .put("playing", now.playing).put("at", Math.round(now.at))
-        .apply { queue?.let { put("queue", written(it)) } }.toString()
+        .apply {
+            queue?.let { songs ->
+                put("queue", written(songs).also { array -> by.forEachIndexed { at, person -> if (person != null) array.optJSONObject(at)?.put("by", person) } })
+            }
+        }.toString()
 
     /** Null when there's nothing in it for the others (only the device's own files). */
     fun ask(ask: RoomAsk): String? {
@@ -199,6 +222,7 @@ object RoomMessages {
             is RoomAsk.Move -> json.put("do", "move").put("from", ask.from).put("to", ask.to).put("videoId", ask.videoId).toString()
             is RoomAsk.Add -> songs("add", ask.tracks)
             is RoomAsk.PlayNext -> songs("playNext", ask.tracks)
+            is RoomAsk.Insert -> null
             is RoomAsk.Start -> {
                 // The song to start from, or the first one after it that the others can have.
                 val shared = ask.tracks.indices.filter { isSong(ask.tracks[it]) }
@@ -244,5 +268,32 @@ object RoomQueue {
         return first..last
     }
 
-    private fun size(track: Track) = RoomMessages.written(track).toString().toByteArray().size + 1
+    /** (With room for who added it.) */
+    private fun size(track: Track) = RoomMessages.written(track).toString().toByteArray().size + 16
+
+    /**
+     * Who added each song of a queue that was [before] with [by] and is [now]: a song that was there keeps its person (alike
+     * ones in their order), one of [asked] is who asked's, and is taken from there. Any other is nobody's in particular: the
+     * holder's player adds songs by itself too, when the queue is about to end.
+     */
+    fun whose(before: List<Track>, by: List<Int?>, now: List<Track>, asked: MutableList<Pair<String, Int>>): List<Int?> {
+        val whose = arrayOfNulls<Int>(now.size)
+        // What didn't move, at the beginning and at the end; between them, song by song.
+        val shorter = minOf(before.size, now.size)
+        var first = 0
+        while (first < shorter && before[first].videoId == now[first].videoId) whose[first] = by.getOrNull(first++)
+        var last = 0
+        while (last < shorter - first && before[before.lastIndex - last].videoId == now[now.lastIndex - last].videoId) {
+            whose[now.lastIndex - last] = by.getOrNull(before.lastIndex - last)
+            last++
+        }
+        val left = HashMap<String, ArrayDeque<Int?>>()
+        for (at in first until before.size - last) left.getOrPut(before[at].videoId) { ArrayDeque() }.addLast(by.getOrNull(at))
+        for (at in first until now.size - last) {
+            val known = left[now[at].videoId]?.takeIf { it.isNotEmpty() }
+            val found = if (known == null) asked.indexOfFirst { it.first == now[at].videoId } else -1
+            whose[at] = if (known != null) known.removeFirst() else if (found >= 0) asked.removeAt(found).second else null
+        }
+        return whose.toList()
+    }
 }

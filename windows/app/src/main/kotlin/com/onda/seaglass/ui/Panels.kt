@@ -575,10 +575,10 @@ private fun LyricsSourceButton(light: Boolean, menu: Boolean, onMenu: (Boolean) 
  */
 @Composable
 private fun sungWords(line: LyricLine, playing: Boolean, waiting: Color): AnnotatedString {
-    var sung by remember(line) { mutableStateOf(line.sungLength(Player.engine.position)) }
+    var sung by remember(line) { mutableStateOf(line.sungLength(Player.heard)) }
     LaunchedEffect(line, playing) {
         while (true) {
-            sung = line.sungLength(Player.engine.position)
+            sung = line.sungLength(Player.heard)
             if (!playing) break
             delay(40)
         }

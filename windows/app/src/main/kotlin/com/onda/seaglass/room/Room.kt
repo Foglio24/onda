@@ -96,9 +96,9 @@ class Room(
     }
 
     /** Joins the room of [code] ([RoomMessages.code] finds it in a link). */
-    fun join(code: String, name: String) {
+    fun join(code: String, name: String, listens: Boolean = true) {
         leave()
-        brain.enter(code, name, null, here())
+        brain.enter(code, name, null, here(), listens)
         run()
     }
 
@@ -152,6 +152,20 @@ class Room(
         brain.takeOver()
         changed()
     }
+
+    fun appInFront(inFront: Boolean) {
+        brain.inFront = inFront
+        changed()
+    }
+
+    /** See [RoomBrain.setListens]. */
+    fun setListens(listens: Boolean) {
+        brain.setListens(listens, here())
+        changed()
+    }
+
+    /** What's pressed on the room's page: see [RoomBrain.choose]. */
+    fun choose(ask: RoomAsk): Boolean = brain.choose(ask).also { changed() }
 
     fun setOpen(open: Boolean) {
         brain.setOpen(open)

@@ -89,6 +89,12 @@ object Player {
     /** Seconds into the song, four times a second while it plays (for the scrubber and lyrics). */
     val position: StateFlow<Double> = _position
 
+    /** A room's music heard from another device ([RoomDeck.show]): where it was at a moment, and whether it goes on. */
+    private class Elsewhere(val position: Double, val at: Long, val playing: Boolean)
+    @Volatile private var elsewhere: Elsewhere? = null
+    /** Where the music is now, wherever it's heard ([position] is told four times a second). */
+    val heard: Double get() = elsewhere?.let { it.position + if (it.playing) (System.nanoTime() - it.at) / 1e9 else 0.0 } ?: engine.position
+
     /**
      * The mix the player bar shows: an AutoMix mix coming ([startsIn] seconds, in its last 15) or a
      * mix or crossfade playing ([progress], 0 to 1); [beatMatched] when the beats are matched.
@@ -561,13 +567,14 @@ object Player {
             }
             val deck = engine.current
             return RoomPlayback(
-                tracks, current.index, if (current.isLoading) loadingAt else engine.position, current.isPlaying,
+                tracks, current.index, if (current.isLoading) loadingAt else heard, current.isPlaying,
                 ready = !current.isLoading && deck != null && !deck.seeking && (deck.ended || deck.buffered > 0) && engine.playing == current.isPlaying,
                 duration = current.duration.takeIf { it > 0 }, failed = current.error != null && !current.isPlaying,
             )
         }
 
         override fun load(tracks: List<Track>, index: Int, position: Double, playing: Boolean) = ListenTogether.perform {
+            elsewhere = null
             val before = _state.value
             val here = if (before.isLoading) loadingAt else engine.position
             val goesOn = before.current?.videoId == tracks[index].videoId && before.error == null &&
@@ -586,10 +593,35 @@ object Player {
             }
         }
 
+        /** The queue without its sound: nothing is opened, and what was playing here is closed. */
+        override fun show(tracks: List<Track>, index: Int, position: Double, playing: Boolean) {
+            val before = _state.value
+            if (elsewhere == null) {
+                loadJob?.cancel()
+                skipJob?.cancel()
+                prepareJob?.cancel()
+                preparedFor = -1
+                albumRun = false
+                _mixMark.value = null
+                _mix.value = null
+                engine.stop()
+                com.onda.seaglass.data.ListeningLog.paused()
+                stopTicker()
+                unshuffled = null
+            }
+            elsewhere = Elsewhere(position, System.nanoTime(), playing)
+            val same = before.queue.size == tracks.size && before.queue.indices.all { before.queue[it].track.videoId == tracks[it].videoId }
+            _state.value = before.copy(
+                queue = if (same) before.queue else tracks.map { QueueEntry(it) }, index = index, isPlaying = playing, isLoading = false,
+                duration = tracks[index].duration ?: 0.0, format = null, error = null, source = null, playlistId = null, shuffle = false,
+            )
+            _position.value = position
+        }
+
         override fun seek(position: Double) = ListenTogether.perform { Player.seek(position) }
 
         override fun setPlaying(playing: Boolean) {
-            if (playing == _state.value.isPlaying) return
+            if (elsewhere != null || playing == _state.value.isPlaying) return
             if (playing) resumePlayer() else pausePlayer()
         }
 
@@ -608,8 +640,15 @@ object Player {
                 is RoomAsk.Jump -> jump(ask.index)
                 is RoomAsk.Remove -> current.queue.getOrNull(ask.index)?.let { removeFromQueue(it.id) }
                 is RoomAsk.Move -> move(ask.from, ask.to)
-                is RoomAsk.Add -> addToQueue(ask.tracks)
-                is RoomAsk.PlayNext -> ask.tracks.forEach(::playNext)
+                is RoomAsk.Insert -> {
+                    if (ask.index in current.index + 1..current.queue.size) {
+                        val queue = current.queue.toMutableList().apply { addAll(ask.index, ask.tracks.map { QueueEntry(it, added = true) }) }
+                        _state.value = current.copy(queue = queue)
+                        prepareNext()
+                    }
+                }
+                // (The room says where they go.)
+                is RoomAsk.Add, is RoomAsk.PlayNext -> Unit
                 is RoomAsk.Start -> play(ask.tracks, ask.index, shuffled = false)
             }
         }
@@ -622,6 +661,11 @@ object Player {
 
         override fun left() {
             inRoom = false
+            if (elsewhere != null) {
+                // What was only shown isn't playing here.
+                elsewhere = null
+                _state.value = _state.value.copy(isPlaying = false)
+            }
             engine.trim = 1.0
             _state.value = _state.value.copy(shuffle = Prefs.shuffle.value)
             transitionChosen()

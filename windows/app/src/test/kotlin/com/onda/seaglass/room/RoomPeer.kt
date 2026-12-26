@@ -53,6 +53,9 @@ object RoomPeer {
                         "play" -> Player.play(List(4) { song(it) }, words[1].toInt(), shuffled = false)
                         "open" -> ListenTogether.open(words[1])
                         "join" -> ListenTogether.join(words[1], words[2])
+                        "watch" -> ListenTogether.join(words[1], words[2], listens = false)
+                        "listens" -> ListenTogether.setListens(words[1] == "true")
+                        "add" -> Player.addToQueue(listOf(song(words[1].toInt())))
                         "leave" -> ListenTogether.leave()
                         "toggle" -> Player.toggle()
                         "next" -> Player.next()
@@ -63,11 +66,12 @@ object RoomPeer {
                     }
                     // The place on the clock both processes share, so that asking one after the other doesn't count.
                     val state = Player.state.value
-                    val place = Player.engine.position
+                    val place = Player.heard
                     val room = ListenTogether.state.value
                     listOf(
                         state.index, "%.4f".format(java.util.Locale.ROOT, place - System.currentTimeMillis() % 100_000_000 / 1000.0), "%.3f".format(java.util.Locale.ROOT, place),
                         state.isPlaying, room.info?.code, room.info?.holds, room.info?.people?.count { it.here }, room.info?.connected, state.queue.size, room.end, Player.engine.trim,
+                        Player.engine.current != null, state.queue.joinToString(",") { it.track.videoId.takeLast(1) }, room.info?.by?.joinToString(",") { "${it ?: "-"}" }?.ifEmpty { "-" },
                     ).joinToString(" ")
                 }
             }
