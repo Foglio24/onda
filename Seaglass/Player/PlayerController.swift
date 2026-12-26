@@ -4972,6 +4972,7 @@ private extension PlayerController {
         player.pause()
         let started = EngineTrack(trackID: track.id, playable: playable, song: playable.song(trackID: track.id, gain: 1))
         engineSong = started
+        countWhole(playable)
         await waitForGain(of: track)
         // Another song, or the microphone (see `reserveAudioForMusicRecognition`), was asked for meanwhile.
         let isCurrent = { self.requests.isCurrentLoad(generation) && self.engineSong?.id == started.id }
@@ -5018,6 +5019,13 @@ private extension PlayerController {
         }
         updateNowPlayingInfo()
         return true
+    }
+
+    /// A song that comes in whole on the engine ends the count of those cut off, as on AVPlayer (see `follow`):
+    /// left before its end, it would go on, and the next one cut off would stop the queue.
+    private func countWhole(_ playable: EnginePlayable) {
+        guard let stream = playable.stream else { return }
+        Task { if (try? await stream.completedFile()) != nil { self.cutSongs.cameWhole() } }
     }
 
     /// The song's "Volume uniforme" gain, waited for as long as a start can wait; later, it follows.
@@ -5442,6 +5450,7 @@ private extension PlayerController {
     /// The rest of a song's start, for one already heard.
     func adoptArrival(_ arrival: EngineArrival, track: Track, generation: UUID) {
         engineSong = arrival.track
+        countWhole(arrival.track.playable)
         isLoading = false
         failuresInARow = 0
         streamInfo = arrival.track.mix == nil ? engineLabel(arrival.track) : "AutoMix"
