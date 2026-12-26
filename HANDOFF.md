@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.6 (build 138) for everyone; 1.55.1 (139) on TestFlight only since 2026-12-26 20:01 UTC. **Ready on the working branch, not out yet:** 1.53.7 (140) for everyone, then 1.55.2 (141) for TestFlight only, see below. The next free build is 142 | `v1.53.6`, the repository's "Latest"; AltStore source at 1.53.6 / 138 | `main` (it holds 1.55.1) |
+| iPhone, iPad, Mac | 1.53.7 (build 140) for everyone since 2026-12-26 23:56 UTC, on TestFlight for the internal testers too; 1.55.2 (141) on TestFlight only. The next free build is 142 | `v1.53.7`, the repository's "Latest"; AltStore source at 1.53.7 / 140 | `main` (it holds 1.55.2) |
 | Android | 0.18.2 (versionCode 29). Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.18.2` (not Latest) | `main`, `android/` |
 | Windows | 1.19.2 | `windows-v1.19.2` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -46,7 +46,7 @@ premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se
 1. On the working branch, a commit that takes 1.54 out: `git revert 52c41ab 69d477d` (or cherry-pick the commit "1.53.5 (136)"),
    with the version, the build number (they only grow, across both lines) and the changelog of 1.53.x. **Android reads the
    same `Localizable.strings`**: a text that goes away with 1.54 and that Android uses (three in 1.53.5) goes into `l10n-android`.
-   `python3 Tools/whole_app_tree.py <a git worktree> <commit> 1.53.6 138` makes that tree (what went away in "1.53.5 (136)", on
+   `python3 Tools/whole_app_tree.py <a git worktree> <commit> 1.53.7 140` makes that tree (what went away in "1.53.5 (136)", on
    today's code); then run Android's `L10nCheck` in it.
 2. `build.yml` there without a release; then `main` to it, the releases of the iPhone, of Android if any, and `testflight.yml`
    (that commit's `upload.sh` marks the build for internal testers only: never add it to the "Pubblico" group).
@@ -54,7 +54,7 @@ premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se
    new entry), `main` to it, and `testflight.yml` again for 1.55.
 1.53.x doesn't have what 1.54 added: the quick-play widget, "Elimina account" and "Collega a Spotify".
 
-**1.54.0 is on TestFlight only (2026-12-24; now 1.55.1, for which all this holds).** The owner first wrote "non pubblicare nulla su github o altstore", then
+**1.54.0 is on TestFlight only (2026-12-24; now 1.55.2, for which all this holds).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
 la devo testare prima io", then "ok, carica la 1.54 su TestFlight dopo la 1.53.1". So `main` holds that line (TestFlight is
 uploaded from there, and the account page Apple looks at is deployed from there) but **nobody releases it**: no `build.yml`
