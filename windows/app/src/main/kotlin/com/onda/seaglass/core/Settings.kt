@@ -140,6 +140,8 @@ object Prefs {
     val rightPanelWidth = double("ui.rightWidth", 340.0)
     /** The name the others see in "Ascolta insieme"; empty until one is typed. */
     val roomName = Setting("room.name", "") { s, k, d -> s.string(k) ?: d }
+    /** "Dispositivi vicini" in "Ascolta insieme": off until the user turns it on. */
+    val roomNearby = bool("room.nearby", false)
     /** The right panel ("now", "queue", "lyrics" or "none"), as it was left. */
     val rightPanel = Setting("ui.rightPanel", "now") { s, k, d -> s.string(k) ?: d }
 

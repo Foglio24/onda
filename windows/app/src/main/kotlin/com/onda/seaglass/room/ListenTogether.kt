@@ -11,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
@@ -43,6 +45,42 @@ object ListenTogether {
 
     fun closeInvitation() {
         _invitation.value = null
+    }
+
+    // MARK: Nearby
+
+    private val radio = HelperRadio(HelperRadio.installed) { scope.launch { it() } }
+    private val nearby = Nearby(radio, { room.look(it) }, scope) { System.nanoTime() / 1e9 }
+    /** The rooms next door ("Dispositivi vicini"). */
+    val around: StateFlow<NearbyState> get() = nearby.state
+
+    /** From the app's start: found while holding a room, and looking around when the window is opened, if the switch is on. */
+    fun startNearby() {
+        scope.launch {
+            combine(state, Prefs.roomNearby.state) { room, on -> Triple(on, room.info?.code, room.info?.holds == true) }.distinctUntilChanged()
+                .collect { (on, code, holds) -> nearby.update(on, code, holds) }
+        }
+    }
+
+    /** The window is in front of the user, or away (closed to the notification area, minimized). */
+    fun windowInFront(inFront: Boolean) {
+        scope.launch { if (inFront) nearby.glance() else nearby.away() }
+    }
+
+    /** The page with the list is open. */
+    fun watchNearby(open: Boolean) {
+        scope.launch { nearby.watch(open) }
+    }
+
+    /** "Non ora", or gone to its question: the card has been answered. */
+    fun dismiss(room: NearbyRoom) {
+        scope.launch { nearby.dismiss(room.code) }
+    }
+
+    /** A room next door was chosen: as with a link, the question comes first. */
+    fun enter(room: NearbyRoom) {
+        dismiss(room)
+        _invitation.value = room.code
     }
 
     /** The name the others see: the one typed last, or to begin with the account's first name. */
@@ -80,7 +118,13 @@ object ListenTogether {
     }
 
     /** The app is closing: the others see it at once, not when the room notices. */
-    fun shutdown() = room.leave()
+    fun shutdown() {
+        room.leave()
+        closeRadio()
+    }
+
+    /** Before an update too: Windows can't replace a program that is running. */
+    fun closeRadio() = radio.close()
 
     // MARK: The player's buttons
 

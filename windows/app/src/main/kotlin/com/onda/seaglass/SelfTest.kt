@@ -4,6 +4,7 @@ import com.onda.seaglass.account.SecureStore
 import com.onda.seaglass.audio.Decoder
 import com.onda.seaglass.audio.FileSource
 import com.onda.seaglass.audio.JavaSoundSink
+import com.onda.seaglass.room.HelperRadio
 import java.io.File
 
 /**
@@ -60,6 +61,16 @@ object SelfTest {
                 check(SecureStore.get("selftest") == "secret", "DPAPI keeps a secret")
                 SecureStore.set("selftest", null)
             }.onFailure { check(false, "DPAPI: $it") }
+            // The program that finds the rooms nearby is beside the app, and answers (a runner has no Bluetooth: "MISSING").
+            runCatching {
+                val answered = java.util.concurrent.CountDownLatch(1)
+                HelperRadio(HelperRadio.installed!!) { it() }.use { radio ->
+                    radio.changed = answered::countDown
+                    radio.announce("ABC234")
+                    val waited = answered.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                    check(waited || radio.problem == null, "Bluetooth helper (${radio.problem ?: "on"})")
+                }
+            }.onFailure { check(false, "Bluetooth helper: $it") }
         }
         println(if (failures == 0) "Self-test passed" else "Self-test: $failures failed")
         System.getenv("SEAGLASS_SELFTEST_OUT")?.let { runCatching { File(it).writeText(report.toString()) } }

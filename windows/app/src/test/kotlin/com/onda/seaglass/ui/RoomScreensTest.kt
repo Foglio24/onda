@@ -1,8 +1,10 @@
 package com.onda.seaglass.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
@@ -13,13 +15,19 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.onda.seaglass.audio.Player
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.Prefs
+import com.onda.seaglass.room.NearbyProblem
+import com.onda.seaglass.room.NearbyRoom
+import com.onda.seaglass.room.NearbyState
 import com.onda.seaglass.room.RoomEnd
 import com.onda.seaglass.room.RoomGlimpse
 import com.onda.seaglass.room.RoomInfo
@@ -121,6 +129,65 @@ class RoomScreensTest {
         glimpse.value = Result.success(RoomGlimpse(20, "Anna", true))
         onNodeWithText("Questa stanza è al completo.").assertIsDisplayed()
         onNodeWithText("Entra nella stanza").assertDoesNotExist()
+    }
+
+    /** "Dispositivi vicini": the switch, the rooms next door, what keeps it from working, and the card over the pages. */
+    @Test
+    fun roomsNextDoor() = runDesktopComposeUiTest(width = 900, height = 900) {
+        val did = mutableListOf<String>()
+        val state = mutableStateOf(RoomState())
+        val on = mutableStateOf(false)
+        val around = mutableStateOf(NearbyState())
+        setContent {
+            SeaglassTheme {
+                RoomDialog(state.value, "Anna", "https://account.seaglass.test", onOpen = {}, onJoin = { _, _ -> }, onLeave = {}, onCloseRoom = {}, onEveryone = {}, onCopy = {}, onDismiss = {},
+                    nearby = NearbyPart(on.value, around.value, onSwitch = { did += "switch $it" }, onEnter = { did += "enter ${it.code}" }, onSettings = { did += "settings" }))
+            }
+        }
+        onNodeWithText("Cerco stanze qui vicino…").assertDoesNotExist()
+        onNodeWithText("Dispositivi vicini").performScrollTo().performClick()
+        assertEquals(listOf("switch true"), did)
+        on.value = true
+        around.value = NearbyState(looking = true)
+        onNodeWithText("Cerco stanze qui vicino…").performScrollTo().assertIsDisplayed()
+        around.value = NearbyState(problem = NearbyProblem.OFF)
+        onNodeWithText("Il Bluetooth è spento: accendilo per trovarvi.").performScrollTo().assertIsDisplayed()
+        onNodeWithText("Apri impostazioni Bluetooth").performScrollTo().performClick()
+        around.value = NearbyState(problem = NearbyProblem.MISSING)
+        onNodeWithText("Apri impostazioni Bluetooth").assertDoesNotExist()
+        around.value = NearbyState(listOf(NearbyRoom("ABC234", "Luca", 3), NearbyRoom("ZX9K2M", "", 1)), looking = true)
+        onNodeWithText("Persone nella stanza: 3").performScrollTo().assertIsDisplayed()
+        onNodeWithText("C'è una stanza qui vicino").assertIsDisplayed()
+        picture("room-nearby")
+        onNodeWithText("Luca ascolta musica qui vicino").performClick()
+        assertEquals(listOf("switch true", "settings", "enter ABC234"), did)
+        // Whoever holds a room has the switch too; a guest isn't the one who invites.
+        state.value = RoomState(room)
+        onNodeWithText("Dispositivi vicini").performScrollTo().assertIsDisplayed()
+        picture("room-holder-nearby")
+        state.value = RoomState(room.copy(me = 2))
+        onNodeWithText("Dispositivi vicini").assertDoesNotExist()
+    }
+
+    @Test
+    fun aRoomNextDoorIsOnlyOffered() = runDesktopComposeUiTest(width = 900, height = 300) {
+        val did = mutableListOf<String>()
+        setContent {
+            SeaglassTheme {
+                Column(Modifier.fillMaxSize().background(LocalPalette.current.page).padding(40.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    NearbyCard(NearbyRoom("ABC234", "Luca", 2), onEnter = { did += "enter" }, onDismiss = { did += "no" })
+                    NearbyCard(NearbyRoom("ZX9K2M", "Un nome piuttosto lungo, di quaranta car", 2), onEnter = {}, onDismiss = {})
+                }
+            }
+        }
+        onNodeWithText("Luca ascolta musica qui vicino").assertIsDisplayed()
+        onAllNodesWithText("Entra")[0].performClick()
+        onAllNodesWithText("Non ora")[0].performClick()
+        assertEquals(listOf("enter", "no"), did)
+        waitForIdle()
+        System.getenv("SEAGLASS_RENDERS")?.takeIf { it.isNotBlank() }?.let {
+            ImageIO.write(onNode(androidx.compose.ui.test.isRoot()).captureToImage().toAwtImage(), "png", File(File(it).apply { mkdirs() }, "room-card.png"))
+        }
     }
 
     @Test

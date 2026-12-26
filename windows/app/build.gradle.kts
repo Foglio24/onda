@@ -128,6 +128,8 @@ compose.desktop {
             description = "Seaglass"
             vendor = "Seaglass"
             includeAllModules = true
+            // Beside the app: seaglass-nearby.exe, which windows.yml builds from windows/nearby into this folder.
+            appResourcesRootDir.set(layout.buildDirectory.dir("app-resources"))
             windows {
                 iconFile.set(project.file("src/main/resources/icon.ico"))
             }

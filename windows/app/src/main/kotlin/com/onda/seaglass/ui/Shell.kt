@@ -199,6 +199,7 @@ fun Shell() {
                 }
             }
         }
+        NearbyOffer()
         AddToPlaylistDialog()
         SaveToDialog()
         PremiumDialog()

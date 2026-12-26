@@ -72,6 +72,28 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Seaglass for Windows $version"
 
+      # The rooms nearby over Bluetooth: a small program beside the app (see windows/nearby/nearby.cpp), with the C++
+      # runtime inside it. A runner has no Bluetooth: its check reads its own beacon back and says there's none.
+      - name: Build the Bluetooth helper
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { Write-Error "No Visual C++"; exit 1 }
+          $out = "$PWD\windows\app\build\app-resources\windows-x64"
+          New-Item -ItemType Directory -Force -Path $out, build-nearby | Out-Null
+          @"
+          call "$vs\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cl /nologo /std:c++20 /EHsc /O2 /MT /W4 /utf-8 /DUNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX windows\nearby\nearby.cpp /Fobuild-nearby\ /Fe"$out\seaglass-nearby.exe" /link /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup windowsapp.lib
+          "@ | Out-File -Encoding ascii build-nearby\build.bat
+          cmd /c build-nearby\build.bat
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$out\seaglass-nearby.exe" --self-test | Out-String | Write-Host
+          if ($LASTEXITCODE -ne 0) { Write-Error "Its check failed ($LASTEXITCODE)"; exit 1 }
+          # Told as the app tells it, and over with its input.
+          $said = "scan`nannounce ABC234`nrest`nquiet`n" | & "$out\seaglass-nearby.exe" | Out-String
+          Write-Host $said
+          if ($LASTEXITCODE -ne 0 -or $said -notmatch '(?m)^radio (on|off|missing|denied)') { Write-Error "It doesn't answer ($LASTEXITCODE)"; exit 1 }
+
       - name: Build the app image
         working-directory: windows
         shell: bash
@@ -111,6 +133,7 @@ jobs:
           $test = Start-Process -FilePath $app -ArgumentList '--self-test' -Wait -PassThru
           Get-Content selftest.txt
           if ($test.ExitCode -ne 0) { Write-Error "Self-test exit code $($test.ExitCode)"; exit 1 }
+          if (-not (Select-String -Path selftest.txt -Pattern 'Bluetooth helper' -Quiet)) { Write-Error "The self-test didn't find the Bluetooth helper"; exit 1 }
           $uninstall = Start-Process -FilePath "$env:LOCALAPPDATA\Programs\Seaglass\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           Start-Sleep -Seconds 3
           if (Test-Path $app) { Write-Error "Still there after uninstalling"; exit 1 }

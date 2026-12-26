@@ -16,6 +16,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.res.useResource
 import androidx.compose.ui.unit.DpSize
@@ -91,6 +92,7 @@ fun main(args: Array<String>) {
     connectListenBrainz()
     AppUpdater.start()
     com.onda.seaglass.data.NewReleases.start()
+    ListenTogether.startNearby()
     WindowsIntegration.startMediaKeys()
     args.firstOrNull { it.startsWith(Account.CALLBACK) }?.let(Account::handleCallback)
     args.firstOrNull { it.startsWith(ListenTogether.LINK) }?.let { ListenTogether.invite(it.take(100)) }
@@ -181,6 +183,11 @@ fun main(args: Array<String>) {
             },
         ) {
             LaunchedEffect(Unit) { window.minimumSize = Dimension(980, 640) }
+            // "Dispositivi vicini": a look around when the user comes to the window.
+            val focused = LocalWindowInfo.current.isWindowFocused
+            LaunchedEffect(focused, visible, windowState.isMinimized) {
+                if (!visible || windowState.isMinimized) ListenTogether.windowInFront(false) else if (focused) ListenTogether.windowInFront(true)
+            }
             SeaglassTheme { Shell() }
         }
     }
