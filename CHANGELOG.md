@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.55.2 (2026-12-26)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.7.
+
 ## 1.55.1 (2026-12-26)
 
 TestFlight's version (see 1.54.0) with everything new in 1.53.6.
@@ -23,6 +27,19 @@ TestFlight's version (see 1.54.0) with everything new in 1.53.5.
 
 ### Changed
 - **A version for TestFlight's public link**, made for Apple's review: it streams only, without saving music for offline listening, and has nothing to buy, with every feature open to everyone. The version on GitHub and AltStore stays complete, downloads and Premium included.
+
+## 1.53.7 (2026-12-26)
+
+### Added
+- **Spotify playlists imported with a link stay in sync.** Paste the link of a public playlist and that's all: songs added or removed on Spotify change here too, with no Spotify account. It happens when Seaglass is open: at most once an hour for playlists of fewer than 100 songs, every six hours for longer ones, or with "Sincronizza ora". What you do here stays: a song you add isn't removed, and one you remove doesn't come back.
+- **Playlists of more than 100 songs come in whole from a link.** Spotify's page shows the first 100; Seaglass reads the others from its web player.
+- A playlist you had already imported from a link is linked when you paste the link again, without a second copy. The ones from your account keep syncing without signing in, if they are public.
+
+### Fixed
+- **"YouTube Music non accetta altre richieste per ora (403)" while importing.** YouTube Music answers so many searches and then refuses them all for a while. Seaglass now asks for fewer at a time, doesn't look up again the songs you already have, waits longer if it is refused again, and **looks up the missing songs by itself** when the wait is over, while it is open: it says from what time. The page to choose an alternative does the same.
+- "1 playlist importate" is now said properly.
+- A Spotify playlist that can't be read any more, because it became private or was deleted, says so and stays as it is.
+- Importing a playlist from your Spotify account no longer links it to an earlier import that only has the same name.
 
 ## 1.53.6 (2026-12-26)
 
