@@ -33,7 +33,11 @@ import java.util.concurrent.TimeUnit
 object SpotifyBrowser {
     private const val HOME = "https://open.spotify.com/"
     private const val LIBRARY = "https://open.spotify.com/collection/playlists"
-    private val LOGIN = "https://accounts.spotify.com/login?continue=" + java.net.URLEncoder.encode(HOME, Charsets.UTF_8)
+    /**
+     * Spotify's form with email and password. Without "allow_password" its page sends a code by email first, and on Android
+     * that was refused before any code went out; "Log in without password" in the form leads to the other ways in.
+     */
+    private val LOGIN = "https://accounts.spotify.com/login?allow_password=1&continue=" + java.net.URLEncoder.encode(HOME, Charsets.UTF_8)
 
     val profile: File get() = File(Paths.local, "Spotify")
 
