@@ -139,6 +139,8 @@ object Prefs {
     val leftPanelWidth = double("ui.leftWidth", 300.0)
     val rightPanelWidth = double("ui.rightWidth", 340.0)
     /** The right panel ("now", "queue", "lyrics" or "none"), as it was left. */
+    /** The name the others see in "Ascolta insieme"; empty until one is typed. */
+    val roomName = Setting("room.name", "") { s, k, d -> s.string(k) ?: d }
     val rightPanel = Setting("ui.rightPanel", "now") { s, k, d -> s.string(k) ?: d }
 
     /** "Fonte dei testi": "auto" (LRCLIB, then YouTube Music), "lrclib" or "youtube". */

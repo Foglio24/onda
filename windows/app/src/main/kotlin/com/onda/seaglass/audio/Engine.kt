@@ -386,12 +386,18 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
      * another without a crossfade or a mix (both would change the speed while heard).
      */
     @Volatile var tempo = 1.0
+    /**
+     * A room's speed ("Ascolta insieme"): the song a few hundredths faster or slower, the pitch always kept, so that
+     * this device gets back in step with the others. Counts only while [tempo] is 1.
+     */
+    @Volatile var trim = 1.0
     /** Tempo's key lock: on, the speed changes with the pitch kept (time-stretched); off, as a turntable. */
     @Volatile var keyLock = true
 
     private val stretch = TimeStretch()
-    /** The deck the stretcher is reading (a new song starts it afresh). */
-    private var stretchDeck: Deck? = null
+    /** The deck the stretcher is reading (a new song starts it afresh), and the seek its frames come from. */
+    @Volatile private var stretchDeck: Deck? = null
+    private var stretchSeek = 0
     private val stretchScratch = FloatArray(BLOCK * 2)
     private val stretchSource = TimeStretch.Frames { into, offset, max ->
         val deck = stretchDeck ?: return@Frames 0
@@ -423,8 +429,8 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
         start()
     }
 
-    /** Plays [deck] now, dropping what was playing (and anything queued after it). */
-    fun play(deck: Deck) {
+    /** Plays [deck] now, dropping what was playing (and anything queued after it); not [playing]: it waits, ready. */
+    fun play(deck: Deck, playing: Boolean = true) {
         val old = current
         val queued = next
         nextTransition = null
@@ -435,7 +441,7 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
         current = deck
         fading = false
         flushRequested = true
-        playing = true
+        this.playing = playing
         if (old != null) events.execute { old.close() }
         if (queued != null && queued !== deck) events.execute { queued.close() }
     }
@@ -562,7 +568,9 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
         get() {
             val deck = current ?: return 0.0
             val delay = (sink?.pendingFrames ?: 0) / Decoder.RATE.toDouble()
-            return maxOf(0.0, deck.position - if (playing) delay else 0.0)
+            // What the stretcher has read ahead isn't heard yet either.
+            val ahead = if (stretchDeck === deck && !deck.seeking) stretch.ahead / Decoder.RATE.toDouble() else 0.0
+            return maxOf(0.0, deck.position - ahead - if (playing) delay else 0.0)
         }
 
     /** The output can't be opened (no device): the player says so. */
@@ -658,7 +666,7 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
         }
         val following = next
         var planned = nextTransition
-        val speed = tempo
+        val speed = tempo.takeIf { it != 1.0 } ?: trim
         // Frames this block may take before the mix has to start (so it starts on its very frame).
         var limit = BLOCK
         if (!fading && following != null && speed == 1.0 && planned != null) {
@@ -712,15 +720,28 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
         // During a crossfade, as much of each as both have (see renderPlanned).
         val want = if (fading && following != null) minOf(BLOCK, deck.available(rate), following.available(1.0)) else limit
         if (want <= 0) return 0
-        val frames = if (speed != 1.0 && !fading && keyLock) {
-            if (stretchDeck !== deck) {
+        if (stretchDeck != null && (stretchDeck !== deck || stretchSeek != deck.seekGeneration)) {
+            // Another song, or another place in it: what was read ahead belongs to neither.
+            stretch.reset()
+            stretchDeck = null
+        }
+        val stretches = speed != 1.0 && !fading && (keyLock || tempo == 1.0)
+        val frames = if (stretches) {
+            if (stretchDeck == null) {
                 stretch.reset()
+                stretchSeek = deck.seekGeneration
                 stretchDeck = deck
             }
-            stretch.process(scratch, want, speed, stretchSource)
+            val got = stretch.process(scratch, want, speed, stretchSource)
+            // The song's last frames, too few for a window.
+            if (got == 0 && deck.finished) stretch.drain(scratch, want) else got
+        } else if (stretchDeck != null && !fading) {
+            // Back at the song's own speed: first what the stretcher had read ahead, so nothing is skipped.
+            val got = stretch.drain(scratch, want)
+            if (got < want) stretchDeck = null
+            if (got > 0) got else deck.readAt(scratch, want, if (speed != 1.0) speed else rate)
         } else if (speed != 1.0 && !fading) {
             // Without the key lock: faster is higher, slower is lower, as on a turntable.
-            stretchDeck = null
             deck.readAt(scratch, want, speed)
         } else {
             stretchDeck = null
@@ -751,7 +772,7 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
             mix[frame * 2] = scratch[frame * 2] * deck.gain
             mix[frame * 2 + 1] = scratch[frame * 2 + 1] * deck.gain
         }
-        if (frames < BLOCK && deck.finished) {
+        if (frames < BLOCK && deck.finished && (stretchDeck == null || stretch.ahead == 0)) {
             if (following != null && following.isReady) {
                 // Gapless: the next song goes on in the same block.
                 val more = following.readAt(scratch2, BLOCK - frames, 1.0)

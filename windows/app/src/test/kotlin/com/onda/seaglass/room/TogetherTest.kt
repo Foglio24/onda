@@ -1,0 +1,128 @@
+package com.onda.seaglass.room
+
+import org.junit.Assume.assumeTrue
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.File
+import java.nio.file.Files
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Two of the app's real players, each in its own process, in a room of the real service run locally:
+ *
+ *     cd server/account && node test/serve.mjs      (prints the address)
+ *     SEAGLASS_ROOMS=http://localhost:PORT ./gradlew test --tests '*TogetherTest'
+ *
+ * Without that address the check is skipped.
+ */
+class TogetherTest {
+    private class Peer(val name: String, address: String) : AutoCloseable {
+        private val home = Files.createTempDirectory("seaglass-$name").toFile()
+        private val process = ProcessBuilder(
+            File(System.getProperty("java.home"), "bin/java").path, "-cp", System.getProperty("java.class.path"), "-Djava.awt.headless=true",
+            "-Dseaglass.home=$home", "-Dseaglass.headless=true", "-Dseaglass.rooms=$address", "com.onda.seaglass.room.RoomPeer",
+        ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        private val output: BufferedReader = process.inputStream.bufferedReader()
+        private val input: BufferedWriter = process.outputStream.bufferedWriter()
+
+        init {
+            while (output.readLine() != "ready") Unit
+        }
+
+        fun tell(text: String): State {
+            input.write(text + "\n")
+            input.flush()
+            while (true) {
+                val words = output.readLine()?.split(' ') ?: error("$name ended")
+                if (words.size == 11) return State(
+                    words[0].toInt(), words[1].toDouble(), words[2].toDouble(), words[3] == "true", words[4], words[5] == "true", words[6].toIntOrNull() ?: 0,
+                    words[7] == "true", words[8].toInt(), words[9], words[10].toDouble(),
+                )
+            }
+        }
+
+        val state get() = tell("state")
+
+        override fun close() {
+            runCatching { input.close() }
+            process.destroy()
+            home.deleteRecursively()
+        }
+    }
+
+    /** [offset]: the place in the song less the time of day, the same for two players in step. */
+    private data class State(
+        val index: Int, val offset: Double, val place: Double, val playing: Boolean, val code: String, val holds: Boolean, val people: Int,
+        val connected: Boolean, val queue: Int, val end: String, val rate: Double,
+    )
+
+    private fun until(what: String, seconds: Double, now: () -> Any = {}, condition: () -> Boolean) {
+        val end = System.nanoTime() + (seconds * 1e9).toLong()
+        while (!condition()) {
+            assertTrue(System.nanoTime() < end, "$what ${now()}")
+            Thread.sleep(50)
+        }
+    }
+
+    @Test
+    fun twoPlayersKeepInStep() {
+        val address = System.getenv("SEAGLASS_ROOMS")
+        assumeTrue("no local service", address != null)
+        Peer("anna", address!!).use { anna ->
+            Peer("bruno", address).use { bruno ->
+                fun apart(): Double {
+                    val a = anna.state
+                    val b = bruno.state
+                    return if (a.index == b.index) abs(a.offset - b.offset) else 99.0
+                }
+                /** How far apart they are, the middle of a second's readings, once settled. */
+                fun together(what: String) {
+                    until("$what: never together", 15.0, { "${apart()} s, ${anna.state}, ${bruno.state}" }) { anna.state.playing && bruno.state.playing && apart() < 0.06 && bruno.state.rate == 1.0 }
+                    val readings = List(20) { Thread.sleep(50); apart() }.sorted()
+                    println("%s: %.0f ms apart (at most %.0f)".format(what, readings[10] * 1000, readings.last() * 1000))
+                    assertTrue(readings[10] < 0.045, "$what: ${readings[10]} s apart")
+                }
+                anna.tell("play 0")
+                until("Anna's song starts", 10.0) { anna.state.place > 2 }
+                anna.tell("open Anna")
+                until("the room opens", 10.0) { anna.state.code != "null" }
+                val code = anna.state.code
+                assertTrue(anna.state.holds)
+                bruno.tell("join $code Bruno")
+                until("Bruno is in", 10.0) { bruno.state.people == 2 && bruno.state.queue == 4 }
+                together("on joining")
+                bruno.tell("toggle")
+                until("both paused", 3.0) { !anna.state.playing && !bruno.state.playing }
+                Thread.sleep(700)
+                assertTrue(abs(anna.state.place - bruno.state.place) < 0.05, "paused at the same place: ${anna.state.place} and ${bruno.state.place}")
+                bruno.tell("toggle")
+                together("after a pause of the guest's")
+                bruno.tell("seek 32")
+                until("the jump is heard by both", 4.0) { anna.state.place > 32 && bruno.state.place > 32 }
+                together("after a jump")
+                until("the song ends for both", 14.0) { anna.state.index == 1 && bruno.state.index == 1 }
+                together("in the next song")
+                anna.tell("hiccup")
+                Thread.sleep(1_500)
+                anna.tell("carry-on")
+                together("after the holder's network stopped for a while")
+                bruno.tell("remove 3")
+                until("a song less for both", 3.0) { anna.state.queue == 3 && bruno.state.queue == 3 }
+                anna.tell("next")
+                until("the next song for both", 4.0) { anna.state.index == 2 && bruno.state.index == 2 }
+                together("after the holder's Next")
+                anna.tell("leave")
+                until("Bruno holds the room", 4.0) { bruno.state.holds && bruno.state.people == 1 }
+                assertTrue(bruno.state.playing && anna.state.playing, "the music goes on for both")
+                assertEquals("LEFT", anna.state.end)
+                anna.tell("join $code Anna")
+                until("Anna is back", 6.0) { anna.state.people == 2 }
+                assertTrue(!anna.state.holds)
+                together("the other way round")
+            }
+        }
+    }
+}

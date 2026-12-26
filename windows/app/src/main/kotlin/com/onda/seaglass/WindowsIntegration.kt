@@ -5,6 +5,7 @@ import com.onda.seaglass.audio.Player
 import com.onda.seaglass.core.Log
 import com.onda.seaglass.core.Paths
 import com.onda.seaglass.core.Prefs
+import com.onda.seaglass.room.ListenTogether
 import com.onda.seaglass.update.AppUpdater
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Advapi32Util
@@ -51,7 +52,7 @@ object WindowsIntegration {
                 runCatching {
                     Socket(InetAddress.getLoopbackAddress(), port).use { socket ->
                         socket.getOutputStream().bufferedWriter().apply {
-                            write((args.firstOrNull { it.startsWith(Account.CALLBACK) } ?: "show") + "\n")
+                            write((args.firstOrNull { it.startsWith(Account.CALLBACK) || it.startsWith(ListenTogether.LINK) } ?: "show") + "\n")
                             flush()
                         }
                     }
@@ -67,9 +68,11 @@ object WindowsIntegration {
             while (!listener.isClosed) {
                 val socket = runCatching { listener.accept() }.getOrNull() ?: continue
                 val line = runCatching { socket.use { it.getInputStream().bufferedReader().readLine() } }.getOrNull() ?: continue
-                // Only two messages: show the window, or the account page's sign-in link (checked there).
+                // Only three messages: show the window, the account page's sign-in link (checked there), or a room's
+                // link (only its code is read, and the app asks before joining).
                 SwingUtilities.invokeLater {
                     if (line.startsWith(Account.CALLBACK)) Account.handleCallback(line.take(4096))
+                    if (line.startsWith(ListenTogether.LINK)) ListenTogether.invite(line.take(100))
                     showWindow()
                 }
             }
@@ -80,6 +83,7 @@ object WindowsIntegration {
     /** Ends the app: installs a downloaded update first when automatic updates are on. */
     fun quit() {
         if (Prefs.autoUpdate.value) runCatching { AppUpdater.installNow() }
+        runCatching { ListenTogether.shutdown() }
         runCatching { Player.shutdown() }
         runCatching { server?.close() }
         runCatching { lock?.release() }

@@ -41,6 +41,7 @@ import com.onda.seaglass.data.ListenBrainz
 import com.onda.seaglass.data.LocalMusic
 import com.onda.seaglass.data.NowPlayingLyrics
 import com.onda.seaglass.data.Recommendations
+import com.onda.seaglass.room.ListenTogether
 import com.onda.seaglass.ui.Nav
 import com.onda.seaglass.ui.Route
 import com.onda.seaglass.ui.SeaglassTheme
@@ -92,6 +93,7 @@ fun main(args: Array<String>) {
     com.onda.seaglass.data.NewReleases.start()
     WindowsIntegration.startMediaKeys()
     args.firstOrNull { it.startsWith(Account.CALLBACK) }?.let(Account::handleCallback)
+    args.firstOrNull { it.startsWith(ListenTogether.LINK) }?.let { ListenTogether.invite(it.take(100)) }
     // Started with Windows: only in the notification area until the user opens it.
     val background = "--background" in args
     val icon = BitmapPainter(useResource("icon.png", ::loadImageBitmap))

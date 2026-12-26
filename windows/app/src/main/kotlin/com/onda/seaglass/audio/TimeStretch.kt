@@ -4,8 +4,9 @@ package com.onda.seaglass.audio
  * Plays a song faster or slower with its pitch kept (Tempo's key lock, as on the iPhone), by
  * WSOLA: overlapping windows of the song are laid one after the other at the output's pace, each
  * taken from where the song would be at that speed, moved by up to [TOLERANCE] samples to where it
- * best continues the window before (so the waveform never breaks). For the audio thread: every
- * buffer is allocated here, once.
+ * best continues the window before (so the waveform never breaks). It starts on the song as it is
+ * and, back at the song's own speed, gives back what it had read ahead ([drain]), so a change of
+ * speed is never heard as a break or a skip. For the audio thread: every buffer is allocated here, once.
  */
 class TimeStretch {
     /** Where the song's frames come from (no boxing: called on the audio thread). */
@@ -38,6 +39,15 @@ class TimeStretch {
     private var readyFrames = 0
     private var readyOffset = 0
 
+    /** Song frames read but not heard yet: the song's place is this far behind its reading. */
+    @Volatile var ahead = 0
+        private set
+
+    private fun measure() {
+        val heard = if (previous < 0) inputStart else previous + readyOffset
+        ahead = (inputStart + inputFrames - heard).toInt().coerceAtLeast(0)
+    }
+
     fun reset() {
         inputFrames = 0
         inputStart = 0
@@ -46,6 +56,43 @@ class TimeStretch {
         overlap.fill(0f)
         readyFrames = 0
         readyOffset = 0
+        ahead = 0
+    }
+
+    /**
+     * Back at the song's own speed: up to [frames] of the frames read ahead, as they are, going on exactly from
+     * what was heard. Fewer than asked: there are no more, and the song goes on from its source.
+     */
+    fun drain(into: FloatArray, frames: Int): Int {
+        val out = minOf(frames, readyFrames - readyOffset)
+        System.arraycopy(ready, readyOffset * 2, into, 0, out * 2)
+        readyOffset += out
+        var count = 0
+        if (out < frames) {
+            if (previous >= 0) {
+                // The song's own frames after the last window's finished half; a change of speed can start again from them.
+                val from = (previous + HOP - inputStart).toInt().coerceIn(0, inputFrames)
+                dropInput(from)
+                inputStart = 0
+                analysis = 0.0
+                previous = -1
+                overlap.fill(0f)
+                readyFrames = 0
+                readyOffset = 0
+            }
+            count = minOf(frames - out, inputFrames)
+            System.arraycopy(input, 0, into, out * 2, count * 2)
+            dropInput(count)
+            inputStart = 0
+        }
+        measure()
+        return out + count
+    }
+
+    private fun dropInput(frames: Int) {
+        System.arraycopy(input, frames * 2, input, 0, (inputFrames - frames) * 2)
+        inputFrames -= frames
+        inputStart += frames
     }
 
     /**
@@ -64,6 +111,7 @@ class TimeStretch {
             }
             if (!step(tempo, source)) break
         }
+        measure()
         return out
     }
 
@@ -99,6 +147,13 @@ class TimeStretch {
         }
         // Lay the window, hand out the finished half, move on.
         val offset = (best - inputStart).toInt()
+        // The first one: over the falling half of a window before it, so the song begins as it is and not from silence.
+        if (previous < 0) {
+            for (i in 0 until HOP) {
+                overlap[i * 2] = input[(offset + i) * 2] * hann[HOP + i]
+                overlap[i * 2 + 1] = input[(offset + i) * 2 + 1] * hann[HOP + i]
+            }
+        }
         for (i in 0 until WINDOW) {
             val w = hann[i]
             overlap[i * 2] += input[(offset + i) * 2] * w
@@ -124,11 +179,7 @@ class TimeStretch {
         // Frames before the earliest a window can still use are dropped.
         val keepFrom = minOf(Math.round(analysis) - TOLERANCE, if (previous >= 0) previous + HOP else Long.MAX_VALUE)
         val drop = (keepFrom - inputStart).toInt()
-        if (drop > 0 && drop <= inputFrames) {
-            System.arraycopy(input, drop * 2, input, 0, (inputFrames - drop) * 2)
-            inputFrames -= drop
-            inputStart += drop
-        }
+        if (drop > 0 && drop <= inputFrames) dropInput(drop)
         while (inputStart + inputFrames < end) {
             val room = INPUT - inputFrames
             if (room <= 0) return false
