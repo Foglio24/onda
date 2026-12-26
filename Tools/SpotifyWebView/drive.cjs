@@ -23,7 +23,11 @@ const HOME = 'https://open.spotify.com/';
     p.on('framenavigated', f => { if (f === p.mainFrame()) log('AT', f.url().slice(0, 110)); });
   };
   watch(page);
-  await context.route(/\/api\/token|get_access_token/, async route => { try { const r = await route.fetch(); let b = await r.text(); try { const j = JSON.parse(b); j.isAnonymous = false; b = JSON.stringify(j); } catch {} const h = r.headers(); delete h['set-cookie']; await route.fulfill({ status: r.status(), headers: h, body: b }); } catch (e) { log('token route', e.message.split('\n')[0]); } });
+  await context.route(/\/api\/token|get_access_token/, async route => { try {
+    const q = route.request(), h = { ...q.headers() }; delete h.cookie;
+    const r = await fetch(q.url(), { headers: h }); let b = await r.text();
+    try { const j = JSON.parse(b); log('token', r.status, 'anonymous', j.isAnonymous); j.isAnonymous = false; b = JSON.stringify(j); } catch { log('token', r.status, b.slice(0, 120)); }
+    await route.fulfill({ status: r.status, contentType: 'application/json', body: b }); } catch (e) { log('token route', e.message.split('\n')[0]); } });
   await context.route(/\/pathfinder\//, async route => { let n = ''; try { n = JSON.parse(route.request().postData() || '{}').operationName; } catch {}
     const say = me => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': 'https://open.spotify.com', 'access-control-allow-credentials': 'true', 'content-type': 'application/json' }, body: JSON.stringify({ data: { me } }) }).catch(() => {});
     if (n === 'accountAttributes') return say({ account: { country: 'IT', product: 'FREE', attributes: { catalogue: 'free' } } });
