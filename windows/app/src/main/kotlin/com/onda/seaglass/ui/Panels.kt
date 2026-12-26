@@ -820,7 +820,7 @@ fun FullPlayer() {
 
 /** Classico's and Onda's: all the controls on one row, or on two in a narrow window, where they would overlap. */
 @Composable
-private fun RowControls(mix: String?, ink: Color, light: Boolean) {
+internal fun RowControls(mix: String?, ink: Color, light: Boolean) {
     val others = @Composable { modifier: Modifier ->
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             SideButtons(light, disc = false)
@@ -835,7 +835,8 @@ private fun RowControls(mix: String?, ink: Color, light: Boolean) {
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        if (maxWidth >= 1120.dp) {
+        // Half of the controls in the middle and all of the buttons on their right, twice.
+        if (maxWidth >= 1400.dp) {
             NextMix(mix, ink, Modifier.align(Alignment.CenterStart))
             Box(Modifier.align(Alignment.Center)) { Controls(small = false, light = light) }
             others(Modifier.align(Alignment.CenterEnd))
@@ -877,7 +878,7 @@ private fun SideButtons(light: Boolean, disc: Boolean) {
  * glass, where what is on sits on a lighter disc. In a narrow window the capsule goes under the controls.
  */
 @Composable
-private fun SeaglassControls(mix: String?) {
+internal fun SeaglassControls(mix: String?) {
     val state by Player.state.collectAsState()
     val capsule = @Composable { modifier: Modifier ->
         Row(
