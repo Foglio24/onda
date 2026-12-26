@@ -211,3 +211,8 @@ input.code { font-size: 24px; letter-spacing: 0.4em; font-variant-numeric: tabul
 .text ul { margin: 0 0 12px; padding-left: 20px; }
 .text li { margin-bottom: 8px; }
 .text a { color: inherit; }
+
+/* The page behind a room's link (room.html). */
+.room { text-align: center; }
+.room-code { font-size: 44px; font-weight: 800; letter-spacing: 0.14em; margin: 24px 0 20px; padding-left: 0.14em; font-variant-numeric: tabular-nums; }
+.room-action { margin: 0 0 16px; }

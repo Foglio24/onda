@@ -22,7 +22,8 @@ export async function standIn(handler) {
   return { address: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
 }
 
-export async function startService(bindings = {}) {
+/** `secure`: over HTTPS, as the page's cookies need; the rooms' sockets are opened without (Node wouldn't trust the certificate). */
+export async function startService(bindings = {}, { secure = true } = {}) {
   const state = mkdtempSync(join(tmpdir(), "seaglass-account-"));
   const wrangler = join(root, "node_modules", ".bin", "wrangler");
   const quiet = { cwd: root, env: { ...process.env, CI: "1" } };
@@ -58,7 +59,7 @@ export async function startService(bindings = {}) {
       AUTH_EMAIL_READY: text("true"),
       ...bindings,
     },
-    dev: { persist: state, server: { port: 0, secure: true }, inspector: false, logLevel: "error" },
+    dev: { persist: state, server: { port: 0, secure }, inspector: false, logLevel: "error" },
   });
 
   /** A request to the Worker. `cookies` is a jar (Map) that Set-Cookie updates. */
@@ -87,6 +88,8 @@ export async function startService(bindings = {}) {
 
   return {
     call, sql, emails,
+    /** Where the Worker listens on this machine. */
+    address: async () => (await worker.url).origin,
     lastEmail: () => emails.at(-1),
     async stop() {
       await worker.dispose();

@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const results = await Promise.all(["run.mjs", "developer.mjs", "data.mjs"].map((file) => new Promise((resolve) => {
+const results = await Promise.all(["run.mjs", "developer.mjs", "data.mjs", "rooms.mjs"].map((file) => new Promise((resolve) => {
   const child = spawn(process.execPath, [fileURLToPath(new URL(file, import.meta.url))], { stdio: ["ignore", "pipe", "pipe"] });
   let output = "";
   child.stdout.on("data", (chunk) => { output += chunk; });
