@@ -311,38 +311,42 @@ fun RoomInvitation(onJoined: () -> Unit) {
 fun RoomInvitation(code: String, glimpse: Result<RoomGlimpse?>?, name: String, inRoom: Boolean, onJoin: (String) -> Unit, onDismiss: () -> Unit) {
     var typed by rememberSaveable { mutableStateOf(name) }
     val room = glimpse?.getOrNull()
-    val gone = glimpse?.isSuccess == true && room == null
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogColor,
         icon = { Icon(Icons.Rounded.Group, null, Modifier.size(34.dp), tint = LocalAccent.current) },
         title = { Text(tr("Ascolta insieme"), textAlign = TextAlign.Center) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    when {
-                        glimpse == null -> tr("Cerco la stanza %@…", code)
-                        gone -> tr("Questa stanza non c'è più: chiedi un nuovo link.")
-                        room == null -> tr("Connessione non riuscita. Controlla la rete e riprova.")
-                        room.full -> tr("Questa stanza è al completo.")
-                        room.host.isEmpty() -> tr("Vuoi entrare nella stanza %@?", code)
-                        else -> tr("%@ ti invita ad ascoltare insieme.", room.host)
-                    },
-                    color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Medium,
-                )
-                if (room?.full == false) {
-                    Text(
-                        if (inRoom) tr("Se entri, esci dalla stanza in cui sei ora.") else tr("Se entri, la musica che stai ascoltando lascia il posto a quella della stanza."),
-                        color = Secondary, fontSize = 15.sp,
-                    )
-                    NameField(typed) { typed = it }
-                }
-            }
-        },
+        text = { InvitationText(code, glimpse, inRoom, typed) { typed = it } },
         confirmButton = {
             if (room?.full == false) TextButton(onClick = { onJoin(typed) }, enabled = typed.isNotBlank()) { Text(tr("Entra nella stanza")) }
             else TextButton(onClick = onDismiss) { Text(tr("Chiudi")) }
         },
         dismissButton = { if (room?.full == false) TextButton(onClick = onDismiss) { Text(tr("Annulla")) } },
     )
+}
+
+/** What the invitation says of the room, and the name to join it with. */
+@Composable
+internal fun InvitationText(code: String, glimpse: Result<RoomGlimpse?>?, inRoom: Boolean, name: String, onName: (String) -> Unit) {
+    val room = glimpse?.getOrNull()
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            when {
+                glimpse == null -> tr("Cerco la stanza %@…", code)
+                glimpse.isFailure -> tr("Connessione non riuscita. Controlla la rete e riprova.")
+                room == null -> tr("Questa stanza non c'è più: chiedi un nuovo link.")
+                room.full -> tr("Questa stanza è al completo.")
+                room.host.isEmpty() -> tr("Vuoi entrare nella stanza %@?", code)
+                else -> tr("%@ ti invita ad ascoltare insieme.", room.host)
+            },
+            color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Medium,
+        )
+        if (room?.full == false) {
+            Text(
+                if (inRoom) tr("Se entri, esci dalla stanza in cui sei ora.") else tr("Se entri, la musica che stai ascoltando lascia il posto a quella della stanza."),
+                color = Secondary, fontSize = 15.sp,
+            )
+            NameField(name, onName)
+        }
+    }
 }
