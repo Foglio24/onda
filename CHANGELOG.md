@@ -8,6 +8,7 @@
 - A playlist you had already imported from a link is linked when you paste the link again, without a second copy. The ones from your account keep syncing without signing in, if they are public.
 
 ### Fixed
+- **On a slow connection, songs in Opus no longer stop after a few seconds.** The song played what had come first, half a minute or only seven seconds of it, then stayed silent without being paused, while in "Alta" (AAC) it went on. Seaglass asked for the rest in several large pieces at once, and none could be heard until it was whole. On a slow connection it now asks for one at a time and plays it as it comes, and picks up where it left off if the connection drops. On a fast one nothing changes.
 - **"YouTube Music non accetta altre richieste per ora (403)" while importing.** YouTube Music answers so many searches and then refuses them all for a while. Seaglass now asks for fewer at a time, doesn't look up again the songs you already have, waits longer if it is refused again, and **looks up the missing songs by itself** when the wait is over, while it is open: it says from what time. The page to choose an alternative does the same.
 - "1 playlist importate" is now said properly.
 - A Spotify playlist that can't be read any more, because it became private or was deleted, says so and stays as it is.

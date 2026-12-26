@@ -922,7 +922,7 @@ the owner asked, on 2026-12-23, for one release with everything (1.52.0). It is 
   cause is Opus on a slow line: after the first range (128 KB, 7 s, for a song made ready; else 512 KB, 26 s) `OpusStream` asked for four
   1 MB ranges at once, each heard only once whole, so below about 5 Mbit/s (1.3) the music ran out before any was in; after 8 s of
   silence AAC took over. Reproduced against a slow local server, not seen on that phone: "Ultimo ripiego su AAC" in Diagnostica would
-  tell (empty brackets: a slow line; 403: cut). Fixed for the version after 1.53.7 (`StreamLead`, one range at a time, played as it comes).
+  tell (empty brackets: a slow line; 403: cut). Fixed in 1.53.7 (`StreamLead`, one range at a time, played as it comes).
   Android reads one range at a time as it comes and never had it; Windows starts late on such a line (four pieces of 512 KB together
   before the first sound) but then goes on: read in the code, not measured.
   **The searches' 403 while importing is another matter**: they don't carry that code, and another app's user had every search
