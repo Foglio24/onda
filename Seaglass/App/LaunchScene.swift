@@ -1258,27 +1258,30 @@ enum LaunchScene {
             choose(engine, quality)
             player.play([song(kind, engine)], source: "Cut demo")
             let asked = Date()
-            var at = 0.0, moved = Date(), still = 0.0, stillAt = 0.0, back = 0.0, skipped = 0.0, furthest = 0.0, heard = Date()
+            var at = 0.0, moved = Date(), furthest = 0.0, heard = Date()
+            var steps: [CutStep] = [], looked = Date(), late = 0.0
             while Date().timeIntervalSince(asked) < 60, at < 28.5, player.errorMessage == nil {
                 try? await Task.sleep(for: .milliseconds(50))
+                late = max(late, Date().timeIntervalSince(looked))
+                looked = Date()
                 let now = player.progress.currentTime
                 guard now != at else { continue }
                 let since = Date().timeIntervalSince(moved)
                 // (A busy machine may take its time in the first second.)
                 if at > 1.5 {
-                    if since > still { (still, stillAt) = (since, at) }
-                    back = max(back, at - now)
-                    skipped = max(skipped, now - at - since)
+                    steps.append(CutStep(from: at, to: now, took: since, late: late))
                     if abs(now - at - since) > 0.6 {
-                        print(String(format: "cut: %.2f s after %.2f s, from %.2f to %.2f s, ", Date().timeIntervalSince(asked), since, at, now)
+                        print(String(format: "cut: %.2f s after %.2f s, from %.2f to %.2f s, the scene late by %.2f s, ",
+                                     Date().timeIntervalSince(asked), since, at, now, late)
                               + "\(player.isOnSeaglassEngine ? "Seaglass" : "Apple"), \(player.streamInfo ?? "-")")
                     }
                 }
                 // Another file of the song, at the same place, isn't music.
                 if now > furthest + 0.2 { (furthest, heard) = (now, Date()) }
-                (at, moved) = (now, Date())
+                (at, moved, late) = (now, Date(), 0)
             }
             let silence = Date().timeIntervalSince(heard)
+            let (still, stillAt, back, skipped) = CutStep.measure(steps)
             let right = format.map { still < limit && back < 0.3 && skipped < 0.6 && at >= 28.5 && player.streamInfo?.hasPrefix($0) == true }
                 ?? (player.errorMessage != nil && furthest > 10 && silence < limit && !player.isPlaying)
             if !right { failed = true }

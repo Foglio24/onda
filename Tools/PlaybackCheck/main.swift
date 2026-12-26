@@ -153,6 +153,22 @@ private struct PlaybackCheck {
         expect(cut.isEverySong, "three in a row: it is every song")
         cut.gaveUp()
         expect(cut.isEverySong && cut.inARow == 4, "and it stays so until one comes in whole")
+
+        // How the scene of the cut songs (Tools/CutScene) tells a position that came late from a stop: as measured on a busy Mac.
+        func step(_ from: Double, _ to: Double, after took: Double, late: Double = 0.06) -> CutStep {
+            CutStep(from: from, to: to, took: took, late: late)
+        }
+        let usual = [step(16.5, 16.75, after: 0.25), step(16.75, 17, after: 0.25)]
+        let held = CutStep.measure(usual + [step(17, 17.25, after: 0.89, late: 0.7), step(17.25, 18.1, after: 0.08), step(18.1, 18.35, after: 0.25)])
+        expect(held.still < 0.3 && held.skipped < 0.2 && held.back == 0, "music that went on while the main thread was held up neither stopped nor skipped")
+        let jumped = CutStep.measure(usual + [step(17, 17.25, after: 0.89), step(17.25, 18.1, after: 0.08)])
+        expect(jumped.still == 0.89 && jumped.at == 17 && jumped.skipped > 0.7, "with the scene on time, the same is a stop and music skipped")
+        let long = CutStep.measure(usual + [step(17, 17.25, after: 1.6, late: 1.5), step(17.25, 18.6, after: 0.08)])
+        expect(long.still == 1.6 && long.skipped > 0.7, "a second and more is a stop, however it came")
+        let stopped = CutStep.measure(usual + [step(17, 17.25, after: 0.89, late: 0.7), step(17.25, 17.5, after: 0.25)])
+        expect(stopped.still == 0.89, "a stop nothing makes up for stays one")
+        let skipped = CutStep.measure(usual + [step(17, 18, after: 0.25)]), back = CutStep.measure(usual + [step(17, 16, after: 0.25)])
+        expect(skipped.skipped == 0.75 && back.back == 1, "music skipped, and music heard twice")
         print("Playback checks passed: \(checks)")
     }
 }
