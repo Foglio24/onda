@@ -144,6 +144,8 @@ if [ "${3:-}" = "browse" ]; then
   shot mac-browse-account-welcome-small 7 account-welcome -theme.style classic -theme.mode light -SeaglassWindowSize 980x640
   # "Ascolta insieme" with a room made up in the app (see `DemoRoom`).
   shot mac-browse-room 7 together:in -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1280x820
+  shot mac-browse-room-near 8 together:near -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1280x820
+  shot mac-browse-room-card 8 together:card -theme.style seaglass -theme.mode light -SeaglassWindowSize 1280x820
   shot mac-browse-room-player 8 together:player -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1280x820
   shot mac-browse-room-player-small 8 together:player -theme.style classic -SeaglassWindowSize 960x640
   shot mac-browse-playlist-dark 8 library-playlist -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1440x900

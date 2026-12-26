@@ -87,6 +87,11 @@ if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   shot browse-room-in it 7 together:in -theme.style seaglass -theme.mode dark
   shot browse-room-in-light en 7 together:in -theme.style classic -theme.mode light
   shot browse-room-invite de 6 together:invite -theme.style onda -theme.mode dark
+  # A room next door, found over Bluetooth: in the page's list, and offered over the Home.
+  shot browse-room-near it 8 together:near -theme.style seaglass -theme.mode dark
+  shot browse-room-near-light de 8 together:near -theme.style classic -theme.mode light
+  shot browse-room-card it 8 together:card -theme.style seaglass -theme.mode dark
+  shot browse-room-card-light en 8 together:card -theme.style onda -theme.mode light
   shot browse-room-player it 7 together:player -theme.style seaglass
   shot browse-room-player-classic ru 7 together:player -theme.style classic
   shot browse-room-tempo it 8 together:player -SeaglassPanel tempo -theme.style seaglass
