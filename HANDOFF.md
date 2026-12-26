@@ -917,10 +917,14 @@ the owner asked, on 2026-12-23, for one release with everything (1.52.0). It is 
   of November 2026: up to 758 KB served, from 1 MiB on refused, https://github.com/ygelfand/LANovo/issues/29, who suspect YouTube
   asks that client for a proof-of-origin token, which `SECURITY.md` forbids). So how much is heard depends on the quality: about
   52 s of Opus 160, 65 s of AAC 128, 120 s of Opus 70, 171 s of AAC 48; and at the Opus qualities only the first 512 KB, about half
-  a minute, as the next range goes over the limit. It fits the owner's "non riuscivo a caricare le canzoni in Opus, poi ho cambiato la
-  qualità e lì andava" (2026-12-26), if that was "Risparmio": **which one, and whether songs reached their end, is still to ask**; at
-  "Alta" it would be something of Opus's own. The player gives up after AAC 128 and never tries the 48 kbps: proposed to the owner,
-  not built.
+  a minute, as the next range goes over the limit. The player gives up after AAC 128 and never tries the 48 kbps: not built.
+  **It isn't what the friend of the owner's had with Opus**: at "Alta" the songs reached their end (the owner, 2026-12-26). The likeliest
+  cause is Opus on a slow line: after the first range (128 KB, 7 s, for a song made ready; else 512 KB, 26 s) `OpusStream` asked for four
+  1 MB ranges at once, each heard only once whole, so below about 5 Mbit/s (1.3) the music ran out before any was in; after 8 s of
+  silence AAC took over. Reproduced against a slow local server, not seen on that phone: "Ultimo ripiego su AAC" in Diagnostica would
+  tell (empty brackets: a slow line; 403: cut). Fixed for the version after 1.53.7 (`StreamLead`, one range at a time, played as it comes).
+  Android reads one range at a time as it comes and never had it; Windows starts late on such a line (four pieces of 512 KB together
+  before the first sound) but then goes on: read in the code, not measured.
   **The searches' 403 while importing is another matter**: they don't carry that code, and another app's user had every search
   refused while songs played (https://github.com/ItzSkyeYT/InterTune/issues/531). In common they have the network and, on iPhone and
   Mac only, the cookies of `URLSession.shared` (not checked whether YouTube sets any there).
