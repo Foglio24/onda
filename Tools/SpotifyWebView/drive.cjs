@@ -6,6 +6,10 @@ const sh = c => { try { return execSync(c, { encoding: 'utf8', timeout: 60000 })
 const start = Date.now(), log = (...a) => console.log(((Date.now() - start) / 1000).toFixed(1).padStart(6), ...a);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const HOME = 'https://open.spotify.com/';
+// late: the first token of the computer's player is nobody's, as right after a sign-in; nobody: they all are; slow: its
+// script takes 40 s to come.
+const kase = process.argv[2]; let tokens = 0, held = false;
+const texts = () => { const x = sh('adb shell uiautomator dump /sdcard/w.xml >/dev/null; adb shell cat /sdcard/w.xml'); return [...x.matchAll(/text="([^"]+)"/g)].map(m => m[1]).join(' | '); };
 (async () => {
   const [device] = await _android.devices();
   device.setDefaultTimeout(60000);
@@ -26,13 +30,16 @@ const HOME = 'https://open.spotify.com/';
   await context.route(/\/api\/token|get_access_token/, async route => { try {
     const q = route.request(), h = { ...q.headers() }; delete h.cookie;
     const r = await fetch(q.url(), { headers: h }); let b = await r.text();
-    try { const j = JSON.parse(b); log('token', r.status, 'anonymous', j.isAnonymous); j.isAnonymous = false; b = JSON.stringify(j); } catch { log('token', r.status, b.slice(0, 120)); }
+    try { const j = JSON.parse(b); const computer = /X11/.test(h['user-agent'] || ''); if (computer) tokens++;
+      j.isAnonymous = kase === 'nobody' || (kase === 'late' && computer && tokens === 1); log('token', r.status, computer ? 'computer' : 'phone', 'anonymous', j.isAnonymous); b = JSON.stringify(j); } catch { log('token', r.status, b.slice(0, 120)); }
     await route.fulfill({ status: r.status, contentType: 'application/json', body: b }); } catch (e) { log('token route', e.message.split('\n')[0]); } });
   await context.route(/\/pathfinder\//, async route => { let n = ''; try { n = JSON.parse(route.request().postData() || '{}').operationName; } catch {}
     const say = me => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': 'https://open.spotify.com', 'access-control-allow-credentials': 'true', 'content-type': 'application/json' }, body: JSON.stringify({ data: { me } }) }).catch(() => {});
     if (n === 'accountAttributes') return say({ account: { country: 'IT', product: 'FREE', attributes: { catalogue: 'free' } } });
     if (n === 'profileAttributes') return say({ profile: { uri: 'spotify:user:tester', username: 'tester', name: 'Tester', avatar: null, accountId: null, socialHandle: null } });
+    if (n === 'libraryV3') return say({ libraryV3: { __typename: 'LibraryPage', totalCount: 1, items: [{ item: { data: { __typename: 'Playlist', uri: 'spotify:playlist:37i9dQZF1DXcBWIGoYBM5M', name: 'Prova del sito', ownerV2: { data: { name: 'Tester' } }, images: { items: [] } } } }] } });
     return route.continue().catch(() => {}); });
+  await context.route(/web-player\/web-player\.[0-9a-f]+\.js/, async route => { if (kase === 'slow' && !held) { held = true; log('script held'); await wait(40000); log('script let go'); } await route.continue().catch(() => {}); });
   // The pages themselves, asked for from here without the made-up sign-in, which Spotify would take back at once.
   await context.route(u => u.hostname === 'open.spotify.com', async route => {
     const r = route.request();
@@ -48,12 +55,9 @@ const HOME = 'https://open.spotify.com/';
   log('cookie', JSON.stringify(await cdp.send('Network.setCookie', { name: 'sp_dc', value: 'made-up', domain: '.spotify.com', path: '/', secure: true, httpOnly: true, sameSite: 'None', expires: Date.now() / 1000 + 86400 })));
   // As Spotify's own page does once someone is in.
   await page.evaluate(h => { location.href = h; }, HOME).catch(() => {});
-  for (let i = 0; i < 5; i++) { await wait(9000); await state('PLAYER'); }
-  sh('adb exec-out screencap -p > first.png');
-  const button = sh('adb shell uiautomator dump /sdcard/w.xml >/dev/null; adb shell cat /sdcard/w.xml');
-  log('on screen', [...button.matchAll(/text="([^"]+)"/g)].map(m => m[1]).join(' | ').slice(0, 400));
-  const at = button.match(/text="(?:Riprova|Try again|Retry)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-  if (at) { log('TAP again'); sh(`adb shell input tap ${(+at[1] + +at[3]) / 2} ${(+at[2] + +at[4]) / 2}`);
-    await wait(3000); const p2 = await (await device.webView({ pkg: 'com.onda.seaglass' })).page(); if (p2 !== page) watch(p2); await wait(36000); log('again', p2.url()); sh('adb exec-out screencap -p > second.png'); }
+  let seen = '';
+  for (let i = 0; i < 16; i++) { await wait(5000); await state('PLAYER'); seen = texts(); if (/libraryV3|Prova del sito|Riprova|Try again/.test(seen)) break; }
+  sh(`adb exec-out screencap -p > ${kase}.png`);
+  log('RESULT', kase, '|', seen.slice(0, 500));
   process.exit(0);
 })().catch(e => { console.log('failed', e); process.exit(1); });

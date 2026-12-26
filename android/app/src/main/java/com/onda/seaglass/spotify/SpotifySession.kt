@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.MutableContextWrapper
 import android.net.Uri
+import android.os.SystemClock
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
@@ -71,10 +72,14 @@ object SpotifySession : SpotifyTransport {
     private var ownMetadata: UserAgentMetadata? = null
 
     private var traffic = PlayerTraffic()
+    /** The library was just asked for: what the page before is still saying isn't the new one's. */
+    private var opening = false
     private val replies = HashMap<Int, CompletableDeferred<SpotifyResponse>>()
     private var lastReply = 0
     /** Changes whenever the page goes somewhere: the time to look whether someone signed in. */
     private val moves = MutableStateFlow(0)
+    /** The host of the last page that loaded whole, until the next one starts. */
+    private var landed: String? = null
 
     /** The page went elsewhere, or lost the network, with a request on its way. */
     private class Interrupted : IOException()
@@ -116,7 +121,8 @@ object SpotifySession : SpotifyTransport {
         view.webViewClient = Client()
         WebViewCompat.addWebMessageListener(view, SpotifyHook.HANDLER, setOf(PLAYER)) { _, message, _, mainFrame, _ ->
             if (!mainFrame || message.type != WebMessageCompat.TYPE_STRING) return@addWebMessageListener
-            message.data?.let { scope.launch { received(it) } }
+            val into = traffic
+            message.data?.let { scope.launch { received(it, into) } }
         }
         WebViewCompat.addDocumentStartJavaScript(view, SpotifyHook.SCRIPT, setOf(PLAYER))
         _view.value = view
@@ -161,6 +167,8 @@ object SpotifySession : SpotifyTransport {
     fun close() {
         _showsLogin.value = false
         traffic = PlayerTraffic()
+        opening = false
+        landed = null
         interrupt()
         val view = _view.value ?: return
         _view.value = null
@@ -197,6 +205,7 @@ object SpotifySession : SpotifyTransport {
                 view.loadUrl(LOGIN)
                 withTimeoutOrNull(SIGN_IN_TIME) { moves.first { isSignedIn || _view.value == null } } ?: throw SpotifyLoginCancelled()
                 if (_view.value == null) throw gone()
+                land()
                 CookieManager.getInstance().flush()
             } finally {
                 _showsLogin.value = false
@@ -207,17 +216,40 @@ object SpotifySession : SpotifyTransport {
         return capture()
     }
 
+    /**
+     * The session's cookie comes before Spotify's own way back to its player: cut short by the library's page, that player
+     * may open as for nobody. Goes on after 15 s, wherever the page is; a question asked on the way stays in sight.
+     */
+    private suspend fun land() {
+        poll(15_000) {
+            if (host() == Uri.parse(PLAYER).host) _showsLogin.value = false
+            landed.takeIf { it == Uri.parse(PLAYER).host }
+        }
+    }
+
+    private fun host(): String? = _view.value?.url?.let(Uri::parse)?.host
+
     // MARK: Learning the player's queries
 
     /** Opens the library and one playlist in the web player, noting its token and queries. */
     private suspend fun capture(): SpotifyWeb {
-        traffic = PlayerTraffic()
-        load(LIBRARY)
-        val library = poll(30_000) { traffic.library } ?: throw SpotifyException("libraryV3: not sent by the player")
+        val since = SystemClock.elapsedRealtime()
+        val library = awaitLibrary({ if (_view.value == null) throw gone() else traffic }) {
+            traffic = PlayerTraffic()
+            opening = true
+            load(LIBRARY)
+        } ?: throw SpotifyException("libraryV3: not sent by the player (${state((SystemClock.elapsedRealtime() - since) / 1000)})")
         settle()
         // The query for a playlist's songs only runs when a playlist opens: open the first one.
         val first = SpotifyWeb(this, traffic.headers, library, null).playlists().firstOrNull()
         return SpotifyWeb(this, traffic.headers, library, first?.let { learnPlaylist(it.uri.substringAfterLast(':')) })
+    }
+
+    /** Where the player was when it was given up, for the error's text: a photo of the screen then says why. */
+    private fun state(seconds: Long): String {
+        val view = _view.value
+        val place = view?.url?.let(Uri::parse)?.let { if (it.host == Uri.parse(PLAYER).host) it.path else it.host }.orEmpty()
+        return "${traffic.summary}; ${place.take(40)} ${view?.progress ?: 0}% ${seconds}s"
     }
 
     private suspend fun learnPlaylist(id: String): PathfinderOperation? {
@@ -289,7 +321,7 @@ object SpotifySession : SpotifyTransport {
     }
 
     /** A message from the page: a query the player sent, or the answer to one of ours. */
-    private suspend fun received(text: String) {
+    private suspend fun received(text: String, into: PlayerTraffic) {
         // An answer can hold a hundred songs: read off the main thread.
         val message = withContext(Dispatchers.Default) { runCatching { JSONObject(text) }.getOrNull() } ?: return
         if (message.has("reply")) {
@@ -303,7 +335,7 @@ object SpotifySession : SpotifyTransport {
         }
         val headers = message.optJSONObject("headers") ?: JSONObject()
         val body = if (message.isNull("body")) null else message.optString("body")
-        traffic.note(message.optString("url"), headers.keys().asSequence().associateWith { headers.optString(it) }, body)
+        into.note(message.optString("url"), headers.keys().asSequence().associateWith { headers.optString(it) }, body)
     }
 
     private fun interrupt() {
@@ -317,10 +349,16 @@ object SpotifySession : SpotifyTransport {
 
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             interrupt()
+            landed = null
+            if (opening) {
+                opening = false
+                traffic = PlayerTraffic()
+            }
             moves.value++
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
+            landed = url?.let(Uri::parse)?.host
             moves.value++
         }
 

@@ -1,5 +1,5 @@
 name: Spotify's page on Android
-# For a try: the published app after Spotify's sign-in, on an emulator.
+# For a try: this branch's app after Spotify's sign-in, on an emulator.
 on:
   push:
     branches: ["claude/**"]
@@ -9,7 +9,7 @@ permissions:
 jobs:
   try:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -19,11 +19,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: The published app and the driver
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: This branch's app and the driver
         run: |
-          gh release download android-v0.18.1 -p Seaglass-0.18.1.apk -O seaglass.apk
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+          (cd android && ./gradlew -q assembleRelease)
+          cp android/app/build/outputs/apk/release/app-x86_64-release.apk seaglass.apk
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --no-audit --no-fund playwright-core@1.55
       - name: Enable KVM for the emulator
         run: |

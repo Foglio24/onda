@@ -15,10 +15,12 @@ import com.onda.seaglass.spotify.SpotifyResponse
 import com.onda.seaglass.spotify.SpotifySessionExpired
 import com.onda.seaglass.spotify.SpotifySong
 import com.onda.seaglass.spotify.SpotifyWeb
+import com.onda.seaglass.spotify.awaitLibrary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -89,6 +91,81 @@ class SpotifyImportCheck {
         traffic.note(url, mapOf("authorization" to "Bearer t"), body("fetchPlaylistContents"))
         traffic.note(url, mapOf("authorization" to "Bearer t"), body("fetchPlaylist"))
         assertEquals("fetchPlaylist", traffic.playlist?.name)
+    }
+
+    @Test
+    fun saysWhatThePlayerWasDoingInstead() {
+        val url = "https://api-partner.spotify.com/pathfinder/v2/query"
+        // The player opened as for nobody: its Home, and never the library.
+        val nobody = PlayerTraffic()
+        assertEquals("nothing asked", nobody.summary)
+        assertFalse("not known yet", nobody.isForNobody)
+        nobody.note(url, mapOf("authorization" to "Bearer t"), body("home"))
+        nobody.note(url, mapOf("authorization" to "Bearer t"), body("fetchPlaylistMetadata"))
+        assertTrue(nobody.isForNobody)
+        assertEquals("signed out: home, fetchPlaylistMetadata", nobody.summary)
+        // Someone's: it asks who they are first.
+        val someone = PlayerTraffic()
+        someone.note(url, mapOf("authorization" to "Bearer t"), body("profileAttributes"))
+        someone.note(url, mapOf("authorization" to "Bearer t"), body("home"))
+        assertFalse(someone.isForNobody)
+        assertEquals("signed in: profileAttributes, home", someone.summary)
+        // A screenshot has room for a few names, and never for a token.
+        repeat(20) { someone.note(url, mapOf("authorization" to "Bearer t"), body("query$it")) }
+        assertTrue(someone.summary, someone.summary.length < 140 && "Bearer" !in someone.summary)
+    }
+
+    /** A player that says, at each opening, the queries given with their milliseconds; how many times it was opened. */
+    private class FakePlayer(vararg val openings: List<Pair<Long, String>>) {
+        var opened = 0
+        private var traffic = PlayerTraffic()
+        private var at = 0L
+
+        fun library(patience: Long = 1500, sure: Long = 200) = runBlocking {
+            awaitLibrary({ hear(); traffic }, patience, sure, every = 10) {
+                traffic = PlayerTraffic()
+                at = System.nanoTime()
+                opened++
+            }
+        }
+
+        private fun hear() {
+            val gone = (System.nanoTime() - at) / 1_000_000
+            for ((time, name) in openings[minOf(opened, openings.size) - 1]) {
+                if (time <= gone) traffic.note("https://api-partner.spotify.com/pathfinder/v2/query", mapOf("authorization" to "Bearer t"),
+                    """{"operationName":"$name","variables":{},"extensions":{"persistedQuery":{"version":1,"sha256Hash":"${"a".repeat(64)}"}}}""")
+            }
+        }
+    }
+
+    @Test
+    fun opensTheLibraryAgainOnlyForNobody() {
+        // Signed in: once.
+        val someone = FakePlayer(listOf(20L to "profileAttributes", 60L to "libraryV3"))
+        assertEquals("libraryV3", someone.library()?.name)
+        assertEquals(1, someone.opened)
+        // Right after the sign-in the player can open as for nobody: the second time it is signed in.
+        val late = FakePlayer(listOf(20L to "home", 40L to "fetchPlaylistMetadata"), listOf(20L to "profileAttributes", 60L to "libraryV3"))
+        assertEquals("libraryV3", late.library()?.name)
+        assertEquals(2, late.opened)
+        // The Home asked for a moment before who they are is no reason.
+        val quick = FakePlayer(listOf(20L to "home", 100L to "profileAttributes", 400L to "libraryV3"))
+        assertEquals("libraryV3", quick.library()?.name)
+        assertEquals(1, quick.opened)
+        // A slow page, still loading, has asked nothing: opened again it would start over.
+        val slow = FakePlayer(listOf(900L to "profileAttributes", 950L to "libraryV3"))
+        assertEquals("libraryV3", slow.library()?.name)
+        assertEquals(1, slow.opened)
+    }
+
+    @Test
+    fun givesUpOnAPlayerThatStaysSignedOut() {
+        val nobody = FakePlayer(listOf(20L to "home"))
+        assertNull(nobody.library(patience = 800))
+        assertEquals("opened again only once", 2, nobody.opened)
+        val nothing = FakePlayer(emptyList())
+        assertNull(nothing.library(patience = 400))
+        assertEquals(1, nothing.opened)
     }
 
     // Asking Spotify

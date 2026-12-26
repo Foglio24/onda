@@ -1,5 +1,10 @@
 # Changelog (Android)
 
+## 0.18.2 (2026-12-26)
+
+### Changed
+- **After signing in to Spotify, the playlists are read with more patience** ("libraryV3: not sent by the player"). Seaglass now lets Spotify finish the sign-in before it opens your library, opens it once more if Spotify's page behaves as if nobody had signed in, and waits up to a minute instead of half on a slow phone or connection. If it still fails, the message says what the page was doing, so a screenshot is enough to find out why.
+
 ## 0.18.1 (2026-12-26)
 
 ### Fixed

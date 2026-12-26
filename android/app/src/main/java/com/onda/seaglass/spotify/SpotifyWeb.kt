@@ -3,6 +3,7 @@ package com.onda.seaglass.spotify
 import com.onda.seaglass.core.J
 import com.onda.seaglass.core.tr
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONArray
@@ -76,6 +77,20 @@ class PlayerTraffic {
     val playlist: PathfinderOperation?
         @Synchronized get() = operations.values.filter { isPlaylist(it.name) }.minByOrNull { it.name.length }?.takeIf { "authorization" in kept }
 
+    /**
+     * The player opened as for someone who isn't signed in: it shows its Home and never asks for the library. A signed-in
+     * one asks who they are, among its first queries (not always the very first).
+     */
+    val isForNobody: Boolean
+        @Synchronized get() = operations.isNotEmpty() && operations.keys.none { it in WHO || isLibrary(it) }
+
+    /** What the player was doing, for an error's text: whether it was signed in and its first queries, never its token. */
+    val summary: String
+        @Synchronized get() = when {
+            operations.isEmpty() -> "nothing asked"
+            else -> (if (isForNobody) "signed out: " else "signed in: ") + operations.keys.take(5).joinToString { it.take(22) }
+        }
+
     @Synchronized
     fun note(url: String, headers: Map<String, String>, body: String?) {
         if (headers.keys.any { it.equals("authorization", ignoreCase = true) }) {
@@ -93,6 +108,38 @@ class PlayerTraffic {
     private fun isWorthKeeping(name: String): Boolean {
         val lower = name.lowercase()
         return !lower.startsWith(":") && lower !in setOf("host", "content-length", "accept-encoding", "cookie", "connection", "content-type")
+    }
+
+    private companion object {
+        val WHO = setOf("profileAttributes", "accountAttributes")
+    }
+}
+
+/**
+ * Has the library's page opened ([open]) and waits for the player to ask for it: null when it hasn't after [patience] ms.
+ *
+ * Right after a sign-in the player can open as for nobody, and then never asks: once that has lasted for [sure] ms, the
+ * page is opened a second time. One that has asked nothing yet is still loading (a computer's page, on a phone): opened
+ * again it would only start over.
+ */
+suspend fun awaitLibrary(
+    traffic: () -> PlayerTraffic, patience: Long = 60_000, sure: Long = 5_000, every: Long = 250, open: suspend () -> Unit,
+): PathfinderOperation? {
+    open()
+    return withTimeoutOrNull(patience) {
+        var nobody = 0L
+        var again = false
+        var asked = traffic().library
+        while (asked == null) {
+            nobody = if (traffic().isForNobody) nobody + every else 0
+            if (nobody >= sure && !again) {
+                again = true
+                open()
+            }
+            delay(every)
+            asked = traffic().library
+        }
+        asked
     }
 }
 
