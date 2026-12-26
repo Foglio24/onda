@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.53.6",
+          "buildVersion": "138",
+          "date": "2026-12-26T18:08:45Z",
+          "localizedDescription": "Added\n- \"Ascolta insieme\" has a page for the room: who is in it, the song playing and what comes next, with who added each song. The queue is the same for everyone, on iPhone, iPad, Mac, Android and Windows. \"Aggiungi brani\" searches without leaving the room; the songs can be moved and removed, and the player's queue shows the room's.\n- \"Dove vuoi ascoltare?\" Joining a room, choose whether the music plays on your device too or only on the other person's: next to each other, you don't hear it twice. Yours then stays silent, and you still see the queue and choose the songs.\n- Rooms nearby. With \"Dispositivi vicini\" on, Seaglass finds the rooms open next to you over Bluetooth and asks whether to join. It is off until you turn it on, and it has to be on on both devices. Only the room's code goes on the air. An iPhone or iPad with a room open can be found only while Seaglass is on its screen; everyone's Seaglass has to be open.\n- \"Invita\" gathers the ways into the room: the link, the devices nearby and a QR code to point a phone's camera at.\n\nFixed\n- A song that YouTube cuts off no longer leaves you in silence. To some devices YouTube sends only the first half a minute or so of a song and refuses the rest. The player kept waiting, silent for almost half a minute with the button on \"playing\", and the same again with the next song. Now it says so within a few seconds and goes on. If it happens to three songs in a row it stops there and says that it is every song, and Impostazioni › Diagnostica shows the last one. Seaglass can't get those songs whole: that is up to YouTube.\n- \"Ascolta insieme\" with Motore Seaglass: in step again right after a pause. Your device could stay almost a tenth of a second behind the others for up to 20 seconds. Now it is put right within a couple of seconds.\n- Mac with macOS 27: opening a playlist could freeze the app in the Seaglass look. The head of the page, the same for albums, artists and podcasts, never finished being laid out. Classico and Onda weren't affected.\n- Mac: with Seaglass dark and the Mac light, the title and the buttons at the top of a sheet can be read: they stayed as on a light one.\n\nChanged\n- Built with Apple's iOS 27 tools. On iOS 27 the lock screen and Control Center use the system's new player, where the position can be moved and episodes go back 15 seconds and on 30, as before.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.53.6/Seaglass.ipa",
+          "size": 49847798,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.53.5",
           "buildVersion": "136",
           "date": "2026-12-26T03:29:07Z",
@@ -622,6 +631,7 @@
       "appPermissions": {
         "entitlements": [],
         "privacy": {
+          "NSBluetoothAlwaysUsageDescription": "Seaglass usa il Bluetooth solo se accendi “Dispositivi vicini” in Ascolta insieme: trova le stanze aperte accanto a te e fa trovare la tua a chi è vicino.",
           "NSLocationWhenInUseUsageDescription": "Seaglass usa la tua posizione approssimativa solo per mostrarti i concerti vicino a te sotto il player. Resta sul dispositivo: non viene inviata a nessuno.",
           "NSMicrophoneUsageDescription": "Seaglass usa il microfono solo quando riconosci un brano. A Shazam viene inviata un’impronta audio, non la registrazione.",
           "NSPhotoLibraryAddUsageDescription": "Seaglass salva nelle Foto solo l’immagine del riepilogo mensile, quando scegli di salvarla."
@@ -631,6 +641,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.53.6",
+      "identifier": "release-1.53.6",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-26T18:08:45Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.53.6",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.53.5",
       "identifier": "release-1.53.5",
