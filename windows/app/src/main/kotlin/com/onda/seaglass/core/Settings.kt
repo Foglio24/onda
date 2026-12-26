@@ -1,6 +1,7 @@
 package com.onda.seaglass.core
 
 import com.onda.seaglass.data.HiddenArtists
+import com.onda.seaglass.data.ImportPace
 import com.onda.seaglass.data.LyricsDelays
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +49,8 @@ object Prefs {
     fun loadLists() {
         HiddenArtists.load(store.string("recommendations.hiddenArtists")) { store.set("recommendations.hiddenArtists", it) }
         LyricsDelays.load(store.string("lyrics.delays")) { store.set("lyrics.delays", it) }
+        // Not kept (an antivirus holding the file), an import goes on all the same.
+        ImportPace.shared.remember(store.string("import.pace")) { runCatching { store.set("import.pace", it) } }
     }
 
     val store: JsonStore by lazy { JsonStore(File(Paths.data, "settings.json")) }

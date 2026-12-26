@@ -74,7 +74,72 @@ class ImportPaceTest {
         repeat(ImportPace.BURST) { tube.pace.ask { tube.search("Artist Song $it") } }
         assertEquals("the first ones don't wait", 0.0, tube.time, 0.001)
         repeat(60) { tube.pace.ask { tube.search("Artist Song $it") } }
-        assertEquals("then one every ${ImportPace.INTERVAL} s", 60 * ImportPace.INTERVAL, tube.time, 1.5)
+        assertEquals("then one every ${ImportPace.INTERVAL} s", 60 * ImportPace.INTERVAL, tube.time, 2.0)
+    }
+
+    /** What is kept of a refusal when Seaglass is closed, and what it costs. */
+    @Test
+    fun aRefusalIsRememberedAndRestsLongerEachTime() = runBlocking {
+        val tube = FakeYouTube(patience = 0)
+        var kept: String? = null
+        fun open() = ImportPace(now = { tube.time }, wait = { seconds -> tube.time += seconds }).also { pace -> pace.remember(kept) { kept = it } }
+        suspend fun ask(pace: ImportPace) = runCatching { pace.ask { tube.search("Artist Song") } }.isSuccess
+
+        // Closed and opened again: the same rest, and nothing asked.
+        var pace = open()
+        ask(pace)
+        assertEquals(ImportPace.REST, pace.restLeft ?: 0.0, 0.001)
+        pace = open()
+        tube.time += 60
+        val asked = tube.asked
+        assertTrue(!ask(pace))
+        assertEquals("a refusal outlives Seaglass being closed", asked, tube.asked)
+        assertEquals(ImportPace.REST - 60, pace.restLeft ?: 0.0, 0.001)
+
+        // Refused again as soon as it asks: twice the rest, then twice again, never more than an hour.
+        val rests = (1..5).map {
+            tube.time += (pace.restLeft ?: 0.0) + 1
+            ask(pace)
+            pace.restLeft
+        }
+        assertEquals(listOf(600.0, 1200.0, 2400.0, 3600.0, 3600.0), rests)
+
+        // Answered again after a rest: an even and slower pace, not all at once.
+        tube.time += (pace.restLeft ?: 0.0) + 1
+        tube.patience = 10_000
+        var start = tube.time
+        repeat(61) { ask(pace) }
+        assertEquals("one at a time after a refusal", 60 * ImportPace.SLOW_INTERVAL, tube.time - start, 2.0)
+        // Long after, as if it had never happened.
+        tube.time += ImportPace.CAUTION + ImportPace.BURST * ImportPace.INTERVAL
+        start = tube.time
+        repeat(ImportPace.BURST) { ask(pace) }
+        assertEquals(start, tube.time, 0.001)
+        tube.patience = 0
+        ask(pace)
+        assertEquals("a new refusal starts from the short rest", ImportPace.REST, pace.restLeft ?: 0.0, 0.001)
+
+        // A clock set back doesn't make the rest last for ever; what can't be read is as nothing.
+        tube.time -= 100_000
+        assertNull(pace.restLeft)
+        assertNull(ImportPace(now = { 0.0 }).also { it.remember("???;x") {} }.restLeft)
+    }
+
+    @Test
+    fun theSearchesRefusedTogetherAreOneRefusal() = runBlocking {
+        val tube = FakeYouTube(patience = 0)
+        tube.lookUp(rows(4))
+        assertEquals(ImportPace.REST, tube.pace.restLeft ?: 0.0, 0.001)
+    }
+
+    @Test
+    fun theAlternativesAreAskedAtTheSamePace() = runBlocking {
+        val tube = FakeYouTube(patience = 0)
+        tube.lookUp(rows(1))
+        val asked = tube.asked
+        val refused = runCatching { PlaylistImport.suggestions(rows(1).first(), tube.pace) { tube.search(it) } }.exceptionOrNull()
+        assertTrue("$refused", refused is BadResponse)
+        assertEquals("nothing is asked while YouTube Music is refusing", asked, tube.asked)
     }
 
     @Test

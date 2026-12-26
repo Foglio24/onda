@@ -299,3 +299,4 @@
 "I file del dispositivo non si possono trasmettere." = "端末内のファイルはキャストできません。";
 "Non disponibile su un dispositivo Google Cast." = "Google Castデバイスでは利用できません。";
 "Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "Google Castデバイスでは、AutoMixやクロスフェード、イコライザ、カラオケ、音量の均一化は使われず、通常の速度で再生されます。";
+"Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "公開されている Spotify、Apple Music、YouTube、YouTube Music のプレイリストまたはアルバムのリンクを貼り付けてください。Spotify が最初の100曲しか表示しない場合は、ファイルから完全なリストを読み込めます。";

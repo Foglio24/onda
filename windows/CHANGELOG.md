@@ -1,5 +1,14 @@
 # Seaglass for Windows changelog
 
+## 1.19.1 (2026-12-26)
+
+### Fixed
+- **YouTube Music refusing the searches while importing (403).** It answers so many searches and then refuses them all for a while. Seaglass now asks for fewer at a time and waits longer if it is refused again, also after being closed; with the import's summary open, **it looks up the missing songs by itself** when the wait is over, and says at what time. The alternatives for a song do the same, instead of saying that there are none.
+- An artist with a comma in the name is no longer taken for two when importing from a Spotify link.
+
+### Not the same as on the iPhone
+- On iPhone, iPad and Mac, Spotify playlists stay in sync after the import. On Windows they are still imported once.
+
 ## 1.19.0 (2026-12-26)
 
 ### Added
