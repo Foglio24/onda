@@ -31,13 +31,26 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-25
+## 2. State on 2026-12-26
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.4 (build 133); 1.54.0 (134) goes to TestFlight only, see below | `v1.53.4`, the repository's "Latest"; AltStore source at 1.53.4 / 133 | `main` (it holds 1.54.0) |
-| Android | 0.16.0 (versionCode 25), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.16.0` (not Latest) | `main`, `android/` |
-| Windows | 1.17.0 | `windows-v1.17.0` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.53.5 (build 136) for everyone; 1.55.0 (137) goes to TestFlight only, see below | `v1.53.5`, the repository's "Latest"; AltStore source at 1.53.5 / 136 | `main` (it holds 1.55.0) |
+| Android | 0.17.0 (versionCode 26), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.17.0` (not Latest) | `main`, `android/` |
+| Windows | 1.18.0 | `windows-v1.18.0` (not Latest) | branch **`windows`**, `windows/` |
+
+**Two lines of the iPhone and Mac app (2026-12-26).** The owner: "pubblicale come versione 1.53.5 (versione con download e
+premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se è la versione legittima con la base della
+1.54". So **1.53.x** is the whole app, for GitHub, AltStore and TestFlight's internal testers, and **1.54/1.55** is Apple's version
+(no downloads, nothing to buy), on TestFlight only. `main` holds the second. To release the first:
+1. On the working branch, a commit that takes 1.54 out: `git revert 52c41ab 69d477d` (or cherry-pick the commit "1.53.5 (136)"),
+   with the version, the build number (they only grow, across both lines) and the changelog of 1.53.x. **Android reads the
+   same `Localizable.strings`**: a text that goes away with 1.54 and that Android uses (three in 1.53.5) goes into `l10n-android`.
+2. `build.yml` there without a release; then `main` to it, the releases of the iPhone, of Android if any, and `testflight.yml`
+   (that commit's `upload.sh` marks the build for internal testers only: never add it to the "Pubblico" group).
+3. Once every run started from `main` is over, revert that commit (keeping `altstore-source.json` and the changelog's
+   new entry), `main` to it, and `testflight.yml` again for 1.55.
+1.53.5 doesn't have what 1.54 added: the quick-play widget, "Elimina account" and "Collega a Spotify".
 
 **1.54.0 is on TestFlight only (2026-12-24).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
@@ -55,7 +68,8 @@ only by that report, so importing again made a second copy, and an unlinked play
 tell it (`Track.sourceIDs` holds each Spotify song's identity and does go through the account: `SpotifyLink.rows(recognizing:in:)`,
 `isCopy`), and the playlist's menu and Preferiti's have "Collega a Spotify". The link still stays on each device, on purpose.
 Not tried with a real Spotify account by us. Uploaded to TestFlight on 2026-12-25 for the internal testers ("Carica su
-TestFlight"): once Apple approves 130, the build to add to the "Pubblico" group is 134, not 132.
+TestFlight"): once Apple approves 130, the build to add to the "Pubblico" group is the newest of this line
+(137, 1.55.0, which Apple reviews as a new version), not 132.
 
 **Android 0.15.0 and Windows 1.16.0 (2026-12-25): playlists from the Spotify account.** The owner: "su android e windows
 manca l'importazione delle playlist tramite account spotify". Android had none; on Windows it was hidden inside the links'
@@ -78,7 +92,7 @@ the next song took to load: it is downloaded in the last minute now. `Tools/Cros
 the Mac app with a slow server. Android and Windows dropped nothing already prepared when the transition was changed: they
 do now. 1.53.3 was released from `main` with 1.53.2's files, then `main` went back to 1.54.0, build 132, with the same
 fix. **Build 130, in Apple's review, still has the bug**: 132 was uploaded to TestFlight on 2026-12-25 for the internal testers
-("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add the newest (134, above) to the "Pubblico" group (one build of a
+("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add the newest of its line (137) to the "Pubblico" group (one build of a
 version in review at a time).
 
 **"Ascolta insieme" (2026-12-26): Android 0.17.0, Windows 1.18.0, iPhone, iPad and Mac 1.53.5 and 1.55.0.** Item 9 of the
@@ -116,12 +130,9 @@ pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and w
 - The new screens were also looked at in German and Arabic, light mode (`PillButton`'s cut titles: fixed in 0.17.0).
 - What the listener has open belongs to the song it was opened for (a verse to share), so its state is kept above the
   lyrics: those come and go as they scroll and at every song. Both apps' screen checks change song with it open.
-- **iPhone, iPad and Mac: 1.55.0 (135), written but not on `main`.** The same (not the widgets, Android Auto and
-  recognition, which they have or can't have) is on the branch `claude/canzone-auto-mix-taglio-2xt8x1`, which is `main` plus
-  that work. Don't merge it into `main` until the owner opens 1.54 to everyone or asks for it: `main` is what TestFlight is
-  uploaded from. The next free build number is 136. Differences from Android: Japanese too in Latin letters (the system has
+- **iPhone, iPad and Mac: 1.53.5 and 1.55.0** have the same (not the widgets, Android Auto and recognition, which they have
+  or can't have). Differences from Android: Japanese too in Latin letters (the system has
   the dictionary), and a listen's artist is the first one named (`Track` has only the joined text).
-  All its checks passed on CI on 2026-12-25 (`build.yml`, no release), and its archive for TestFlight.
 - The texts the iPhone now shares moved out of `l10n-android` into `Seaglass/Resources`. When `windows` next merges `main`
   with them, take them out of `windows/app/src/main/l10n-windows` too.
 
@@ -178,7 +189,7 @@ request made here (it can't come from the API key) and **expires on 2028-01-24**
 ones need a new certificate (same steps: a key and a request, the owner uploads it at developer.apple.com → Certificates →
 Developer ID Application, G2, then a `.p12` made with `openssl pkcs12 -legacy`, with `DeveloperIDG2CA.cer` in it, in base64).
 The first signed release is 1.53.4 (build 133, 2026-12-25: 1.53.3's app, released from `main` as 1.53.3 was); README, the
-site and its Mac guide say so. Build 134 is 1.54.0 with "Collega a Spotify"; 135 is 1.55.0 (see below).
+site and its Mac guide say so. Build 134 is 1.54.0 with "Collega a Spotify"; 136 is 1.53.5, 137 is 1.55.0: the next free one is 138.
 
 **The account's welcome screen (2026-12-23).** The owner asked whether to make the account compulsory. The advice was
 not yet (the service sends no emails, so a forgotten password locks someone out of their music; few users; privacy law),

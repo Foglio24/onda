@@ -890,7 +890,7 @@
 "Ora suona %@" = "正在播放 %@";
 "Ferma" = "停止";
 "Ascolta: %@" = "收听：%@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "演示歌曲在设备上生成：无需账户、无需 Premium、离线也能试听，且不会进入播放记录。";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "演示歌曲在设备上生成：无需账户，离线也能试听，且不会进入播放记录。";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "你正在听的内容已暂停，关闭后会从原来的位置继续播放。";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "按你的 AutoMix 设置，这两首歌无法混音：演示使用默认设置。";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "同一个过渡，普通与混音对比。离线也能用。";
@@ -981,6 +981,10 @@
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "打开 Seaglass 时（最多每 6 小时一次，或在播放列表中点按“立即同步”），在 Spotify 上添加的歌曲也会添加到这里，在 Spotify 上移除的歌曲也会移除。你在 Seaglass 中的修改会保留；Spotify 上不会做任何更改。";
 "Sincronizza ora con Spotify" = "立即与 Spotify 同步";
 "Scollega da Spotify" = "取消与 Spotify 的关联";
+"Collega a Spotify" = "关联 Spotify";
+"Collega" = "关联";
+"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "选择要与“%@”保持同步的 Spotify 播放列表。你已有的歌曲会保留。";
+"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglass 中有同名的播放列表：如果歌曲相同，将会关联，不会再复制一份";
 "Sincronizzazione in corso…" = "正在同步…";
 "Non ancora sincronizzata" = "尚未同步";
 "Aggiornata %@" = "更新于%@";
@@ -1194,6 +1198,21 @@
 "Nuova uscita di %@" = "%@ 的新作品";
 "Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "要接收通知，请在设备设置中允许 Seaglass 的通知。";
 "Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova." = "搜索未找到的歌曲和搜索失败的歌曲，并添加找到的歌曲。";
+
+/* The quick-play widget, and Apple's own version of the app */
+"Avvio rapido" = "快速播放";
+"Ultima playlist" = "上次的播放列表";
+"Radio" = "电台";
+"Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "轻点一下即可播放收藏、上次的播放列表或电台。在车内也能用：位于 CarPlay 的小组件中。";
+"Elimina account" = "删除账户";
+"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "将打开 Seaglass 网站：确认后，账户和所有已同步的内容会立即删除。";
+"Per l'account o un problema con l'app." = "账户或 App 问题。";
+"Accedi per salvare playlist, preferiti, cronologia e preferenze e ritrovarli su tutti i tuoi dispositivi." = "登录后可保存播放列表、收藏、历史记录和偏好设置，并在你的所有设备上使用。";
+"Nome e password si gestiscono sul sito di Seaglass." = "姓名和密码在 Seaglass 网站上管理。";
+"La stessa libreria su tutti i tuoi dispositivi." = "在你的所有设备上使用同一个资料库。";
+"Scorri a sinistra su un artista o su un brano per toglierlo dall'iPhone: resta nei preferiti e nelle playlist." = "向左轻扫艺人或歌曲即可从此设备移除：它仍保留在你的收藏和播放列表中。";
+"Questi brani non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato." = "这些歌曲无法分析：它们按播放列表的顺序留在最后，不会编造任何数值。";
+"Vale per tutti i brani, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca." = "适用于所有歌曲，包括卡拉 OK。当预设提升某些频率时，整体音量会相应降低，以免声音失真。";
 "Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne." = "派对模式已开启，始终使用 AutoMix。选择其他过渡方式会将其关闭。";
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "正在播放的播放列表已开启混音：将使用该列表的过渡，而不是这里的选择。可在播放列表的混音菜单中关闭。";
 

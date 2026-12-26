@@ -195,6 +195,28 @@ struct InterfaceStyleModifier: ViewModifier {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+/// On a Mac the light or dark mode chosen in Seaglass is given to the windows too: `preferredColorScheme`
+/// leaves them in the system's, and a sheet's bar (its title, its buttons) takes the window's, so
+/// with the Mac light and Seaglass dark the title was black on dark.
+struct MacWindowMode: ViewModifier {
+    @AppStorage(Preferences.appearanceMode) private var mode: AppearanceMode = .automatic
+
+    func body(content: Content) -> some View {
+        content.onChange(of: mode, initial: true) {
+            let style: UIUserInterfaceStyle = switch mode {
+            case .automatic: .unspecified
+            case .light: .light
+            case .dark: .dark
+            }
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                for window in scene.windows { window.overrideUserInterfaceStyle = style }
+            }
+        }
+    }
+}
+#endif
+
 extension View {
     /// Liquid Glass in Seaglass's style (tinted, when a tint is given); in the classic one, a flat surface
     /// a little lighter than the page, or the tint itself.
@@ -762,7 +784,7 @@ struct TrackActionSheet: View {
                             sheetButton("Annulla download", symbol: "xmark.circle") {
                                 downloads.cancel([track]); dismiss()
                             }
-                        } else {
+                        } else if Distribution.current.allowsDownloads {
                             sheetButton("Scarica", symbol: "arrow.down.circle") {
                                 downloads.download(track); dismiss()
                             }

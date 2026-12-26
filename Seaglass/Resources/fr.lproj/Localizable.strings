@@ -890,7 +890,7 @@
 "Ora suona %@" = "Lecture de %@";
 "Ferma" = "Arrêter";
 "Ascolta: %@" = "Écouter : %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "Les morceaux de démo sont créés sur l’appareil : la démo fonctionne sans compte, sans Premium et hors ligne, et n’apparaît pas dans l’historique.";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Les morceaux de démo sont créés sur l’appareil : la démo fonctionne sans compte et même hors ligne, et n’apparaît pas dans l’historique.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Ce que vous écoutiez est en pause et reprendra là où il en était à la fermeture.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "Avec vos réglages AutoMix, ces morceaux ne se mixent pas : la démo utilise les réglages par défaut.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "La même transition, normale et mixée. Même hors ligne.";
@@ -981,6 +981,10 @@
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Quand tu ouvres Seaglass (au plus toutes les 6 heures, ou avec « Synchroniser maintenant » sur la playlist), les morceaux ajoutés sur Spotify sont ajoutés ici aussi et ceux retirés sur Spotify sont retirés. Tes modifications dans Seaglass restent ; rien n’est modifié sur Spotify.";
 "Sincronizza ora con Spotify" = "Synchroniser maintenant avec Spotify";
 "Scollega da Spotify" = "Dissocier de Spotify";
+"Collega a Spotify" = "Lier à Spotify";
+"Collega" = "Lier";
+"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "Choisis la playlist Spotify avec laquelle garder « %@ » synchronisée. Les titres que tu as déjà restent.";
+"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglass a une playlist portant ce nom : si elle contient les mêmes titres, elle sera liée, sans nouvelle copie";
 "Sincronizzazione in corso…" = "Synchronisation…";
 "Non ancora sincronizzata" = "Pas encore synchronisée";
 "Aggiornata %@" = "Mise à jour %@";
@@ -1194,6 +1198,21 @@
 "Nuova uscita di %@" = "Nouvelle sortie de %@";
 "Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "Pour les recevoir, autorise les notifications de Seaglass dans les réglages de l’appareil.";
 "Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova." = "Recherche les morceaux introuvables et ceux dont la recherche a échoué, puis ajoute ceux qui sont trouvés.";
+
+/* The quick-play widget, and Apple's own version of the app */
+"Avvio rapido" = "Lecture rapide";
+"Ultima playlist" = "Dernière playlist";
+"Radio" = "Radio";
+"Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "Vos favoris, la dernière playlist ou une radio en un geste. En voiture aussi, parmi les widgets de CarPlay.";
+"Elimina account" = "Supprimer le compte";
+"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "Le site de Seaglass s’ouvre : après confirmation, le compte et tout ce qui est synchronisé sont supprimés immédiatement.";
+"Per l'account o un problema con l'app." = "Pour le compte ou un problème avec l’app.";
+"Accedi per salvare playlist, preferiti, cronologia e preferenze e ritrovarli su tutti i tuoi dispositivi." = "Connectez-vous pour enregistrer vos playlists, favoris, historique et préférences et les retrouver sur tous vos appareils.";
+"Nome e password si gestiscono sul sito di Seaglass." = "Le nom et le mot de passe se gèrent sur le site de Seaglass.";
+"La stessa libreria su tutti i tuoi dispositivi." = "La même bibliothèque sur tous vos appareils.";
+"Scorri a sinistra su un artista o su un brano per toglierlo dall'iPhone: resta nei preferiti e nelle playlist." = "Balayez un artiste ou un morceau vers la gauche pour le retirer de cet appareil : il reste dans vos favoris et playlists.";
+"Questi brani non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato." = "Ces morceaux ne peuvent pas être analysés : ils restent à la fin, dans l’ordre de la playlist, et aucune valeur n’est inventée.";
+"Vale per tutti i brani, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca." = "Il s’applique à tous les morceaux, karaoké compris. Quand un préréglage augmente certaines fréquences, le volume global baisse juste assez pour éviter la distorsion.";
 "Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne." = "Le Mode soirée est activé et utilise toujours AutoMix. Si vous choisissez une autre transition, il se désactive.";
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "La playlist en cours a son Mix activé : ce sont ses transitions qui s’appliquent, pas celle-ci. Il se désactive depuis le menu Mix de la playlist.";
 

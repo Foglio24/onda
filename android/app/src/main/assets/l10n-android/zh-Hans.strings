@@ -85,8 +85,3 @@
 "Mostra il testo prima" = "让歌词提前";
 "Per te" = "为你推荐";
 "Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso." = "在西里尔文、希腊文、韩文和中文歌词下方显示读音，不包括日文。";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "快速播放";
-"Radio" = "电台";
-"Ultima playlist" = "上次的播放列表";
