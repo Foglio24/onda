@@ -5,8 +5,8 @@ iPhone, iPad and Mac app keeps AirPlay.
 
 ## What people see
 
-A Cast button with the other output devices: on Android in the players (and beside the system's own output switcher), on
-Windows in the player bar. It lists the devices on the same Wi-Fi; choosing one moves the song there from where it is, and
+A list, "Ascolta su", with the other output devices: on Android it opens from the players' output button (the system's own
+output switcher is one of its rows), on Windows from the player bar. It lists the devices on the same Wi-Fi; choosing one moves the song there from where it is, and
 "Questo telefono"/"Questo computer" brings it back and goes on. The app stays the remote: queue, play, pause, next, seek,
 the device's volume (the phone's volume keys too), the notification. Radio automatica, history and scrobbling go on.
 
@@ -47,7 +47,10 @@ session **and in everything `PlaybackService` does to "the player"** (sleep time
 state). Media3's own `CastPlayer` isn't used: it sends the whole queue in one message, which fails past 64 KB (a few dozen
 songs), and needs every link beforehand. The list of devices is Seaglass's own, from `MediaRouter`, scanned only while it is open.
 Google's library is started only when someone opens that list: it sends Google anonymous statistics about Cast that can't be
-turned off, so whoever doesn't use Cast sends none. Without Google Play services there is no button. The processor and the
+turned off, so whoever never opens it sends none. Once started, the library itself looks for devices while the app is on the
+screen; Seaglass's own scan runs only with the list open. From Android 17 the list asks for `ACCESS_LOCAL_NETWORK` when it
+opens; refused, it still shows what Google's services find. Without Google Play services the button opens the system's
+switcher, as before. The processor and the
 Wi-Fi are kept awake only while it plays there (the next song is handed over once per song).
 
 Windows: `CastDiscovery` (an mDNS question for `_googlecast._tcp.local`, only while the list is open) and `CastChannel`

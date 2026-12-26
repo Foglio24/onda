@@ -178,7 +178,8 @@ Closing the window keeps the music playing, as with Apple Music: Seaglass's note
 - Synced lyrics with **on-device translation**, in **Latin letters** when they're in another alphabet, moved earlier or later when they're off, and a verse to share as an image.
 - **Home Screen widgets** (what's playing, quick play) and **Android Auto**: your playlists, downloads and mixes on the car's screen.
 - **Song recognition**, and the **recap of your month and your year** as a picture to share.
-- **Listen together** with friends on any of Seaglass's apps: a link, and the same song at the same moment.
+- **Listen together** with friends on any of Seaglass's apps: a link, a QR code or Bluetooth from next door, one queue for everyone, and the same song at the same moment.
+- **Google Cast**: the music on a Chromecast, a television or a speaker of your home, with the phone (or the computer) as the remote. Songs follow one another plainly there, without AutoMix or the equaliser, and your own files stay on the device.
 - Favourites, playlists, history, artists to leave out of the suggestions, and a sleep timer that fades out.
 - **Playlists from elsewhere**: from your own Spotify account (private ones and the longest ones too) or YouTube account, from Spotify, Apple Music and YouTube links, or from a file.
 - Three looks, as on the iPhone (Seaglass, Classico and Onda, light or dark), the **Seaglass account** that keeps the library the same on every device, and **Last.fm** or **ListenBrainz** scrobbling.
@@ -201,7 +202,8 @@ Podcasts are coming next.
 - **Tempo** with key lock, as on the iPhone, and the **equaliser** with Spotify's presets.
 - Synced **lyrics with translation**, in **Latin letters** when they're in another alphabet, moved earlier or later when they're off, and a verse to share as an image.
 - **Downloads**, your own music files, history, radios, artists to leave out of the suggestions and a sleep timer that fades out; the **recap of your month and your year** as a picture.
-- **Listen together** with friends on any of Seaglass's apps: a link, and the same song at the same moment.
+- **Listen together** with friends on any of Seaglass's apps: a link, a QR code or Bluetooth from next door, one queue for everyone, and the same song at the same moment.
+- **Google Cast**: the music on a Chromecast, a television or a speaker of your home, with the phone (or the computer) as the remote. Songs follow one another plainly there, without AutoMix or the equaliser, and your own files stay on the device.
 - **Playlists from Spotify, Apple Music and YouTube**: from a link, from your Spotify or YouTube account, or from a file for the longest ones.
 - The **Seaglass account** keeps favourites, playlists and history the same as on your iPhone, iPad and Mac; **Last.fm** or **ListenBrainz** scrobbling.
 - The music goes on in the notification area with the window closed; the keyboard's media keys control it.

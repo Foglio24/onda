@@ -56,6 +56,8 @@ Out of scope:
     then to keep the playlists (and the liked songs) they chose to keep in sync (see below); and
     Spotify's image servers (`*.scdn.co`, `*.spotifycdn.com`) for the picture of a playlist imported
     from it, used as its cover;
+  - on Android and Windows, a Google Cast device on the user's own network, only when the user picks it in "Ascolta su"
+    (rules below);
   - GitHub, to check for updates: the latest release's description file (`Seaglass-release.json`,
     among its downloads), else the GitHub API;
   - the Seaglass account service (`account.<domain>`, set at build time), when the user
@@ -203,7 +205,8 @@ Treat a change that breaks any of these as **P0** (secrets, updates) or **P1** (
 - HTTPS only:
   - no App Transport Security exceptions on iOS;
   - no cleartext traffic and no `networkSecurityConfig` that allows it on Android;
-  - no custom trust managers, hostname verifiers or certificate pinning bypasses.
+  - no custom trust managers, hostname verifiers or certificate pinning bypasses, but for one: Google Cast on Windows
+    (below).
 - Logs and the diagnostics the user can share must not contain credentials, Last.fm session
   keys, YouTube `visitorData` or full stream URLs (they carry the device's IP address).
 
@@ -253,6 +256,22 @@ folder. For example, a YouTube video ID matches `[A-Za-z0-9_-]{11}`.
   account, no identifier of the device, and only from whoever holds the room, while it is open. Nothing is ever connected to
   or paired, and there is no scanning in the background. What is heard is a stranger's: only a well-formed code is taken, at most 5 rooms are
   shown and 10 looked up a minute, and a room found only opens the same question. Don't use it to find or follow people.
+
+### Google Cast (Android and Windows)
+
+- The device is handed YouTube's own link of the song playing and of the next one, never the whole queue, with the title,
+  the artist and the cover's address: what the television shows anyway. No account, cookie, token or `visitorData` ever goes
+  there. The statuses and what is sent aren't logged (they hold full stream URLs).
+- **Windows.** A Chromecast's certificate is made by the device, so nobody can vouch for it: the owner accepted that on
+  2026-12-26, for this alone. Only `CastChannel` accepts it, on a socket of its own that nothing else uses, only to a private
+  address that `CastDiscovery` has just found. Never through the shared HTTP client, never for another host or another
+  purpose, never on Android. What a device answers is a stranger's: messages are bounded, and unexpected ones ignored.
+- `CastDiscovery` asks the local network (mDNS) only while the list of devices is open.
+- **Android.** Google's own library does it (`play-services-cast-framework`), started only when "Ascolta su" is opened: from
+  then on it sends Google anonymous statistics about Cast that can't be turned off, and it looks for devices while the app
+  is on the screen. Don't start it earlier. `ACCESS_LOCAL_NETWORK` is asked for, from Android 17, when that list is opened.
+- No web server in the app to hand over the user's own files: it would be plain HTTP on the home network. Don't add one
+  without asking.
 
 ### Account service (`server/account`)
 
