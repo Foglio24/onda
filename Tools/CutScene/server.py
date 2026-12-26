@@ -3,6 +3,7 @@ a cut one is served, the rest is refused (403), or never answered; "Slow" ones a
 seconds late. The address says which: /<song>/<lookup>/<opus|aac.m4a>,
 see `cut()`. Prints its port, then what is asked for (on the error output), until it is stopped."""
 import http.server
+import socketserver
 import sys
 import time
 
@@ -73,6 +74,12 @@ class Links(http.server.BaseHTTPRequestHandler):
 
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
+
+    def server_bind(self):
+        # HTTPServer's own also asks the DNS for this machine's name, which on a Mac can take longer than the port is
+        # waited for.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 server = Server(("127.0.0.1", 0), Links)

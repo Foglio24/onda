@@ -14,8 +14,9 @@ swiftc -O -parse-as-library -target "$(uname -m)-apple-macosx15.0" Tools/OpusStr
   Tools/OpusStreamCheck/TestSong.swift Tools/CutScene/make.swift -o "$work/make" && "$work/make" "$work/song.webm" "$work/song.m4a" || exit 1
 python3 Tools/CutScene/server.py "$work/song.webm" "$work/song.m4a" >"$work/port" 2>"$work/server.log" &
 server=$!
-for _ in $(seq 1 50); do [ -s "$work/port" ] && break; sleep 0.1; done
+for _ in $(seq 1 300); do [ -s "$work/port" ] && break; sleep 0.1; done
 port=$(cat "$work/port")
+[ -n "$port" ] || { echo "::error::The links' server didn't start"; exit 1; }
 
 # A copy of the app that may talk to this machine without TLS, which the real one can't.
 cp -R "$app" "$work/Seaglass.app"

@@ -33,13 +33,24 @@ one() { # <size> <half seconds> [more arguments]: opens, says what window there 
   sleep 1.5; pkill -x Seaglass; for i in $(seq 1 20); do pgrep -x Seaglass >/dev/null || break; sleep 0.2; done
   echo "${found:-NONE}"
 }
-echo "first: $(one 960x640 40)"
-"$tool/screen"
+zoomed() { # <zoom>: opens as a person does, with that zoom chosen; says what window there is; quits
+  local found="" i
+  defaults write com.onda.player mac.zoom -int "$1"
+  open "$app"
+  for i in $(seq 1 16); do found=$("$tool/windows"); [ -n "$found" ] && break; sleep 0.5; done
+  sleep 1.5; found=$("$tool/windows")
+  osascript -e 'tell application "Seaglass" to quit' >/dev/null 2>&1; for i in $(seq 1 20); do pgrep -x Seaglass >/dev/null || break; sleep 0.2; done
+  pkill -x Seaglass; echo "${found:-NONE}"
+}
+head -c 1000 /dev/zero > "$tool/none"
 for round in 1 2; do
-  one 960x640 20 >/dev/null; echo "window: nothing: $(one 1440x900 14)"
-  one 960x640 20 >/dev/null; echo "window: ignoring the state: $(one 1440x900 14 -ApplePersistenceIgnoreState YES)"
-done 2>&1 | grep -v Terminated
-"$tool/screen" larger
-for round in 1 2 3; do
-  one 960x640 20 >/dev/null; echo "window: on the larger screen: $(one 1440x900 14)"
-done 2>&1 | grep -v Terminated
+  begun=$(python3 -c 'import time; print(time.time())')
+  python3 Tools/CutScene/server.py "$tool/none" "$tool/none" > "$tool/port" & server=$!
+  while [ ! -s "$tool/port" ]; do sleep 0.05; done
+  echo "window: the links' server says its port after $(python3 -c "import time; print('%.2f' % (time.time() - $begun))") s"; kill $server; rm "$tool/port"
+done
+echo "window: least size: $(one 960x640 40)"
+for zoom in 100 115 150 75 100 150; do echo "window: opened at zoom $zoom: $(zoomed $zoom)"; done
+one 960x640 20 >/dev/null; echo "window: least size, then 1440x900 (CI only): $(one 1440x900 14)"
+echo "window: then as a person, zoom 100: $(zoomed 100)"
+defaults delete com.onda.player mac.zoom
