@@ -36,6 +36,8 @@ struct RoomPage: View {
         }
         .background { BrowseBackground() }
         .presentationDetents([.large])
+        // (On iPad and Mac a form's sheet would show two songs of the queue.)
+        .classicPageSheet()
     }
 }
 

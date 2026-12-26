@@ -23,7 +23,7 @@ struct QueueView: View {
     var body: some View {
         // In a room the queue is the one everyone shares, with who's there.
         if let info = together.state.info {
-            RoomPanel(info: info, inset: classic ? 16 : 4)
+            RoomPanel(info: info, inset: 16)
         } else {
             queue
         }
