@@ -225,25 +225,6 @@ enum LaunchScene {
         return CGSize(width: width, height: height)
     }
 
-    #if targetEnvironment(macCatalyst)
-    /// Once the window is on screen (at level 0: the menu bar's icon has a window too): macOS 27 never shows one whose
-    /// size is changed before that.
-    static func resize(_ scene: UIWindowScene, to size: CGSize) async {
-        for _ in 0..<150 {
-            let frame = scene.effectiveGeometry.systemFrame, inside = scene.coordinateSpace.bounds.width
-            if MacBridge.shared.describeWindows().contains("level 0"), frame.width > 0, frame.width.isFinite, inside > 0 {
-                // The system's points are larger than the app's, which is drawn as an iPad's.
-                let scale = frame.width / inside
-                let wanted = CGRect(x: 0, y: 0, width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
-                scene.requestGeometryUpdate(.Mac(systemFrame: wanted)) { print("window: not resized, \($0)") }
-                return
-            }
-            try? await Task.sleep(for: .seconds(0.2))
-        }
-        print("window: never there to resize")
-    }
-    #endif
-
     static func apply(select: (AppTab) -> Void) {
         guard let scene = Self.scene else { return }
         let parts = scene.split(separator: ":", maxSplits: 1).map(String.init)

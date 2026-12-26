@@ -381,18 +381,12 @@ struct CoverPageHeader<Cover: View, Subtitle: View, Actions: View>: View {
     }
 
     private var wide: some View {
-        ViewThatFits(in: .horizontal) {
-            if !dynamicTypeSize.isAccessibilitySize {
-                HStack(spacing: 30) {
-                    cover(236)
-                    wideText
-                        .frame(minWidth: 300, maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            VStack(alignment: .leading, spacing: 20) {
-                cover(200)
-                wideText
-            }
+        // Not a `ViewThatFits`: with the one of `line` inside it, macOS 27 made both layouts again at every measure and
+        // never got to the end, so opening a playlist froze the app (see Tools/MacPageCheck).
+        CoverBesideText(allowed: !dynamicTypeSize.isAccessibilitySize) {
+            cover(236)
+            wideText
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 12)
@@ -448,6 +442,52 @@ struct CoverPageHeader<Cover: View, Subtitle: View, Actions: View>: View {
         }
         .font(.subheadline)
         .foregroundStyle(.secondary)
+    }
+}
+
+/// A cover and the text about it: beside each other where the text has room, else one under the other. From the width
+/// alone, so it is settled at once.
+private struct CoverBesideText: Layout {
+    /// False: always one under the other (the largest text sizes).
+    let allowed: Bool
+    private static let gap: CGFloat = 30
+    private static let gapBelow: CGFloat = 20
+    /// The narrowest the text and the buttons may be beside the cover.
+    private static let leastText: CGFloat = 320
+
+    private struct Places {
+        var cover: CGSize
+        var isBeside: Bool
+        var textWidth: CGFloat?
+        var size: CGSize
+    }
+
+    private func places(_ proposal: ProposedViewSize, _ subviews: Subviews) -> Places? {
+        guard subviews.count == 2 else { return nil }
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil }
+        let cover = subviews[0].sizeThatFits(.unspecified)
+        let isBeside = allowed && (width ?? .infinity) >= cover.width + Self.gap + Self.leastText
+        let textWidth = isBeside ? width.map { $0 - cover.width - Self.gap } : width
+        let text = subviews[1].sizeThatFits(ProposedViewSize(width: textWidth, height: nil))
+        let size = isBeside ? CGSize(width: cover.width + Self.gap + text.width, height: max(cover.height, text.height))
+            : CGSize(width: max(cover.width, text.width), height: cover.height + Self.gapBelow + text.height)
+        return Places(cover: cover, isBeside: isBeside, textWidth: textWidth, size: size)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        places(proposal, subviews)?.size ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let places = places(proposal, subviews) else { return }
+        let text = ProposedViewSize(width: places.textWidth, height: nil)
+        if places.isBeside {
+            subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: .unspecified)
+            subviews[1].place(at: CGPoint(x: bounds.minX + places.cover.width + Self.gap, y: bounds.midY), anchor: .leading, proposal: text)
+        } else {
+            subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.minY), proposal: .unspecified)
+            subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + places.cover.height + Self.gapBelow), proposal: text)
+        }
     }
 }
 

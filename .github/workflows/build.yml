@@ -424,6 +424,11 @@ jobs:
         timeout-minutes: 2
         run: bash Tools/MacPlayerCheck/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
 
+      # A playlist's page in Seaglass's look: on macOS 27 it froze the app before its window was even there.
+      - name: Check that a playlist opens on the Mac
+        timeout-minutes: 5
+        run: bash Tools/MacPageCheck/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
+
       # AutoMix's live transitions between three songs the app makes: planned beat-matched, each next
       # song started on a second player in step, mixed in and brought back to its own speed, two
       # mixes in a row; and the rendered mix with it turned off.

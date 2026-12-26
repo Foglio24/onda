@@ -11,6 +11,7 @@
 ### Fixed
 - **A song that YouTube cuts off no longer leaves you in silence.** To some devices YouTube sends only the first half a minute or so of a song and refuses the rest. The player kept waiting, silent for almost half a minute with the button on "playing", and the same again with the next song. Now it says so within a few seconds and goes on. If it happens to three songs in a row it stops there and says that it is every song, and Impostazioni › Diagnostica shows the last one. Seaglass can't get those songs whole: that is up to YouTube.
 - **"Ascolta insieme" with Motore Seaglass: in step again right after a pause.** Your device could stay almost a tenth of a second behind the others for up to 20 seconds. Now it is put right within a couple of seconds.
+- **Mac with macOS 27: opening a playlist could freeze the app** in the Seaglass look. The head of the page, the same for albums, artists and podcasts, never finished being laid out. Classico and Onda weren't affected.
 - **Mac:** with Seaglass dark and the Mac light, the title and the buttons at the top of a sheet can be read: they stayed as on a light one.
 
 ### Changed
