@@ -46,7 +46,35 @@ shot() {
   xcrun simctl launch --terminate-running-process "$device" com.onda.player \
     -AppleLanguages "($language)" -SeaglassScene "$scene" "$@" >/dev/null
   sleep "$wait"
-  xcrun simctl io "$device" screenshot "$out/$name.png" >/dev/null && echo "Saved $name"
+  xcrun simctl io "$device" screenshot "$out/$name.png" >/dev/null || return
+  # On a slow machine the simulator may show the app many seconds after it has started (measured in December 2026: up to
+  # half a minute on the one with Xcode 27, whichever Xcode built the app): a page not drawn yet is waited for.
+  local tries=0
+  while [ "$tries" -lt 8 ] && blank "$out/$name.png"; do
+    tries=$((tries + 1))
+    sleep 5
+    xcrun simctl io "$device" screenshot "$out/$name.png" >/dev/null || return
+  done
+  [ "$tries" -gt 0 ] && echo "$name was drawn $((tries * 5)) seconds late"
+  blank "$out/$name.png" && echo "::warning::$name is blank"
+  echo "Saved $name"
+}
+
+# Whether a picture shows nothing under the status bar.
+blank() {
+  sips -s format bmp -Z 120 "$1" --out "$out/.blank.bmp" >/dev/null 2>&1 || return 1
+  python3 - "$out/.blank.bmp" <<'PY'
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+start, = struct.unpack_from("<I", data, 10)
+width, height = struct.unpack_from("<ii", data, 18)
+bits, = struct.unpack_from("<H", data, 28)
+row = (width * bits + 31) // 32 * 4
+seen = [data[start + y * row + x * (bits // 8) + channel]
+        for y in range(abs(height)) if (y if height > 0 else -height - 1 - y) < abs(height) * 0.9
+        for x in range(width) for channel in range(3)]
+sys.exit(0 if max(seen) - min(seen) <= 24 else 1)
+PY
 }
 
 # Focused smoke captures for the Seaglass browsing screens on each device size.

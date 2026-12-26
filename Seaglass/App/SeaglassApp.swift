@@ -92,7 +92,12 @@ struct SeaglassApp: App {
                         // On a Mac, a window no smaller than an iPad in landscape: the player's two columns fit.
                         scene.sizeRestrictions?.minimumSize = LaunchScene.macWindowSize ?? CGSize(width: 960, height: 640)
                         if let previewSize = LaunchScene.macWindowSize {
-                            scene.sizeRestrictions?.maximumSize = previewSize
+                            // CI's pictures only. A little later: asked for at once with a least size larger than the
+                            // window's last one, macOS 27 shows no window at all.
+                            Task {
+                                try? await Task.sleep(for: .seconds(1))
+                                scene.sizeRestrictions?.maximumSize = previewSize
+                            }
                         }
                         // No title over the glass: the tabs and pages say where you are.
                         scene.titlebar?.titleVisibility = .hidden
