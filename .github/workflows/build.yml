@@ -104,6 +104,16 @@ jobs:
           bash Tools/ListeningOptionsCheck/run.sh
           bash Tools/TransitionCheck/run.sh
 
+      # "Ascolta insieme": its logic, then its connection to the account service itself, run on this machine.
+      - name: Check the listening rooms
+        run: |
+          (cd server/account && npm ci --no-audit --no-fund)
+          (cd server/account && exec node test/serve.mjs) > build-rooms.txt &
+          for _ in $(seq 60); do grep -q ^http build-rooms.txt && break; sleep 1; done
+          SEAGLASS_ROOMS="$(grep -m1 ^http build-rooms.txt)" bash Tools/RoomCheck/run.sh
+          kill %1
+          rm build-rooms.txt
+
       # Talks to the real YouTube Music: a failure means YouTube changed something (or is down),
       # so it is reported without blocking the build.
       - name: Check YouTube Music parsing (live)
