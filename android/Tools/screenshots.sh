@@ -77,24 +77,6 @@ shot 08d-equalizer 8 --es scene equalizer --es query rock
 # Importing from Spotify: its sign-in page, and a public playlist read signed out and looked up on YouTube
 # Music (what follows the sign-in, which needs an account).
 shot 08f-spotify-login 25 --es scene spotify
-# TEMPORARY (not for main): what Spotify's own page answers to made-up details inside the app.
-fields() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > "$out/$1.xml"
-  python3 -I -c '
-import re,sys
-for n in re.findall(r"<node[^>]*>", open(sys.argv[1], encoding="utf8", errors="replace").read()):
-    if "android.widget.EditText" in n:
-        x1,y1,x2,y2=map(int,re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",n).groups()); print((x1+x2)//2,(y1+y2)//2)' "$out/$1.xml"; }
-first=$(fields 08f-a | head -1); echo "spotify-probe: email field at [$first]"
-if [ -n "$first" ]; then
-  adb shell input tap $first; sleep 2; adb shell input text "nessuno.inventato.4821@example.com"; sleep 2
-  second=$(fields 08f-b | sed -n 2p); echo "spotify-probe: password field at [$second]"
-  if [ -n "$second" ]; then
-    adb shell input tap $second; sleep 2; adb shell input text "Inventata-4821"; sleep 1; adb shell input keyevent 66; sleep 15
-    fields 08f-c >/dev/null
-    adb exec-out screencap -p > "$out/08f-z-answer.png"
-    grep -oE 'text="[^"]{4,140}"' "$out/08f-c.xml" | sed 's/^/spotify-probe: /' | head -30
-  fi
-fi
 shot 08f2-spotify-choice 8 --es scene spotify --es query choice
 shot 08g-spotify-reading 20 --es scene spotify --es query 37i9dQZF1DXcBWIGoYBM5M
 sleep 40
