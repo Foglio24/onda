@@ -145,13 +145,16 @@ fun PillButton(
     val accent = LocalAccent.current
     val content: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxSize().clickable(onClick = onClick).padding(horizontal = 16.dp),
+            Modifier.fillMaxSize().clickable(onClick = onClick).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             Icon(icon, null, tint = if (filled) LocalPalette.current.onAccent else accent, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(8.dp))
-            Text(title, fontWeight = FontWeight.SemiBold, color = if (filled) LocalPalette.current.onAccent else accent, maxLines = 1)
+            Text(
+                title, Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold, color = if (filled) LocalPalette.current.onAccent else accent,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
     if (filled) {

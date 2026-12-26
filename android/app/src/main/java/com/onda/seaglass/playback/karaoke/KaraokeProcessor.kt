@@ -5,6 +5,7 @@ import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import com.onda.seaglass.playback.StreamContinuity
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
@@ -70,15 +71,19 @@ class KaraokeProcessor : BaseAudioProcessor() {
     private var verified = false
     private var nextCheck = 0L
     private var level = 0f
+    private val continuity = StreamContinuity()
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioProcessor.AudioFormat.NOT_SET
         channels = inputAudioFormat.channelCount
         rate = inputAudioFormat.sampleRate
+        continuity.configured(rate)
         return inputAudioFormat
     }
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        // Only the speed changed: the vocals stay as they are, already found in step.
+        if (continuity.goesOn(streamMetadata) && frame >= 0) return
         val position = streamMetadata.positionOffsetUs
         frame = if (position == C.TIME_UNSET || position < 0) -1 else (position * rate / 1_000_000.0).roundToLong()
         // After a jump the offset is checked again before the vocals are used.
@@ -101,6 +106,7 @@ class KaraokeProcessor : BaseAudioProcessor() {
         val frames = size / (2 * channels)
         val start = frame
         if (frame >= 0) frame += frames
+        continuity.passed(frames)
 
         val song = stems
         if (song !== matched) {

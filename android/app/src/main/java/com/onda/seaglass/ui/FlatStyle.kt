@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -668,6 +669,10 @@ fun ProfileDrawer(open: Boolean, onClose: () -> Unit) {
                     DrawerRow(tr("Recenti"), Icons.Rounded.History) {
                         onClose()
                         app.open("history")
+                    }
+                    DrawerRow(tr("Ascolta insieme"), Icons.Rounded.Group) {
+                        onClose()
+                        app.openRoom()
                     }
                     DrawerRow(tr("Impostazioni e privacy"), Icons.Outlined.Settings) {
                         onClose()

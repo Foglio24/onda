@@ -72,6 +72,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -141,6 +142,7 @@ import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.formatDuration
 import com.onda.seaglass.playback.PlaybackEvents
 import com.onda.seaglass.playback.PlayerController
+import com.onda.seaglass.room.ListenTogether
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -477,11 +479,16 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TopButton(Icons.Rounded.KeyboardArrowDown, tr("Chiudi player"), onClose)
-        // What plays: the playlist, the album, the mix; a song on its own has only "In riproduzione".
-        Text(
-            source.ifEmpty { tr("In riproduzione") }, Modifier.weight(1f), fontSize = 13.sp, color = Ink.copy(alpha = 0.8f),
-            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+        val room = ListenTogether.state.collectAsStateWithLifecycle().value.info
+        if (room != null) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { RoomChip(room, onOpen = app::openRoom) }
+        } else {
+            // What plays: the playlist, the album, the mix; a song on its own has only "In riproduzione".
+            Text(
+                source.ifEmpty { tr("In riproduzione") }, Modifier.weight(1f), fontSize = 13.sp, color = Ink.copy(alpha = 0.8f),
+                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
         TopButton(Icons.Rounded.MoreHoriz, tr("Altro")) { menu = true }
     }
     // The song's actions, then the player's own, as on the iPhone: the sleep timer, the
@@ -496,6 +503,10 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
             MenuItem(Icons.Rounded.Bedtime, tr("Timer di spegnimento") + (timer?.let { " · " + timerLabel(it) } ?: ""), {
                 dismiss()
                 timerDialog = true
+            })
+            MenuItem(Icons.Rounded.Group, tr("Ascolta insieme"), {
+                dismiss()
+                app.openRoom()
             })
             MenuItem(Icons.Rounded.Lyrics, tr("Fonte del testo"), {
                 dismiss()

@@ -83,6 +83,7 @@ import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.BitPerfect
 import com.onda.seaglass.playback.PlaybackTempo
 import com.onda.seaglass.playback.automix.AutoMixLibrary
+import com.onda.seaglass.room.ListenTogether
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.NumberFormat
@@ -105,13 +106,14 @@ fun TempoButton(track: Track, size: androidx.compose.ui.unit.Dp = 44.dp) {
     val tempo by Prefs.tempo.collectAsStateWithLifecycle()
     val unlocked = premiumUnlocked()
     var open by remember { mutableStateOf(false) }
-    val on = unlocked && tempo != 0.0
+    val inRoom = ListenTogether.state.collectAsStateWithLifecycle().value.info != null
+    val on = unlocked && tempo != 0.0 && !inRoom
     Box(
         Modifier
             .size(size)
             .clip(CircleShape)
             .background(Ink.copy(alpha = if (on) 0.18f else 0f))
-            .clickable { Account.withPremium(PremiumFeature.TEMPO) { open = true } }
+            .clickable { if (!ListenTogether.forbids(always = true)) Account.withPremium(PremiumFeature.TEMPO) { open = true } }
             .semantics { contentDescription = tr("Tempo") },
         contentAlignment = Alignment.Center,
     ) {

@@ -61,6 +61,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.onda.player.auth" />
             </intent-filter>
+            <!-- "Ascolta insieme": a room's link, from its page; it only opens the question whether to join. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="seaglass" android:host="r" />
+            </intent-filter>
         </activity>
 
         <service

@@ -28,6 +28,7 @@ class SoundAudioProcessor : BaseAudioProcessor() {
     private var block = FloatArray(BLOCK * 2)
     /** The processing ran on the last buffer: switched back on later, it starts from silence. */
     private var running = false
+    private val continuity = StreamContinuity()
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioProcessor.AudioFormat.NOT_SET
@@ -36,6 +37,7 @@ class SoundAudioProcessor : BaseAudioProcessor() {
         channels = inputAudioFormat.channelCount
         processor.configure(inputAudioFormat.sampleRate.toDouble(), channels)
         block = FloatArray(BLOCK * channels)
+        continuity.configured(inputAudioFormat.sampleRate)
         running = false
         return inputAudioFormat
     }
@@ -43,6 +45,7 @@ class SoundAudioProcessor : BaseAudioProcessor() {
     override fun queueInput(inputBuffer: ByteBuffer) {
         val size = inputBuffer.remaining()
         if (size == 0) return
+        continuity.passed(size / (2 * channels))
         val output = replaceOutputBuffer(size)
         if (bypass || !SoundParameters.state.anySwitchedOn) {
             running = false
@@ -73,7 +76,7 @@ class SoundAudioProcessor : BaseAudioProcessor() {
         output.flip()
     }
 
-    override fun onFlush() {
-        processor.reset()
+    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        if (!continuity.goesOn(streamMetadata)) processor.reset()
     }
 }
