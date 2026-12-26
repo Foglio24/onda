@@ -67,6 +67,13 @@ shot() {
   NSUnbufferedIO=YES "$binary" -AppleLanguages "(en)" -AppleInterfaceStyle Dark -SeaglassScene "$scene" "$@" \
     >"$logs/$name.log" 2>&1 &
   local pid=$!
+  # The first launch on a new machine can take a while: the scene's time starts with its window.
+  local tries=0
+  while [ -x "$tools/window" ] && [ "$tries" -lt 45 ] && kill -0 "$pid" 2>/dev/null && [ -z "$("$tools/window")" ]; do
+    sleep 1
+    tries=$((tries + 1))
+  done
+  [ "$tries" -gt 5 ] && echo "The window of $name took $tries seconds"
   sleep "$wait"
   if ! kill -0 "$pid" 2>/dev/null; then
     echo "::warning::Seaglass quit at $name"
@@ -81,6 +88,8 @@ shot() {
   else
     if [[ "$name" == mac-browse-* ]]; then
       echo "::error::No Seaglass window for $name"
+      screencapture -x "$out/$name-screen.png" || true
+      tail -40 "$logs/$name.log"
       return 1
     fi
     screencapture -x "$out/$name.png" && echo "Saved $name (whole screen: no window found)"
