@@ -1,5 +1,10 @@
 # Seaglass for Windows changelog
 
+## 1.19.2 (2026-12-26)
+
+### Changed
+- **After signing in to Spotify, the playlists are read with more patience** ("libraryV3: not sent by the player"). If Spotify's page behaves as if nobody had signed in, Seaglass opens it once more, and it waits up to a minute instead of half on a slow connection. If it still fails, the message says what the page was doing.
+
 ## 1.19.1 (2026-12-26)
 
 ### Fixed

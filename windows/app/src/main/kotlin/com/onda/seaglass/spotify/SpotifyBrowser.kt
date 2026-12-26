@@ -18,6 +18,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Signs in to Spotify through Microsoft Edge, which every Windows 11 computer has, and learns
@@ -79,7 +80,7 @@ object SpotifyBrowser {
     /** Opens the library and one playlist in the web player, noting its token and queries. */
     private suspend fun capture(browser: Edge): SpotifyWeb = coroutineScope {
         val page = browser.page
-        val traffic = PlayerTraffic()
+        val opened = AtomicReference(PlayerTraffic())
         val requests = Channel<JSONObject>(Channel.UNLIMITED)
         page.onEvent = { method, params ->
             if (method == "Network.requestWillBeSent" && params.optJSONObject("request")?.optString("url").orEmpty().contains("/pathfinder/")) {
@@ -96,18 +97,18 @@ object SpotifyBrowser {
                         page.send("Network.getRequestPostData", JSONObject().put("requestId", params.optString("requestId"))).optString("postData")
                     }.getOrNull()
                 }
-                traffic.note(request.optString("url"), sent.keys().asSequence().associateWith { sent.optString(it) }, body)
+                opened.get().note(request.optString("url"), sent.keys().asSequence().associateWith { sent.optString(it) }, body)
             }
         }
         page.send("Network.enable")
-        page.send("Page.navigate", JSONObject().put("url", LIBRARY))
-        val library = withTimeoutOrNull(30_000) {
-            while (traffic.library == null) delay(250)
-            traffic.library
+        val library = awaitLibrary({ opened.get() }) {
+            opened.set(PlayerTraffic())
+            page.send("Page.navigate", JSONObject().put("url", LIBRARY))
         } ?: run {
             reader.cancel()
-            throw SpotifyException("libraryV3: not sent by the player")
+            throw SpotifyException("libraryV3: not sent by the player (${opened.get().summary})")
         }
+        val traffic = opened.get()
         // The query for a playlist's songs only runs when a playlist opens: open the first one.
         val first = SpotifyWeb(Direct, traffic.headers.withAgent(browser.userAgent), library, null).playlists().firstOrNull()
         var playlist: PathfinderOperation? = null
