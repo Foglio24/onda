@@ -260,8 +260,8 @@ device: ask the owner.
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
-way (`Models/SpotifyLink.swift`, `Services/SpotifySync.swift`). iPhone, iPad and Mac only: none of
-them is on Android or Windows yet. The owner asked why Spotify sync wasn't there; two-way sync was
+way (`Models/SpotifyLink.swift`, `Services/SpotifySync.swift`; since 1.53.7 those imported by link too, see below).
+iPhone, iPad and Mac only: none of them is on Android or Windows yet. The owner asked why Spotify sync wasn't there; two-way sync was
 left out on purpose (it would need the web player's private write queries, matching YouTube songs
 back to Spotify's, and would risk the user's Spotify account): don't add it without asking.
 1.38.1: the updater reads `Seaglass-release.json` (written by `Tools/release_manifest.py` in
@@ -291,6 +291,24 @@ documents. Don't answer a refusal with retries or another client (SECURITY.md). 
 leaves out is looked up once more without it, and only an official recording with the same title, artist and
 length is taken (`InnerTube.bestWiderCandidate`). Android and Windows still
 import the old way.
+1.53.7 and 1.55.2 (the owner: "voglio che l'app riesca a creare una sincronizzazione automatica tra le playlist di
+Spotify, anche se viene importata con il link", and two screenshots of the 403 from the same friend):
+- **A playlist imported from a public Spotify link stays in sync**, with no account. `SpotifyParse.embed` reads the public page
+  (at most 100 songs), `SpotifyParse.songCount` says from the playlist's page how many there are, and only when they are more
+  Spotify's player is loaded signed out (`SpotifySession.connectToPublic`). `SpotifyLink.byLink` marks these links;
+  `SpotifySync` reads them again every six hours, or every hour when short, while Seaglass is open. Playlists imported by link
+  **before** this aren't linked: pasting the link again links them (`unlinkedImport(named:of:)`), it doesn't make a second one.
+- **`ImportPace` is slower and remembers**: 60 searches, then one every 1.5 s, one every 3 s for an hour after a refusal, a rest of
+  5 minutes that doubles at each refusal up to an hour, kept in `UserDefaults` (`importPace`). They are careful guesses, not limits
+  YouTube documents. `ImportResume` looks up the songs left when the rest is over, only while Seaglass is in front; the user's own
+  imports go before the sync (`PlaylistImporter.makeRoom`).
+- Checks: `Tools/SpotifySyncCheck` (the app's own code against a made-up Spotify and YouTube Music, on any computer) and the scene
+  `spotify-public:<id>` (`Tools/SpotifyScene`, live and not blocking).
+Android 0.18.1 and Windows 1.19.1 have the same pace, and the import's summary searches again by itself while it is open; **they
+have no Spotify sync yet**: it is the next thing to bring there (`SpotifyImport.importPublic` is a start on Android).
+Android 0.18.1 also fixes the sign-in to Spotify ("Ops, qualcosa è andato storto"): Spotify's page starts with a code by email and
+refuses it inside an app; `accounts.spotify.com/login?allow_password=1` opens the one for email and password, with the web view's
+own user agent. Tried with made-up details only: nobody has signed in with a real account yet, ask the owner.
 1.40.0 (the owner asked for "a Dolby Atmos made by you", then for anything that improves the sound):
 real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Audio spaziale Seaglass**
 remixes a song on five channels (C, L, R, Ls, Rs) from the karaoke's stems (`Player/SpatialUpmix.swift`:

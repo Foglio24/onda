@@ -53,7 +53,8 @@ Out of scope:
     short links), when the user imports a playlist from a link;
   - Spotify's own web player (`accounts.spotify.com`, `open.spotify.com` and the hosts its page
     loads), only when the user imports from their Spotify account and, on iPhone, iPad and Mac,
-    then to keep the playlists (and the liked songs) they chose to keep in sync (see below); and
+    then to keep the playlists (and the liked songs) they chose to keep in sync, those imported from a
+    public link too (see below); and
     Spotify's image servers (`*.scdn.co`, `*.spotifycdn.com`) for the picture of a playlist imported
     from it, used as its cover;
   - on Android and Windows, a Google Cast device on the user's own network, only when the user picks it in "Ascolta su"
@@ -100,13 +101,17 @@ Out of scope:
   foreground (at most every six hours, or on **Sincronizza ora**), reads the linked playlists and
   closes it; it never runs in the background. Which Seaglass playlist is linked to which Spotify
   playlist is kept in a file on the device (`spotify-links.json`), not synced to the account.
+  A playlist imported from a public link is kept in sync the same way without an account: Seaglass reads
+  Spotify's public page first, and loads the player, signed out, only for a playlist that page doesn't show
+  whole (it stops at 100 songs). It is a visitor there, as anyone opening the link in a browser is.
   Besides playlists, the import reads (only what the user ticks) the liked songs, the playlists
   Spotify's Home shows, saved albums, followed artists and podcasts; albums, artists and podcasts
   are looked up on YouTube Music by name, and kept on the device (`saved-catalog.json`, the podcasts
   followed), not synced.
   On Android the sign-in is in the app's web view, which nothing else in Seaglass uses, and is left
   out of Android's backups; only `open.spotify.com` gets Seaglass's script and can talk to the app,
-  never the page where the password is typed; the page is closed as soon as the playlists are read,
+  never the page where the password is typed (Spotify's page for email and password: the one it opens by
+  default, a code by email, fails inside an app); the page is closed as soon as the playlists are read,
   and **Esci da Spotify** deletes its cookies and data. On Windows the page is a Microsoft Edge window
   with a profile of its own (never the user's), and Seaglass sends the player's queries itself, with
   its token, to `spotify.com` hosts only; the token stays in memory, and **Esci da Spotify** deletes the

@@ -61,7 +61,7 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - Download songs, albums and playlists for offline listening and check storage usage in settings.
 - Play your own songs: choose a folder on the device (Files, iCloud Drive, a USB drive) and its MP3, M4A, FLAC, WAV and AIFF files play where they are, with the queue, playlists, AutoMix (beta) and karaoke. Or copy them into **Files › On My iPhone › Seaglass › Musica**, which needs no permission, or add single files from the library page.
 - Import playlists from Spotify, Apple Music and YouTube links. If a song cannot be matched, review the import report and choose a suggested alternative.
-- Public Spotify links may expose only the first 100 songs. For longer playlists, import a Spotify JSON or CSV file from **Library → Import playlist from file**.
+- A public Spotify playlist imported from its link is read whole, also over 100 songs, and stays in sync on its own while Seaglass is open: what you add on Spotify arrives here. On Android and Windows a link gives the first 100 songs, once: for longer playlists sign in to Spotify, or import a JSON or CSV file.
 - Import the playlists of your own YouTube account, your liked videos too: link it on your Seaglass account's page, then choose them in **Library → Import from your YouTube account**. Seaglass reads them through YouTube's official API and never changes your YouTube account; imported again, a playlist gets only its new songs.
 - Discover radio stations and personalised mixes; connect Last.fm or ListenBrainz for scrobbling.
 - **Listen together**: open a room and send its link, and everyone in it hears the same song at the same moment, on iPhone, iPad, Mac, Android and Windows together. The queue is one for everyone, and says who added each song. Invite with a link or a QR code, or let Seaglass find the rooms open next to you over Bluetooth (off until you turn it on); joining, choose whether the music plays on your device too. No account is needed, and the room keeps nothing once it closes.
@@ -237,7 +237,7 @@ It is new and still being tuned on many kinds of music: the choice of transition
 No. It tries to favour transitions in time when they suit the songs, but can choose another transition if their rhythms or vocals make a mix unsuitable.
 
 **Why are songs missing after an import?**  
-Some recordings may not be found or matched with sufficient confidence. Open the import report to see missing songs and choose available alternatives. For long Spotify playlists, use the file import described above.
+Some recordings may not be found or matched with sufficient confidence. Open the import report to see missing songs and choose available alternatives. YouTube Music also stops answering for a while when it is asked too much: Seaglass then waits and looks up the missing songs by itself.
 
 **What does the download counter measure?**  
 It adds every download of the app from published GitHub releases, on every platform: the iPhone and iPad IPA (`Onda.ipa`, `Seaglass.ipa`), the Mac app (`Seaglass-mac.zip`), the Android APKs and the Windows installer (`Seaglass-Setup.exe`). It refreshes periodically and does not represent the number of users or installations.
