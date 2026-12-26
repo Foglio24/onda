@@ -522,6 +522,20 @@ class RoomCheck {
     }
 
     @Test
+    fun jumpAfterJumpIsFollowedAtOnce() {
+        val (world, anna, bruno) = room()
+        // (A holder whose player jumps without a moment of silence, so that no pause announces it.)
+        anna.player.loadTakes = 0.0
+        for (place in listOf(5.0, 30.0, 12.0, 40.0, 8.0)) {
+            anna.player.perform(RoomAsk.Seek(place))
+            world.run(2.0)
+            assertTrue("after going to $place: ${drift(anna, bruno)}", drift(anna, bruno) <= 0.3)
+        }
+        world.run(4.0)
+        assertTrue("${drift(anna, bruno)}", drift(anna, bruno) <= 0.045)
+    }
+
+    @Test
     fun theHoldersSlowLoadIsAPauseForAll() {
         val (world, anna, bruno) = room()
         anna.player.loadTakes = 3.0

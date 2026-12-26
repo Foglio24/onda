@@ -305,7 +305,10 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
                 if (info?.holds != false) return
                 message.queue?.let { queue = it }
                 if (message.now.index > queue.lastIndex) return
+                val before = now
                 now = message.now
+                // The room itself went elsewhere in the song: a jump of everyone's, not a drift of this player's.
+                if (before != null && before.index == message.now.index && abs(at(before, message.now.at) - message.now.position) > 0.3) sync.loaded()
                 hushedUntil = 0.0
                 act(here)
             }
@@ -439,7 +442,7 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
     private fun place(time: Double, look: RoomPlayback): Place? {
         val now = now ?: return null
         var index = now.index
-        var position = now.position + if (now.playing) maxOf(0.0, time - now.at) / 1000 else 0.0
+        var position = at(now, time)
         while (now.playing && index < queue.lastIndex) {
             val length = length(index, look) ?: break
             if (position < length) break
@@ -448,6 +451,9 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         }
         return Place(index, position, index != now.index)
     }
+
+    /** Where in its song [now] is at [time]. */
+    private fun at(now: RoomNow, time: Double) = now.position + if (now.playing) maxOf(0.0, time - now.at) / 1000 else 0.0
 
     private fun length(index: Int, look: RoomPlayback): Double? =
         (if (look.index == mine(index)) look.duration else null) ?: queue.getOrNull(index)?.duration
@@ -522,7 +528,7 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         info?.let { if (it.onlyHere != onlyHere) info = it.copy(onlyHere = onlyHere) }
         if (at > shared.lastIndex) {
             // Nothing the others can hear from here on.
-            if (said != null && said.playing) say(said.copy(position = said.position + (time - said.at) / 1000, playing = false, at = time), null, here)
+            if (said != null && said.playing) say(said.copy(position = at(said, time), playing = false, at = time), null, here)
             return
         }
         var songs: List<Track>? = null
@@ -534,7 +540,7 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         val index = at - window.first
         val position = if (onlyHere) 0.0 else look.position
         val moved = said == null || songs != null || index != said.index
-        val strayed = if (said == null) 0.0 else abs(position - said.position - if (said.playing) (time - said.at) / 1000 else 0.0)
+        val strayed = if (said == null) 0.0 else abs(position - at(said, time))
         val sounds = look.playing && look.ready && !onlyHere
         if (look.playing && !look.ready && !moved && strayed < BOUNDARY) {
             // Waiting for the network: a moment isn't worth stopping everyone.
