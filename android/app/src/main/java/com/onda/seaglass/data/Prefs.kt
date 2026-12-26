@@ -332,6 +332,7 @@ object Prefs {
         loadLyricsChoices(prefs.getString("lyrics.choices", null))
         LyricsDelays.load(prefs.getString("lyrics.delays", null)) { prefs.edit().putString("lyrics.delays", it).apply() }
         HiddenArtists.load(prefs.getString("recommendations.hiddenArtists", null)) { prefs.edit().putString("recommendations.hiddenArtists", it).apply() }
+        ImportPace.shared.remember(prefs.getString("import.pace", null)) { prefs.edit().putString("import.pace", it).apply() }
         crossfadeState.value = prefs.getFloat("playback.crossfade", 6f)
         tempoLimitState.value = com.onda.seaglass.playback.PlaybackTempo.limitOf(prefs.getFloat("playback.tempoRange", 0f).toDouble())
         tempoState.value = com.onda.seaglass.playback.PlaybackTempo.snapped(prefs.getFloat("playback.tempo", 0f).toDouble(), tempoLimitState.value)

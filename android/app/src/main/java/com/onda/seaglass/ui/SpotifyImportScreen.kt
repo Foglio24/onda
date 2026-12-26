@@ -155,7 +155,12 @@ fun SpotifyImportScreen(onClose: () -> Unit) {
             Text(
                 tr("Seaglass non vede la tua password: l'accesso avviene nella pagina di Spotify. L'accesso con Google potrebbe non funzionare qui: usa email e password."),
                 color = Secondary, fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 20.dp, vertical = 10.dp),
+                modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 20.dp).padding(top = 10.dp),
+            )
+            Text(
+                tr("Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui."),
+                color = Secondary, fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 560.dp).padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 10.dp),
             )
         }
     }

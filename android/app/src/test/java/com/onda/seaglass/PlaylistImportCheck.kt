@@ -30,7 +30,7 @@ class PlaylistImportCheck {
         val tracks = (0 until count).joinToString(",") { i ->
             when (i) {
                 1 -> """{"uri":"spotify:track:b","title":"","subtitle":"Nessuno"}"""
-                else -> """{"uri":"spotify:track:$i","title":"Song $i","subtitle":"KAROL G,\u00a0Judeline","duration":225834}"""
+                else -> """{"uri":"spotify:track:$i","title":"Song $i","subtitle":"Name, The Second,\u00a0Judeline","duration":225834}"""
             }
         }
         return """<html><head></head><body><script id="__NEXT_DATA__" type="application/json">""" +
@@ -43,7 +43,7 @@ class PlaylistImportCheck {
         assertEquals("Today’s Top Hits", source.name)
         assertEquals(3, source.rows.size)
         assertEquals("Song 0", source.rows[0].title)
-        assertEquals("artists split, the no-break space dropped", listOf("KAROL G", "Judeline"), source.rows[0].artists)
+        assertEquals("artists split, the no-break space dropped", listOf("Name, The Second", "Judeline"), source.rows[0].artists)
         assertEquals(225.834, source.rows[0].duration ?: 0.0, 0.001)
         assertEquals("a song without a title is kept, as unavailable", PlaylistImport.Issue.UNAVAILABLE, source.rows[1].issue)
         assertTrue(!source.mayBeTruncated)

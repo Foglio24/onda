@@ -285,8 +285,10 @@ do {
         ["title": "Gone", "subtitle": "C", "duration": 100_000, "entityType": "track", "isPlayable": false],
         ["title": " ", "subtitle": "D"],
         ["title": "Episode", "subtitle": "Show", "entityType": "episode"],
+        ["title": "Solo", "subtitle": "Name, The Second,\u{a0}E"],
     ]))
-    expect(page?.name == "Estate" && page?.songs.count == 4, "the embedded page gives the name and a row per song")
+    expect(page?.songs.last??.artists == ["Name, The Second", "E"], "a comma in an artist's name doesn't make two of it")
+    expect(page?.name == "Estate" && page?.songs.count == 5, "the embedded page gives the name and a row per song")
     expect(page?.songs.first??.artists == ["A", "B"] && page?.songs.first??.durationSeconds == 200, "the artists are told apart")
     expect(page?.songs[1]?.title == "Gone" && page?.songs[2] == nil && page?.songs[3] == nil, "a row without a title, or that isn't a song, has none")
     expect(page?.unplayable == ["gone|c"], "a song Spotify can't play is looked up, but isn't counted as Spotify's")

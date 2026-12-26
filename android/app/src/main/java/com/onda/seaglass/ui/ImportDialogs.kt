@@ -1,8 +1,10 @@
 package com.onda.seaglass.ui
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -32,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,14 +49,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.account.PremiumFeature
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.ImportPace
 import com.onda.seaglass.data.PlaylistImport
 import com.onda.seaglass.data.PlaylistImportFile
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.formatDuration
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -228,11 +235,38 @@ fun ImportPlaylistDialog(onDismiss: () -> Unit) {
 @Composable
 internal fun ImportSummaryDialog(outcome: PlaylistImport.Outcome, onChange: (PlaylistImport.Outcome) -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf<Int?>(null) }
     var searching by remember { mutableStateOf<String?>(null) }
     var refusal by remember { mutableStateOf<String?>(null) }
     val toCheck = outcome.entries.indices.filter { outcome.entries[it].issue != null }
+
+    fun searchAgain() {
+        refusal = null
+        searching = tr("Ricerca su YouTube Music: %lld/%lld", 0, outcome.toCheck)
+        open = null
+        scope.launch {
+            try {
+                onChange(PlaylistImport.searchAgain(outcome, progress = { searching = it }))
+            } catch (e: java.io.IOException) {
+                refusal = e.message
+            } finally {
+                searching = null
+            }
+        }
+    }
+
+    // YouTube Music refused: as long as the summary is open, the songs left are looked up when it can be asked again.
+    LaunchedEffect(outcome, searching) {
+        if (!outcome.unanswered || searching != null) return@LaunchedEffect
+        val rest = ImportPace.shared.restLeft ?: return@LaunchedEffect
+        refusal = refusedUntil(context, rest)
+        delay(((rest + 1) * 1000).toLong())
+        // Not while Seaglass is out of sight.
+        lifecycle.lifecycle.withResumed {}
+        searchAgain()
+    }
     AlertDialog(
         onDismissRequest = onDone,
         containerColor = DialogColor,
@@ -282,20 +316,7 @@ internal fun ImportSummaryDialog(outcome: PlaylistImport.Outcome, onChange: (Pla
                         } else {
                             Text(
                                 tr("Cerca di nuovo i brani mancanti"), color = LocalAccent.current, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 6.dp).clickable {
-                                    refusal = null
-                                    searching = tr("Ricerca su YouTube Music: %lld/%lld", 0, outcome.toCheck)
-                                    open = null
-                                    scope.launch {
-                                        try {
-                                            onChange(PlaylistImport.searchAgain(outcome, progress = { searching = it }))
-                                        } catch (e: java.io.IOException) {
-                                            refusal = e.message
-                                        } finally {
-                                            searching = null
-                                        }
-                                    }
-                                },
+                                modifier = Modifier.padding(top = 6.dp).clickable { searchAgain() },
                             )
                         }
                     }
@@ -327,12 +348,19 @@ internal fun ImportSummaryDialog(outcome: PlaylistImport.Outcome, onChange: (Pla
     )
 }
 
+/** YouTube Music is refusing: when it is asked again, [rest] seconds from now. */
+private fun refusedUntil(context: Context, rest: Double): String = tr(
+    "YouTube Music per ora non accetta altre ricerche. Seaglass cerca di nuovo da sola alle %@, se lasci aperta questa pagina.",
+    DateFormat.getTimeFormat(context).format(java.util.Date(System.currentTimeMillis() + ((rest + 60) * 1000).toLong())),
+)
+
 @Composable
 private fun CheckRow(entry: PlaylistImport.Entry, playlist: String, enabled: Boolean, expanded: Boolean, onToggle: () -> Unit, onChoose: (Track) -> Unit) {
     val done = entry.resolved
-    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var suggestions by remember { mutableStateOf<List<Track>?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
     val reason = when (entry.issue) {
         PlaylistImport.Issue.NOT_FOUND -> tr("Non trovato: scegli un'alternativa")
         PlaylistImport.Issue.SEARCH_FAILED -> tr("Ricerca non riuscita: riprova")
@@ -341,21 +369,30 @@ private fun CheckRow(entry: PlaylistImport.Entry, playlist: String, enabled: Boo
         else -> tr("Dati del brano non disponibili")
     }
     val searchable = enabled && entry.searchable
+    // Looked up when the row opens; refused, again by itself when YouTube Music can be asked, while the row is open.
+    LaunchedEffect(expanded && searchable) {
+        while (expanded && searchable && suggestions == null) {
+            problem = null
+            loading = true
+            try {
+                suggestions = PlaylistImport.suggestions(entry.row)
+            } catch (e: java.io.IOException) {
+                val rest = ImportPace.shared.restLeft
+                problem = if (rest != null) refusedUntil(context, rest) else e.message ?: tr("Ricerca non riuscita: riprova")
+                loading = false
+                if (rest == null) break
+                delay(((rest + 1) * 1000).toLong())
+            } finally {
+                loading = false
+            }
+        }
+    }
     Column(
         Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(8.dp))
             .background(if (expanded) groupColor() else Color.Transparent),
     ) {
         Row(
-            Modifier.fillMaxWidth().clickable(enabled = searchable) {
-                onToggle()
-                if (suggestions == null && !loading) {
-                    loading = true
-                    scope.launch {
-                        suggestions = runCatching { PlaylistImport.suggestions(entry.row) }.getOrDefault(emptyList())
-                        loading = false
-                    }
-                }
-            }.padding(horizontal = 8.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().clickable(enabled = searchable, onClick = onToggle).padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -372,6 +409,7 @@ private fun CheckRow(entry: PlaylistImport.Entry, playlist: String, enabled: Boo
                 loading -> Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(18.dp), color = LocalAccent.current, strokeWidth = 2.dp)
                 }
+                problem != null -> Text(problem.orEmpty(), color = Secondary, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
                 suggestions.isNullOrEmpty() -> Text(
                     tr("Nessun risultato. Prova a modificare la ricerca."), color = Secondary, fontSize = 12.sp,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),

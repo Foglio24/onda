@@ -134,8 +134,8 @@ object PlaylistImport {
             if (item == null || title.isEmpty()) {
                 Row(tr("Brano non disponibile %lld", index + 1), emptyList(), issue = Issue.UNAVAILABLE)
             } else {
-                // "KAROL G, Judeline" (the separator's space is often a no-break one).
-                val artists = item.optString("subtitle").split(",").map { it.replace(' ', ' ').trim() }.filter { it.isNotEmpty() }
+                // Between two artists the space is a no-break one; inside a name ("Name, The Second") it isn't.
+                val artists = item.optString("subtitle").split(",\u00a0").map { it.trim() }.filter { it.isNotEmpty() }
                 val milliseconds = item.optDouble("duration", Double.NaN)
                 Row(title, artists, duration = if (milliseconds.isNaN() || milliseconds <= 0) null else milliseconds / 1000)
             }
@@ -248,9 +248,9 @@ object PlaylistImport {
         return null
     }
 
-    /** Recordings to choose from for a row that wasn't matched, the likeliest first. */
-    suspend fun suggestions(row: Row): List<Track> =
-        InnerTube.searchSongs("${row.primaryArtist} ${row.title}".trim()).sortedByDescending { Matching.score(it, row) }.take(8)
+    /** Recordings to choose from for a row that wasn't matched, the likeliest first. While YouTube Music is refusing it isn't asked for these either. */
+    suspend fun suggestions(row: Row, pace: ImportPace = ImportPace.shared, search: suspend (String) -> List<Track> = InnerTube::searchSongs): List<Track> =
+        pace.ask { search("${row.primaryArtist} ${row.title}".trim()) }.sortedByDescending { Matching.score(it, row) }.take(8)
 
     /** Adds [track], chosen for the row at [index], to the imported playlist where the row stood; null when it's already there (or the playlist is gone). */
     fun resolve(outcome: Outcome, index: Int, track: Track): Outcome? {

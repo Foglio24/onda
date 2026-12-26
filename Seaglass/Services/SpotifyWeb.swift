@@ -531,8 +531,8 @@ enum SpotifyParse {
             let title = (J.string(J.value(item, "title")) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if let type = J.string(J.value(item, "entityType")), type != "track" { return nil }
             guard !title.isEmpty else { return nil }
-            // "One,\u{a0}Two": the space is a no-break one.
-            let artists = (J.string(J.value(item, "subtitle")) ?? "").replacingOccurrences(of: "\u{a0}", with: " ").components(separatedBy: ", ")
+            // "One,\u{a0}Two": between two artists the space is a no-break one; inside a name ("Name, The Second") it isn't.
+            let artists = (J.string(J.value(item, "subtitle")) ?? "").components(separatedBy: ",\u{a0}")
             if (J.value(item, "isPlayable") as? Bool) == false { unplayable.insert(SpotifyLink.key(title: title, artists: artists)) }
             return SpotifySong(title: title, artists: artists, album: nil,
                                durationSeconds: (J.value(item, "duration") as? NSNumber).map { $0.doubleValue / 1000 })
