@@ -1,0 +1,30 @@
+# Temporary: see Tools/MacWindow/run.sh. The published 1.53.5 (Xcode 26) and what Xcode 27 builds, on macOS 27 and 26.
+name: Mac window
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/mac-window.yml", "Tools/MacWindow/**"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  open:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [xcode-27]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Seaglass-mac
+          run-id: 51976015560
+          github-token: ${{ github.token }}
+          path: new
+      - name: Open it
+        run: |
+          find new -maxdepth 2 | head
+          (cd new && for z in *.zip; do ditto -x -k "$z" .; done; ls)
+          bash Tools/MacWindow/run.sh "$(find new -maxdepth 3 -name Seaglass.app | head -1)"
