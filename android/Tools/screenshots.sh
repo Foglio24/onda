@@ -55,6 +55,20 @@ answers() {
   exit 1
 }
 
+# TEMPORARY (not for main): what Spotify's own page answers to made-up details inside the app, and nothing else.
+shot 01-welcome 20
+shot 08f-spotify-login 30 --es scene spotify
+adb shell input tap 540 782; sleep 4
+adb shell input text "nessuno.inventato.4821@example.com"; sleep 3
+adb exec-out screencap -p > "$out/08f-1.png"
+adb shell input keyevent 61; sleep 2
+adb shell input text "Inventata-4821"; sleep 2
+adb exec-out screencap -p > "$out/08f-2.png"
+adb shell input keyevent 66; sleep 6
+adb exec-out screencap -p > "$out/08f-3.png"; sleep 14
+adb exec-out screencap -p > "$out/08f-4.png"
+exit 0
+
 # The first opening, signed out: the account's welcome screen comes by itself; then no more.
 shot 01-welcome 20
 shot 01-home 20
