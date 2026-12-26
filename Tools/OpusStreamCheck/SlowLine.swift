@@ -7,25 +7,29 @@ import FoundationNetworking
 // in several large ranges at once, each heard only once it is whole, it played its first seconds and stopped there, not
 // paused and silent, while in AAC the same song went on (see StreamLead).
 
-/// The longest `stream` leaves someone who listens to it from now on in silence, until all of it is in.
-private func silence(of stream: OpusStream) async -> Double {
-    var heard = 0.0, silent = 0.0, longest = 0.0, last = ProcessInfo.processInfo.systemUptime
-    while stream.completedURL == nil, stream.failure == nil {
-        try? await Task.sleep(for: .milliseconds(10))
-        let now = ProcessInfo.processInfo.systemUptime
-        // This task itself can be late on a busy machine: what plays meanwhile is what was there.
-        heard += now - last
-        let missing = heard - stream.decodedSeconds
-        if missing > 0 {
-            heard -= missing
-            silent += missing
-        } else {
-            silent = 0
+/// What someone who listens to a song from now on hears of it, until all of it is in.
+private struct Listening {
+    /// Seconds of silence, all together.
+    var silent = 0.0
+    /// The longest nothing new was decoded, and the longest this went without looking: what to look at when it is silent.
+    var still = 0.0, late = 0.0
+
+    init(to stream: OpusStream) async {
+        var heard = 0.0, decoded = 0.0, last = ProcessInfo.processInfo.systemUptime, newest = last
+        while stream.completedURL == nil, stream.failure == nil {
+            try? await Task.sleep(for: .milliseconds(10))
+            let now = ProcessInfo.processInfo.systemUptime, there = stream.decodedSeconds
+            heard += now - last
+            if heard > there {
+                silent += heard - there
+                heard = there
+            }
+            if there > decoded { (decoded, newest) = (there, now) }
+            still = max(still, now - newest)
+            late = max(late, now - last)
+            last = now
         }
-        longest = max(longest, silent)
-        last = now
     }
-    return longest
 }
 
 func slowLineChecks(_ packets: [Data], preSkip: Int, duration: Double, folder: URL) async {
@@ -58,10 +62,13 @@ func slowLineChecks(_ packets: [Data], preSkip: Int, duration: Double, folder: U
             try? await Task.sleep(for: .milliseconds(500))
             stream.resume()
         }
-        let silent = await silence(of: stream)
-        let isWhole = (try? Data(contentsOf: copy)) == whole
-        expect(silent < 0.4 && isWhole, "on a slow line\(path == "/drops" ? " that drops" : ""), \(first >> 10) KB in\(isPrepared ? " beforehand" : ""), "
-               + "a song is silent for \(format(silent, 2)) s at most and \(isWhole ? "comes whole" : "isn't the same")"
-               + (stream.failure.map { ": \($0)" } ?? ""))
+        let listening = await Listening(to: stream)
+        let isWhole = (try? Data(contentsOf: copy)) == whole, timing = stream.timing
+        let took = (timing.completed ?? 0) - (timing.started ?? 0) - (isPrepared ? 0.5 : 0)
+        expect(listening.silent < 0.4 && isWhole, "on a slow line\(path == "/drops" ? " that drops" : ""), \(first >> 10) KB in\(isPrepared ? " beforehand" : ""), "
+               + "a song is silent for \(format(listening.silent, 2)) s and \(isWhole ? "comes whole" : "isn't the same")"
+               + (stream.failure.map { ": \($0)" } ?? "")
+               + " (\(Int(Double(file.count) / max(took, 0.001) / 1_000)) KB/s of the \(Int(Double(file.count) / duration / 1_000)) it plays at, "
+               + "nothing new for \(format(listening.still, 2)) s, not looked at for \(format(listening.late, 2)) s)")
     }
 }

@@ -13,14 +13,15 @@ data = open(sys.argv[1], "rb").read()
 
 
 class Line:
-    """A line that gives `speed` bytes a second to all who use it together, a little to each in turn."""
+    """A line that gives `speed` bytes a second to all who use it together, a little to each in turn. A wait can end a
+    little late, on a Mac above all: the next ones make up for it, or the line would be slower than it says."""
 
     def __init__(self, speed):
         self.speed, self.free, self.lock = speed, 0.0, threading.Lock()
 
     def wait(self, count):
         with self.lock:
-            self.free = max(self.free, time.monotonic()) + count / self.speed
+            self.free = max(self.free, time.monotonic() - 0.1) + count / self.speed
             until = self.free
         time.sleep(max(0.0, until - time.monotonic()))
 
