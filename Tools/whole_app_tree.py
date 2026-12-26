@@ -12,6 +12,10 @@ for path in git("diff", "--name-only", "--diff-filter=U").split():
     s = open(f"{tree}/{path}").read()
     if path.endswith(".strings"):
         s = re.sub(r"<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n", r"\1\2", s, flags=re.S)
+    elif path == "project.yml":
+        # Only the version's lines differ: they are written below.
+        s = re.sub(r"<<<<<<< [^\n]*\n.*?=======\n(.*?)>>>>>>> [^\n]*\n", r"\1", s, flags=re.S)
+        assert "SEAGLASS_CONDITION" not in s
     elif path == "CHANGELOG.md":
         s = git("show", f"{source}:CHANGELOG.md")
     else:
