@@ -89,3 +89,4 @@
 "Con la tua versione di Android il Bluetooth trova i dispositivi solo a posizione accesa. Seaglass non legge dove sei." = "在你的 Android 版本上，只有开启位置信息后蓝牙才能找到设备。Seaglass 不会读取你的位置。";
 "Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "在你的 Android 版本上，查找附近设备需要位置权限。Seaglass 不会读取你的位置。";
 "Dai il permesso" = "授予权限";
+"Sposta" = "移动";

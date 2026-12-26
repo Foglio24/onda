@@ -55,7 +55,10 @@ enum LaunchScene {
     static var roomLine: RoomLine? { ["room", "together"].contains(scene?.prefix { $0 != ":" }.description) ? DemoRoom.shared : nil }
     /// `together:near` and `together:card`: Marco's room is next door, with no Bluetooth asked for.
     static let radio: NearbyRadio? = ["together:near", "together:card"].contains(scene) ? DemoRadio() : nil
-    static var roomGlimpse: RoomGlimpse? { roomLine == nil ? nil : RoomGlimpse(people: 2, host: "Marco", isFull: false) }
+    static var roomGlimpse: RoomGlimpse? { roomLine == nil ? nil : RoomGlimpse(people: 3, host: "Marco", isFull: false) }
+    /// `together:in:invite` (or `people`, `add`, `device`, `leave`): what is open over the room.
+    static var roomOver: RoomOver? { roomLine == nil ? nil : scene?.split(separator: ":").dropFirst(2).first.flatMap { RoomOver(rawValue: String($0)) } }
+    static var roomSuggestions: [Track]? { roomLine == nil ? nil : previewTracks }
 
     /// The songs go around the listener on any output, as if it rendered spatial audio (Tools/EngineScene).
     static var forcesSpatial: Bool { scene == "engine:around" }

@@ -89,3 +89,4 @@
 "Con la tua versione di Android il Bluetooth trova i dispositivi solo a posizione accesa. Seaglass non legge dove sei." = "On your version of Android, Bluetooth finds devices only with location turned on. Seaglass doesn't read where you are.";
 "Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "On your version of Android, finding nearby devices takes the location permission. Seaglass doesn't read where you are.";
 "Dai il permesso" = "Give permission";
+"Sposta" = "Move";

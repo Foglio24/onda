@@ -872,23 +872,18 @@ private struct TrackToasts: ViewModifier {
                         .padding(.horizontal, 16)
                         .padding(.bottom, inset)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
-                    } else if let room = together.around.offered, router.isOnTop(presenter), !router.showRoom, !router.showAccountWelcome {
-                        NearbyCard(room: room) {
-                            together.enter(room)
-                            router.openRoom()
-                        } dismiss: {
-                            together.dismiss(room)
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, inset)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .animation(.spring(duration: 0.35), value: router.toast)
                 .animation(.spring(duration: 0.35), value: together.notice)
-                .animation(.spring(duration: 0.35), value: together.around.offered)
             }
+        }
+        // A room next door comes up by itself, once, as the question whether to join; not over what one is doing.
+        .onChange(of: presenter == .root && router.showsOnlyPages && together.invitation == nil ? together.around.offered : nil, initial: true) { _, room in
+            guard let room else { return }
+            together.enter(room)
+            router.openRoom()
         }
     }
 }

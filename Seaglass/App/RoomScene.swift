@@ -16,6 +16,8 @@ final class DemoRoom: RoomLine {
 
     var appHolds = false
     var songs: [Track] = []
+    /// Who added the songs (by their place), told with Marco's queue.
+    var added: [Int: Int] = [:]
     /// What the app asked for, and what it said was playing (with the last queue).
     private(set) var asks: [RoomAsk] = []
     private(set) var told: RoomNow?
@@ -51,9 +53,9 @@ final class DemoRoom: RoomLine {
         return (now.index, now.position + (now.playing ? (time - now.at) / 1000 : 0), now.playing)
     }
 
-    func asks(_ ask: RoomAsk) {
+    func asks(_ ask: RoomAsk, by person: Double = 2) {
         guard let text = RoomMessages.ask(ask), case .object(var fields)? = Self.json(text) else { return }
-        fields["by"] = .number(2)
+        fields["by"] = .number(person)
         tell("ask", fields)
     }
 
@@ -77,7 +79,7 @@ final class DemoRoom: RoomLine {
 
     private var who: [String: RoomJSON] {
         func person(_ id: Double, _ name: String) -> RoomJSON { .object(["id": .number(id), "name": .string(name), "here": .bool(true)]) }
-        return ["host": .number(appHolds ? 1 : 2), "open": .bool(true), "people": .array([person(1, "Luca"), person(2, "Marco"), person(3, "Giulia")])]
+        return ["host": .number(appHolds ? 1 : 2), "open": .bool(true), "people": .array([person(1, "Luca"), person(2, "Marco"), person(3, "Giulia"), person(4, "Sara")])]
     }
 
     private func tell(_ type: String, _ fields: [String: RoomJSON]) { hear(fields.merging(["type": .string(type)]) { $1 }) }
@@ -111,7 +113,11 @@ final class DemoRoom: RoomLine {
             var room = who
             room["code"] = .string(Self.code)
             room["now"] = now.map { .object(Self.fields($0)) } ?? .null
-            room["queue"] = .array(now == nil ? [] : songs.map(RoomMessages.written))
+            room["queue"] = .array(now == nil ? [] : songs.enumerated().map { place, song in
+                guard case .object(var fields) = RoomMessages.written(song) else { return .null }
+                fields["by"] = added[place].map { .number(Double($0)) }
+                return .object(fields)
+            })
             tell("welcome", ["v": .number(1), "you": .number(1), "key": .string("key"), "time": .number(time), "room": .object(room)])
         case "time": tell("time", ["id": message["id"] ?? .null, "time": .number(time)])
         case "now":
@@ -343,17 +349,32 @@ extension LaunchScene {
         print("room-scene: done")
     }
 
-    /// The room's screens for the screenshots: `together` outside a room, `together:in`, `together:invite`, `together:near`
-    /// with a room next door, `together:card` with it offered over the pages.
+    /// The room's screens for the screenshots: `together` outside a room, `together:in` (`together:in:invite` with the
+    /// invitation, see `roomOver`), `together:guest` heard from Marco's device, `together:player` with the player open,
+    /// `together:invite` from a link, `together:near` with a room next door, `together:card` with it come up by itself.
     static func showRoom(_ kind: String, _ router: AppRouter) {
         let together = ListenTogether.shared, room = DemoRoom.shared
         PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
-        switch kind {
+        switch String(kind.prefix { $0 != ":" }) {
         case "in", "player":
             // (Held by the app, so that nothing has to play.)
             room.appHolds = true
             together.join(DemoRoom.code, name: "Luca")
             if kind == "player" { router.openPlayer() } else { router.showRoom = true }
+            Task {
+                // The others add two songs.
+                try? await Task.sleep(for: .seconds(0.6))
+                for (person, title) in [(2.0, "Harbor Lights"), (3.0, "Salt and Vinyl")] {
+                    room.asks(.add([Track(videoId: "DemoRoom00\(Int(person))", title: title, artists: ["Seaglass Demo"], duration: 187)]), by: person)
+                    try? await Task.sleep(for: .seconds(0.2))
+                }
+            }
+        case "guest":
+            room.songs = previewTracks
+            room.added = [1: 4, 2: 2]
+            room.plays(0, at: 72, false)
+            together.join(DemoRoom.code, name: "Luca", listens: false)
+            router.showRoom = true
         case "invite":
             if let link = URL(string: "seaglass://r/\(DemoRoom.code)"), together.invite(link) { router.showRoom = true }
         case "card": break

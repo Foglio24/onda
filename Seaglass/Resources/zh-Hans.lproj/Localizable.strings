@@ -1271,7 +1271,6 @@
 "Si sta ricollegando…" = "正在重新连接…";
 "Tutti possono scegliere la musica" = "所有人都能选歌";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "关闭后，只有你能暂停、切歌和选歌。";
-"Anche tu puoi mettere in pausa, saltare e scegliere i brani." = "你也可以暂停、切歌和选歌。";
 "In questa stanza la musica la sceglie solo %@." = "在这个房间里，只有 %@ 能选歌。";
 "In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "在房间里，切歌时没有 AutoMix 和淡入淡出，不循环，并以正常速度播放，好让各设备保持同步。";
 "Connessione alla stanza persa: sto riprovando." = "与房间的连接已断开，正在重试。";
@@ -1334,4 +1333,3 @@
 "La musica si sente qui, insieme agli altri." = "音乐会在这里播放，与其他人同步。";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "这台设备保持静音：你可以查看队列并选歌。";
 "Ascolta dal dispositivo di %@" = "正在 %@ 的设备上听";
-"Sposta" = "移动";

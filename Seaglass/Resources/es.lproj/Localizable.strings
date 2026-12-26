@@ -1271,7 +1271,6 @@
 "Si sta ricollegando…" = "Volviendo a conectar…";
 "Tutti possono scegliere la musica" = "Todos pueden elegir la música";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "Desactivado, solo tú pausas, saltas y eliges las canciones.";
-"Anche tu puoi mettere in pausa, saltare e scegliere i brani." = "Tú también puedes pausar, saltar y elegir las canciones.";
 "In questa stanza la musica la sceglie solo %@." = "En esta sala solo %@ elige la música.";
 "In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "En una sala las canciones cambian sin AutoMix ni fundidos, sin repetición y a velocidad normal, para que los dispositivos sigan juntos.";
 "Connessione alla stanza persa: sto riprovando." = "Se ha perdido la conexión con la sala: volviendo a intentarlo.";
@@ -1334,4 +1333,3 @@
 "La musica si sente qui, insieme agli altri." = "La música suena aquí, a la vez que la de los demás.";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "Este se queda en silencio: ves la cola y eliges las canciones.";
 "Ascolta dal dispositivo di %@" = "Escucha en el dispositivo de %@";
-"Sposta" = "Mover";

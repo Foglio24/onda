@@ -1271,7 +1271,6 @@
 "Si sta ricollegando…" = "Reconnexion…";
 "Tutti possono scegliere la musica" = "Tout le monde peut choisir la musique";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "Désactivé, vous seul mettez en pause, passez et choisissez les titres.";
-"Anche tu puoi mettere in pausa, saltare e scegliere i brani." = "Vous aussi pouvez mettre en pause, passer et choisir les titres.";
 "In questa stanza la musica la sceglie solo %@." = "Dans ce salon, seul %@ choisit la musique.";
 "In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "Dans un salon, les titres s'enchaînent sans AutoMix ni fondu, sans répétition et à vitesse normale, pour que les appareils restent ensemble.";
 "Connessione alla stanza persa: sto riprovando." = "Connexion au salon perdue : nouvelle tentative.";
@@ -1334,4 +1333,3 @@
 "La musica si sente qui, insieme agli altri." = "La musique joue ici aussi, en même temps que chez les autres.";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "Celui-ci reste silencieux : vous voyez la file d'attente et choisissez les titres.";
 "Ascolta dal dispositivo di %@" = "Écoute sur l'appareil de %@";
-"Sposta" = "Déplacer";

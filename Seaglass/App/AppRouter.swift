@@ -108,8 +108,7 @@ final class AppRouter: ObservableObject {
     /// pages are out of the way (only one can be open).
     func openRoom() {
         guard !closesAccountWelcome(then: openRoom) else { return }
-        guard page != nil || trackToAdd != nil || showSettings || profilePage != nil || trackActions != nil || showRecognition
-                || recognitionPaywall != nil || showAutoMixDemo || mixTarget != nil else {
+        guard hasSheet else {
             showRoom = true
             return
         }
@@ -127,6 +126,15 @@ final class AppRouter: ObservableObject {
             showRoom = true
         }
     }
+
+    /// A sheet of the app's pages is open.
+    private var hasSheet: Bool {
+        page != nil || trackToAdd != nil || showSettings || profilePage != nil || trackActions != nil || showRecognition
+            || recognitionPaywall != nil || showAutoMixDemo || mixTarget != nil
+    }
+
+    /// Only the app's pages are on the screen, with nothing over them: a room found nearby may come up.
+    var showsOnlyPages: Bool { !hasSheet && !showPlayer && !showRoom && !showAccountWelcome && !showProfileMenu && !showWidgetPreview }
 
     func roomBinding(fromPlayer: Bool) -> Binding<Bool> {
         Binding(get: { self.showRoom && self.showPlayer == fromPlayer }, set: { self.showRoom = $0 })

@@ -1271,7 +1271,6 @@
 "Si sta ricollegando…" = "جارٍ إعادة الاتصال…";
 "Tutti possono scegliere la musica" = "يمكن للجميع اختيار الموسيقى";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "عند الإيقاف، أنت وحدك من يوقف مؤقتًا ويتخطى ويختار الأغاني.";
-"Anche tu puoi mettere in pausa, saltare e scegliere i brani." = "يمكنك أنت أيضًا الإيقاف المؤقت والتخطي واختيار الأغاني.";
 "In questa stanza la musica la sceglie solo %@." = "في هذه الغرفة، %@ وحده من يختار الموسيقى.";
 "In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "في الغرفة تتوالى الأغاني بلا AutoMix ولا تلاشٍ ولا تكرار وبالسرعة العادية، لتبقى الأجهزة معًا.";
 "Connessione alla stanza persa: sto riprovando." = "انقطع الاتصال بالغرفة: جارٍ إعادة المحاولة.";
@@ -1334,4 +1333,3 @@
 "La musica si sente qui, insieme agli altri." = "تُشغَّل الموسيقى هنا أيضًا، مع الآخرين.";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "يبقى هذا الجهاز صامتًا: ترى قائمة الانتظار وتختار الأغاني.";
 "Ascolta dal dispositivo di %@" = "يستمع على جهاز %@";
-"Sposta" = "نقل";

@@ -315,11 +315,12 @@ private struct MacClassicQueuePanel: View {
     let width: Double
     let onClose: () -> Void
     @EnvironmentObject private var player: PlayerController
+    @ObservedObject private var together = ListenTogether.shared
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Coda")
+                Text(together.inRoom ? "Ascolta insieme" : "Coda")
                     .font(.title3.bold())
                     .foregroundStyle(ClassicPalette.primaryText)
                 Spacer(minLength: 8)
@@ -337,42 +338,45 @@ private struct MacClassicQueuePanel: View {
             .padding(.top, 14)
             .padding(.bottom, 8)
 
-            if let track = player.current {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Stai ascoltando")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(ClassicPalette.secondaryText)
-                    HStack(spacing: 10) {
-                        ArtworkView(track: track, size: 48, cornerRadius: 4)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(track.title)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(ClassicPalette.accent)
-                                .lineLimit(1)
-                            Text(track.artist)
-                                .font(.caption)
-                                .foregroundStyle(ClassicPalette.secondaryText)
-                                .lineLimit(1)
+            // (In a room the panel is the room's, which says what plays itself.)
+            if !together.inRoom {
+                if let track = player.current {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Stai ascoltando")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(ClassicPalette.secondaryText)
+                        HStack(spacing: 10) {
+                            ArtworkView(track: track, size: 48, cornerRadius: 4)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(track.title)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(ClassicPalette.accent)
+                                    .lineLimit(1)
+                                Text(track.artist)
+                                    .font(.caption)
+                                    .foregroundStyle(ClassicPalette.secondaryText)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
                         }
-                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 10)
+                }
+
+                Group {
+                    if player.shuffleEnabled {
+                        Text("Riproduzione casuale da:")
+                    } else {
+                        Text("Prossima traccia da: \(player.source)")
                     }
                 }
+                .font(.caption.weight(.bold))
+                .foregroundStyle(ClassicPalette.secondaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
-                .padding(.bottom, 10)
+                .padding(.bottom, 4)
             }
-
-            Group {
-                if player.shuffleEnabled {
-                    Text("Riproduzione casuale da:")
-                } else {
-                    Text("Prossima traccia da: \(player.source)")
-                }
-            }
-            .font(.caption.weight(.bold))
-            .foregroundStyle(ClassicPalette.secondaryText)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 4)
 
             QueueView(macSidePanel: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

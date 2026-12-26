@@ -11,14 +11,15 @@ final class ListenTogether: ObservableObject {
     let room: Room
     /// The room as the screens show it.
     @Published private(set) var state = RoomState()
-    /// A room to join, from a link: the app asks first.
+    /// A room to join, from a link or found next door: the app asks first.
     @Published private(set) var invitation: Invitation?
     /// A short message for whichever screen is open; it goes away by itself.
     @Published private(set) var notice: String?
 
-    struct Invitation: Identifiable, Equatable {
+    struct Invitation: Equatable {
         let code: String
-        var id: String { code }
+        /// The room next door, as it was when it was found.
+        var nearby: NearbyRoom?
     }
 
     /// The rooms next door ("Dispositivi vicini").
@@ -29,6 +30,7 @@ final class ListenTogether: ObservableObject {
         didSet { if (pagesOpen > 0) != (oldValue > 0) { nearby.watch(pagesOpen > 0) } }
     }
 
+    private var justOpened = false
     private let nearby: Nearby
     private var noticeTask: Task<Void, Never>?
     private var watching: Set<AnyCancellable> = []
@@ -85,13 +87,10 @@ final class ListenTogether: ObservableObject {
         room.appIsInFront(inFront)
     }
 
-    /// "Non ora", or gone to its question: the card has been answered.
-    func dismiss(_ room: NearbyRoom) { nearby.dismiss(room.code) }
-
-    /// A room next door was chosen: as with a link, the question comes first.
+    /// A room next door, chosen or come up by itself (once: it's not offered again): as with a link, the question comes first.
     func enter(_ room: NearbyRoom) {
-        dismiss(room)
-        invitation = Invitation(code: room.code)
+        nearby.dismiss(room.code)
+        invitation = Invitation(code: room.code, nearby: room)
     }
 
     // MARK: In and out
@@ -104,12 +103,20 @@ final class ListenTogether: ObservableObject {
 
     func open(name: String) {
         keep(name)
+        justOpened = true
         room.open(name: name)
+    }
+
+    /// Whether the room was opened here a moment ago; said once, to the page that begins with the invitation.
+    func takeJustOpened() -> Bool {
+        defer { justOpened = false }
+        return justOpened
     }
 
     /// `listens`: the music is heard here too; otherwise only on the device of who holds the room.
     func join(_ code: String, name: String, listens: Bool = true) {
         keep(name)
+        justOpened = false
         room.join(code, name: name, listens: listens)
     }
 

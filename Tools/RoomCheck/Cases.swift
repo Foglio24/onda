@@ -222,6 +222,24 @@ func roomCases() {
         check(tracks[index] == song(250) && tracks.count <= 100, "the 250th of 300: \(tracks.count) songs, \(index)")
     }
 
+    section("the page's songs to come are the room's, each with a name of its own") {
+        var info = RoomInfo(code: "ABC234", me: 2, host: 1, open: true, people: [], connected: true, pausedForMe: false, onlyHere: false)
+        info.queue = [song(1), song(2), song(1), song(3), song(1)]
+        info.by = [nil, 2, 1]
+        info.index = 1
+        let coming = ComingSong.coming(in: info)
+        check(coming.map(\.track.videoId) == [song(1), song(3), song(1)].map(\.videoId) && coming.map(\.place) == [2, 3, 4], "the songs after the one playing, with their places")
+        check(coming.map(\.by) == [1, nil, nil], "who added them, where it's known")
+        check(Set(coming.map(\.id)).count == 3 && coming[0].id != coming[2].id, "the same song twice is two rows")
+        // The first of them went, and the other keeps its name: only one row moves.
+        info.index = 2
+        check(ComingSong.coming(in: info).map(\.id) == coming.dropFirst().map(\.id), "the names stay when the song changes")
+        // From the first to the last place, as SwiftUI says it (the place is counted before the song is taken away), and back.
+        check(ComingSong.move(coming, from: 0, to: 3)?.0.map(\.place) == [3, 4, 2] && ComingSong.move(coming, from: 0, to: 3)?.1 == .move(from: 2, to: 4, videoID: song(1).videoId ?? ""), "down to the end")
+        check(ComingSong.move(coming, from: 2, to: 0)?.0.map(\.place) == [4, 2, 3] && ComingSong.move(coming, from: 2, to: 0)?.1 == .move(from: 4, to: 2, videoID: song(1).videoId ?? ""), "up to the start")
+        check(ComingSong.move(coming, from: 1, to: 1) == nil && ComingSong.move(coming, from: 1, to: 2) == nil && ComingSong.move(coming, from: 7, to: 0) == nil, "left where it was, nothing is asked")
+    }
+
     section("a song's artists are told one by one") {
         let track = Track(videoId: "song0000001", title: "T", artists: ["Tyler, The Creator", "Kali", "Uchis"])
         check(RoomMessages.written(track)["artists"] == .array([.string("Tyler, The Creator"), .string("Kali"), .string("Uchis")]),

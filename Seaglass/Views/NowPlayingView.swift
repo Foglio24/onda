@@ -408,7 +408,7 @@ struct NowPlayingView: View {
                         if style == .onda { OndaTitleWave(width: 26) }
                     }
                     Spacer(minLength: 8)
-                    Button { showClassicQueue = true } label: {
+                    Button { openClassicQueue() } label: {
                         Text("Apri la coda")
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(Color.primary.opacity(0.85))
@@ -431,7 +431,7 @@ struct NowPlayingView: View {
                         Spacer(minLength: 0)
                     }
                     .contentShape(.rect)
-                    .onTapGesture { showClassicQueue = true }
+                    .onTapGesture { openClassicQueue() }
                 }
             }
             .padding(16)
@@ -695,7 +695,7 @@ struct NowPlayingView: View {
                 }
                 .buttonStyle(.plain)
             }
-            Button { showClassicQueue = true } label: {
+            Button { openClassicQueue() } label: {
                 Image(systemName: "list.bullet")
                     .font(.title3)
                     .frame(width: 44, height: 44).contentShape(.rect)
@@ -1471,8 +1471,15 @@ struct NowPlayingView: View {
             .buttonStyle(.plain)
     }
 
+    /// In a room the queue is the room's page.
+    private func openClassicQueue() {
+        if ListenTogether.shared.inRoom { router.openRoom() } else { showClassicQueue = true }
+    }
+
     private func panelButton(_ target: Panel, symbol: String) -> some View {
         Button {
+            // (An iPad and a Mac have the space for the room beside the cover or in its place.)
+            if target == .queue, panel != .queue, UIDevice.current.userInterfaceIdiom == .phone, ListenTogether.shared.inRoom { return router.openRoom() }
             panel = panel == target ? .artwork : target
         } label: {
             Image(systemName: symbol)
@@ -1518,7 +1525,7 @@ private struct MacPlayerCloseButton: UIViewRepresentable {
 /// competes with the slider and often swallows the end of the drag, so the seek never happened.
 /// A high-priority drag gesture always wins and seeks to wherever the finger lifts.
 /// It is the only part of the player that follows the position, four times a second.
-private struct PlayerScrubber<Note: View>: View {
+struct PlayerScrubber<Note: View>: View {
     var classic = false
     /// Onda's line: the part played in the wave's colours, waving while the song plays.
     var onda = false

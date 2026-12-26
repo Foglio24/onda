@@ -1271,7 +1271,6 @@
 "Si sta ricollegando…" = "再接続中…";
 "Tutti possono scegliere la musica" = "全員が曲を選べる";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "オフにすると、一時停止、スキップ、選曲ができるのはあなただけになります。";
-"Anche tu puoi mettere in pausa, saltare e scegliere i brani." = "あなたも一時停止、スキップ、選曲ができます。";
 "In questa stanza la musica la sceglie solo %@." = "このルームで曲を選べるのは%@だけです。";
 "In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "ルームでは、端末がそろうように、AutoMixやクロスフェード、リピートなし、通常の速度で再生します。";
 "Connessione alla stanza persa: sto riprovando." = "ルームとの接続が切れました。再試行しています。";
@@ -1334,4 +1333,3 @@
 "La musica si sente qui, insieme agli altri." = "ほかの人と一緒に、ここでも音楽が流れます。";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "この端末は無音のままです。キューを見て曲を選べます。";
 "Ascolta dal dispositivo di %@" = "%@さんの端末で聴いています";
-"Sposta" = "移動";

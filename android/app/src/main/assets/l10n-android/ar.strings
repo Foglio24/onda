@@ -89,3 +89,4 @@
 "Con la tua versione di Android il Bluetooth trova i dispositivi solo a posizione accesa. Seaglass non legge dove sei." = "في إصدار Android لديك، لا يعثر البلوتوث على الأجهزة إلا عند تشغيل الموقع. لا يقرأ Seaglass مكانك.";
 "Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "في إصدار Android لديك، يتطلب العثور على الأجهزة القريبة إذن الموقع. لا يقرأ Seaglass مكانك.";
 "Dai il permesso" = "منح الإذن";
+"Sposta" = "نقل";

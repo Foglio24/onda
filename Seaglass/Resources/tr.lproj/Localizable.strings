@@ -1271,7 +1271,6 @@
 "Si sta ricollegando…" = "Yeniden bağlanıyor…";
 "Tutti possono scegliere la musica" = "Müziği herkes seçebilir";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "Kapalıyken yalnızca sen duraklatır, atlar ve şarkı seçersin.";
-"Anche tu puoi mettere in pausa, saltare e scegliere i brani." = "Sen de duraklatabilir, atlayabilir ve şarkı seçebilirsin.";
 "In questa stanza la musica la sceglie solo %@." = "Bu odada müziği yalnızca %@ seçiyor.";
 "In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "Odada cihazlar birlikte kalsın diye şarkılar AutoMix, geçiş ve tekrar olmadan, normal hızda çalar.";
 "Connessione alla stanza persa: sto riprovando." = "Odayla bağlantı koptu: yeniden deneniyor.";
@@ -1334,4 +1333,3 @@
 "La musica si sente qui, insieme agli altri." = "Müzik burada da çalar, diğerleriyle birlikte.";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "Bu cihaz sessiz kalır: sırayı görür ve şarkı seçersin.";
 "Ascolta dal dispositivo di %@" = "%@ kişisinin cihazından dinliyor";
-"Sposta" = "Taşı";

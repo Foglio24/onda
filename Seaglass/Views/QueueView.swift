@@ -12,6 +12,7 @@ struct QueueView: View {
     /// Modalità serata on: AutoMix makes the transitions whatever the setting (see `PartyMode`).
     @AppStorage(PartyMode.onKey) private var partyOn = false
     @ObservedObject private var account = AccountService.shared
+    @ObservedObject private var together = ListenTogether.shared
     @State private var paywall: PremiumFeature?
     /// Classic queue always shows drag handles (as the common streaming apps); Seaglass keeps
     /// reorder behind the list's edit affordance so swipe/play aren't fighting the handles.
@@ -20,6 +21,15 @@ struct QueueView: View {
     private var classic: Bool { style.isFlat }
 
     var body: some View {
+        // In a room the queue is the one everyone shares, with who's there.
+        if let info = together.state.info {
+            RoomPanel(info: info, inset: classic ? 16 : 4)
+        } else {
+            queue
+        }
+    }
+
+    private var queue: some View {
         List {
             if !classic {
                 seaglassControls

@@ -82,12 +82,21 @@ if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   shot browse-account-welcome-light en 7 account-welcome -theme.style seaglass -theme.mode light
   shot browse-account-welcome-classic it 7 account-welcome -theme.style classic -theme.mode dark
   shot browse-account-welcome-onda de 7 account-welcome -theme.style onda -theme.mode light
-  # "Ascolta insieme": outside a room, in one, a link's question, and the player in a room (see `DemoRoom`).
+  # "Ascolta insieme": outside a room, in one (held here, or heard from who holds it), what opens over it, a link's
+  # question, and the player in a room (see `DemoRoom`).
   shot browse-room it 6 together -theme.style seaglass -theme.mode dark
-  shot browse-room-in it 7 together:in -theme.style seaglass -theme.mode dark
-  shot browse-room-in-light en 7 together:in -theme.style classic -theme.mode light
+  shot browse-room-in it 8 together:in -theme.style seaglass -theme.mode dark
+  shot browse-room-in-light en 8 together:in -theme.style classic -theme.mode light
+  shot browse-room-in-onda tr 8 together:in -theme.style onda -theme.mode dark
+  shot browse-room-guest de 8 together:guest -theme.style seaglass -theme.mode light
+  shot browse-room-share it 8 together:in:invite -theme.style seaglass -theme.mode dark
+  shot browse-room-share-light fr 8 together:in:invite -theme.style classic -theme.mode light
+  shot browse-room-people it 8 together:in:people -theme.style onda -theme.mode dark
+  shot browse-room-device ru 8 together:guest:device -theme.style classic -theme.mode dark
+  shot browse-room-add it 8 together:in:add -theme.style seaglass -theme.mode dark
+  shot browse-room-leave de 8 together:in:leave -theme.style onda -theme.mode light
   shot browse-room-invite de 6 together:invite -theme.style onda -theme.mode dark
-  # A room next door, found over Bluetooth: in the page's list, and offered over the Home.
+  # A room next door, found over Bluetooth: in the page's list, and come up over the Home.
   shot browse-room-near it 8 together:near -theme.style seaglass -theme.mode dark
   shot browse-room-near-light de 8 together:near -theme.style classic -theme.mode light
   shot browse-room-card it 8 together:card -theme.style seaglass -theme.mode dark
