@@ -12,6 +12,12 @@ var failures = 0
     if failures == before { print("ok   \(name)") }
 }
 
+@MainActor func section(_ name: String, _ run: @MainActor () async -> Void) async {
+    let before = failures
+    await run()
+    if failures == before { print("ok   \(name)") }
+}
+
 /// Together: what a player is left at, and a little for the clocks.
 let together = RoomSync.near + 0.02
 

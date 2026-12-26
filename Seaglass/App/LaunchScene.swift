@@ -53,6 +53,8 @@ enum LaunchScene {
 
     /// `room` and `together`: "Ascolta insieme" with a room made up in the app (see `DemoRoom`), and what a link shows of it.
     static var roomLine: RoomLine? { ["room", "together"].contains(scene?.prefix { $0 != ":" }.description) ? DemoRoom.shared : nil }
+    /// `together:near` and `together:card`: Marco's room is next door, with no Bluetooth asked for.
+    static let radio: NearbyRadio? = ["together:near", "together:card"].contains(scene) ? DemoRadio() : nil
     static var roomGlimpse: RoomGlimpse? { roomLine == nil ? nil : RoomGlimpse(people: 2, host: "Marco", isFull: false) }
 
     /// The songs go around the listener on any output, as if it rendered spatial audio (Tools/EngineScene).

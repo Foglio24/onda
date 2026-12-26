@@ -144,6 +144,32 @@ final class DemoRoom: RoomLine {
     }
 }
 
+/// Marco's phone, heard over a Bluetooth that isn't there.
+@MainActor
+final class DemoRadio: NearbyRadio {
+    var heard: ((String) -> Void)?
+    var changed: (() -> Void)?
+    var problem: NearbyProblem? { nil }
+    private var saying: Task<Void, Never>?
+
+    func announce(_ code: String?) {}
+
+    func listen(_ on: Bool) {
+        guard on else {
+            saying?.cancel()
+            saying = nil
+            return
+        }
+        guard saying == nil else { return }
+        saying = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                self.heard?(DemoRoom.code)
+            }
+        }
+    }
+}
+
 extension LaunchScene {
     /// Tools/RoomScene: the app's player in a room, on both engines, against `DemoRoom`: how far it is from where the
     /// room says it should be, how many times it had to jump, and what it does of what is asked.
@@ -317,7 +343,8 @@ extension LaunchScene {
         print("room-scene: done")
     }
 
-    /// The room's screens for the screenshots: `together` outside a room, `together:in`, `together:invite`.
+    /// The room's screens for the screenshots: `together` outside a room, `together:in`, `together:invite`, `together:near`
+    /// with a room next door, `together:card` with it offered over the pages.
     static func showRoom(_ kind: String, _ router: AppRouter) {
         let together = ListenTogether.shared, room = DemoRoom.shared
         PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
@@ -329,6 +356,7 @@ extension LaunchScene {
             if kind == "player" { router.openPlayer() } else { router.showRoom = true }
         case "invite":
             if let link = URL(string: "seaglass://r/\(DemoRoom.code)"), together.invite(link) { router.showRoom = true }
+        case "card": break
         default: router.showRoom = true
         }
     }

@@ -1299,3 +1299,20 @@
 "Le stanze non sono disponibili in questo momento: riprova più tardi." = "الغرف غير متاحة الآن: أعد المحاولة لاحقًا.";
 "Non disponibile in una stanza." = "غير متاح داخل غرفة.";
 "Lo sceglie chi tiene la stanza." = "يختار ذلك من يدير الغرفة.";
+
+/* Ascolta insieme: rooms nearby, over Bluetooth. */
+"Qui vicino" = "بالقرب منك";
+"Con il Bluetooth trovi le stanze aperte accanto a te, e chi è vicino trova la tua. Va acceso su entrambi i dispositivi, con Seaglass aperto." = "عبر البلوتوث تجد الغرف المفتوحة بجوارك، ويجد القريبون منك غرفتك. يجب أن يكون الخيار مفعّلًا على الجهازين، وأن يكون Seaglass مفتوحًا.";
+"Chi è vicino e ha quest'opzione accesa riceve l'invito quando apre Seaglass. Su iPhone e iPad la stanza si trova solo finché Seaglass è sullo schermo." = "من هو قريب منك وفعّل هذا الخيار يتلقى الدعوة عند فتح Seaglass. على iPhone وiPad لا يمكن العثور على الغرفة إلا ما دام Seaglass ظاهرًا على الشاشة.";
+"Questo dispositivo non ha un Bluetooth adatto." = "لا يحتوي هذا الجهاز على بلوتوث مناسب.";
+"Il Bluetooth è spento: accendilo per trovarvi." = "البلوتوث متوقف: شغّله ليجد كلٌّ منكما الآخر.";
+"Seaglass non ha il permesso di usare il Bluetooth." = "ليس لدى Seaglass إذن لاستخدام البلوتوث.";
+"Apri impostazioni Bluetooth" = "فتح إعدادات البلوتوث";
+"Dispositivi vicini" = "الأجهزة القريبة";
+"Cerco stanze qui vicino…" = "جارٍ البحث عن غرف قريبة…";
+"C'è una stanza qui vicino" = "هناك غرفة بالقرب منك";
+"%@ ascolta musica qui vicino" = "%@ يستمع إلى الموسيقى بالقرب منك";
+"Persone nella stanza: %lld" = "عدد الأشخاص في الغرفة: %lld";
+"Vuoi ascoltare insieme?" = "هل تريد الاستماع معًا؟";
+"Entra" = "انضمام";
+"Non ora" = "ليس الآن";

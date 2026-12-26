@@ -1299,3 +1299,20 @@
 "Le stanze non sono disponibili in questo momento: riprova più tardi." = "As salas não estão disponíveis agora: tente mais tarde.";
 "Non disponibile in una stanza." = "Não disponível em uma sala.";
 "Lo sceglie chi tiene la stanza." = "Quem conduz a sala é que escolhe.";
+
+/* Ascolta insieme: rooms nearby, over Bluetooth. */
+"Qui vicino" = "Por perto";
+"Con il Bluetooth trovi le stanze aperte accanto a te, e chi è vicino trova la tua. Va acceso su entrambi i dispositivi, con Seaglass aperto." = "Com o Bluetooth você encontra as salas abertas ao seu lado, e quem está por perto encontra a sua. Precisa estar ativado nos dois dispositivos, com o Seaglass aberto.";
+"Chi è vicino e ha quest'opzione accesa riceve l'invito quando apre Seaglass. Su iPhone e iPad la stanza si trova solo finché Seaglass è sullo schermo." = "Quem está por perto e tem esta opção ativada recebe o convite ao abrir o Seaglass. No iPhone e no iPad a sala só é encontrada enquanto o Seaglass está na tela.";
+"Questo dispositivo non ha un Bluetooth adatto." = "Este dispositivo não tem um Bluetooth adequado.";
+"Il Bluetooth è spento: accendilo per trovarvi." = "O Bluetooth está desligado: ligue-o para vocês se encontrarem.";
+"Seaglass non ha il permesso di usare il Bluetooth." = "O Seaglass não tem permissão para usar o Bluetooth.";
+"Apri impostazioni Bluetooth" = "Abrir ajustes de Bluetooth";
+"Dispositivi vicini" = "Dispositivos por perto";
+"Cerco stanze qui vicino…" = "Procurando salas por perto…";
+"C'è una stanza qui vicino" = "Há uma sala por perto";
+"%@ ascolta musica qui vicino" = "%@ está ouvindo música por perto";
+"Persone nella stanza: %lld" = "Pessoas na sala: %lld";
+"Vuoi ascoltare insieme?" = "Quer ouvir junto?";
+"Entra" = "Entrar";
+"Non ora" = "Agora não";

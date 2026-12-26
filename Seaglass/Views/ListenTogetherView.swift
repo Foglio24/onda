@@ -3,6 +3,7 @@ import SwiftUI
 /// "Ascolta insieme": opening a room or joining one; once in it, its code, who's there and who chooses the music.
 struct ListenTogetherView: View {
     @ObservedObject private var together = ListenTogether.shared
+    @EnvironmentObject private var router: AppRouter
     @State private var name = ListenTogether.shared.name
     @State private var link = ""
 
@@ -48,6 +49,19 @@ struct ListenTogetherView: View {
                 Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
             }
         }
+        if !together.around.rooms.isEmpty {
+            Section("Qui vicino") {
+                ForEach(together.around.rooms) { room in
+                    Button {
+                        together.enter(room)
+                        router.openRoom()
+                    } label: {
+                        NearbyRoomRow(room: room)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
         RoomNameSection(name: $name)
         Section {
             Button {
@@ -77,6 +91,7 @@ struct ListenTogetherView: View {
         } footer: {
             Text("Solo per entrare in una stanza già aperta.")
         }
+        NearbySection(footer: Text("Con il Bluetooth trovi le stanze aperte accanto a te, e chi è vicino trova la tua. Va acceso su entrambi i dispositivi, con Seaglass aperto."))
     }
 
     // MARK: In a room
@@ -114,6 +129,9 @@ struct ListenTogetherView: View {
                      : String(localized: "In questa stanza la musica la sceglie solo \(info.hostName)."))
             }
         }
+        if info.holds {
+            NearbySection(footer: Text("Chi è vicino e ha quest'opzione accesa riceve l'invito quando apre Seaglass. Su iPhone e iPad la stanza si trova solo finché Seaglass è sullo schermo."))
+        }
         if info.pausedForMe, info.connected {
             Section {
                 Button("Riprendi con gli altri") { _ = together.pausesHere(false) }.fontWeight(.semibold)
@@ -134,6 +152,102 @@ struct ListenTogetherView: View {
         } footer: {
             Text("In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme.")
         }
+    }
+}
+
+/// "Dispositivi vicini": the switch, and what keeps it from working.
+private struct NearbySection: View {
+    let footer: Text
+    @ObservedObject private var together = ListenTogether.shared
+    @Environment(\.openURL) private var openURL
+
+    private var problem: String? {
+        switch together.around.problem {
+        case nil: nil
+        case .missing: String(localized: "Questo dispositivo non ha un Bluetooth adatto.")
+        case .off: String(localized: "Il Bluetooth è spento: accendilo per trovarvi.")
+        case .notAllowed: String(localized: "Seaglass non ha il permesso di usare il Bluetooth.")
+        }
+    }
+
+    var body: some View {
+        Section {
+            Toggle(isOn: Binding(get: { together.findsNearby }, set: { together.findsNearby = $0 })) {
+                Label("Dispositivi vicini", systemImage: "dot.radiowaves.left.and.right")
+            }
+            if together.findsNearby {
+                if let problem {
+                    Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                    if together.around.problem == .notAllowed {
+                        Button("Apri impostazioni Bluetooth") { if let settings = Self.settings { openURL(settings) } }
+                    }
+                } else if together.around.isLooking, together.around.rooms.isEmpty {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        Text("Cerco stanze qui vicino…").foregroundStyle(.secondary)
+                    }
+                }
+            }
+        } footer: {
+            footer
+        }
+    }
+
+    private static let settings = URL(string: ProcessInfo.processInfo.isMacCatalystApp
+        ? "x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth" : UIApplication.openSettingsURLString)
+}
+
+extension NearbyRoom {
+    /// What the room is, in words.
+    var title: String {
+        host.isEmpty ? String(localized: "C'è una stanza qui vicino") : String(localized: "\(host) ascolta musica qui vicino")
+    }
+}
+
+private struct NearbyRoomRow: View {
+    let room: NearbyRoom
+
+    var body: some View {
+        HStack(spacing: 14) {
+            AccountAvatar(name: room.host, size: 38)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(room.title).lineLimit(2)
+                Text("Persone nella stanza: \(room.people)").font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            Text("Entra").fontWeight(.semibold).foregroundStyle(.tint)
+        }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A room next door, offered over whatever page is open. Entering still asks first.
+struct NearbyCard: View {
+    let room: NearbyRoom
+    let enter: () -> Void
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: "person.2.wave.2.fill").font(.title3).foregroundStyle(.tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(room.title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    Text("Vuoi ascoltare insieme?").font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 10) {
+                Button(action: dismiss) { Text("Non ora").frame(maxWidth: .infinity) }.buttonStyle(.bordered)
+                Button(action: enter) { Text("Entra").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+            }
+            .fontWeight(.semibold)
+            .buttonBorderShape(.capsule)
+        }
+        .padding(16)
+        .styledSurface(in: .rect(cornerRadius: 24), interactive: false)
+        .frame(maxWidth: 440)
     }
 }
 

@@ -1299,3 +1299,20 @@
 "Le stanze non sono disponibili in questo momento: riprova più tardi." = "房间暂时不可用：请稍后再试。";
 "Non disponibile in una stanza." = "在房间里不可用。";
 "Lo sceglie chi tiene la stanza." = "由房主决定。";
+
+/* Ascolta insieme: rooms nearby, over Bluetooth. */
+"Qui vicino" = "附近";
+"Con il Bluetooth trovi le stanze aperte accanto a te, e chi è vicino trova la tua. Va acceso su entrambi i dispositivi, con Seaglass aperto." = "通过蓝牙，你能发现身边开着的房间，附近的人也能发现你的房间。两台设备都要开启此选项，并打开 Seaglass。";
+"Chi è vicino e ha quest'opzione accesa riceve l'invito quando apre Seaglass. Su iPhone e iPad la stanza si trova solo finché Seaglass è sullo schermo." = "附近开启了此选项的人，打开 Seaglass 时会收到邀请。在 iPhone 和 iPad 上，只有 Seaglass 显示在屏幕上时房间才能被发现。";
+"Questo dispositivo non ha un Bluetooth adatto." = "此设备没有合适的蓝牙。";
+"Il Bluetooth è spento: accendilo per trovarvi." = "蓝牙已关闭：请打开蓝牙以便互相发现。";
+"Seaglass non ha il permesso di usare il Bluetooth." = "Seaglass 没有使用蓝牙的权限。";
+"Apri impostazioni Bluetooth" = "打开蓝牙设置";
+"Dispositivi vicini" = "附近的设备";
+"Cerco stanze qui vicino…" = "正在寻找附近的房间…";
+"C'è una stanza qui vicino" = "附近有一个房间";
+"%@ ascolta musica qui vicino" = "%@ 正在附近听音乐";
+"Persone nella stanza: %lld" = "房间里的人数：%lld";
+"Vuoi ascoltare insieme?" = "想一起听吗？";
+"Entra" = "加入";
+"Non ora" = "以后再说";

@@ -1299,3 +1299,20 @@
 "Le stanze non sono disponibili in questo momento: riprova più tardi." = "ルームは現在利用できません。しばらくしてからお試しください。";
 "Non disponibile in una stanza." = "ルームでは使えません。";
 "Lo sceglie chi tiene la stanza." = "それを決めるのはルームの主です。";
+
+/* Ascolta insieme: rooms nearby, over Bluetooth. */
+"Qui vicino" = "近くのルーム";
+"Con il Bluetooth trovi le stanze aperte accanto a te, e chi è vicino trova la tua. Va acceso su entrambi i dispositivi, con Seaglass aperto." = "Bluetoothで、すぐそばで開いているルームが見つかり、近くの人もあなたのルームを見つけられます。両方の端末でオンにして、Seaglassを開いておく必要があります。";
+"Chi è vicino e ha quest'opzione accesa riceve l'invito quando apre Seaglass. Su iPhone e iPad la stanza si trova solo finché Seaglass è sullo schermo." = "近くにいてこのオプションをオンにしている人には、Seaglassを開いたときに招待が届きます。iPhoneとiPadでは、Seaglassが画面に表示されている間だけルームが見つかります。";
+"Questo dispositivo non ha un Bluetooth adatto." = "この端末には対応するBluetoothがありません。";
+"Il Bluetooth è spento: accendilo per trovarvi." = "Bluetoothがオフです。お互いを見つけるにはオンにしてください。";
+"Seaglass non ha il permesso di usare il Bluetooth." = "SeaglassにBluetoothの使用が許可されていません。";
+"Apri impostazioni Bluetooth" = "Bluetoothの設定を開く";
+"Dispositivi vicini" = "近くのデバイス";
+"Cerco stanze qui vicino…" = "近くのルームを探しています…";
+"C'è una stanza qui vicino" = "近くにルームがあります";
+"%@ ascolta musica qui vicino" = "%@が近くで音楽を聴いています";
+"Persone nella stanza: %lld" = "ルームの人数：%lld";
+"Vuoi ascoltare insieme?" = "一緒に聴きますか？";
+"Entra" = "参加";
+"Non ora" = "今はしない";

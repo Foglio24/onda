@@ -6,3 +6,6 @@
 
 /* Photos permission, asked only when saving the monthly recap's image. */
 "NSPhotoLibraryAddUsageDescription" = "Seaglass salva nelle Foto solo l’immagine del riepilogo mensile, quando scegli di salvarla.";
+
+/* Bluetooth permission, asked only when "Dispositivi vicini" is turned on. */
+"NSBluetoothAlwaysUsageDescription" = "Seaglass usa il Bluetooth solo se accendi “Dispositivi vicini” in Ascolta insieme: trova le stanze aperte accanto a te e fa trovare la tua a chi è vicino.";

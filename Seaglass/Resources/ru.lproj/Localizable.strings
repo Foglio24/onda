@@ -1299,3 +1299,20 @@
 "Le stanze non sono disponibili in questo momento: riprova più tardi." = "Комнаты сейчас недоступны: попробуйте позже.";
 "Non disponibile in una stanza." = "Недоступно в комнате.";
 "Lo sceglie chi tiene la stanza." = "Это выбирает тот, кто ведёт комнату.";
+
+/* Ascolta insieme: rooms nearby, over Bluetooth. */
+"Qui vicino" = "Рядом";
+"Con il Bluetooth trovi le stanze aperte accanto a te, e chi è vicino trova la tua. Va acceso su entrambi i dispositivi, con Seaglass aperto." = "По Bluetooth вы находите открытые рядом комнаты, а те, кто рядом, находят вашу. Опция должна быть включена на обоих устройствах, а Seaglass открыт.";
+"Chi è vicino e ha quest'opzione accesa riceve l'invito quando apre Seaglass. Su iPhone e iPad la stanza si trova solo finché Seaglass è sullo schermo." = "Те, кто рядом и включил эту опцию, получают приглашение, когда открывают Seaglass. На iPhone и iPad комнату видно, только пока Seaglass на экране.";
+"Questo dispositivo non ha un Bluetooth adatto." = "На этом устройстве нет подходящего Bluetooth.";
+"Il Bluetooth è spento: accendilo per trovarvi." = "Bluetooth выключен: включите его, чтобы найти друг друга.";
+"Seaglass non ha il permesso di usare il Bluetooth." = "У Seaglass нет разрешения на использование Bluetooth.";
+"Apri impostazioni Bluetooth" = "Открыть настройки Bluetooth";
+"Dispositivi vicini" = "Устройства рядом";
+"Cerco stanze qui vicino…" = "Ищу комнаты рядом…";
+"C'è una stanza qui vicino" = "Рядом есть комната";
+"%@ ascolta musica qui vicino" = "%@ слушает музыку рядом";
+"Persone nella stanza: %lld" = "Человек в комнате: %lld";
+"Vuoi ascoltare insieme?" = "Послушаем вместе?";
+"Entra" = "Войти";
+"Non ora" = "Не сейчас";

@@ -1299,3 +1299,20 @@
 "Le stanze non sono disponibili in questo momento: riprova più tardi." = "Odalar şu anda kullanılamıyor: daha sonra yeniden dene.";
 "Non disponibile in una stanza." = "Odada kullanılamaz.";
 "Lo sceglie chi tiene la stanza." = "Buna odayı yöneten karar verir.";
+
+/* Ascolta insieme: rooms nearby, over Bluetooth. */
+"Qui vicino" = "Yakında";
+"Con il Bluetooth trovi le stanze aperte accanto a te, e chi è vicino trova la tua. Va acceso su entrambi i dispositivi, con Seaglass aperto." = "Bluetooth ile yanındaki açık odaları bulursun, yakındakiler de seninkini bulur. İki cihazda da açık olmalı ve Seaglass açık durmalı.";
+"Chi è vicino e ha quest'opzione accesa riceve l'invito quando apre Seaglass. Su iPhone e iPad la stanza si trova solo finché Seaglass è sullo schermo." = "Yakında olup bu seçeneği açmış olanlar, Seaglass'ı açtıklarında daveti alır. iPhone ve iPad'de oda yalnızca Seaglass ekrandayken bulunur.";
+"Questo dispositivo non ha un Bluetooth adatto." = "Bu cihazda uygun bir Bluetooth yok.";
+"Il Bluetooth è spento: accendilo per trovarvi." = "Bluetooth kapalı: birbirinizi bulmak için aç.";
+"Seaglass non ha il permesso di usare il Bluetooth." = "Seaglass'ın Bluetooth kullanma izni yok.";
+"Apri impostazioni Bluetooth" = "Bluetooth ayarlarını aç";
+"Dispositivi vicini" = "Yakındaki cihazlar";
+"Cerco stanze qui vicino…" = "Yakındaki odalar aranıyor…";
+"C'è una stanza qui vicino" = "Yakında bir oda var";
+"%@ ascolta musica qui vicino" = "%@ yakında müzik dinliyor";
+"Persone nella stanza: %lld" = "Odadaki kişi sayısı: %lld";
+"Vuoi ascoltare insieme?" = "Birlikte dinlemek ister misin?";
+"Entra" = "Katıl";
+"Non ora" = "Şimdi değil";

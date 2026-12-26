@@ -57,6 +57,7 @@ struct SeaglassApp: App {
                     switch phase {
                     case .active:
                         account.appBecameActive()
+                        ListenTogether.shared.appIsInFront(true)
                         // Songs copied into the folders with Files while Seaglass was away.
                         LocalMusic.shared.refresh(minimumInterval: 30)
                         // The playlists linked to Spotify, when their last sync is old enough.
@@ -64,6 +65,7 @@ struct SeaglassApp: App {
                         Task { await NewReleases.shared.checkIfDue() }
                     case .background:
                         account.appEnteredBackground()
+                        ListenTogether.shared.appIsInFront(false)
                         NewReleases.shared.schedule()
                     default: break
                     }

@@ -21,23 +21,36 @@ final class ListenTogether: ObservableObject {
         var id: String { code }
     }
 
-    /// The room's page is open somewhere: it says itself why the last room ended.
-    var pagesOpen = 0
+    /// The rooms next door ("Dispositivi vicini").
+    @Published private(set) var around = NearbyState()
 
+    /// The room's page is open somewhere: it says itself why the last room ended, and keeps looking around.
+    var pagesOpen = 0 {
+        didSet { if (pagesOpen > 0) != (oldValue > 0) { nearby.watch(pagesOpen > 0) } }
+    }
+
+    private let nearby: Nearby
     private var noticeTask: Task<Void, Never>?
-    private var watching: AnyCancellable?
+    private var watching: Set<AnyCancellable> = []
 
     private init() {
         // (Without the account service in the build there are no rooms, and nothing that opens one.)
-        room = Room(origin: AccountService.shared.origin ?? URL(fileURLWithPath: "/"), output: PlayerController.shared, line: LaunchScene.roomLine)
+        let room = Room(origin: AccountService.shared.origin ?? URL(fileURLWithPath: "/"), output: PlayerController.shared, line: LaunchScene.roomLine)
+        self.room = room
+        nearby = Nearby(radio: LaunchScene.radio ?? BluetoothRadio(), look: { code in
+            if let glimpse = LaunchScene.roomGlimpse { return glimpse }
+            return try await room.look(at: code)
+        })
         room.onRefused = { [weak self] in self?.refused($0) }
-        watching = room.$state.sink { [weak self] in self?.tell($0) }
+        room.$state.sink { [weak self] in self?.tell($0) }.store(in: &watching)
+        nearby.$state.sink { [weak self] in self?.around = $0 }.store(in: &watching)
     }
 
     /// The room as it is now; why it ended is said once, wherever the user is.
     private func tell(_ new: RoomState) {
         let ended = new.end != nil && new.end != state.end
         state = new
+        updateNearby()
         guard ended else { return }
         Task {
             guard self.pagesOpen == 0, let message = self.state.end?.message else { return }
@@ -49,6 +62,36 @@ final class ListenTogether: ObservableObject {
     var inRoom: Bool { room.info != nil }
     /// Someone else holds the room: this player plays what theirs does.
     var follows: Bool { room.info.map { !$0.holds } ?? false }
+
+    // MARK: Nearby
+
+    /// "Dispositivi vicini": whoever is near finds the room opened here, and theirs are found here.
+    var findsNearby: Bool {
+        get { UserDefaults.standard.bool(forKey: Preferences.roomNearby) || LaunchScene.radio != nil }
+        set {
+            objectWillChange.send()
+            UserDefaults.standard.set(newValue, forKey: Preferences.roomNearby)
+            updateNearby()
+        }
+    }
+
+    private func updateNearby() {
+        nearby.update(on: findsNearby && AccountService.shared.origin != nil, room: state.info?.code, holds: state.info?.holds == true)
+    }
+
+    /// The app came to the front, or left it.
+    func appIsInFront(_ inFront: Bool) {
+        if inFront { nearby.glance() } else { nearby.away() }
+    }
+
+    /// "Non ora", or gone to its question: the card has been answered.
+    func dismiss(_ room: NearbyRoom) { nearby.dismiss(room.code) }
+
+    /// A room next door was chosen: as with a link, the question comes first.
+    func enter(_ room: NearbyRoom) {
+        dismiss(room)
+        invitation = Invitation(code: room.code)
+    }
 
     // MARK: In and out
 
