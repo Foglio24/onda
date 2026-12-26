@@ -61,8 +61,8 @@ final class SpotifyAccountImport: ObservableObject {
     }
 
     /// `keepInSync`: each playlist, and Preferiti for the liked songs, stays linked to Spotify (see
-    /// `SpotifySync`). A Spotify playlist imported before, under the same name and not linked yet, here or on
-    /// another device of the Seaglass account, is linked and brought up to date instead of copied again.
+    /// `SpotifySync`). A Spotify playlist imported before, under the same name and not linked yet, is
+    /// linked and brought up to date instead of copied a second time.
     func importSelection(_ selection: SpotifySelection, keepInSync: Bool) async throws -> Result {
         defer { status = nil }
         var outcomes: [PlaylistImporter.Outcome] = []
@@ -140,11 +140,9 @@ final class SpotifyAccountImport: ObservableObject {
         let sync = SpotifySync.shared
         if keepInSync, let existing = sync.unlinkedImport(named: playlist.name) {
             sync.link(existing.id, uri: playlist.uri, name: playlist.name, report: existing.importReport)
-            return await update(existing, with: content)
-        }
-        if keepInSync, let existing = sync.unlinkedCopy(named: playlist.name, of: content) {
-            sync.link(existing, uri: playlist.uri, name: playlist.name, content: content)
-            return await update(existing, with: content)
+            await sync.update(existing.id, with: content)
+            let updated = Library.shared.playlist(existing.id) ?? existing
+            return PlaylistImporter.Outcome(playlist: updated, unmatched: updated.importReport?.pending.count ?? 0)
         }
         let source = PlaylistImportSource.spotify(name: playlist.name, content: content)
         let outcome: PlaylistImporter.Outcome
@@ -158,26 +156,6 @@ final class SpotifyAccountImport: ObservableObject {
         }
         await setCover(playlist.imageURL, for: outcome.playlist.id)
         return outcome
-    }
-
-    /// A playlist just linked, brought in step with Spotify.
-    private func update(_ existing: Playlist, with content: SpotifyPlaylistContent) async -> PlaylistImporter.Outcome {
-        await SpotifySync.shared.update(existing.id, with: content)
-        let updated = Library.shared.playlist(existing.id) ?? existing
-        return PlaylistImporter.Outcome(playlist: updated, unmatched: updated.importReport?.pending.count ?? 0)
-    }
-
-    /// "Collega a Spotify" on a playlist's page: this playlist, whatever its name, follows that one on
-    /// Spotify from now on. The songs already in it stay.
-    func link(_ playlistID: UUID, to playlist: SpotifyPlaylist) async throws -> Result {
-        defer { status = nil }
-        status = playlist.name
-        let content = try await withSession { try await $0.content(of: playlist.uri) }
-        status = playlist.name
-        try Task.checkCancellation()
-        guard let existing = Library.shared.playlist(playlistID) else { return Result(outcomes: [], stopped: nil) }
-        SpotifySync.shared.link(existing, uri: playlist.uri, name: playlist.name, content: content)
-        return Result(outcomes: [await update(existing, with: content)], stopped: nil)
     }
 
     /// A Spotify playlist's picture as the Seaglass playlist's cover: only from Spotify's image servers,

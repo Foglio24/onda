@@ -85,3 +85,8 @@
 "Mostra il testo prima" = "إظهار الكلمات أبكر";
 "Per te" = "لك";
 "Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso." = "تحت الأسطر المكتوبة بالسيريلية واليونانية والكورية والصينية، كيف تُقرأ. اليابانية غير مشمولة.";
+
+/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
+"Avvio rapido" = "تشغيل سريع";
+"Radio" = "راديو";
+"Ultima playlist" = "آخر قائمة تشغيل";

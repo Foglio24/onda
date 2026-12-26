@@ -43,20 +43,8 @@ final class SpotifySync: ObservableObject {
     /// Links a playlist to its Spotify playlist, as the import found it: the import report holds one
     /// entry per Spotify row, with the song it became.
     func link(_ playlistID: UUID, uri: String, name: String, report: PlaylistImportReport?) {
-        link(playlistID, uri: uri, name: name, rows: report.map(SpotifyLink.rows(from:)) ?? [])
-    }
-
-    /// Links a playlist to a Spotify playlist as it is now, by the songs the two have in common: for one
-    /// that came with the account, without its import's summary, or one the user links by hand, maybe to
-    /// another Spotify playlist than the one it was imported from. Linking takes nothing out of it: only
-    /// songs Spotify has now are counted as Spotify's.
-    func link(_ playlist: Playlist, uri: String, name: String, content: SpotifyPlaylistContent) {
-        link(playlist.id, uri: uri, name: name,
-             rows: SpotifyLink.rows(recognizing: content.songs.compactMap { $0 }, in: playlist.tracks))
-    }
-
-    private func link(_ playlistID: UUID, uri: String, name: String, rows: [SpotifyLink.Row]) {
-        links[playlistID] = SpotifyLink(uri: uri, name: name, rows: rows, lastSync: .now, lastError: nil)
+        links[playlistID] = SpotifyLink(uri: uri, name: name, rows: report.map(SpotifyLink.rows(from:)) ?? [],
+                                        lastSync: .now, lastError: nil)
         save()
     }
 
@@ -98,30 +86,13 @@ final class SpotifySync: ObservableObject {
         save()
     }
 
-    /// The Seaglass playlists with this name that aren't linked.
-    private func unlinked(named name: String) -> [Playlist] {
-        Library.shared.playlists.filter { playlist in
-            links[playlist.id] == nil
+    /// A Seaglass playlist imported from Spotify before the sync existed, with this name and not
+    /// linked yet: the import sheet links it instead of making a second copy.
+    func unlinkedImport(named name: String) -> Playlist? {
+        Library.shared.playlists.first { playlist in
+            links[playlist.id] == nil && playlist.importReport?.service == "Spotify"
                 && playlist.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
         }
-    }
-
-    /// A Seaglass playlist imported from Spotify on this device, with this name and not linked (imported
-    /// before the sync existed, or unlinked): the import sheet links it instead of making a second copy.
-    func unlinkedImport(named name: String) -> Playlist? {
-        unlinked(named: name).first { $0.importReport?.service == "Spotify" }
-    }
-
-    /// The same for one imported on another device, which came here with the account: only its name and songs
-    /// did, neither the link nor the import's summary, so it is told by its songs.
-    func unlinkedCopy(named name: String, of content: SpotifyPlaylistContent) -> Playlist? {
-        let songs = content.songs.compactMap { $0 }
-        return unlinked(named: name).first { $0.importReport == nil && SpotifyLink.isCopy($0.tracks, of: songs) }
-    }
-
-    /// Whether a playlist here may be that copy, before its songs on Spotify are read.
-    func mayHaveCopy(named name: String) -> Bool {
-        unlinked(named: name).contains { $0.importReport == nil && !$0.tracks.isEmpty }
     }
 
     // MARK: Running

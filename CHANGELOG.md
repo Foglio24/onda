@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.55.0 (2026-12-26)
+## 1.53.5 (2026-12-26)
 
 ### Added
 - **"Ascolta insieme"**: open a room and send its link, or its six-letter code, and everyone in it hears the same song at the same moment, each on their own device: iPhone, iPad, Mac, Android and Windows together. No account is needed. It is in Impostazioni › Ascolta insieme and in the player's ··· menu; in a room, the top of the player says who you are listening with.
@@ -17,19 +17,6 @@
 
 ### Changed
 - **The sleep timer brings the music down little by little** in its last twenty seconds instead of stopping it at once, and the volume is back where it was the next time. "Fine del brano" is as before.
-
-## 1.54.0 (2026-12-24)
-
-### Added
-- **"Avvio rapido", a widget that starts the music with one tap**: Preferiti (in random order), Ultima playlist (the one you opened last) and Radio (from one of the last songs you listened to). It works with Seaglass closed, on the iPhone's and iPad's Home Screen. On an iPhone, iOS 26 shows it in the car too, among CarPlay's widgets, in cars with a touchscreen: add it in the iPhone's Impostazioni › Generali › CarPlay › your car.
-- **"Elimina account" in the app** (Impostazioni › Account): it opens the account's page where the deletion is confirmed.
-- **"Collega a Spotify"**, in the menu of a playlist that isn't linked and of Preferiti: choose the Spotify playlist it should follow, and it is kept in sync from then on. The songs already in it stay.
-
-### Fixed
-- **Playlists brought over by the account can be kept in sync with Spotify.** The link to Spotify stays on the device that imported the playlist, so on another device, or in TestFlight's app beside AltStore's, "Sincronizzata con Spotify" was missing and there was no way to turn it on. Now importing the playlist again links the one already there, told by its songs, instead of making a second copy.
-
-### Changed
-- **A version for TestFlight's public link**, made for Apple's review: it streams only, without saving music for offline listening, and has nothing to buy, with every feature open to everyone. The version on GitHub and AltStore stays complete, downloads and Premium included.
 
 ## 1.53.4 (2026-12-25)
 

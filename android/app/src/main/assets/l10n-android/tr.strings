@@ -85,3 +85,8 @@
 "Mostra il testo prima" = "Sözleri daha erken göster";
 "Per te" = "Senin için";
 "Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso." = "Kiril, Yunan, Kore ve Çin yazısındaki satırların altında nasıl okundukları. Japonca dahil değildir.";
+
+/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
+"Avvio rapido" = "Hızlı başlat";
+"Radio" = "Radyo";
+"Ultima playlist" = "Son çalma listesi";
