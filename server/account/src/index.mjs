@@ -7,6 +7,7 @@ import { dashboard, dashboardUser, isDeveloper, unlockDashboard } from "./develo
 import { HttpError, json, readJson, respond, unix } from "./http.mjs";
 import { artistEvents } from "./events.mjs";
 import { disconnectPatreon, finishPatreon, patreonConfigured, patreonWebhook, premiumOnSale, startPatreon, startTrial, trialOffer, membership } from "./patreon.mjs";
+import { codePattern, joinRoom, lookAtRoom, openRoom } from "./rooms.mjs";
 import { pullLibrary, pullSync, writeSync } from "./sync.mjs";
 import { translateLyrics } from "./translate.mjs";
 import {
@@ -19,10 +20,14 @@ import {
 // It also looks up artists' concerts for the classic player (events.mjs), signed in or not, and
 // translates lyrics for the Windows app (translate.mjs), for Premium members. A YouTube account linked
 // on the page lets the apps import its playlists (youtube.mjs). The developer's own account also has a
-// dashboard of who uses the apps (developer.mjs), from what activity.mjs notes.
+// dashboard of who uses the apps (developer.mjs), from what activity.mjs notes. "Ascolta insieme" has its
+// rooms here too (rooms.mjs): no account needed, and nothing kept once a room closes.
+
+export { Room } from "./rooms.mjs";
 
 const recordPath = /^\/v1\/sync\/(profile|playlist|history|favorites|preferences|library)\/([a-z0-9-]+)$/;
 const youtubePlaylistPath = /^\/v1\/youtube\/playlists\/([A-Za-z0-9_-]{2,64})$/;
+const roomPath = /^\/v1\/rooms\/([^/]+)(\/socket)?$/;
 const developerUserPath = /^\/v1\/developer\/users\/([0-9a-f-]{36})$/;
 const authenticated = new Set([
   "GET /v1/account/activity", "POST /v1/developer/unlock", "GET /v1/developer/dashboard",
@@ -122,6 +127,8 @@ async function route(request, env, context) {
       if (!isDeveloper(request, session)) throw new HttpError(404, "not_found");
       return asset(env, request, "/developer.html");
     }
+    // The link of an "Ascolta insieme" room: the page finds the code in its own address.
+    if (url.pathname.startsWith("/r/") && codePattern.test(url.pathname.slice(3))) return asset(env, request, "/room.html");
     if (/^\/[a-z0-9-]+\.(css|js|svg|png)$/.test(url.pathname)) return asset(env, request, url.pathname);
     throw new HttpError(404, "not_found");
   }
@@ -145,6 +152,12 @@ async function route(request, env, context) {
       return finishYouTube(url, env, session?.accountId ?? null);
     }
     case "GET /v1/events": return artistEvents(request, url, env, context);
+    case "POST /v1/rooms": return openRoom(request, env);
+  }
+  const roomMatch = request.method === "GET" ? roomPath.exec(url.pathname) : null;
+  if (roomMatch) {
+    if (!codePattern.test(roomMatch[1])) throw new HttpError(404, "room_not_found");
+    return roomMatch[2] ? joinRoom(request, env, roomMatch[1]) : lookAtRoom(request, env, roomMatch[1]);
   }
   const syncMatch = request.method === "PUT" ? recordPath.exec(url.pathname) : null;
   const playlistMatch = request.method === "GET" ? youtubePlaylistPath.exec(url.pathname) : null;

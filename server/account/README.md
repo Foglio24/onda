@@ -36,6 +36,13 @@ A Cloudflare Worker with a D1 database. It gives Seaglass accounts, as Spotify d
   page of 50 costs one unit of the Google project's daily quota (10,000 by default), and an
   account can make 60 such requests a minute.
 
+- **"Ascolta insieme"** (`/v1/rooms…`, signed in or not): rooms where everyone hears the same song at the same moment.
+  Each is a Durable Object that passes on what its holder's app says is playing; the music comes to each person from
+  their own YouTube Music. The page behind a room's link is `/r/<code>`. Messages, limits and waits are in
+  [the design](../../docs/superpowers/specs/2026-12-26-listen-together-design.md). They run on Cloudflare's free plan, within its
+  daily limits (100,000 requests, twenty messages counting as one): past them rooms answer `503 rooms_unavailable`
+  until midnight UTC, and the rest of the service goes on.
+
 ## Layout
 
 | Path | What it is |
@@ -47,12 +54,13 @@ A Cloudflare Worker with a D1 database. It gives Seaglass accounts, as Spotify d
 | `src/events.mjs` | An artist's concerts, from Ticketmaster |
 | `src/translate.mjs` | Lyrics translations for the Windows app (Workers AI) |
 | `src/youtube.mjs` | The YouTube link (Google's OAuth) and the playlists, from YouTube's Data API |
+| `src/rooms.mjs` | "Ascolta insieme": opening, finding and joining rooms, and the room itself |
 | `src/activity.mjs` | Which apps an account uses, and on which days |
 | `src/developer.mjs` | The developer's dashboard: its access and its numbers |
 | `public/` | The account page and the privacy notice (Italian and English), the dashboard (Italian) |
 | `migrations/` | The D1 schema |
 | `scripts/cloudflare.mjs` | Finds the domain and the database for the deploy workflow and the app's build |
-| `test/` | `run.mjs`, the whole service end to end on a local copy (Miniflare), `developer.mjs`, activity and the dashboard on another, and `data.mjs`, the dashboard's sums; `all.mjs` runs them together |
+| `test/` | `run.mjs`, the whole service end to end on a local copy (Miniflare), `developer.mjs`, activity and the dashboard on another, `data.mjs`, the dashboard's sums, and `rooms.mjs`, the rooms; `all.mjs` runs them together |
 
 ## Running it locally
 

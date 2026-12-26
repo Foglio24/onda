@@ -61,7 +61,7 @@ Out of scope:
   - the Seaglass account service (`account.<domain>`, set at build time), when the user
     signs in; and, signed in or not, for the concerts under the classic player, to which only
     the artist's name is sent (the service asks Ticketmaster with its own key, which the app
-    never has).
+    never has); and for "Ascolta insieme", when the user opens or joins a room (rules below).
   - Shazam (`amp.shazam.com`), only when the user starts song recognition on iPhone, iPad, Mac
     or Android. Only a locally generated audio fingerprint is sent, not the recorded audio. Artwork
     and optional catalog links in the response are accepted only over HTTPS.
@@ -227,7 +227,7 @@ folder. For example, a YouTube video ID matches `[A-Za-z0-9_-]{11}`.
 ### Android components
 
 - Exported components stay as they are:
-  - the launcher activity with its `music.youtube.com` link filter;
+  - the launcher activity with its `music.youtube.com` and `seaglass://r/` link filters;
   - the Media3 `PlaybackService`. Any app may control the playback, as with every music app; the library
     (playlists, favourites, history) is browsed only by Android itself, Android Auto, cars and Google's
     assistant (`LibraryCallback.mayBrowse`: their permissions, or a package name Android confirms);
@@ -237,6 +237,17 @@ folder. For example, a YouTube video ID matches `[A-Za-z0-9_-]{11}`.
 - `PendingIntent`s are immutable unless they must be mutable.
 - Intent extras (including the CI `scene` extras) may only navigate and start playback. They
   must never delete data, change credentials, or read or write files outside the app.
+
+### Listening together
+
+- A room (`src/rooms.mjs`) keeps the names typed, the queue and the place in it, only while it is open. Nothing ties them to an
+  account, nothing is logged, and the audio never goes through it. Keep `/privacy` in step.
+- A person's key, which lets them come back as themselves, is sent once over the socket and stored as a SHA-256 hash.
+  It never goes in an address. The code is what lets someone in: opening, looking and joining stay limited per address.
+- What comes from a room is a stranger's: the service and the apps both accept only 11-character video IDs, artwork from
+  YouTube's image hosts and cut, one-line texts, and at most 100 songs. A guest's request is one of a fixed list. Nothing
+  a room says may open a link or a file, or touch the library.
+- A room's link (`seaglass://r/<code>`) only opens the question whether to join. The scheme is never used for signing in.
 
 ### Account service (`server/account`)
 

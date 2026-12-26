@@ -26,12 +26,17 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Sign-in, sign-up and password requests, and concerts not yet cached (events.mjs), per IP address;
-  // YouTube playlists (youtube.mjs), per account.
+  // "Ascolta insieme" (rooms.mjs): one object per room. With SQLite storage they run on the free plan too.
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "rooms-1", "new_sqlite_classes": ["Room"] }],
+  // Sign-in, sign-up and password requests, concerts not yet cached (events.mjs), and rooms (opening one;
+  // looking for or joining one), per IP address; YouTube playlists (youtube.mjs), per account.
   "ratelimits": [
     { "name": "AUTH_RATE_LIMITER", "namespace_id": "2401", "simple": { "limit": 20, "period": 60 } },
     { "name": "EVENTS_RATE_LIMITER", "namespace_id": "2402", "simple": { "limit": 30, "period": 60 } },
-    { "name": "YOUTUBE_RATE_LIMITER", "namespace_id": "2403", "simple": { "limit": 60, "period": 60 } }
+    { "name": "YOUTUBE_RATE_LIMITER", "namespace_id": "2403", "simple": { "limit": 60, "period": 60 } },
+    { "name": "ROOM_OPENING_LIMITER", "namespace_id": "2404", "simple": { "limit": 10, "period": 60 } },
+    { "name": "ROOMS_LIMITER", "namespace_id": "2405", "simple": { "limit": 60, "period": 60 } }
   ],
   // Expired sign-ins, codes, sessions and links are cleared once a day.
   "triggers": { "crons": ["17 3 * * *"] },
