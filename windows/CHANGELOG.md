@@ -1,5 +1,20 @@
 # Seaglass for Windows changelog
 
+## 1.19.0 (2026-12-26)
+
+### Added
+- **Google Cast**: the music on a Chromecast, a television or a speaker of your home. Click the output button in the player bar and choose it under **"Ascolta su"**; the song goes on there from where it is, and the computer is the remote: queue, play, pause, next, volume. "Questo computer" brings it back.
+  - On the device the songs follow one another plainly: no AutoMix, crossfade, equalizer, karaoke, uniform volume or changed speed. Your own files can't be sent and are skipped.
+  - In a room the music stays on each person's own device, so joining one ends it.
+  - If the device goes away, the music waits here, paused.
+- **"Ascolta insieme" has a page for the room**: who is in it, the song playing and what comes next, with who added each song. The queue is the same for everyone, on iPhone, iPad, Mac, Android and Windows. "Aggiungi brani" searches without leaving the room; the songs can be moved and removed, and the queue shows the room's.
+- **"Dove vuoi ascoltare?"** Joining a room, choose whether the music plays on your device too or only on the other person's: next to each other, you don't hear it twice. Yours then stays silent, and you still see the queue and choose the songs.
+- **Rooms nearby.** With "Dispositivi vicini" on, Seaglass finds the rooms open next to you over Bluetooth and asks whether to join. It is off until you turn it on, and it has to be on on both devices, with Seaglass open. Only the room's code goes on the air.
+- **"Invita"** gathers the ways into the room: the link, the devices nearby and a **QR code** to point a phone's camera at.
+
+### Not the same as on the iPhone
+- iPhone, iPad and Mac send the music with AirPlay, not Google Cast.
+
 ## 1.18.0 (2026-12-26)
 
 ### Added
