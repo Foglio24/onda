@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Speaker
@@ -19,6 +20,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,13 +35,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.onda.seaglass.cast.GoogleCast
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.playback.SoundSettings
 
 /**
- * Where the sound goes, as the classic player's output button on the iPhone (and Spotify's devices
- * button): the system's output switcher, and beside it in the accent the name of the headphones or
- * speaker the music plays on (nothing when it's the phone's own). [showName] false: the symbol alone.
+ * Where the sound goes, as the classic player's output button on the iPhone (and Spotify's devices button): the list with
+ * the Google Cast devices ([CastSheet]; without Google Play services the system's own output switcher), and beside it in
+ * the accent the name of the device, headphones or speaker the music plays on (nothing when it's the phone's own).
+ * [showName] false: the symbol alone.
  */
 @Composable
 fun OutputButton(showName: Boolean, modifier: Modifier = Modifier) {
@@ -50,12 +56,16 @@ fun OutputButton(showName: Boolean, modifier: Modifier = Modifier) {
     }
     val output = route.output
     val accent = LocalAccent.current
-    val name = output?.let { if (it.wired || it.name.isEmpty()) tr("Cuffie") else it.name }
+    val there = GoogleCast.state.collectAsStateWithLifecycle().value.place
+    val here = output?.let { if (it.wired || it.name.isEmpty()) tr("Cuffie") else it.name }
+    val name = there?.name ?: here
+    var open by remember { mutableStateOf(false) }
+    if (open) CastSheet(here) { open = false }
     val label = tr("Dispositivo di uscita")
     Row(
         modifier
             .clip(RoundedCornerShape(22.dp))
-            .clickable { showOutputSwitcher(context) }
+            .clickable { if (GoogleCast.isAvailable(context)) open = true else showOutputSwitcher(context) }
             .semantics(mergeDescendants = true) { contentDescription = if (name != null) "$label, $name" else label }
             .padding(end = if (showName && name != null) 10.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -63,11 +73,12 @@ fun OutputButton(showName: Boolean, modifier: Modifier = Modifier) {
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             Icon(
                 when {
+                    there != null -> Icons.Rounded.CastConnected
                     output == null -> Icons.Rounded.Devices
                     output.headphones -> Icons.Rounded.Headphones
                     else -> Icons.Rounded.Speaker
                 },
-                null, tint = if (output == null) Ink else accent, modifier = Modifier.size(22.dp),
+                null, tint = if (name == null) Ink else accent, modifier = Modifier.size(22.dp),
             )
         }
         if (showName && name != null) {

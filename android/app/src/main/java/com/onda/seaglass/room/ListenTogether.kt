@@ -3,6 +3,7 @@ package com.onda.seaglass.room
 import android.content.Context
 import android.os.SystemClock
 import com.onda.seaglass.account.Account
+import com.onda.seaglass.cast.GoogleCast
 import com.onda.seaglass.core.Http
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Prefs
@@ -144,6 +145,8 @@ object ListenTogether {
         Prefs.roomName.set(name.trim())
         scope.launch {
             PlayerController.connected()
+            // From a Google Cast device the music comes back to the phone: the room moves the phone's own player.
+            GoogleCast.disconnect()
             enter()
         }
     }

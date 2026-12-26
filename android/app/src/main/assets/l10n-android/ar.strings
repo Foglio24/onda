@@ -90,3 +90,17 @@
 "Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "في إصدار Android لديك، يتطلب العثور على الأجهزة القريبة إذن الموقع. لا يقرأ Seaglass مكانك.";
 "Dai il permesso" = "منح الإذن";
 "Sposta" = "نقل";
+/* Google Cast. */
+"Ascolta su" = "الاستماع على";
+"Cerco dispositivi Google Cast…" = "جارٍ البحث عن أجهزة Google Cast…";
+"Nessun dispositivo Google Cast trovato: dev'essere acceso e sulla tua stessa rete." = "لم يُعثر على أي جهاز Google Cast: يجب أن يكون الجهاز قيد التشغيل وعلى شبكتك نفسها.";
+"Impossibile collegarsi a %@." = "تعذّر الاتصال بـ %@.";
+"%@ non è più collegato: la musica è in pausa qui." = "لم يعد %@ متصلًا: الموسيقى متوقفة مؤقتًا هنا.";
+"In ascolto su %@" = "يُشغَّل على %@";
+"I file del dispositivo non si possono trasmettere." = "لا يمكن بث الملفات الموجودة على الجهاز.";
+"Non disponibile su un dispositivo Google Cast." = "غير متاح على جهاز Google Cast.";
+"Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "على جهاز Google Cast تنتقل الأغاني دون AutoMix أو تلاشٍ متداخل، ودون معادل الصوت والكاريوكي وتوحيد مستوى الصوت، وبالسرعة العادية.";
+"Questo dispositivo" = "هذا الجهاز";
+"Cuffie, altoparlanti e altre uscite" = "سماعات الرأس ومكبرات الصوت ومخارج أخرى";
+"Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "للعثور عليها، يطلب أندرويد إذن الوصول إلى الأجهزة الموجودة على شبكتك.";
+"Impossibile riprodurre il brano." = "تعذّر تشغيل الأغنية.";

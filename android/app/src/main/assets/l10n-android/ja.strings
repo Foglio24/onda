@@ -90,3 +90,17 @@
 "Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "お使いのAndroidのバージョンでは、近くのデバイスを見つけるのに位置情報の権限が必要です。Seaglassが現在地を読み取ることはありません。";
 "Dai il permesso" = "許可する";
 "Sposta" = "移動";
+/* Google Cast. */
+"Ascolta su" = "再生先";
+"Cerco dispositivi Google Cast…" = "Google Castデバイスを探しています…";
+"Nessun dispositivo Google Cast trovato: dev'essere acceso e sulla tua stessa rete." = "Google Castデバイスが見つかりません。電源が入っていて、同じネットワークにある必要があります。";
+"Impossibile collegarsi a %@." = "%@に接続できませんでした。";
+"%@ non è più collegato: la musica è in pausa qui." = "%@との接続が切れました。音楽はこちらで一時停止しています。";
+"In ascolto su %@" = "%@で再生中";
+"I file del dispositivo non si possono trasmettere." = "端末内のファイルはキャストできません。";
+"Non disponibile su un dispositivo Google Cast." = "Google Castデバイスでは利用できません。";
+"Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "Google Castデバイスでは、AutoMixやクロスフェード、イコライザ、カラオケ、音量の均一化は使われず、通常の速度で再生されます。";
+"Questo dispositivo" = "この端末";
+"Cuffie, altoparlanti e altre uscite" = "ヘッドフォン、スピーカー、その他の出力先";
+"Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "見つけるには、ネットワーク上の機器へのアクセス許可がAndroidから求められます。";
+"Impossibile riprodurre il brano." = "曲を再生できませんでした。";

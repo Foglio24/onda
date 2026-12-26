@@ -152,6 +152,9 @@ dependencies {
     implementation(libs.mlkit.language.id)
     // AI karaoke: the vocal model (downloaded on first use) run on the phone.
     implementation(libs.onnxruntime.android)
+    // The music on a Google Cast device (GoogleCast), and the list of those nearby.
+    implementation(libs.cast.framework)
+    implementation(libs.androidx.mediarouter)
 
     // The checks in src/test run on the computer (or CI) against the real services.
     testImplementation(libs.junit)

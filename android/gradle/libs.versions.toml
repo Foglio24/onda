@@ -16,6 +16,8 @@ webkit = "1.18.0"
 mlkitTranslate = "17.0.3"
 mlkitLanguageId = "17.0.6"
 onnxruntime = "1.31.0"
+cast = "22.3.1"
+mediarouter = "1.8.1"
 junit = "4.13.2"
 zxing = "3.5.3"
 json = "20260814"
@@ -48,6 +50,8 @@ mlkit-translate = { module = "com.google.mlkit:translate", version.ref = "mlkitT
 mlkit-language-id = { module = "com.google.mlkit:language-id", version.ref = "mlkitLanguageId" }
 onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
 onnxruntime-jvm = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
+cast-framework = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "cast" }
+androidx-mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "mediarouter" }
 androidx-palette = { module = "androidx.palette:palette-ktx", version.ref = "palette" }
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
 junit = { module = "junit:junit", version.ref = "junit" }

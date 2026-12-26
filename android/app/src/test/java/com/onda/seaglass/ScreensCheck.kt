@@ -24,6 +24,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -37,6 +39,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.onda.seaglass.account.Account
+import com.onda.seaglass.cast.GoogleCast
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.AppearanceMode
@@ -68,6 +71,7 @@ import com.onda.seaglass.room.RoomState
 import com.onda.seaglass.ui.AddSongs
 import com.onda.seaglass.ui.AppActions
 import com.onda.seaglass.ui.Background
+import com.onda.seaglass.ui.CastList
 import com.onda.seaglass.ui.DelayRow
 import com.onda.seaglass.ui.DialogColor
 import com.onda.seaglass.ui.GlassSurface
@@ -615,6 +619,50 @@ class ScreensCheck {
         picture("room-link-asks")
         compose.onNodeWithText("Entra").performScrollTo().performClick()
         assertEquals(listOf("Luca" to true), joined)
+    }
+
+    /** "Ascolta su": looking, none found (with and without Android's permission), the devices, one being reached, one playing. */
+    @Test
+    fun whereToListen() {
+        val television = GoogleCast.Place("tv", "Televisore del salotto con un nome lungo")
+        val speaker = GoogleCast.Place("kitchen", "Cucina", GoogleCast.Kind.SPEAKER)
+        val places = listOf(television, speaker, GoogleCast.Place("all", "Tutta la casa", GoogleCast.Kind.GROUP))
+        val state = androidx.compose.runtime.mutableStateOf(GoogleCast.State())
+        val searched = androidx.compose.runtime.mutableStateOf(false)
+        val allowed = androidx.compose.runtime.mutableStateOf(true)
+        val chosen = ArrayList<String>()
+        sheet {
+            CastList(
+                state.value, "WH-1000XM5", allowed.value, searched.value, onHere = { chosen += "qui" }, onPlace = { chosen += it.id },
+                onVolume = { chosen += "volume" }, onOutputs = { chosen += "uscite" },
+            )
+        }
+        compose.onNodeWithText("Cerco dispositivi Google Cast…").assertIsDisplayed()
+        compose.onNodeWithText("Questo dispositivo").assertIsSelected()
+        compose.onNodeWithText("Questo dispositivo").performClick()
+        compose.onNodeWithText("Cuffie, altoparlanti e altre uscite").performClick()
+        picture("cast-looking")
+        searched.value = true
+        allowed.value = false
+        compose.onNodeWithText("Per trovarli Android chiede il permesso", substring = true).assertIsDisplayed()
+        picture("cast-none")
+        state.value = GoogleCast.State(places)
+        compose.onNodeWithText("Nessun dispositivo", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Cucina").performClick()
+        state.value = GoogleCast.State(places, connecting = speaker)
+        compose.onNodeWithText("Cucina").assertIsNotSelected()
+        compose.onNodeWithText("Questo dispositivo").assertIsNotSelected()
+        compose.mainClock.autoAdvance = false
+        picture("cast-connecting")
+        compose.mainClock.autoAdvance = true
+        state.value = GoogleCast.State(places, place = television, volume = 0.4)
+        compose.onNodeWithText(television.name).assertIsSelected()
+        compose.onNodeWithText("senza AutoMix", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Volume").performTouchInput { click(center) }
+        picture("cast-playing")
+        assertEquals(listOf("qui", "uscite", "kitchen", "volume"), chosen.distinct())
+        state.value = GoogleCast.State(places, place = television.copy(volumeFixed = true), volume = 1.0)
+        compose.onNodeWithContentDescription("Volume").assertDoesNotExist()
     }
 
     @Test

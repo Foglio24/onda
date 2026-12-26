@@ -35,6 +35,9 @@
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
+    <!-- "Ascolta su": the Google Cast devices of the home network. Asked for, from Android 17, when that list is opened. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <application
         android:name=".SeaglassApp"
         android:allowBackup="true"
@@ -147,6 +150,11 @@
         <receiver
             android:name=".playback.WidgetReceiver"
             android:exported="false" />
+
+        <!-- How Google's Cast library, started only when "Ascolta su" is opened, is set up. -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.onda.seaglass.cast.CastSetup" />
 
         <!-- Android Auto: Seaglass plays music on the car's screen, with its covers from the provider. -->
         <meta-data

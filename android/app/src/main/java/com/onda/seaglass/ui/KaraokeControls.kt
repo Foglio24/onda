@@ -95,6 +95,7 @@ fun KaraokeDialog(onDismiss: () -> Unit) {
 
 /** Karaoke AI is Premium, as on the iPhone (turning it off always works): true when its choices can open. */
 fun openKaraoke(): Boolean {
+    if (com.onda.seaglass.cast.GoogleCast.forbids()) return false
     if (Karaoke.mode.value != KaraokeMode.OFF || com.onda.seaglass.account.Account.unlocks()) return true
     com.onda.seaglass.account.Account.premiumPrompt.value = com.onda.seaglass.account.PremiumFeature.KARAOKE
     return false
@@ -174,7 +175,8 @@ fun KaraokeBadge(modifier: Modifier = Modifier) {
 fun karaokeNote(): String? {
     val mode by Karaoke.mode.collectAsStateWithLifecycle()
     val status by Karaoke.status.collectAsStateWithLifecycle()
-    if (mode == KaraokeMode.OFF) return null
+    val there = com.onda.seaglass.cast.GoogleCast.state.collectAsStateWithLifecycle().value.place != null
+    if (mode == KaraokeMode.OFF || there) return null
     return when (val current = status) {
         is KaraokeStatus.Downloading, is KaraokeStatus.Preparing -> progressText(current)
         is KaraokeStatus.Failed -> tr("Karaoke non riuscito")

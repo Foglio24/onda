@@ -26,7 +26,11 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.onda.seaglass.MainActivity
 import com.onda.seaglass.R
+import com.onda.seaglass.cast.CastAwake
+import com.onda.seaglass.cast.CastDeck
+import com.onda.seaglass.cast.GoogleCast
 import com.onda.seaglass.core.Http
+import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
@@ -101,11 +105,18 @@ class PlaybackService : MediaLibraryService() {
         @Volatile var appClosed = true
         /** How long a paused song stays in the notifications once the app is closed. */
         private const val SILENT_WITHOUT_APP_MS = 5 * 60_000L
+        /** Songs that can fail in a row before the music stops. */
+        private const val MOST_FAILURES = 3
     }
 
     private var session: MediaLibrarySession? = null
-    /** The player itself: the session's own passes through the room first ([RoomPlayer]). */
+    /**
+     * The player heard: the phone's [own], or the one that stands for a Google Cast device ([CastDeck]) while the music is
+     * there. The session's passes through the room first ([RoomPlayer]).
+     */
     private var player: Player? = null
+    private var own: ExoPlayer? = null
+    private var castAwake: CastAwake? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var extending = false
     private var retried: String? = null
@@ -133,7 +144,9 @@ class PlaybackService : MediaLibraryService() {
             .setDeviceVolumeControlEnabled(true)
             .build()
         this.player = player
+        own = player
         player.addListener(listener)
+        GoogleCast.attach(casting)
         ListenTogether.attach(RoomDeck(player, pausesHere = { ListenTogether.pausesHere(it) }, onEntered = { transitions?.stop() }))
         SystemSound.opened(this, player.audioSessionId)
         scope.launch {
@@ -152,14 +165,14 @@ class PlaybackService : MediaLibraryService() {
         transitions = Transitions(
             this, player, mainFilter, scope, gainOf = ::gainOf,
             allowed = {
-                !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF && PlaybackTempo.effective() == 0.0 && !ListenTogether.inRoom &&
+                this@PlaybackService.player !is CastDeck && !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF && PlaybackTempo.effective() == 0.0 && !ListenTogether.inRoom &&
                     !SleepTimer.atSongEnd.value && transitions?.volumes?.quiet == 1f
             },
         ).also { it.start() }
         Karaoke.attach(this, player, karaokeProcessor, scope)
         detachBitPerfect = BitPerfect.attach(this, player)
         // A song's loudness arrives with its link, on a loading thread.
-        Streams.onLoudness = { videoId -> scope.launch { if (player.currentMediaItem?.mediaId == videoId) applyVolume() } }
+        Streams.onLoudness = { videoId -> scope.launch { if (this@PlaybackService.player?.currentMediaItem?.mediaId == videoId) applyVolume() } }
         scope.launch {
             Prefs.normalizeVolume.flow.collect { applyVolume() }
         }
@@ -193,13 +206,16 @@ class PlaybackService : MediaLibraryService() {
                     end, now = SystemClock::elapsedRealtime, wait = { delay(it) },
                     fades = { player.isPlaying && !BitPerfect.active },
                     quiet = { transitions?.volumes?.quiet = it }, minutes = { SleepTimer.left.value = it },
-                    pause = { if (!ListenTogether.pausesHere(true)) player.pause() },
+                    pause = { if (!ListenTogether.pausesHere(true)) this@PlaybackService.player?.pause() },
                 )
                 SleepTimer.set(null)
             }
         }
         scope.launch {
-            SleepTimer.atSongEnd.collect { player.pauseAtEndOfMediaItems = it }
+            SleepTimer.atSongEnd.collect {
+                player.pauseAtEndOfMediaItems = it
+                (this@PlaybackService.player as? CastDeck)?.pausesAtSongEnd = it
+            }
         }
         // Bit-perfect output passes the samples as they are: no equalizer or sound processing then.
         scope.launch {
@@ -228,6 +244,59 @@ class PlaybackService : MediaLibraryService() {
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) },
         )
+    }
+
+    /** The music goes to a Google Cast device and comes back: its player and the phone's own take each other's place. */
+    private val casting = object : GoogleCast.Host {
+        override val playing: Boolean
+            get() = player?.let { it.playWhenReady && it.playbackState != Player.STATE_IDLE && it.playbackState != Player.STATE_ENDED } == true
+
+        override fun castTo(deck: CastDeck, playing: Boolean) {
+            val own = own ?: return
+            transitions?.stop()
+            val at = own.currentPosition
+            hand(deck) {
+                own.stop()
+                deck.pausesAtSongEnd = SleepTimer.atSongEnd.value
+                deck.take(queue(own), own.currentMediaItemIndex, at, playing, own.repeatMode)
+            }
+            castAwake = CastAwake(this@PlaybackService, deck)
+        }
+
+        override fun castBack(goesOn: Boolean) {
+            val own = own ?: return
+            val deck = player as? CastDeck ?: return
+            val plays = goesOn && playing
+            castAwake?.end()
+            castAwake = null
+            // What can't be played here right away (there may be no network) doesn't run through the queue by itself.
+            if (!plays) failures = MOST_FAILURES
+            hand(own) {
+                own.setMediaItems(queue(deck), deck.currentMediaItemIndex, deck.currentPosition)
+                own.repeatMode = deck.repeatMode
+                own.playWhenReady = plays
+                own.prepare()
+            }
+            deck.release()
+            applyVolume()
+        }
+
+        private fun queue(player: Player) = (0 until player.mediaItemCount).map(player::getMediaItemAt)
+
+        /** The listener hears only what happens from now on: the song playing is the same, and was already counted. */
+        private fun hand(to: Player, moving: () -> Unit) {
+            player?.removeListener(listener)
+            ListeningLog.playing(false)
+            moving()
+            player = to
+            to.addListener(listener)
+            session?.player = RoomPlayer(to)
+            ListeningLog.playing(to.isPlaying)
+            noteMusic()
+            saveResumeState()
+            // (A song that can't be played there is refused at once, before anyone listens.)
+            to.playerError?.let(listener::onPlayerError)
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
@@ -269,7 +338,8 @@ class PlaybackService : MediaLibraryService() {
     /** "Pausa quando il volume è a zero". */
     private fun volumeChanged(level: Int) {
         val player = player ?: return
-        if (!Prefs.pauseAtZeroVolume.value) return
+        // (There it's the device's volume.)
+        if (!Prefs.pauseAtZeroVolume.value || player is CastDeck) return
         when (volumePause.changed(level, player.playWhenReady, SystemClock.elapsedRealtime())) {
             VolumePause.Action.PAUSE -> if (!ListenTogether.pausesHere(true)) player.pause()
             // Another app may have raised it, for its own sound.
@@ -293,6 +363,9 @@ class PlaybackService : MediaLibraryService() {
         Widgets.show(this, null, playing = false)
         SystemSound.closed(this)
         saveResumeState()
+        GoogleCast.detach()
+        castAwake?.end()
+        castAwake = null
         ListeningLog.close()
         ListeningLog.save()
         Streams.onLoudness = null
@@ -300,12 +373,12 @@ class PlaybackService : MediaLibraryService() {
         Karaoke.detach()
         detachBitPerfect()
         scope.cancel()
-        session?.run {
-            player.release()
-            release()
-        }
+        (player as? CastDeck)?.release()
+        own?.release()
+        session?.release()
         session = null
         player = null
+        own = null
         super.onDestroy()
     }
 
@@ -368,11 +441,14 @@ class PlaybackService : MediaLibraryService() {
                 player.prepare()
                 return
             }
-            PlaybackEvents.error.value = error.cause?.message ?: error.message
+            val message = error.cause?.message ?: error.message ?: tr("Impossibile riprodurre il brano.")
+            PlaybackEvents.error.value = message
+            // (The next song, which follows at once, would take the message away.)
+            if (player is CastDeck) GoogleCast.say(message)
             // Silent here until the room goes on to a song this phone can play.
             if (ListenTogether.follows) return
             failures += 1
-            if (failures < 3 && player.hasNextMediaItem()) {
+            if (failures < MOST_FAILURES && player.hasNextMediaItem()) {
                 player.seekToNextMediaItem()
                 player.prepare()
             }
@@ -393,7 +469,7 @@ class PlaybackService : MediaLibraryService() {
     private fun applyVolume() {
         val player = player ?: return
         val transitions = transitions ?: return
-        if (transitions.fading) return
+        if (transitions.fading || player is CastDeck) return
         transitions.volumes.main = player.currentMediaItem?.mediaId?.let(::gainOf) ?: 1f
     }
 
@@ -418,6 +494,8 @@ class PlaybackService : MediaLibraryService() {
         PlaybackEvents.radioLoading.value = true
         scope.launch {
             val radio = runCatching { InnerTube.radio(seed) }.getOrDefault(emptyList())
+            // (It may have gone to another device meanwhile.)
+            val player = this@PlaybackService.player ?: return@launch
             val present = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toSet()
             val history = Library.history.value.take(20).map { it.videoId }.toSet()
             val fresh = Recommendations.suitable(radio).filter { it.videoId !in present && it.videoId !in history }

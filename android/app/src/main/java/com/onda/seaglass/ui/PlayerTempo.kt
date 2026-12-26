@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.account.PremiumFeature
+import com.onda.seaglass.cast.GoogleCast
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.LocalMusic
@@ -107,13 +108,14 @@ fun TempoButton(track: Track, size: androidx.compose.ui.unit.Dp = 44.dp) {
     val unlocked = premiumUnlocked()
     var open by remember { mutableStateOf(false) }
     val inRoom = ListenTogether.state.collectAsStateWithLifecycle().value.info != null
-    val on = unlocked && tempo != 0.0 && !inRoom
+    val there = GoogleCast.state.collectAsStateWithLifecycle().value.place != null
+    val on = unlocked && tempo != 0.0 && !inRoom && !there
     Box(
         Modifier
             .size(size)
             .clip(CircleShape)
             .background(Ink.copy(alpha = if (on) 0.18f else 0f))
-            .clickable { if (!ListenTogether.forbids(always = true)) Account.withPremium(PremiumFeature.TEMPO) { open = true } }
+            .clickable { if (!ListenTogether.forbids(always = true) && !GoogleCast.forbids()) Account.withPremium(PremiumFeature.TEMPO) { open = true } }
             .semantics { contentDescription = tr("Tempo") },
         contentAlignment = Alignment.Center,
     ) {

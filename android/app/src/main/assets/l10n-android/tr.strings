@@ -90,3 +90,17 @@
 "Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "Android sürümünüzde yakındaki cihazları bulmak için konum izni gerekir. Seaglass nerede olduğunuzu okumaz.";
 "Dai il permesso" = "İzin ver";
 "Sposta" = "Taşı";
+/* Google Cast. */
+"Ascolta su" = "Şurada dinle";
+"Cerco dispositivi Google Cast…" = "Google Cast cihazları aranıyor…";
+"Nessun dispositivo Google Cast trovato: dev'essere acceso e sulla tua stessa rete." = "Google Cast cihazı bulunamadı: cihaz açık olmalı ve sizinle aynı ağda bulunmalı.";
+"Impossibile collegarsi a %@." = "%@ cihazına bağlanılamadı.";
+"%@ non è più collegato: la musica è in pausa qui." = "%@ artık bağlı değil: müzik burada duraklatıldı.";
+"In ascolto su %@" = "%@ üzerinde çalıyor";
+"I file del dispositivo non si possono trasmettere." = "Cihazdaki dosyalar yayınlanamaz.";
+"Non disponibile su un dispositivo Google Cast." = "Google Cast cihazında kullanılamaz.";
+"Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "Google Cast cihazında şarkılar AutoMix ve çapraz geçiş olmadan, ekolayzır, karaoke ve eşit ses düzeyi olmadan, normal hızda çalar.";
+"Questo dispositivo" = "Bu cihaz";
+"Cuffie, altoparlanti e altre uscite" = "Kulaklıklar, hoparlörler ve diğer çıkışlar";
+"Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "Onları bulmak için Android, ağındaki cihazlara erişim izni ister.";
+"Impossibile riprodurre il brano." = "Şarkı çalınamadı.";

@@ -931,7 +931,8 @@ internal fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
         }
     }
     val shown = dragging?.let { (it * duration).toLong() } ?: position
-    val format = remember(videoId, duration) { Streams.current(videoId)?.label }
+    val there = com.onda.seaglass.cast.GoogleCast.state.collectAsStateWithLifecycle().value.place
+    val format = if (there != null) tr("In ascolto su %@", there.name) else remember(videoId, duration) { Streams.current(videoId)?.label }
     // In Seaglass's style also the sleep timer and what the karaoke is doing, in the format's place.
     val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
     val karaoke = karaokeNote()

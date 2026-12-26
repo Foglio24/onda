@@ -90,3 +90,17 @@
 "Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "Avec votre version d'Android, trouver les appareils à proximité nécessite l'autorisation de localisation. Seaglass ne lit pas votre position.";
 "Dai il permesso" = "Donner l'autorisation";
 "Sposta" = "Déplacer";
+/* Google Cast. */
+"Ascolta su" = "Écouter sur";
+"Cerco dispositivi Google Cast…" = "Recherche d’appareils Google Cast…";
+"Nessun dispositivo Google Cast trovato: dev'essere acceso e sulla tua stessa rete." = "Aucun appareil Google Cast trouvé : il doit être allumé et sur le même réseau que vous.";
+"Impossibile collegarsi a %@." = "Impossible de se connecter à %@.";
+"%@ non è più collegato: la musica è in pausa qui." = "%@ n’est plus connecté : la musique est en pause ici.";
+"In ascolto su %@" = "En écoute sur %@";
+"I file del dispositivo non si possono trasmettere." = "Les fichiers de l’appareil ne peuvent pas être diffusés.";
+"Non disponibile su un dispositivo Google Cast." = "Indisponible sur un appareil Google Cast.";
+"Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "Sur un appareil Google Cast, les morceaux s’enchaînent sans AutoMix ni fondu, sans égaliseur, karaoké ni volume uniforme, et à vitesse normale.";
+"Questo dispositivo" = "Cet appareil";
+"Cuffie, altoparlanti e altre uscite" = "Casque, enceintes et autres sorties";
+"Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "Pour les trouver, Android demande l'autorisation d'accéder aux appareils de votre réseau.";
+"Impossibile riprodurre il brano." = "Impossible de lire le morceau.";

@@ -197,6 +197,7 @@ fun AppRoot(launch: State<Launch?>) {
             for (made in com.onda.seaglass.spotify.SpotifyImport.finished) if (!spotifyOpen) actions.toast(tr("Playlist importate: %lld", made))
         }
         LaunchedEffect(Unit) { ListenTogether.notices.collect(actions::toast) }
+        LaunchedEffect(Unit) { com.onda.seaglass.cast.GoogleCast.notices.collect(actions::toast) }
         val roomEnd = ListenTogether.state.collectAsStateWithLifecycle().value.end
         LaunchedEffect(roomEnd) {
             // Why a room ended is said once, wherever the user is; the room's own sheet shows it itself.
