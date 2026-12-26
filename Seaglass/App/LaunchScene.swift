@@ -618,8 +618,11 @@ enum LaunchScene {
                             return
                         }
                         button.sendActions(for: .touchUpInside)
-                        try? await Task.sleep(for: .milliseconds(800))
-                        print(router.showPlayer ? "player-close: FAIL cover stayed open" : "player-close: PASS")
+                        // The card takes half a second to shrink, longer on a busy machine: what counts is that it closes.
+                        let clicked = Date()
+                        while router.showPlayer, Date().timeIntervalSince(clicked) < 4 { try? await Task.sleep(for: .milliseconds(50)) }
+                        let took = String(format: "%.2f", Date().timeIntervalSince(clicked))
+                        print(router.showPlayer ? "player-close: FAIL cover stayed open after \(took) s" : "player-close: PASS, closed in \(took) s")
                         return
                     }
                 }

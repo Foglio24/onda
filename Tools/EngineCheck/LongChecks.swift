@@ -266,14 +266,18 @@ func checkLongOnEngine() async {
            "an episode starts where it was left: at \(format(player.engine.time)) s after a second")
 
     // A place not there yet, from a slow network: the old one goes down, silence, then the new one.
-    episode.server.set(delay: 0.7)
+    // The moment to look at is counted in samples played: a machine that wakes late would look once the place has come.
+    episode.server.set(delay: 1.4)
+    let asked = player.output.played.count, look = asked + 21_600
     player.engine.seek(to: 200)
-    await pause(0.45)
-    expect(player.engine.time == 200 && player.engine.isWaiting && player.output.played.suffix(3_000).allSatisfy { $0 == 0 },
-           "a place still on its way is waited for in silence, and said")
+    for _ in 0..<120 where player.output.played.count < look { await pause(0.01) }
+    let place = player.engine.time, waiting = player.engine.isWaiting, heard = player.output.played
+    let sounding = heard.count < look ? -1 : heard[(look - 3_000)..<look].filter { $0 != 0 }.count
+    expect(place == 200 && waiting && sounding == 0,
+           "a place still on its way is waited for in silence, and said (at \(format(place)) s, \(waiting ? "waiting" : "not waiting"), \(sounding) samples not silent)")
     // As long as the network takes, and then by the clock.
     var waited = 0
-    while player.engine.isWaiting, waited < 100 {
+    while player.engine.isWaiting, waited < 300 {
         await pause(0.02)
         waited += 1
     }
@@ -283,6 +287,7 @@ func checkLongOnEngine() async {
     expect(find(player.output.played.suffix(6_000)[...], in: Array(left[(200 * 48_000)..<(202 * 48_000)])) != nil, "every sample of it")
 
     // Several places one after another: only the last one counts.
+    episode.server.set(delay: 0.7)
     for place in [20.0, 230, 45, 150] {
         player.engine.seek(to: place)
         await pause(0.1)
