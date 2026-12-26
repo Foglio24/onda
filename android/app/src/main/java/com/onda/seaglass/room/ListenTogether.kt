@@ -40,6 +40,9 @@ object ListenTogether {
     /** Someone else holds the room: this player plays what theirs does. */
     val follows: Boolean get() = state.value.info?.let { !it.holds } == true
 
+    /** The music is heard from the holder's device: this one only shows it. */
+    val silent: Boolean get() = state.value.info?.listens == false
+
     /** The player, while its service lives. */
     private var deck: RoomDeck? = null
 
@@ -57,6 +60,7 @@ object ListenTogether {
         private val nothing = RoomPlayback(emptyList(), 0, 0.0, playing = false, ready = false)
         override fun look() = deck?.look() ?: nothing
         override fun load(tracks: List<Track>, index: Int, position: Double, playing: Boolean) { deck?.load(tracks, index, position, playing) }
+        override fun show(tracks: List<Track>, index: Int, position: Double, playing: Boolean) { deck?.show(tracks, index, position, playing) }
         override fun seek(position: Double) { deck?.seek(position) }
         override fun setPlaying(playing: Boolean) { deck?.setPlaying(playing) }
         override fun setRate(rate: Double) { deck?.setRate(rate) }
@@ -106,6 +110,7 @@ object ListenTogether {
     /** The app is on the screen, or not. */
     fun appInFront(inFront: Boolean) {
         if (inFront) nearby?.glance() else nearby?.away()
+        room.appInFront(inFront)
     }
 
     /** The page with the list is open; also once a permission has been answered. */
@@ -129,7 +134,10 @@ object ListenTogether {
 
     fun open(name: String) = withPlayer(name) { room.open(name) }
 
-    fun join(code: String, name: String) = withPlayer(name) { room.join(code, name) }
+    /** [listens]: the music is heard here too; otherwise only on the device of who holds the room. */
+    fun join(code: String, name: String, listens: Boolean = true) = withPlayer(name) { room.join(code, name, listens) }
+
+    fun setListens(listens: Boolean) = room.setListens(listens)
 
     /** A room moves the player, which starts with its service. */
     private fun withPlayer(name: String, enter: () -> Unit) {
@@ -145,6 +153,11 @@ object ListenTogether {
     fun close() = room.close()
 
     fun setOpen(open: Boolean) = room.setOpen(open)
+
+    /** What's pressed in the room's own queue (its places, not the player's). */
+    fun choose(ask: RoomAsk) {
+        if (!room.choose(ask)) _notices.tryEmit(cantChoose(ask))
+    }
 
     fun forget() = room.forget()
 

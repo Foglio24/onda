@@ -30,16 +30,24 @@ private final class Clock {
         }
     }
 
-    /// Everything that is ready to go goes.
-    private func settle() async { for _ in 0..<30 { await Task.yield() } }
+    /// Everything that is ready to go goes. (A look passes through other threads: a moment of real time for them.)
+    private func settle() async {
+        for _ in 0..<3 {
+            for _ in 0..<30 { await Task.yield() }
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+    }
 
     func run(_ seconds: Double) async {
         let end = now + seconds
         await settle()
         while let next = waiting.indices.filter({ waiting[$0].at <= end }).min(by: { (waiting[$0].at, waiting[$0].order) < (waiting[$1].at, waiting[$1].order) }) {
             let due = waiting.remove(at: next)
+            let slept = order
             now = max(now, due.at)
             due.go.resume()
+            // Whoever woke up sleeps again, or is done: only then does the clock go on.
+            for _ in 0..<50 where order == slept { try? await Task.sleep(for: .milliseconds(1)) }
             await settle()
         }
         now = end
@@ -51,7 +59,7 @@ private final class Around {
     let radio = MadeUpRadio()
     let clock = Clock()
     var asked: [String] = []
-    var answer: (String) async throws -> RoomGlimpse? = { _ in RoomGlimpse(people: 1, host: "Luca", isFull: false) }
+    var answer: @MainActor (String) async throws -> RoomGlimpse? = { _ in RoomGlimpse(people: 1, host: "Luca", isFull: false) }
     private(set) lazy var nearby = Nearby(radio: radio, look: { [unowned self] code in
         self.asked.append(code)
         return try await self.answer(code)

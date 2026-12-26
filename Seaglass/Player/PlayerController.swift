@@ -5625,6 +5625,52 @@ extension PlayerController: RoomOutput {
         if playing != playWhenReady { roomSetPlaying(playing) }
     }
 
+    /// The music comes from the device of who holds the room: here the song is only shown, as with a restored queue.
+    func roomShow(_ tracks: [Track], index place: Int, position: Double, playing: Bool) {
+        guard tracks.indices.contains(place) else { return }
+        let before = current?.id
+        if hasSound || isLoading || playWhenReady {
+            requests.replaceQueue()
+            _ = requests.beginLoad()
+            advanceTask?.cancel()
+            loadTask?.cancel()
+            retryTask?.cancel()
+            karaokeTask?.cancel()
+            karaokeTrackID = nil
+            pendingStartTime = nil
+            takenOver = nil
+            resetAutoMix()
+            stopHere()
+            itemStatus = nil
+            player.replaceCurrentItem(with: nil)
+            leaveEngine()
+            isLoading = false
+            streamInfo = nil
+        }
+        isRestoredSession = false
+        errorMessage = nil
+        // (`Track` compares every field: only a queue that changed is a new one.)
+        if tracks.map(\.videoId) != queue.map(\.videoId) {
+            shuffleEnabled = false
+            unshuffledUpcoming = []
+            playlistContext = nil
+            playedInQueue = []
+            queue = tracks
+            source = String(localized: "Ascolta insieme")
+        }
+        if index != place { index = place }
+        queuedAhead = 0
+        if let track = current, track.id != before || lyrics == .idle {
+            progress.duration = track.duration ?? 0
+            loadArtwork(for: track)
+            loadLyrics(for: track)
+        }
+        progress.currentTime = position
+        lastTick = position
+        // (The player, stopped, may still say so a moment later.)
+        if isPlaying != playing { isPlaying = playing }
+    }
+
     func roomSeek(to position: Double) { seekHere(to: max(0, position)) }
 
     func roomSetPlaying(_ playing: Bool) {
@@ -5647,8 +5693,13 @@ extension PlayerController: RoomOutput {
         case .move(let from, let to, _):
             guard from > index, to > index, max(from, to) < queue.count, from != to else { return }
             moveHere(fromOffsets: IndexSet(integer: from - index - 1), toOffset: to - index - 1 + (to > from ? 1 : 0))
-        case .add(let tracks): if current == nil { roomStart(tracks, at: 0) } else { insertLater(tracks) }
-        case .playNext(let tracks): if current == nil { roomStart(tracks, at: 0) } else { insertNext(tracks) }
+        case .insert(let tracks, let place):
+            guard place > index, place <= queue.count else { return }
+            queue.insert(contentsOf: tracks, at: place)
+            if place <= index + 1 + queuedAhead { queuedAhead += tracks.count }
+            offerUpcoming()
+        // (The room says where they go.)
+        case .add, .playNext: break
         case .start(let tracks, let first): roomStart(tracks, at: first)
         }
     }
@@ -5701,6 +5752,8 @@ extension PlayerController: RoomOutput {
     func roomLeft() {
         guard isInRoom else { return }
         isInRoom = false
+        // (What was only shown isn't playing here.)
+        if !hasSound, !isLoading { isPlaying = false }
         repeatMode = repeatOutsideRoom
         applyRate()
         applyTransitionPreference()

@@ -181,7 +181,7 @@ func roomCases() {
               {"videoId":"song0000002","title":"Two","artists":[],"artwork":"https://googleusercontent.com.evil.example/a"},
               {"videoId":"song0000003","title":"Three","artists":["C"],"artwork":"https://i.ytimg.com/vi/x.jpg","duration":61}]}
             """)
-        guard case .now(let now, let queue?)? = message, queue.count == 3 else { return fail("not read: \(String(describing: message))") }
+        guard case .now(let now, let queue?, _)? = message, queue.count == 3 else { return fail("not read: \(String(describing: message))") }
         check(now == RoomNow(index: 0, position: 12.5, playing: true, at: 1000), "\(now)")
         check(queue[0].videoId == "song0000001" && queue[0].title.hasPrefix("One line x") && queue[0].title.count == 200, "a title: \(queue[0].title)")
         check(queue[0].artist == "A B" && queue[0].primaryArtist == "A B", "an artist: \(queue[0].artist)")
@@ -236,7 +236,7 @@ func roomCases() {
                   album: String(repeating: "本", count: 300), duration: 60)
         }
         let window = RoomQueue.around(long, index: 200)
-        let text = RoomMessages.now(RoomNow(index: 200 - window.lowerBound, position: 1, playing: true, at: 5), queue: Array(long[window]))
+        let text = RoomMessages.now(RoomNow(index: 200 - window.lowerBound, position: 1, playing: true, at: 5), queue: Array(long[window]), by: window.map { _ in 1_000 })
         check(text.utf8.count < 65_000, "bytes: \(text.utf8.count)")
         check(window.contains(200) && window.upperBound > 206, "some songs after the one playing: \(window)")
     }
@@ -517,6 +517,7 @@ func roomCases() {
             world.run(25)
             for other in all {
                 check(other.player.tracks == holder.player.tracks, "seed \(seed): \(other.name)'s queue")
+                check(other.page == holder.page, "seed \(seed): \(other.name) sees \(other.page) instead of \(holder.page)")
                 check(other.brain.info?.connected == true && other.player.playing, "seed \(seed): \(other.name) plays")
                 check(drift(holder, other) <= together, "seed \(seed): \(other.name) off by \(drift(holder, other))")
             }
@@ -540,6 +541,261 @@ func roomCases() {
         bruno.ask(.jump(index: place, videoID: bruno.player.tracks[place].videoId!))
         world.run(8)
         check(anna.player.current == song(158) && bruno.player.current == song(158), "the same song in both queues")
+    }
+
+    // MARK: The room's queue, as its page shows it
+
+    /// A third person in the room of two.
+    func aThird(_ world: World) -> Device {
+        let carla = world.device("Carla", delay: 0.05, offset: 50)
+        carla.enter()
+        world.run(4)
+        return carla
+    }
+
+    section("everyone sees the same queue and who added what") {
+        let (world, anna, bruno) = aRoom()
+        let carla = aThird(world)
+        samePage(world, "0- 1- >2- 3- 4-")
+        // One after the other, before what was already coming.
+        bruno.ask(.add([song(50)]))
+        world.run(0.5)
+        carla.ask(.add([song(60), song(61)]))
+        world.run(2)
+        samePage(world, "0- 1- >2- 50B 60C 61C 3- 4-")
+        anna.ask(.add([song(70)]))
+        world.run(2)
+        samePage(world, "0- 1- >2- 50B 60C 61C 70A 3- 4-")
+        carla.ask(.playNext([song(62)]))
+        world.run(2)
+        samePage(world, "0- 1- >2- 62C 50B 60C 61C 70A 3- 4-")
+        // Moved and removed from the page, by a guest and by the holder: each song keeps its face.
+        bruno.choose(.move(from: 3, to: 8, videoID: song(62).videoId!))
+        world.run(2)
+        anna.choose(.remove(index: 4, videoID: song(60).videoId!))
+        world.run(2)
+        samePage(world, "0- 1- >2- 50B 61C 70A 3- 62C 4-")
+        carla.choose(.jump(index: 4, videoID: song(61).videoId!))
+        world.run(4)
+        samePage(world, "0- 1- 2- 50B >61C 70A 3- 62C 4-")
+        check(world.devices.map(\.player.index) == [4, 4, 4], "the players too: \(world.devices.map(\.player.index))")
+        // Something else altogether: nobody's songs.
+        bruno.ask(.start([song(61), song(80), song(81)], index: 1))
+        world.run(4)
+        samePage(world, "61- >80- 81-")
+        anna.brain.takeOver()
+        anna.player.roomPerform(.start([song(61), song(80), song(81), song(82)], index: 0))
+        world.run(4)
+        samePage(world, ">61- 80- 81- 82-")
+    }
+
+    section("what the player adds by itself is nobody's") {
+        let (world, anna, bruno) = aRoom()
+        bruno.ask(.add([song(50)]))
+        world.run(2)
+        // Songs alike, once the queue is about to end; then songs already heard go.
+        anna.player.roomPerform(.insert([song(90), song(91)], at: 6))
+        world.run(2)
+        samePage(world, "0- 1- >2- 50B 3- 4- 90- 91-")
+        anna.player.roomPerform(.remove(index: 0, videoID: song(0).videoId!))
+        world.run(2)
+        samePage(world, "1- >2- 50B 3- 4- 90- 91-")
+    }
+
+    section("a song added twice is two songs") {
+        let (world, _, bruno) = aRoom()
+        let carla = aThird(world)
+        bruno.ask(.add([song(4)]))
+        world.run(2)
+        carla.ask(.add([song(4)]))
+        world.run(2)
+        samePage(world, "0- 1- >2- 4B 4C 3- 4-")
+        bruno.choose(.remove(index: 4, videoID: song(4).videoId!))
+        world.run(2)
+        samePage(world, "0- 1- >2- 4B 3- 4-")
+    }
+
+    section("a long queue looks the same to its holder") {
+        let world = World()
+        let anna = world.device("Anna", delay: 0.03, offset: 0), bruno = world.device("Bruno", delay: 0.05, offset: 0)
+        anna.player.tracks = (0..<300).map { $0 % 10 == 3 ? ownSong($0) : song($0) }
+        anna.player.index = 155
+        anna.player.playing = true
+        anna.enter(key: "key0")
+        world.run(1)
+        bruno.enter()
+        world.run(8)
+        samePage(world)
+        // What a guest adds comes soon, not after two hundred songs: everyone sees it.
+        bruno.ask(.add([song(900)]))
+        world.run(2)
+        bruno.ask(.add([song(901)]))
+        world.run(2)
+        samePage(world)
+        guard let info = anna.brain.info else { return fail("no room") }
+        check(Array(info.queue[info.index...(info.index + 3)]) == [song(155), song(900), song(901), song(156)], "the coming songs")
+        check(Array(info.by[info.index...(info.index + 3)]) == [nil, 2, 2, nil], "\(info.by)")
+        // The page's places are the room's, not the player's: the holder presses the same song.
+        anna.choose(.jump(index: info.queue.firstIndex(of: song(158))!, videoID: song(158).videoId!))
+        world.run(5)
+        check(anna.player.current == song(158) && bruno.player.current == song(158), "the song pressed")
+        // Far down its queue the room moves on to other songs, for everyone, and nothing in it changes hands.
+        anna.player.go(250)
+        world.run(5)
+        samePage(world)
+        check(anna.brain.info?.by.allSatisfy { $0 == nil } == true, "sliding along isn't adding")
+    }
+
+    section("the faces stay when the holder leaves and for who comes back") {
+        let (world, anna, bruno) = aRoom()
+        let carla = aThird(world)
+        bruno.ask(.add([song(50)]))
+        world.run(0.5)
+        carla.ask(.add([song(60)]))
+        world.run(2)
+        carla.lose()
+        world.run(3)
+        carla.online = true
+        world.run(6)
+        samePage(world, "0- 1- >2- 50B 60C 3- 4-")
+        anna.brain.leave(here: anna.mono)
+        world.run(3)
+        check(bruno.brain.info?.holds == true, "the next one holds it")
+        samePage(world, "0- 1- >2- 50B 60C 3- 4-")
+        carla.ask(.add([song(61)]))
+        world.run(2)
+        samePage(world, "0- 1- >2- 50B 60C 61C 3- 4-")
+    }
+
+    section("the page goes on while the holder is on the phone") {
+        let (world, anna, bruno) = aRoom()
+        anna.pauseForMe(true)
+        anna.player.playing = false
+        world.run(45)
+        samePage(world, "0- 1- 2- >3- 4-")
+        bruno.ask(.add([song(50)]))
+        world.run(2)
+        samePage(world, "0- 1- 2- >3- 50B 4-")
+        anna.choose(.jump(index: 5, videoID: song(4).videoId!))
+        world.run(2)
+        samePage(world, "0- 1- 2- 3- 50B >4-")
+        check(!anna.player.playing, "the holder stays silent")
+    }
+
+    // MARK: Listening on someone else's device
+
+    /// Bruno next to Anna: the music comes from hers, his only shows it.
+    func sideBySide() -> (World, Device, Device) {
+        let world = World()
+        let anna = world.device("Anna", delay: 0.03, offset: 100), bruno = world.device("Bruno", delay: 0.08, offset: 9000, loadTakes: 0.4)
+        anna.player.tracks = songs(5)
+        anna.player.index = 2
+        anna.player.position = 20
+        anna.player.playing = true
+        anna.enter(key: "key0")
+        world.run(2)
+        bruno.player.tracks = [song(9)]
+        bruno.player.playing = true
+        bruno.enter(listens: false)
+        world.run(4)
+        return (world, anna, bruno)
+    }
+    func listening(_ device: Device) -> [Bool] { device.brain.info?.people.map(\.listens) ?? [] }
+
+    section("who listens on the holder's device stays silent") {
+        let (world, anna, bruno) = sideBySide()
+        @MainActor func together(_ message: String) {
+            guard let shown = bruno.player.shown else { return fail("\(message): nothing shown") }
+            check(shown.playing == anna.player.playing && bruno.player.index == anna.player.index && abs(shown.position - anna.player.position) < 0.6,
+                  "\(message): \(shown), Anna at \(anna.player.position)")
+            check(!bruno.player.playing, "\(message): silent")
+        }
+        together("on arriving")
+        check(bruno.brain.info?.listens == false && listening(anna) == [true, false], "the others know")
+        samePage(world, "0- 1- >2- 3- 4-")
+        // Their buttons are the room's.
+        bruno.ask(.next)
+        world.run(2)
+        check(anna.player.index == 3, "the holder's went on")
+        together("the next song")
+        bruno.ask(.pause)
+        world.run(2)
+        check(!anna.player.playing, "the holder's stopped")
+        together("paused")
+        bruno.ask(.play)
+        bruno.ask(.add([song(50)]))
+        world.run(2)
+        check(anna.player.playing, "the holder's goes on")
+        samePage(world, "0- 1- 2- >3- 50B 4-")
+        world.run(70)
+        together("a song later")
+        // A phone call has nothing to stop here, and nothing to say.
+        bruno.pauseForMe(true)
+        check(bruno.brain.info?.pausedForMe == false, "nothing to stop")
+        check(bruno.player.loads.isEmpty, "nothing was ever loaded to be heard")
+    }
+
+    section("where it's heard can change") {
+        let (world, anna, bruno) = sideBySide()
+        bruno.brain.setListens(true, here: bruno.mono)
+        world.run(8)
+        check(bruno.brain.info?.listens == true && bruno.player.playing && drift(anna, bruno) <= together, "heard here: \(drift(anna, bruno))")
+        check(listening(anna) == [true, true], "the others know")
+        bruno.brain.setListens(false, here: bruno.mono)
+        check(!bruno.player.playing, "silent at once")
+        world.run(2)
+        check(!bruno.player.playing && bruno.player.shown?.playing == true && anna.player.playing, "the holder's goes on")
+        // It stays so when the connection comes back.
+        bruno.lose()
+        world.run(3)
+        bruno.online = true
+        world.run(6)
+        check(!bruno.player.playing && listening(anna) == [true, false], "still silent")
+        // The holder's own device is the one that plays.
+        anna.brain.setListens(false, here: anna.mono)
+        world.run(1)
+        check(anna.brain.info?.listens == true && anna.player.playing, "the holder's plays")
+    }
+
+    section("a silent device doesn't take the music by itself") {
+        let (world, anna, bruno) = sideBySide()
+        let carla = aThird(world)
+        world.run(4)
+        // Of those who stay, the first who hears it on a device of their own.
+        anna.brain.leave(here: anna.mono)
+        world.run(3)
+        check(carla.brain.info?.holds == true && carla.player.playing && !bruno.player.playing, "Carla holds it")
+        // Nobody left but the silent one: the room is theirs, paused where it was. No sound without being asked.
+        let at = carla.player.position
+        carla.brain.leave(here: carla.mono)
+        world.run(3)
+        check(bruno.brain.info?.holds == true && bruno.brain.info?.listens == true && !bruno.player.playing, "Bruno's, and paused")
+        check(abs(bruno.player.position - at) < 0.6, "where it was: \(bruno.player.position) and \(at)")
+        samePage(world, "0- 1- >2- 3- 4-")
+        bruno.ask(.play)
+        world.run(2)
+        check(bruno.player.playing && bruno.player.position > at, "heard here once asked")
+    }
+
+    section("a phone that slept finds the room again") {
+        let (world, anna, bruno) = sideBySide()
+        bruno.lose()
+        bruno.asleep = true
+        world.run(700)
+        bruno.asleep = false
+        bruno.online = true
+        world.run(6)
+        check(bruno.brain.info?.connected == true && bruno.brain.info?.index == anna.brain.info?.index, "back, not given up")
+    }
+
+    section("a holder with an older app has no faces") {
+        let song = #"{"videoId":"song0000001","title":"One","artists":[]"#
+        let text = #"{"type":"now","index":0,"position":1,"playing":true,"at":0,"queue":[\#(song)},\#(song),"by":3},\#(song),"by":"3"},\#(song),"by":-1},\#(song),"by":2.5}]}"#
+        guard case .now(_, _, let by)? = RoomMessages.read(text) else { return fail("not read") }
+        check(by == [nil, 3, nil, nil, nil], "\(by)")
+        let sent = RoomMessages.now(RoomNow(index: 0, position: 0, playing: true, at: 0), queue: songs(2), by: [nil, 4])
+        guard case .now(_, _, let back)? = RoomMessages.read(sent) else { return fail("not read back") }
+        check(back == [nil, 4] && sent.contains(#""by":4"#), sent)
     }
 
     section("an empty room waits for its first song") {

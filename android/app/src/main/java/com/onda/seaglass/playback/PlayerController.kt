@@ -2,6 +2,7 @@ package com.onda.seaglass.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
@@ -171,7 +172,7 @@ object PlayerController {
         _state.value = State(
             queue = queue,
             index = index,
-            isPlaying = player.isPlaying || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING),
+            isPlaying = elsewhere?.playing ?: (player.isPlaying || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)),
             isBuffering = player.playbackState == Player.STATE_BUFFERING,
             durationMs = player.duration.takeIf { it > 0 } ?: queue.getOrNull(index)?.duration?.times(1000)?.toLong() ?: 0,
             shuffle = shuffled,
@@ -182,7 +183,24 @@ object PlayerController {
         updateArtworkColor(queue.getOrNull(index))
     }
 
-    val positionMs: Long get() = controller?.currentPosition ?: 0
+    /** A room's music heard from another device ([RoomDeck.show]): where it was at a moment, and whether it goes on. */
+    private class Elsewhere(val positionMs: Long, val at: Long, val playing: Boolean)
+    private var elsewhere: Elsewhere? = null
+
+    internal fun playsElsewhere(position: Double, playing: Boolean) {
+        val changed = elsewhere?.playing != playing
+        elsewhere = Elsewhere((position * 1000).toLong(), SystemClock.elapsedRealtime(), playing)
+        if (changed) sync()
+    }
+
+    internal fun playsHere() {
+        if (elsewhere == null) return
+        elsewhere = null
+        sync()
+    }
+
+    val positionMs: Long get() = elsewhere?.let { it.positionMs + if (it.playing) SystemClock.elapsedRealtime() - it.at else 0 }
+        ?: controller?.currentPosition ?: 0
     val bufferedMs: Long get() = controller?.bufferedPosition ?: 0
 
     // MARK: Playing
@@ -304,6 +322,14 @@ object PlayerController {
         val position = (player.currentMediaItemIndex + 1 + queuedAhead).coerceAtMost(player.mediaItemCount)
         player.addMediaItems(position, tracks.map { it.toMediaItem() })
         queuedAhead += tracks.size
+    }
+
+    /** Songs that go exactly at [index] (a room says where). */
+    internal fun insert(player: Player, index: Int, tracks: List<Track>) {
+        val current = player.currentMediaItemIndex
+        val at = index.coerceIn(0, player.mediaItemCount)
+        player.addMediaItems(at, tracks.map { it.toMediaItem() })
+        if (at in current + 1..current + 1 + queuedAhead) queuedAhead += tracks.size
     }
 
     internal fun skip(player: Player, index: Int) {

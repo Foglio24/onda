@@ -84,6 +84,7 @@ class RoomDeck(
     override fun load(tracks: List<Track>, index: Int, position: Double, playing: Boolean) {
         val items = tracks.map { it.toMediaItem() }
         val at = player.currentMediaItemIndex
+        heardHere()
         val goesOn = player.playerError == null && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED &&
             player.currentMediaItem?.mediaId == items[index].mediaId && abs(player.currentPosition / 1000.0 - position) < 1.5
         PlayerController.newQueue()
@@ -97,6 +98,35 @@ class RoomDeck(
             player.prepare()
             player.playWhenReady = playing
         }
+    }
+
+    private var shown: List<Track>? = null
+
+    /** The queue without its sound: not prepared, the player loads nothing, and there's no notification. */
+    override fun show(tracks: List<Track>, index: Int, position: Double, playing: Boolean) {
+        player.playWhenReady = false
+        if (player.playbackState != Player.STATE_IDLE) player.stop()
+        if (tracks !== shown) {
+            shown = tracks
+            val items = tracks.map { it.toMediaItem() }
+            val at = player.currentMediaItemIndex
+            PlayerController.newQueue()
+            if (player.currentMediaItem?.mediaId == items[index].mediaId) {
+                replace(at + 1, player.mediaItemCount, items.drop(index + 1))
+                replace(0, at, items.take(index))
+            } else {
+                player.setMediaItems(items, index, 0)
+            }
+        } else if (player.currentMediaItemIndex != index) {
+            player.seekToDefaultPosition(index)
+        }
+        PlayerController.playsElsewhere(position, playing)
+    }
+
+    /** What's heard is this player's again. */
+    private fun heardHere() {
+        shown = null
+        PlayerController.playsHere()
     }
 
     /** The songs from [from] to [to] become [items], from the first that isn't the same. */
@@ -134,8 +164,9 @@ class RoomDeck(
             is RoomAsk.Jump -> PlayerController.skip(player, ask.index)
             is RoomAsk.Remove -> PlayerController.remove(player, ask.index)
             is RoomAsk.Move -> PlayerController.move(player, ask.from, ask.to)
-            is RoomAsk.Add -> if (player.mediaItemCount > 0) PlayerController.add(player, ask.tracks) else start(ask.tracks, 0)
-            is RoomAsk.PlayNext -> if (player.mediaItemCount > 0) PlayerController.addNext(player, ask.tracks) else start(ask.tracks, 0)
+            is RoomAsk.Insert -> PlayerController.insert(player, ask.index, ask.tracks)
+            // (The room says where they go.)
+            is RoomAsk.Add, is RoomAsk.PlayNext -> {}
             is RoomAsk.Start -> start(ask.tracks, ask.index)
         }
     }
@@ -154,6 +185,7 @@ class RoomDeck(
     }
 
     override fun left() {
+        heardHere()
         player.repeatMode = repeatBefore
     }
 }

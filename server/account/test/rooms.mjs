@@ -128,8 +128,13 @@ const parts = {
     anna.say({ type: "now", index: 0, position: 0, playing: true, at: Date.now(), queue: [song("d", { title: long, artists: Array(50).fill(long), extra: 1, duration: -5 })] });
     const cut = (await bruno.hear("now", (message) => message.queue))?.queue?.[0];
     check(cut?.title.length === 200 && cut.artists.length <= 10 && cut.artists[0].length === 200 && cut.extra === undefined && cut.duration === undefined, "long texts are cut, the rest left out", Object.keys(cut ?? {}));
-    anna.say({ type: "now", index: 1, position: 20, playing: true, at: Date.now(), queue });
-    await bruno.hear("now", (message) => message.queue?.length === 3);
+    // Who added each song goes along, when it's a person's number; anything else is left out, not refused (older apps say nothing).
+    anna.say({ type: "now", index: 1, position: 20, playing: true, at: Date.now(), queue: [{ ...queue[0], by: 2 }, { ...queue[1], by: "2" }, { ...queue[2], by: -1 }] });
+    const whose = await bruno.hear("now", (message) => message.queue?.length === 3);
+    check(whose?.queue[0].by === 2 && whose.queue[1].by === undefined && whose.queue[2].by === undefined, "who added each song", whose?.queue.map((track) => track.by));
+    bruno.say({ type: "ask", do: "add", tracks: [{ ...queue[0], by: 1 }] });
+    const theirs = await anna.hear("ask", (message) => message.do === "add");
+    check(theirs?.by === bruno.welcome.you && theirs.tracks[0].by === undefined, "nobody adds a song in someone else's name", theirs);
 
     // Asking the holder.
     bruno.say({ type: "ask", do: "seek", position: 42 });
@@ -183,13 +188,35 @@ const parts = {
     check((await carla.hear("now"))?.index === 2, "and says what plays");
     const late = await connect(code, { name: "Anna", key });
     check(late.welcome?.you > 3 && late.welcome.room.host === 2, "the old holder comes back as a guest", late.welcome?.room);
-    check(late.welcome.room.queue.length === 3 && late.welcome.room.now.index === 2, "with everything that plays");
+    check(late.welcome.room.queue.length === 3 && late.welcome.room.now.index === 2 && late.welcome.room.queue[0].by === 2, "with everything that plays", late.welcome.room.queue[0]);
 
     // Leaving on purpose: at once.
     bruno.say({ type: "leave" });
     const left = await carla.hear("people", (message) => message.host === carla.welcome.you, 1000);
     check(left && !left.people.some((person) => person.id === 2), "leaving hands over at once", left);
     check(await gone(bruno) === 1000, "and closes");
+  },
+
+  async "music heard from the holder's device"() {
+    const { code, key } = await open();
+    const anna = await connect(code, { name: "Anna", key });
+    const bruno = await connect(code, { name: "Bruno", listens: false });
+    const seen = await anna.hear("people", (message) => message.people.length === 2);
+    check(seen?.people[0].listens === undefined && seen.people[1].listens === false, "the others know whose device is silent", seen?.people);
+    check(bruno.welcome.room.people[1].listens === false, "and so does its owner", bruno.welcome.room.people);
+    bruno.say({ type: "listens", listens: true });
+    check((await anna.hear("people"))?.people[1].listens === undefined, "it can be heard there after all");
+    bruno.say({ type: "listens", listens: "no" });
+    check((await bruno.hear("error"))?.code === "bad_message", "yes or no");
+    bruno.say({ type: "listens", listens: false });
+    check((await anna.hear("people"))?.people[1].listens === false, "or no longer");
+    // Who takes over is somebody the music is heard from already, not the first who came in.
+    const carla = await connect(code, { name: "Carla" });
+    anna.say({ type: "leave" });
+    const heir = await bruno.hear("people", (message) => message.host !== 1);
+    check(heir?.host === carla.welcome.you, "a silent device isn't given the room", heir);
+    carla.say({ type: "leave" });
+    check((await bruno.hear("people", (message) => message.host === bruno.welcome.you)) !== null, "unless there's no other");
   },
 
   async "who isn't as they should be"() {

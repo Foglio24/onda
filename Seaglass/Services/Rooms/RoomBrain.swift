@@ -26,6 +26,9 @@ protocol RoomOutput: AnyObject {
     /// Makes `tracks` the queue, with the song at `index` from `position`. When that song is already playing there or
     /// nearly (a second and a half), it goes on untouched and only the queue around it changes.
     func roomLoad(_ tracks: [Track], index: Int, position: Double, playing: Bool)
+    /// The music is heard from the holder's device: this one stays silent and loads nothing, and only shows `tracks`, the
+    /// song at `index` and where it is. Told a few times a second, until `roomLoad` or `roomLeft`.
+    func roomShow(_ tracks: [Track], index: Int, position: Double, playing: Bool)
     func roomSeek(to position: Double)
     func roomSetPlaying(_ playing: Bool)
     /// Does what someone asked, on the player of who holds the room.
@@ -61,6 +64,14 @@ struct RoomInfo: Equatable {
     var pausedForMe: Bool
     /// The holder is playing a file of the device's own, which the others can't have.
     var onlyHere: Bool
+    /// The room's queue and which song of it plays: the same on every device, also when the holder's own is longer.
+    /// What's pressed on it goes through `RoomBrain.choose`.
+    var queue: [Track] = []
+    var index = 0
+    /// Who added each song of `queue` (a `RoomPerson.id`); nil when nobody in particular did.
+    var by: [Int?] = []
+    /// False: the music is heard from the holder's device, and this one is silent (see `RoomBrain.setListens`).
+    var listens = true
 
     var holds: Bool { me == host }
     var mayChoose: Bool { holds || open }
@@ -103,8 +114,10 @@ final class RoomBrain {
     var entering: Bool { code != nil && info == nil }
     /// In a room or on the way in: `tick` has something to do.
     var active: Bool { code != nil }
+    /// Whether anyone is looking at the app: a device that only shows the music has little to do otherwise.
+    var isInFront = true
     /// Nothing moves: the room is paused, and connected.
-    var resting: Bool { info?.connected == true && (pausedForMe || now?.playing != true && !output.roomLook().playing) }
+    var resting: Bool { info?.connected == true && (pausedForMe || !listens && !isInFront || now?.playing != true && !output.roomLook().playing) }
     /// Something the service refused (`host_away`, `not_open`…), for a notice.
     var onRefused: ((String) -> Void)?
 
@@ -133,6 +146,7 @@ final class RoomBrain {
     private var nowRevision = 0
     private var queue: [Track] = [] { didSet { queueRevision += 1 } }
     private var queueRevision = 0
+    private var queueBy: [Int?] = []
 
     // Following.
     /// The queue the player was given (its `queueRevision`).
@@ -146,12 +160,21 @@ final class RoomBrain {
     private var hushedUntil = 0.0
     private var lastAsk: RoomAsk?
     private var pausedForMe = false
+    /// The music is heard here too, and not only from the holder's device.
+    private var listens = true
 
     // Holding.
     /// The holder was away from their own room (a phone call) and gets back to it as a guest would.
     private var returning = false
     /// The player's queue the room was told about.
     private var told: (tracks: [Track], revision: Int)?
+    private var toldBy: [Int?] = []
+    /// `told` has changed since the room was last given it.
+    private var unsaid = false
+    /// Songs on their way into the holder's queue, and who asked for them.
+    private var asked: [(videoID: String?, by: Int)] = []
+    /// Since when another queue is on its way in place of this one.
+    private var startingAt: Double?
     /// Places, in the holder's queue, of the songs the others can have, and which of those the room was given.
     private var shared: [Int] = []
     private var window = 0..<0
@@ -166,12 +189,14 @@ final class RoomBrain {
 
     // MARK: In and out
 
-    /// Goes into the room of `code`; `key` is the one its opener got with it.
-    func enter(_ code: String, name: String, key: String?, here: Double) {
+    /// Goes into the room of `code`; `key` is the one its opener got with it. Without `listens` the music stays on the
+    /// holder's device: next to it, this one would only double it.
+    func enter(_ code: String, name: String, key: String?, here: Double, listens: Bool = true) {
         if self.code != nil { finish(.left) }
         self.code = code
         self.name = name
         self.key = key
+        self.listens = listens
         end = nil
         lostAt = here
         connect(here)
@@ -210,14 +235,20 @@ final class RoomBrain {
         clock.clear()
         now = nil
         queue = []
+        queueBy = []
         given = nil
         followed = nil
         pausedAt = nil
         hushedUntil = 0
         lastAsk = nil
         pausedForMe = false
+        listens = true
         returning = false
         told = nil
+        toldBy = []
+        unsaid = false
+        asked = []
+        startingAt = nil
         shared = []
         window = 0..<0
         saidAt = -.infinity
@@ -241,7 +272,7 @@ final class RoomBrain {
         heardAt = here
         // The welcome carries the time: the first measure of the clock.
         clock.sent(0, here: here)
-        wire.send(RoomMessages.hello(name: name, key: key))
+        wire.send(RoomMessages.hello(name: name, key: key, listens: listens))
     }
 
     /// The connection ended, with the socket's `closing` code or the answer's `status` when it never opened.
@@ -269,12 +300,15 @@ final class RoomBrain {
         info?.connected = false
         retryAt = here + Self.waits[min(attempts, Self.waits.count - 1)]
         attempts += 1
-        if here - lostAt >= Self.givesUp { finish(.lost) }
+        if givesUp(here) { finish(.lost) }
     }
+
+    /// (A device that slept through all that time tries again before giving up.)
+    private func givesUp(_ here: Double) -> Bool { here - lostAt >= Self.givesUp && attempts > 3 }
 
     private func keepConnection(_ here: Double) {
         guard trying else {
-            if here - lostAt >= Self.givesUp { return finish(.lost) }
+            if givesUp(here) { return finish(.lost) }
             if here >= retryAt { connect(here) }
             return
         }
@@ -312,18 +346,18 @@ final class RoomBrain {
         case .welcome(let message)?: welcome(message, here)
         case .time(let id, let time)?: clock.received(id, serviceTime: time, here: here)
         case .people(let message)?: people(message)
-        case .now(let told, let songs)?:
+        case .now(let told, let songs, let by)?:
             guard info?.holds == false else { return }
-            if let songs { queue = songs }
+            if let songs { receive(songs, by) }
             guard queue.indices.contains(told.index) else { return }
             now = told
             // Wherever the room is said to be, this player goes there at once if it isn't there already.
             sync.loaded()
             hushedUntil = 0
             act(here)
-        case .ask(_, let ask)?:
+        case .ask(let by, let ask)?:
             guard info?.holds == true else { return }
-            if pausedForMe || returning { performAway(ask, here) } else if let own = own(ask) { output.roomPerform(own) }
+            serve(ask, by, here)
             act(here)
         case .closed(let reason)?: finish(reason == "expired" ? .expired : .closed)
         case .error(let code)?: refused(code, here)
@@ -340,15 +374,22 @@ final class RoomBrain {
         timeAt = here
         pingAt = here + Self.ping
         now = message.now.flatMap { message.queue.indices.contains($0.index) ? $0 : nil }
-        // The same songs as before the connection was lost: the player keeps them.
-        if message.queue.map(\.videoId) != queue.map(\.videoId) { queue = message.queue }
+        receive(message.queue, message.by)
         info = RoomInfo(code: message.code, me: message.me, host: message.people.host, open: message.people.open,
-                        people: message.people.people, connected: true, pausedForMe: pausedForMe, onlyHere: false)
+                        people: message.people.people, connected: true, pausedForMe: pausedForMe, onlyHere: false,
+                        queue: queue, index: now?.index ?? 0, by: queueBy, listens: listens)
         if first {
             output.roomEntered()
-            if info?.holds == false, now == nil { output.roomSetPlaying(false) }
+            // (One's own music stops, whether or not the room's is heard here.)
+            if info?.holds == false, now == nil || !listens { output.roomSetPlaying(false) }
         }
         act(here)
+    }
+
+    /// The room's queue, as it was said. The same songs as before (only who added them is new) are the same queue: the player keeps them.
+    private func receive(_ songs: [Track], _ by: [Int?]) {
+        if songs.map(\.videoId) != queue.map(\.videoId) { queue = songs }
+        queueBy = songs.indices.map { by.indices.contains($0) ? by[$0] : nil }
     }
 
     private func people(_ message: RoomMessage.People) {
@@ -360,6 +401,13 @@ final class RoomBrain {
             // From here on this player is the truth, as it is.
             told = nil
             window = 0..<0
+            if !listens {
+                // The device the music came from is gone. It's here now, stopped where it was: no sound without being asked.
+                if let time = clock.now(here: lastHere), let place = place(time, output.roomLook()) {
+                    output.roomLoad(queue, index: place.index, position: place.position, playing: false)
+                }
+                hearHere(true)
+            }
         }
     }
 
@@ -382,9 +430,12 @@ final class RoomBrain {
         if room.holds {
             // (On the phone, their own buttons move the room as a guest's do.)
             if pausedForMe || returning {
-                if let theirs = theirs(ask) { performAway(theirs, lastHere) }
+                if let theirs = theirs(ask) { serve(theirs, room.me, lastHere) }
             } else {
-                output.roomPerform(ask)
+                switch ask {
+                case .add, .playNext: serve(ask, room.me, lastHere)
+                default: output.roomPerform(ask)
+                }
             }
             return true
         }
@@ -402,17 +453,33 @@ final class RoomBrain {
         return true
     }
 
+    /// What was pressed on the room's own queue (`RoomInfo.queue`), whose places are the same for everyone: see `ask`.
+    func choose(_ ask: RoomAsk) -> Bool {
+        guard let room = info else { return false }
+        guard room.holds else { return self.ask(ask) }
+        serve(ask, room.me, lastHere)
+        act(lastHere)
+        return true
+    }
+
     /// The holder starts other music here: from now on this player is the truth again, whatever the room was at.
     func takeOver() {
         guard info?.holds == true else { return }
         pausedForMe = false
         returning = false
+        startsOver()
         info?.pausedForMe = false
+    }
+
+    private func startsOver() {
+        asked = []
+        startingAt = lastHere
     }
 
     /// Stops the music only here, or gets it back to where the room is: a phone call, headphones pulled out.
     func pauseForMe(_ paused: Bool, here: Double) {
-        guard let room = info, pausedForMe != paused else { return }
+        // (Silent, there's nothing to stop.)
+        guard let room = info, pausedForMe != paused, listens else { return }
         lastHere = here
         pausedForMe = paused
         info?.pausedForMe = paused
@@ -427,6 +494,24 @@ final class RoomBrain {
         }
     }
 
+    /// Whether the music is heard here too, or only from the holder's device (the holder's own always plays).
+    func setListens(_ listens: Bool, here: Double) {
+        guard let room = info, !room.holds, self.listens != listens else { return }
+        lastHere = here
+        pausedForMe = false
+        info?.pausedForMe = false
+        given = nil
+        if !listens { output.roomSetPlaying(false) }
+        hearHere(listens)
+        act(here)
+    }
+
+    private func hearHere(_ listens: Bool) {
+        self.listens = listens
+        info?.listens = listens
+        wire.send(RoomMessages.listens(listens))
+    }
+
     // MARK: A few times a second
 
     func tick(here: Double) {
@@ -437,8 +522,25 @@ final class RoomBrain {
     }
 
     private func act(_ here: Double) {
-        guard let room = info, !pausedForMe else { return }
-        if room.holds, !returning { announce(here) } else { follow(here) }
+        guard let room = info else { return }
+        if !pausedForMe { if room.holds, !returning { announce(here) } else if listens { follow(here) } else { mirror(here) } }
+        show(here)
+    }
+
+    /// What is heard from the holder's device, shown here.
+    private func mirror(_ here: Double) {
+        guard let now, let time = clock.now(here: here), let place = place(time, output.roomLook()), queue.indices.contains(place.index) else { return }
+        output.roomShow(queue, index: place.index, position: min(place.position, queue[place.index].duration ?? place.position), playing: now.playing)
+    }
+
+    /// The queue as the screens show it, with the song everyone is at: also for who is away from it for a while.
+    private func show(_ here: Double) {
+        guard var room = info else { return }
+        let announces = room.holds && !pausedForMe && !returning
+        room.index = (announces ? nil : clock.now(here: here).flatMap { place($0, output.roomLook())?.index }) ?? now?.index ?? 0
+        room.queue = queue
+        room.by = queueBy
+        if room != info { info = room }
     }
 
     // MARK: Following
@@ -540,10 +642,39 @@ final class RoomBrain {
 
     // MARK: Holding
 
-    /// The holder's queue, as the room gets it: the songs the others can have.
-    private func note(_ look: RoomPlayback) {
+    /// The holder's queue as it is now: which of its songs the others can have, and who added each.
+    private func learn(_ look: RoomPlayback, _ here: Double) {
+        guard look.revision != told?.revision else {
+            // (The same music started again: nothing new is coming.)
+            if let since = startingAt, here - since > 2 { startingAt = nil }
+            return
+        }
+        toldBy = startingAt != nil ? Array(repeating: nil, count: look.tracks.count)
+            : RoomQueue.whose(told?.tracks ?? queue, by: told != nil ? toldBy : queueBy, now: look.tracks, asked: &asked)
+        startingAt = nil
         told = (look.tracks, look.revision)
         shared = look.tracks.indices.filter { RoomMessages.isSong(look.tracks[$0]) }
+        unsaid = true
+    }
+
+    /// The songs the room gets, around the one at `at` of `shared`.
+    private func part(_ at: Int) -> [Track] {
+        guard let told else { return [] }
+        let all = shared.map { told.tracks[$0] }
+        window = RoomQueue.around(all, index: at)
+        return Array(all[window])
+    }
+
+    private var partBy: [Int?] { window.map { toldBy[shared[$0]] } }
+
+    /// Does what the person `by` asked, in the room's places: here, or, with the holder on the phone, for the others only.
+    private func serve(_ ask: RoomAsk, _ by: Int, _ here: Double) {
+        switch ask {
+        case .add(let tracks), .playNext(let tracks): asked += tracks.map { ($0.videoId, by) }
+        case .start: startsOver()
+        default: break
+        }
+        if pausedForMe || returning { performAway(ask, here) } else if let own = own(ask, here) { output.roomPerform(own) }
     }
 
     /// The first of the shared songs at `index` of the holder's queue or after it.
@@ -553,8 +684,7 @@ final class RoomBrain {
     private func announce(_ here: Double) {
         guard let time = clock.now(here: here), info?.connected == true, here - saidAt >= Self.pace else { return }
         let look = output.roomLook(), said = now
-        let fresh = look.revision != told?.revision
-        if fresh { note(look) }
+        learn(look, here)
         let at = shared(from: look.index)
         let onlyHere = !look.tracks.isEmpty && (at >= shared.count || shared[at] != look.index)
         if info?.onlyHere != onlyHere { info?.onlyHere = onlyHere }
@@ -566,11 +696,10 @@ final class RoomBrain {
             return
         }
         var songs: [Track]?
-        if fresh || !window.contains(at) || at > window.upperBound - 6 && window.upperBound < shared.count {
-            let all = shared.map { look.tracks[$0] }
-            window = RoomQueue.around(all, index: at)
-            let part = Array(all[window])
-            if part.map(\.videoId) != queue.map(\.videoId) { songs = part }
+        if unsaid || !window.contains(at) || at > window.upperBound - 6 && window.upperBound < shared.count {
+            let part = part(at)
+            if part.map(\.videoId) != queue.map(\.videoId) || partBy != queueBy { songs = part }
+            unsaid = false
         }
         let index = at - window.lowerBound
         let position = onlyHere ? 0 : look.position
@@ -593,14 +722,16 @@ final class RoomBrain {
 
     private func say(_ now: RoomNow, _ songs: [Track]?, _ here: Double) {
         self.now = now
-        if let songs { queue = songs }
+        if let songs { receive(songs, partBy) }
         saidAt = here
         slightly = 0
-        wire.send(RoomMessages.now(now, queue: songs))
+        wire.send(RoomMessages.now(now, queue: songs, by: queueBy))
     }
 
     /// A guest's request in this player's terms: the song is found again by its ID, as near as it was. Nil when it's gone.
-    private func own(_ ask: RoomAsk) -> RoomAsk? {
+    private func own(_ ask: RoomAsk, _ here: Double) -> RoomAsk? {
+        let look = output.roomLook()
+        learn(look, here)
         func place(_ index: Int, _ videoID: String) -> Int? {
             let near = mine(index)
             return told?.tracks.indices.filter { told?.tracks[$0].videoId == videoID }.min { abs($0 - near) < abs($1 - near) }
@@ -609,6 +740,14 @@ final class RoomBrain {
         case .jump(let index, let videoID): return place(index, videoID).map { .jump(index: $0, videoID: videoID) }
         case .remove(let index, let videoID): return place(index, videoID).map { .remove(index: $0, videoID: videoID) }
         case .move(let from, let to, let videoID): return place(from, videoID).map { .move(from: $0, to: mine(to), videoID: videoID) }
+        case .playNext(let tracks), .add(let tracks):
+            guard !look.tracks.isEmpty else { return .start(tracks, index: 0) }
+            var at = look.index + 1
+            if case .add = ask {
+                // After those added before it and ahead of the rest: not at the end of an album, where nobody would see it.
+                while at < look.tracks.count, toldBy[at] != nil { at += 1 }
+            }
+            return .insert(tracks, at: at)
         default: return ask
         }
     }
@@ -651,18 +790,18 @@ final class RoomBrain {
                 guard let told, told.tracks.indices.contains(current) else { return }
                 output.roomLoad(told.tracks, index: current, position: place.position, playing: false)
             }
-            guard let own = own(ask) else { return }
+            guard let own = own(ask, here) else { return }
             output.roomPerform(own)
             output.roomSetPlaying(false)
             let after = output.roomLook()
-            note(after)
+            learn(after, here)
             guard let at = shared.firstIndex(of: after.index) else { return }
-            let all = shared.map { after.tracks[$0] }
-            window = RoomQueue.around(all, index: at)
-            var goesOn = all[at].videoId == song.videoId
+            let songs = part(at)
+            unsaid = false
+            var goesOn = after.current?.videoId == song.videoId
             if case .start = own { goesOn = false }
             say(RoomNow(index: at - window.lowerBound, position: goesOn ? place.position : 0, playing: goesOn ? said.playing : true, at: time),
-                Array(all[window]), here)
+                songs, here)
         }
     }
 }

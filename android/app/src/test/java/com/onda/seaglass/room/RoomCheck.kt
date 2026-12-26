@@ -216,7 +216,7 @@ class RoomCheck {
     fun aQueueOfLongTitlesFitsInAMessage() {
         val long = List(400) { song(it).copy(title = "漢".repeat(300), artists = List(20) { "字".repeat(100) }, album = "本".repeat(300)) }
         val window = RoomQueue.around(long, 200)
-        val text = RoomMessages.now(RoomNow(200 - window.first, 1.0, true, 5.0), long.slice(window))
+        val text = RoomMessages.now(RoomNow(200 - window.first, 1.0, true, 5.0), long.slice(window), long.slice(window).map { 1_000 })
         assertTrue("bytes: ${text.toByteArray().size}", text.toByteArray().size < 65_000)
         assertTrue(200 in window)
         assertTrue("some songs after the one playing: $window", window.last > 205)
@@ -248,7 +248,8 @@ class RoomCheck {
         /** Times the sound heard went to another place, songs following one another aside. */
         var jumps = 0
         val loads = mutableListOf<Int>()
-        val refused = mutableListOf<RoomAsk>()
+        /** What is heard from another device, as this one shows it: where it is, and whether it plays. */
+        var shown: Pair<Double, Boolean>? = null
 
         override fun look() = RoomPlayback(
             tracks, index, position, playing, ready = loading <= 0 && tracks.getOrNull(index)?.videoId !in broken,
@@ -260,11 +261,20 @@ class RoomCheck {
             this.tracks = tracks
             this.index = index
             this.playing = playing
+            shown = null
             loads += index
             if (same) return
             this.position = position
             loading = loadTakes
             jumps++
+        }
+
+        override fun show(tracks: List<Track>, index: Int, position: Double, playing: Boolean) {
+            this.tracks = tracks
+            this.index = index
+            this.playing = false
+            loading = 0.0
+            shown = position to playing
         }
 
         override fun seek(position: Double) {
@@ -276,7 +286,7 @@ class RoomCheck {
         override fun setPlaying(playing: Boolean) { this.playing = playing }
         override fun setRate(rate: Double) { this.rate = rate }
         override fun entered() { inRoom = true }
-        override fun left() { inRoom = false }
+        override fun left() { inRoom = false; shown = null }
 
         override fun perform(ask: RoomAsk) {
             when (ask) {
@@ -292,8 +302,8 @@ class RoomCheck {
                     if (ask.index < index) index--
                 }
                 is RoomAsk.Move -> tracks = tracks.toMutableList().apply { add(ask.to, removeAt(ask.from)) }
-                is RoomAsk.Add -> tracks = tracks + ask.tracks
-                is RoomAsk.PlayNext -> tracks = tracks.toMutableList().apply { addAll(index + 1, ask.tracks) }
+                is RoomAsk.Insert -> tracks = tracks.toMutableList().apply { addAll(ask.index, ask.tracks) }
+                is RoomAsk.Add, is RoomAsk.PlayNext -> error("the room says where")
                 is RoomAsk.Start -> { tracks = ask.tracks; go(ask.index); playing = true }
             }
         }
@@ -322,6 +332,9 @@ class RoomCheck {
         val brain = RoomBrain(player, this)
         var id = 0
         var online = true
+        var listens = true
+        /** The app is stopped by the system: no time passes for it. */
+        var asleep = false
         var connected = false
         /** What the last connection was for (messages of an older one are lost). */
         var line = 0
@@ -395,14 +408,17 @@ class RoomCheck {
                 }
                 if (time - ticked >= 0.25) {
                     ticked = time
-                    devices.forEach { it.brain.tick(it.mono) }
+                    devices.forEach { if (!it.asleep) it.brain.tick(it.mono) }
                 }
                 each()
             }
         }
 
         fun who() = JSONObject().put("host", host).put("open", open)
-            .put("people", JSONArray(people.map { (id, name) -> JSONObject().put("id", id).put("name", name).put("here", devices.any { it.id == id && it.connected }) }))
+            .put("people", JSONArray(people.map { (id, name) ->
+                JSONObject().put("id", id).put("name", name).put("here", devices.any { it.id == id && it.connected })
+                    .apply { if (devices.any { it.id == id && !it.listens }) put("listens", false) }
+            }))
 
         fun tell(message: JSONObject, except: Device? = null) = devices.filter { it.connected && it.id != 0 && it !== except }.forEach { it.hear(message.toString()) }
 
@@ -412,7 +428,7 @@ class RoomCheck {
 
         fun handOver() {
             people.removeAll { it.first == host }
-            host = people.first().first
+            host = people.minWith(compareBy({ (id, _) -> devices.any { it.id == id && !it.listens } }, { it.first })).first
             tell(who().put("type", "people"))
         }
 
@@ -422,6 +438,7 @@ class RoomCheck {
             when (message.getString("type")) {
                 "hello" -> {
                     if (message.optString("key") != "key${device.id}" || device.id == 0) { device.id = next++; people += device.id to message.getString("name") }
+                    device.listens = message.optBoolean("listens", true)
                     val room = who().put("code", "ABC234").put("now", now ?: JSONObject.NULL).put("queue", queue)
                     device.hear(JSONObject().put("type", "welcome").put("v", 1).put("you", device.id).put("key", "key${device.id}").put("time", serverTime).put("room", room).toString())
                     tell(who().put("type", "people"), device)
@@ -437,8 +454,14 @@ class RoomCheck {
                 }
                 "ask" -> if (open || device.id == host) devices.first { it.id == host }.hear(message.put("by", device.id).toString())
                     else device.hear("""{"type":"error","code":"not_open"}""")
+                "listens" -> { device.listens = message.getBoolean("listens"); tell(who().put("type", "people")) }
                 "settings" -> { open = message.getBoolean("open"); tell(who().put("type", "people")) }
-                "leave" -> { people.removeAll { it.first == device.id }; device.id = 0; if (people.none { it.first == host } && people.isNotEmpty()) host = people.first().first; tell(who().put("type", "people")) }
+                "leave" -> {
+                    val held = device.id == host
+                    people.removeAll { it.first == device.id }
+                    device.id = 0
+                    if (held && people.isNotEmpty()) handOver() else tell(who().put("type", "people"))
+                }
             }
         }
     }
@@ -763,6 +786,7 @@ class RoomCheck {
             world.run(25.0)
             for (other in all) {
                 assertEquals("seed $seed: ${other.name}", holder.player.tracks, other.player.tracks)
+                assertEquals("seed $seed: ${other.name}", page(holder), page(other))
                 assertTrue("seed $seed: ${other.name} connected", other.brain.info!!.connected)
                 assertTrue("seed $seed: ${other.name} plays", other.player.playing)
                 assertTrue("seed $seed: ${other.name} off by ${drift(holder, other)}", drift(holder, other) <= 0.06)
@@ -790,6 +814,298 @@ class RoomCheck {
         world.run(8.0)
         assertEquals(bruno.player.tracks[bruno.player.index], anna.player.tracks[anna.player.index])
         assertEquals(song(158), anna.player.tracks[anna.player.index])
+    }
+
+    // MARK: The room's queue, as its page shows it
+
+    /** What each person sees: the songs, who added each ("-": nobody in particular), and which one plays. */
+    private fun page(device: Device): String = device.brain.info!!.let { info ->
+        info.queue.indices.joinToString(" ") { at ->
+            val by = info.people.firstOrNull { it.id == info.by[at] }?.name?.take(1) ?: "-"
+            (if (at == info.index) ">" else "") + info.queue[at].videoId.removePrefix("song").trimStart('0').ifEmpty { "0" } + by
+        }
+    }
+
+    private fun samePage(world: World, expected: String? = null) {
+        val pages = world.devices.filter { it.connected }.associate { it.name to page(it) }
+        assertEquals("everyone sees the same: $pages", 1, pages.values.toSet().size)
+        expected?.let { assertEquals(it, pages.values.first()) }
+    }
+
+    @Test
+    fun everyoneSeesTheSameQueueAndWhoAddedWhat() {
+        val (world, anna, bruno) = room()
+        val carla = world.device("Carla", 0.05, 50.0)
+        carla.brain.enter("ABC234", "Carla", null, carla.mono)
+        world.run(4.0)
+        samePage(world, "0- 1- >2- 3- 4-")
+        // One after the other, before what was already coming.
+        assertTrue(bruno.brain.ask(RoomAsk.Add(listOf(song(50)))))
+        world.run(0.5)
+        assertTrue(carla.brain.ask(RoomAsk.Add(listOf(song(60), song(61)))))
+        world.run(2.0)
+        samePage(world, "0- 1- >2- 50B 60C 61C 3- 4-")
+        anna.brain.ask(RoomAsk.Add(listOf(song(70))))
+        world.run(2.0)
+        samePage(world, "0- 1- >2- 50B 60C 61C 70A 3- 4-")
+        carla.brain.ask(RoomAsk.PlayNext(listOf(song(62))))
+        world.run(2.0)
+        samePage(world, "0- 1- >2- 62C 50B 60C 61C 70A 3- 4-")
+        // Moved and removed from the page, by a guest and by the holder: each song keeps its face.
+        assertTrue(bruno.brain.choose(RoomAsk.Move(3, 8, song(62).videoId)))
+        world.run(2.0)
+        assertTrue(anna.brain.choose(RoomAsk.Remove(4, song(60).videoId)))
+        world.run(2.0)
+        samePage(world, "0- 1- >2- 50B 61C 70A 3- 62C 4-")
+        assertTrue(carla.brain.choose(RoomAsk.Jump(4, song(61).videoId)))
+        world.run(4.0)
+        samePage(world, "0- 1- 2- 50B >61C 70A 3- 62C 4-")
+        assertEquals("the players too", listOf(4, 4, 4), world.devices.map { it.player.index })
+        // Something else altogether: nobody's songs.
+        bruno.brain.ask(RoomAsk.Start(listOf(song(61), song(80), song(81)), 1))
+        world.run(4.0)
+        samePage(world, "61- >80- 81-")
+        anna.brain.takeOver()
+        anna.player.perform(RoomAsk.Start(listOf(song(61), song(80), song(81), song(82)), 0))
+        world.run(4.0)
+        samePage(world, ">61- 80- 81- 82-")
+    }
+
+    @Test
+    fun whatThePlayerAddsByItselfIsNobodys() {
+        val (world, anna, bruno) = room()
+        bruno.brain.ask(RoomAsk.Add(listOf(song(50))))
+        world.run(2.0)
+        // Songs alike, once the queue is about to end; then songs already heard go.
+        anna.player.perform(RoomAsk.Insert(6, listOf(song(90), song(91))))
+        world.run(2.0)
+        samePage(world, "0- 1- >2- 50B 3- 4- 90- 91-")
+        anna.player.perform(RoomAsk.Remove(0, song(0).videoId))
+        world.run(2.0)
+        samePage(world, "1- >2- 50B 3- 4- 90- 91-")
+    }
+
+    @Test
+    fun aSongAddedTwiceIsTwoSongs() {
+        val (world, _, bruno) = room()
+        val carla = world.device("Carla", 0.05, 50.0)
+        carla.brain.enter("ABC234", "Carla", null, carla.mono)
+        world.run(3.0)
+        bruno.brain.ask(RoomAsk.Add(listOf(song(4))))
+        world.run(2.0)
+        carla.brain.ask(RoomAsk.Add(listOf(song(4))))
+        world.run(2.0)
+        samePage(world, "0- 1- >2- 4B 4C 3- 4-")
+        assertTrue(bruno.brain.choose(RoomAsk.Remove(4, song(4).videoId)))
+        world.run(2.0)
+        samePage(world, "0- 1- >2- 4B 3- 4-")
+    }
+
+    @Test
+    fun aLongQueueLooksTheSameToItsHolder() {
+        val world = World()
+        val anna = world.device("Anna", 0.03, 0.0)
+        val bruno = world.device("Bruno", 0.05, 0.0)
+        anna.player.tracks = List(300) { if (it % 10 == 3) song(it).copy(videoId = "local:$it") else song(it) }
+        anna.player.index = 155
+        anna.player.playing = true
+        anna.brain.enter("ABC234", "Anna", "key0", anna.mono)
+        world.run(1.0)
+        bruno.brain.enter("ABC234", "Bruno", null, bruno.mono)
+        world.run(8.0)
+        samePage(world)
+        // What a guest adds comes soon, not after two hundred songs: everyone sees it.
+        bruno.brain.ask(RoomAsk.Add(listOf(song(900))))
+        world.run(2.0)
+        bruno.brain.ask(RoomAsk.Add(listOf(song(901))))
+        world.run(2.0)
+        samePage(world)
+        val info = anna.brain.info!!
+        assertEquals(listOf(155, 900, 901, 156), (info.index..info.index + 3).map { info.queue[it].videoId.removePrefix("song").toInt() })
+        assertEquals(listOf(null, 2, 2, null), (info.index..info.index + 3).map { info.by[it] })
+        // The page's places are the room's, not the player's: the holder presses the same song.
+        val at = info.queue.indexOfFirst { it.videoId == song(158).videoId }
+        assertTrue(anna.brain.choose(RoomAsk.Jump(at, song(158).videoId)))
+        world.run(5.0)
+        assertEquals(song(158), anna.player.tracks[anna.player.index])
+        assertEquals(song(158), bruno.player.tracks[bruno.player.index])
+        // Far down its queue the room moves on to other songs, for everyone, and nothing in it changes hands.
+        anna.player.go(250)
+        world.run(5.0)
+        samePage(world)
+        assertTrue("sliding along isn't adding", anna.brain.info!!.by.all { it == null })
+    }
+
+    @Test
+    fun theFacesStayWhenTheHolderLeavesAndForWhoComesBack() {
+        val (world, anna, bruno) = room()
+        val carla = world.device("Carla", 0.05, 50.0)
+        carla.brain.enter("ABC234", "Carla", null, carla.mono)
+        world.run(3.0)
+        bruno.brain.ask(RoomAsk.Add(listOf(song(50))))
+        world.run(0.5)
+        carla.brain.ask(RoomAsk.Add(listOf(song(60))))
+        world.run(2.0)
+        carla.lose()
+        world.run(3.0)
+        carla.online = true
+        world.run(6.0)
+        samePage(world, "0- 1- >2- 50B 60C 3- 4-")
+        anna.brain.leave(anna.mono)
+        world.run(3.0)
+        assertTrue(bruno.brain.info!!.holds)
+        samePage(world, "0- 1- >2- 50B 60C 3- 4-")
+        carla.brain.ask(RoomAsk.Add(listOf(song(61))))
+        world.run(2.0)
+        samePage(world, "0- 1- >2- 50B 60C 61C 3- 4-")
+    }
+
+    @Test
+    fun thePageGoesOnWhileTheHolderIsOnThePhone() {
+        val (world, anna, bruno) = room()
+        anna.brain.pauseForMe(true, anna.mono)
+        anna.player.playing = false
+        world.run(45.0)
+        samePage(world, "0- 1- 2- >3- 4-")
+        bruno.brain.ask(RoomAsk.Add(listOf(song(50))))
+        world.run(2.0)
+        samePage(world, "0- 1- 2- >3- 50B 4-")
+        assertTrue("the holder presses it from the page, and stays silent", anna.brain.choose(RoomAsk.Jump(5, song(4).videoId)))
+        world.run(2.0)
+        samePage(world, "0- 1- 2- 3- 50B >4-")
+        assertFalse(anna.player.playing)
+    }
+
+    // MARK: Listening on someone else's device
+
+    /** Bruno next to Anna: the music comes from hers, his only shows it. */
+    private fun sideBySide(): Triple<World, Device, Device> {
+        val world = World()
+        val anna = world.device("Anna", 0.03, 100.0)
+        val bruno = world.device("Bruno", 0.08, 9000.0, 0.4)
+        anna.player.tracks = List(5) { song(it) }
+        anna.player.index = 2
+        anna.player.position = 20.0
+        anna.player.playing = true
+        anna.brain.enter("ABC234", "Anna", "key0", anna.mono)
+        world.run(2.0)
+        bruno.player.tracks = listOf(song(9))
+        bruno.player.playing = true
+        bruno.brain.enter("ABC234", "Bruno", null, bruno.mono, listens = false)
+        world.run(4.0)
+        return Triple(world, anna, bruno)
+    }
+
+    @Test
+    fun whoListensOnTheHoldersDeviceStaysSilent() {
+        val (world, anna, bruno) = sideBySide()
+        fun together(message: String) {
+            val (position, playing) = bruno.player.shown!!
+            assertEquals(message, anna.player.playing, playing)
+            assertEquals(message, anna.player.index, bruno.player.index)
+            assertTrue("$message: $position and ${anna.player.position}", abs(position - anna.player.position) < 0.6)
+            assertFalse("$message: silent", bruno.player.playing)
+        }
+        together("on arriving")
+        assertFalse(bruno.brain.info!!.listens)
+        assertEquals("the others know", listOf(true, false), anna.brain.info!!.people.map { it.listens })
+        samePage(world, "0- 1- >2- 3- 4-")
+        // Their buttons are the room's.
+        assertTrue(bruno.brain.ask(RoomAsk.Next))
+        world.run(2.0)
+        assertEquals(3, anna.player.index)
+        together("the next song")
+        assertTrue(bruno.brain.ask(RoomAsk.Pause))
+        world.run(2.0)
+        assertFalse(anna.player.playing)
+        together("paused")
+        assertTrue(bruno.brain.ask(RoomAsk.Play))
+        assertTrue(bruno.brain.ask(RoomAsk.Add(listOf(song(50)))))
+        world.run(2.0)
+        assertTrue(anna.player.playing)
+        samePage(world, "0- 1- 2- >3- 50B 4-")
+        world.run(70.0)
+        together("a song later")
+        // A phone call has nothing to stop here, and nothing to say.
+        bruno.brain.pauseForMe(true, bruno.mono)
+        assertFalse(bruno.brain.info!!.pausedForMe)
+        assertEquals("nothing was ever loaded to be heard", emptyList<Int>(), bruno.player.loads)
+    }
+
+    @Test
+    fun whereItsHeardCanChange() {
+        val (world, anna, bruno) = sideBySide()
+        bruno.brain.setListens(true, bruno.mono)
+        world.run(8.0)
+        assertTrue(bruno.brain.info!!.listens && bruno.player.playing)
+        assertTrue("${drift(anna, bruno)}", drift(anna, bruno) <= 0.045)
+        assertEquals(listOf(true, true), anna.brain.info!!.people.map { it.listens })
+        bruno.brain.setListens(false, bruno.mono)
+        assertFalse("at once", bruno.player.playing)
+        world.run(2.0)
+        assertFalse(bruno.player.playing)
+        assertEquals(true, bruno.player.shown?.second)
+        assertTrue("the holder's goes on", anna.player.playing)
+        // It stays so when the connection comes back.
+        bruno.lose()
+        world.run(3.0)
+        bruno.online = true
+        world.run(6.0)
+        assertFalse(bruno.player.playing)
+        assertEquals(listOf(true, false), anna.brain.info!!.people.map { it.listens })
+        // The holder's own device is the one that plays.
+        anna.brain.setListens(false, anna.mono)
+        world.run(1.0)
+        assertTrue(anna.brain.info!!.listens && anna.player.playing)
+    }
+
+    @Test
+    fun aSilentDeviceDoesntTakeTheMusicByItself() {
+        val (world, anna, bruno) = sideBySide()
+        val carla = world.device("Carla", 0.05, 50.0)
+        carla.brain.enter("ABC234", "Carla", null, carla.mono)
+        world.run(8.0)
+        // Of those who stay, the first who hears it on a device of their own.
+        anna.brain.leave(anna.mono)
+        world.run(3.0)
+        assertTrue(carla.brain.info!!.holds && carla.player.playing)
+        assertFalse(bruno.player.playing)
+        // Nobody left but the silent one: the room is theirs, paused where it was. No sound without being asked.
+        val at = carla.player.position
+        carla.brain.leave(carla.mono)
+        world.run(3.0)
+        assertTrue(bruno.brain.info!!.holds && bruno.brain.info!!.listens)
+        assertFalse(bruno.player.playing)
+        assertEquals(at, bruno.player.position, 0.6)
+        samePage(world, "0- 1- >2- 3- 4-")
+        assertTrue(bruno.brain.ask(RoomAsk.Play))
+        world.run(2.0)
+        assertTrue(bruno.player.playing && bruno.player.position > at)
+    }
+
+    @Test
+    fun aPhoneThatSleptFindsTheRoomAgain() {
+        val (world, anna, bruno) = sideBySide()
+        bruno.lose()
+        bruno.asleep = true
+        world.run(700.0)
+        bruno.asleep = false
+        bruno.online = true
+        world.run(6.0)
+        assertTrue("back, not given up", bruno.brain.info?.connected == true)
+        assertEquals(anna.brain.info!!.index, bruno.brain.info!!.index)
+    }
+
+    @Test
+    fun aHolderWithAnOlderAppHasNoFaces() {
+        val song = """{"videoId":"song0000001","title":"One","artists":[]"""
+        val message = RoomMessages.read("""{"type":"now","index":0,"position":1,"playing":true,"at":0,"queue":[$song},$song,"by":3},$song,"by":"3"},$song,"by":-1},$song,"by":2.5}]}""") as RoomMessage.Now
+        assertEquals(listOf(null, 3, null, null, null), message.by)
+        val asked = RoomMessages.read("""{"type":"ask","by":2,"do":"add","tracks":[$song,"by":9}]}""") as RoomMessage.Ask
+        assertEquals("whose it is is the service's to say", 2, asked.by)
+        val sent = JSONObject(RoomMessages.now(RoomNow(0, 0.0, true, 0.0), listOf(song(1), song(2)), listOf(null, 4)))
+        assertEquals(listOf(false, true), (0..1).map { sent.getJSONArray("queue").getJSONObject(it).has("by") })
+        assertEquals(4, sent.getJSONArray("queue").getJSONObject(1).getInt("by"))
     }
 
     @Test

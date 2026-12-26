@@ -12,6 +12,8 @@ struct RoomPerson: Equatable, Identifiable {
     let id: Int
     let name: String
     let here: Bool
+    /// False: they hear the music from the holder's device, and theirs is silent.
+    var listens = true
 }
 
 /// What a guest asks the holder's player to do. A song of the queue is told by its place and its ID: the queue may have moved.
@@ -24,6 +26,8 @@ enum RoomAsk: Equatable {
     case add([Track])
     case playNext([Track])
     case start([Track], index: Int)
+    /// Where in the holder's queue songs asked for go: said by the room to the player only (`RoomBrain`), never sent.
+    case insert([Track], at: Int)
 }
 
 enum RoomMessage: Equatable {
@@ -41,12 +45,14 @@ enum RoomMessage: Equatable {
         var people: People
         var now: RoomNow?
         var queue: [Track]
+        var by: [Int?]
     }
 
     case welcome(Welcome)
     case time(id: Int, time: Double)
     case people(People)
-    case now(RoomNow, queue: [Track]?)
+    /// `by`: who added each song of the queue, as a person's ID; nil when nobody in particular did.
+    case now(RoomNow, queue: [Track]?, by: [Int?])
     case ask(by: Int, RoomAsk)
     case closed(reason: String)
     case error(String)
@@ -116,12 +122,12 @@ enum RoomMessages {
                                                 time: try number(json["time"]), code: try need(room["code"]?.string.flatMap(code(exactly:))),
                                                 people: try people(room),
                                                 now: try room["now"].flatMap { $0.isNull ? nil : try now($0, songs: queue.count) },
-                                                queue: queue))
+                                                queue: queue, by: whose(given)))
         case "time": return .time(id: try whole(json["id"]), time: try number(json["time"]))
         case "people": return .people(try people(json))
         case "now":
             let queue = try json["queue"].flatMap { $0.isNull ? nil : try songs(need($0.array)) }
-            return .now(try now(json, songs: queue?.count ?? songLimit), queue: queue)
+            return .now(try now(json, songs: queue?.count ?? songLimit), queue: queue, by: whose(json["queue"]?.array ?? []))
         case "ask": return .ask(by: try whole(json["by"]), try ask(json))
         case "closed": return .closed(reason: json["reason"]?.string ?? "")
         case "error": return .error(json["code"]?.string ?? "")
@@ -207,6 +213,11 @@ enum RoomMessages {
         return try list.map(song)
     }
 
+    /// (Apart from the songs: it's the room's business, and not part of what a song is.)
+    private static func whose(_ list: [RoomJSON]) -> [Int?] {
+        list.map { song in (try? whole(song["by"])).flatMap { $0 > 0 ? $0 : nil } }
+    }
+
     private static func now(_ json: RoomJSON, songs: Int) throws -> RoomNow {
         RoomNow(index: try whole(json["index"], below: songs), position: try place(json["position"]),
                 playing: try need(json["playing"]?.bool), at: try number(json["at"]))
@@ -214,7 +225,8 @@ enum RoomMessages {
 
     private static func people(_ json: RoomJSON) throws -> RoomMessage.People {
         let people = try need(json["people"]?.array).prefix(100).map { person in
-            RoomPerson(id: try whole(person["id"]), name: line(person["name"]?.string, limit: nameLimit), here: person["here"]?.bool ?? false)
+            RoomPerson(id: try whole(person["id"]), name: line(person["name"]?.string, limit: nameLimit), here: person["here"]?.bool ?? false,
+                       listens: person["listens"]?.bool ?? true)
         }
         return RoomMessage.People(host: try whole(json["host"]), open: try need(json["open"]?.bool), people: people)
     }
@@ -250,23 +262,31 @@ enum RoomMessages {
         return (try? encoder.encode(RoomJSON.object(fields))).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
     }
 
-    static func hello(name: String, key: String?) -> String {
+    static func hello(name: String, key: String?, listens: Bool = true) -> String {
         var fields: [String: RoomJSON] = ["v": .number(Double(version)), "name": .string(line(name, limit: nameLimit))]
         fields["key"] = key.map(RoomJSON.string)
+        if !listens { fields["listens"] = .bool(false) }
         return text("hello", fields)
     }
 
     static func time(id: Int) -> String { text("time", ["id": .number(Double(id))]) }
     static func settings(open: Bool) -> String { text("settings", ["open": .bool(open)]) }
+    static func listens(_ listens: Bool) -> String { text("listens", ["listens": .bool(listens)]) }
     static func leave() -> String { text("leave") }
     static func close() -> String { text("close") }
 
-    static func now(_ now: RoomNow, queue: [Track]?) -> String {
+    static func now(_ now: RoomNow, queue: [Track]?, by: [Int?] = []) -> String {
         var fields: [String: RoomJSON] = [
             "index": .number(Double(now.index)), "position": .number((min(day, max(0, now.position)) * 1000).rounded() / 1000),
             "playing": .bool(now.playing), "at": .number(now.at.rounded()),
         ]
-        fields["queue"] = queue.map { .array($0.map(written)) }
+        fields["queue"] = queue.map { songs in
+            .array(songs.enumerated().map { place, track in
+                guard by.indices.contains(place), let person = by[place], case .object(var song) = written(track) else { return written(track) }
+                song["by"] = .number(Double(person))
+                return .object(song)
+            })
+        }
         return text("now", fields)
     }
 
@@ -292,6 +312,7 @@ enum RoomMessages {
             return text("ask", ["do": .string("move"), "from": number(from), "to": number(to), "videoId": .string(videoID)])
         case .add(let tracks): return songs("add", tracks)
         case .playNext(let tracks): return songs("playNext", tracks)
+        case .insert: return nil
         case .start(let all, let first):
             // The song to start from, or the first one after it that the others can have.
             let shared = all.indices.filter { isSong(all[$0]) }
@@ -347,10 +368,41 @@ enum RoomQueue {
         return first..<(last + 1)
     }
 
+    /// Who added each song of a queue that was `before` with `by` and is `now`: a song that was there keeps its person (alike
+    /// ones in their order), one of `asked` is who asked's, and is taken from there. Any other is nobody's in particular: the
+    /// holder's player adds songs by itself too, when the queue is about to end.
+    static func whose(_ before: [Track], by: [Int?], now: [Track], asked: inout [(videoID: String?, by: Int)]) -> [Int?] {
+        func person(_ place: Int) -> Int? { by.indices.contains(place) ? by[place] : nil }
+        var whose = [Int?](repeating: nil, count: now.count)
+        // What didn't move, at the beginning and at the end; between them, song by song.
+        let shorter = min(before.count, now.count)
+        var first = 0, last = 0
+        while first < shorter, before[first].videoId == now[first].videoId {
+            whose[first] = person(first)
+            first += 1
+        }
+        while last < shorter - first, before[before.count - 1 - last].videoId == now[now.count - 1 - last].videoId {
+            whose[now.count - 1 - last] = person(before.count - 1 - last)
+            last += 1
+        }
+        var left: [String?: [Int?]] = [:]
+        for place in first..<(before.count - last) { left[before[place].videoId, default: []].append(person(place)) }
+        for place in first..<(now.count - last) {
+            let videoID = now[place].videoId
+            if left[videoID]?.isEmpty == false {
+                whose[place] = left[videoID]!.removeFirst()
+            } else if let found = asked.firstIndex(where: { $0.videoID == videoID }) {
+                whose[place] = asked.remove(at: found).by
+            }
+        }
+        return whose
+    }
+
+    /// (With room for who added it.)
     private static func size(_ track: Track) -> Int {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .withoutEscapingSlashes
-        return ((try? encoder.encode(RoomMessages.written(track)))?.count ?? 0) + 1
+        return ((try? encoder.encode(RoomMessages.written(track)))?.count ?? 0) + 16
     }
 }
 

@@ -115,7 +115,7 @@ final class DemoRoom: RoomLine {
             tell("welcome", ["v": .number(1), "you": .number(1), "key": .string("key"), "time": .number(time), "room": .object(room)])
         case "time": tell("time", ["id": message["id"] ?? .null, "time": .number(time)])
         case "now":
-            guard case .now(let now, let queue)? = RoomMessages.read(text) else { return }
+            guard case .now(let now, let queue, _)? = RoomMessages.read(text) else { return }
             told = now
             tellings += 1
             if let queue { toldSongs = queue }

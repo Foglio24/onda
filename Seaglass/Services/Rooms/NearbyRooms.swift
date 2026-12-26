@@ -155,9 +155,9 @@ final class Nearby: ObservableObject {
     @Published private(set) var state = NearbyState()
 
     private let radio: NearbyRadio
-    private let look: (String) async throws -> RoomGlimpse?
+    private let look: @MainActor (String) async throws -> RoomGlimpse?
     private let now: () -> Double
-    private let sleep: (Double) async throws -> Void
+    private let sleep: @MainActor (Double) async throws -> Void
 
     private var rooms = NearbyRooms()
     private var isOn = false
@@ -169,9 +169,9 @@ final class Nearby: ObservableObject {
     private var lastGlance = -Double.infinity
     private var ticker: Task<Void, Never>?
 
-    init(radio: NearbyRadio, look: @escaping (String) async throws -> RoomGlimpse?,
+    init(radio: NearbyRadio, look: @escaping @MainActor (String) async throws -> RoomGlimpse?,
          now: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime },
-         sleep: @escaping (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }) {
+         sleep: @escaping @MainActor (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }) {
         self.radio = radio
         self.look = look
         self.now = now

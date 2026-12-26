@@ -31,6 +31,8 @@ final class FakePlayer: RoomOutput {
     /// Times the sound heard went to another place, songs following one another aside.
     var jumps = 0
     var loads: [Int] = []
+    /// What is heard from another device, as this one shows it: where it is, and whether it plays.
+    var shown: (position: Double, playing: Bool)?
 
     init(loadTakes: Double = 0.3) { self.loadTakes = loadTakes }
 
@@ -48,11 +50,20 @@ final class FakePlayer: RoomOutput {
         self.tracks = tracks
         self.index = index
         self.playing = playing
+        shown = nil
         loads.append(index)
         if same { return }
         self.position = position
         loading = loadTakes
         jumps += 1
+    }
+
+    func roomShow(_ tracks: [Track], index: Int, position: Double, playing: Bool) {
+        self.tracks = tracks
+        self.index = index
+        self.playing = false
+        loading = 0
+        shown = (position, playing)
     }
 
     func roomSeek(to position: Double) {
@@ -63,7 +74,7 @@ final class FakePlayer: RoomOutput {
 
     func roomSetPlaying(_ playing: Bool) { self.playing = playing }
     func roomEntered() { inRoom = true }
-    func roomLeft() { inRoom = false }
+    func roomLeft() { inRoom = false; shown = nil }
 
     func roomPerform(_ ask: RoomAsk) {
         switch ask {
@@ -81,8 +92,8 @@ final class FakePlayer: RoomOutput {
         case .move(let from, let to, _):
             let track = tracks.remove(at: from)
             tracks.insert(track, at: to)
-        case .add(let added): tracks += added
-        case .playNext(let added): tracks.insert(contentsOf: added, at: index + 1)
+        case .insert(let added, let place): tracks.insert(contentsOf: added, at: place)
+        case .add, .playNext: fail("the room says where")
         case .start(let started, let first):
             tracks = started
             go(first)
@@ -121,6 +132,9 @@ final class Device: RoomWire {
     var id = 0
     var online = true
     var connected = false
+    var listens = true
+    /// The app is stopped by the system: no time passes for it.
+    var asleep = false
     /// What the last connection was for (messages of an older one are lost).
     var line = 0
 
@@ -135,7 +149,7 @@ final class Device: RoomWire {
 
     var mono: Double { room.time + clockOffset }
 
-    func enter(key: String? = nil) { brain.enter("ABC234", name: name, key: key, here: mono) }
+    func enter(key: String? = nil, listens: Bool = true) { brain.enter("ABC234", name: name, key: key, here: mono, listens: listens) }
 
     func connect(to code: String) {
         line += 1
@@ -170,6 +184,16 @@ final class Device: RoomWire {
     }
 
     func ask(_ ask: RoomAsk) { _ = brain.ask(ask) }
+    func choose(_ ask: RoomAsk) { check(brain.choose(ask), "\(name) may choose") }
+
+    /// What this person sees: the songs, who added each ("-": nobody in particular), and which one plays.
+    var page: String {
+        guard let info = brain.info else { return "" }
+        return info.queue.indices.map { at in
+            let by = info.people.first { $0.id == info.by[at] }?.name.prefix(1) ?? "-"
+            return (at == info.index ? ">" : "") + "\(Int(info.queue[at].videoId!.dropFirst(4))!)" + by
+        }.joined(separator: " ")
+    }
     func pauseForMe(_ paused: Bool) { brain.pauseForMe(paused, here: mono) }
 }
 
@@ -212,7 +236,7 @@ final class World {
             }
             if time - ticked >= 0.25 {
                 ticked = time
-                for device in devices { device.brain.tick(here: device.mono) }
+                for device in devices where !device.asleep { device.brain.tick(here: device.mono) }
             }
             each()
         }
@@ -227,9 +251,11 @@ final class World {
     private var who: [String: RoomJSON] {
         ["host": .number(Double(host)), "open": .bool(open), "people": .array(people.map { person in
             .object(["id": .number(Double(person.id)), "name": .string(person.name),
-                     "here": .bool(devices.contains { $0.id == person.id && $0.connected })])
+                     "here": .bool(devices.contains { $0.id == person.id && $0.connected }), "listens": .bool(!isSilent(person.id))])
         })]
     }
+
+    private func isSilent(_ id: Int) -> Bool { devices.contains { $0.id == id && !$0.listens } }
 
     private func tell(_ text: String, except: Device? = nil) {
         for device in devices where device.connected && device.id != 0 && device !== except { device.hear(text) }
@@ -249,6 +275,7 @@ final class World {
                 next += 1
                 people.append((device.id, message["name"]?.string ?? ""))
             }
+            device.listens = message["listens"]?.bool ?? true
             var room = who
             room["code"] = .string("ABC234")
             room["now"] = now
@@ -271,17 +298,29 @@ final class World {
             guard open || device.id == host else { return device.hear(#"{"type":"error","code":"not_open"}"#) }
             message["by"] = .number(Double(device.id))
             devices.first { $0.id == host }?.hear(object("ask", message))
+        case "listens":
+            device.listens = message["listens"]!.bool!
+            tell(object("people", who))
         case "settings":
             open = message["open"]!.bool!
             tell(object("people", who))
         case "leave":
             people.removeAll { $0.id == device.id }
             device.id = 0
-            if !people.contains(where: { $0.id == host }), let first = people.first { host = first.id }
+            // (The first who came in, but one whose device plays before a silent one.)
+            if !people.contains(where: { $0.id == host }), let heir = people.first(where: { !isSilent($0.id) }) ?? people.first { host = heir.id }
             tell(object("people", who))
         default: break
         }
     }
+}
+
+/// Everyone sees the same queue: `expected`, when it's said.
+@MainActor
+func samePage(_ world: World, _ expected: String? = nil, line: Int = #line) {
+    let pages = world.devices.filter(\.connected).map(\.page)
+    check(Set(pages).count == 1, "line \(line): not the same for everyone: \(pages)")
+    if let expected { check(pages.first == expected, "line \(line): \(pages.first ?? "") instead of \(expected)") }
 }
 
 /// How far apart two devices are heard, in seconds.

@@ -93,6 +93,14 @@ function songs(value) {
   return value.map(song);
 }
 
+/** The holder's queue: each song also says who added it, a person's ID in the room, when the holder's app knows (older ones don't). */
+function queued(value) {
+  return songs(value).map((song, at) => {
+    const { by } = value[at];
+    return Number.isSafeInteger(by) && by > 0 && by < 1e9 ? { ...song, by } : song;
+  });
+}
+
 function place(value) {
   if (!Number.isFinite(value) || value < 0 || value > 86_400) bad();
   return value;
@@ -128,7 +136,7 @@ function request(message) {
 
 /**
  * Stored: `room` (its code, holder, who chooses, the people, each with their key's hash and since when
- * they're away), `now` (what plays and where, at a time of the service's) and `queue`, apart so that a
+ * they're away, and whether their device is silent), `now` (what plays and where, at a time of the service's) and `queue`, apart so that a
  * pause doesn't write a hundred songs. Each socket carries whose it is and when it was last heard.
  */
 export class Room extends DurableObject {
@@ -197,6 +205,15 @@ export class Room extends DurableObject {
           room.open = message.open;
           await this.ctx.storage.put("room", room);
           return this.people(room);
+        case "listens": {
+          // Where they hear the music: on their own device, or only on the holder's.
+          if (typeof message.listens !== "boolean") bad();
+          const person = room.people.find((other) => other.id === mine.id);
+          if (!person) return undefined;
+          person.silent = !message.listens;
+          await this.ctx.storage.put("room", room);
+          return this.people(room);
+        }
         case "leave": {
           socket.serializeAttachment({ left: true });
           socket.close(1000, "left");
@@ -268,6 +285,7 @@ export class Room extends DurableObject {
       room.next += 1;
       room.people.push(person);
     }
+    person.silent = message.listens === false;
     socket.serializeAttachment({ id: person.id, at: Date.now() });
     // Nobody holds it: everyone had gone, and the first to come back does.
     if (!room.people.some((other) => other.id === room.host)) room.host = person.id;
@@ -283,7 +301,7 @@ export class Room extends DurableObject {
 
   /** What plays, from the holder: a place at a time of the service's, so that it's right however late it arrives. */
   async now(socket, message) {
-    const queue = message.queue === undefined ? null : songs(message.queue);
+    const queue = message.queue === undefined ? null : queued(message.queue);
     const known = queue ?? await this.ctx.storage.get("queue") ?? [];
     if (typeof message.playing !== "boolean") bad();
     const time = Date.now();
@@ -317,7 +335,7 @@ export class Room extends DurableObject {
   }
 
   who(room) {
-    return { host: room.host, open: room.open, people: room.people.map(({ id, name, away }) => ({ id, name, here: away === null })) };
+    return { host: room.host, open: room.open, people: room.people.map(({ id, name, away, silent }) => ({ id, name, here: away === null, ...(silent ? { listens: false } : {}) })) };
   }
 
   async gone(socket) {
@@ -343,8 +361,8 @@ export class Room extends DurableObject {
       const staying = room.people.filter((person) => person.away === null || now < person.away + this.waits.grace);
       changed ||= staying.length !== room.people.length;
       room.people = staying;
-      // (Ids only grow: the first is who came in before the others.)
-      if (!staying.some((person) => person.id === room.host)) { room.host = present[0].id; changed = true; }
+      // (Ids only grow: the first is who came in before the others. One whose device plays goes before a silent one.)
+      if (!staying.some((person) => person.id === room.host)) { room.host = (present.find((person) => !person.silent) ?? present[0]).id; changed = true; }
     }
     if (changed) {
       await this.ctx.storage.put("room", room);

@@ -461,7 +461,7 @@ fun RoomInvitation(onJoined: () -> Unit) {
         code, glimpse, ListenTogether.name, inRoom = state.info != null,
         onJoin = { name ->
             ListenTogether.closeInvitation()
-            ListenTogether.join(code, name)
+            ListenTogether.join(code, name, listens = true)
             onJoined()
         },
         onDismiss = ListenTogether::closeInvitation,

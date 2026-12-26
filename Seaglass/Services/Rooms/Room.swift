@@ -93,13 +93,13 @@ final class Room: ObservableObject {
     }
 
     /// Joins the room of `code` (`RoomMessages.code` finds it in a link).
-    func join(_ code: String, name: String) {
+    func join(_ code: String, name: String, listens: Bool = true) {
         leave()
-        enter(code, name: name, key: nil)
+        enter(code, name: name, key: nil, listens: listens)
     }
 
-    private func enter(_ code: String, name: String, key: String?) {
-        brain.enter(code, name: name, key: key, here: Self.here)
+    private func enter(_ code: String, name: String, key: String?, listens: Bool = true) {
+        brain.enter(code, name: name, key: key, here: Self.here, listens: listens)
         publish()
         turn()
     }
@@ -158,6 +158,23 @@ final class Room: ObservableObject {
     func takeOver() {
         brain.takeOver()
         changed()
+    }
+
+    func appIsInFront(_ inFront: Bool) {
+        brain.isInFront = inFront
+        changed()
+    }
+
+    /// See `RoomBrain.setListens`.
+    func setListens(_ listens: Bool) {
+        brain.setListens(listens, here: Self.here)
+        changed()
+    }
+
+    /// What's pressed on the room's page: see `RoomBrain.choose`.
+    func choose(_ ask: RoomAsk) -> Bool {
+        defer { changed() }
+        return brain.choose(ask)
     }
 
     func setOpen(_ open: Bool) {

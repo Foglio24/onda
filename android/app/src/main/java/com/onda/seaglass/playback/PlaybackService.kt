@@ -319,6 +319,11 @@ class PlaybackService : MediaLibraryService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             PlaybackEvents.error.value = null
             retried = null
+            // A room's song that isn't heard here isn't one of this phone's listens.
+            if (ListenTogether.silent) {
+                ListeningLog.close()
+                return saveResumeState()
+            }
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) mediaItem?.toTrack()?.let(Library::recordPlay)
             // A queue set to start inside a song ("Riprendi", a session restored) takes up its last play.
             val resuming = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && (player?.currentPosition ?: 0) > 3_000

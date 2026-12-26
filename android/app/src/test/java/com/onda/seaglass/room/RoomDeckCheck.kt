@@ -279,6 +279,55 @@ class RoomDeckCheck {
         assertTrue(bruno.player.isPlaying)
     }
 
+    @Test
+    fun aPhoneThatOnlyShowsTheRoomLoadsNothing() {
+        val anna = Phone("Anna")
+        val bruno = Phone("Bruno")
+        anna.player.setMediaItems(List(5) { song(it).toMediaItem() }, 1, 20_000)
+        anna.player.prepare()
+        anna.player.play()
+        run(1.0)
+        anna.brain.enter("ABC234", "Anna", "key", here())
+        run(2.0)
+        bruno.player.setMediaItems(listOf(song(9).toMediaItem()))
+        bruno.player.prepare()
+        bruno.player.play()
+        run(1.0)
+        bruno.brain.enter("ABC234", "Bruno", null, here(), listens = false)
+        run(2.0)
+        fun silent() {
+            assertEquals(Player.STATE_IDLE, bruno.player.playbackState)
+            assertFalse(bruno.player.playWhenReady)
+        }
+        silent()
+        assertEquals("Brano 1", bruno.title)
+        assertEquals(5, bruno.player.mediaItemCount)
+        bruno.brain.ask(RoomAsk.Next)
+        run(2.0)
+        assertEquals("Brano 2", anna.title)
+        assertEquals("Brano 2", bruno.title)
+        bruno.brain.ask(RoomAsk.Add(listOf(song(70))))
+        run(1.0)
+        assertEquals("Brano 70", bruno.player.getMediaItemAt(3).mediaMetadata.title)
+        silent()
+        // A song later, and then heard here after all.
+        run(62.0)
+        assertEquals("Brano 70", bruno.title)
+        silent()
+        bruno.brain.setListens(true, here())
+        run(5.0)
+        assertTogether(anna, bruno)
+        assertTrue(bruno.player.isPlaying)
+        bruno.brain.setListens(false, here())
+        silent()
+        assertTrue(anna.player.isPlaying)
+        // Its own music is there again once it leaves: the room's queue, stopped.
+        bruno.brain.leave(here())
+        bruno.deck.setPlaying(true)
+        run(1.0)
+        assertTrue(bruno.player.isPlaying)
+    }
+
     /** What the system says to the last app that asked for the sound: Bruno's. */
     private fun focus(change: Int) {
         shadowOf(app.getSystemService(AudioManager::class.java)).lastAudioFocusRequest.audioFocusRequest.let { request ->

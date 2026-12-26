@@ -82,6 +82,7 @@ final class ListenTogether: ObservableObject {
     /// The app came to the front, or left it.
     func appIsInFront(_ inFront: Bool) {
         if inFront { nearby.glance() } else { nearby.away() }
+        room.appIsInFront(inFront)
     }
 
     /// "Non ora", or gone to its question: the card has been answered.
@@ -106,10 +107,13 @@ final class ListenTogether: ObservableObject {
         room.open(name: name)
     }
 
-    func join(_ code: String, name: String) {
+    /// `listens`: the music is heard here too; otherwise only on the device of who holds the room.
+    func join(_ code: String, name: String, listens: Bool = true) {
         keep(name)
-        room.join(code, name: name)
+        room.join(code, name: name, listens: listens)
     }
+
+    func setListens(_ listens: Bool) { room.setListens(listens) }
 
     private func keep(_ name: String) {
         UserDefaults.standard.set(name.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Preferences.roomName)
@@ -118,6 +122,11 @@ final class ListenTogether: ObservableObject {
     func leave() { room.leave() }
     func close() { room.close() }
     func setOpen(_ open: Bool) { room.setOpen(open) }
+
+    /// What's pressed in the room's own queue (its places, not the player's).
+    func choose(_ ask: RoomAsk) {
+        if !room.choose(ask) { say(cantChoose(ask)) }
+    }
     func forget() { room.forget() }
 
     /// A room's link was opened (`seaglass://r/<code>`): nothing is joined by a link alone.
