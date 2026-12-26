@@ -32,9 +32,9 @@ jobs:
     # The iPhone and iPad app, built with the iOS 27 SDK (Apple asks for it from April 2027). Its simulators are
     # iOS 27's only: older-system.yml opens what it builds on iOS 26 and macOS 26.
     runs-on: xcode-27
-    # The checks, the build and the three sets of screenshots take about 47 minutes: at 45 the iPad's
-    # were cut off and the whole run reported as cancelled.
-    timeout-minutes: 60
+    # The checks, the build and the three sets of screenshots take over an hour on that machine: at 60 the
+    # iPad's were cut off and the whole run reported as cancelled.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 

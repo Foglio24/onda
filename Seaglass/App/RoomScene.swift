@@ -204,15 +204,17 @@ extension LaunchScene {
             guard let place = room.place, look.index == place.index, look.playing == place.playing, look.ready else { return nil }
             return look.position - place.position
         }
-        /// Within `seconds` the player is with the room, for a second on end (it may be put right more than once at
+        /// Within `seconds` the player is with the room, for two seconds on end (it may be put right more than once at
         /// first, each time more exactly), and then stays there for `calm` without another jump.
         func staysWith(within seconds: Double, for calm: Double = 5, _ text: String) async {
             let start = ContinuousClock.now
-            var since: ContinuousClock.Instant?
-            while ContinuousClock.now - start < .seconds(seconds + 1) {
-                if let now = drift(), abs(now) < 0.08 {
+            var since: ContinuousClock.Instant?, seen: [String] = []
+            while ContinuousClock.now - start < .seconds(seconds + 2) {
+                let now = drift()
+                seen.append(now.map(number) ?? "-")
+                if let now, abs(now) < 0.08 {
                     if since == nil { since = .now }
-                    if let since, ContinuousClock.now - since > .seconds(1) { break }
+                    if let since, ContinuousClock.now - since > .seconds(2) { break }
                 } else {
                     since = nil
                 }
@@ -231,7 +233,9 @@ extension LaunchScene {
                 await wait(0.05)
             }
             print("room-drift: \(text): \(number(most)) s at most, \(jumps) jumps, \(lost) times elsewhere, settled in \(number(took)) s")
-            expect(took != nil && most < 0.12 && jumps == 0 && lost == 0, text)
+            let stayed = took != nil && most < 0.12 && jumps == 0 && lost == 0
+            if !stayed { print("room-drift: its first readings, 0.03 s apart: \(seen.joined(separator: " "))") }
+            expect(stayed, text)
         }
 
         let ids = ["1", "2", "3", "4"].map { "SeaglassRm\($0)" }

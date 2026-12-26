@@ -159,9 +159,9 @@ simulators. When GitHub takes 27.2 off the machine, put the newest released one 
 are iOS 27's only: `older-system.yml` (on demand) opens what it builds on iOS 26 and macOS 26, and `build.yml`'s `mac-sign` checks
 the signed app on macOS 26. The newer SDK compiles in the iOS 27 player (`SystemNowPlaying`, `canImport(NowPlaying)`).
 That machine is slow: its simulators show the app many seconds after it has started, whichever Xcode built it (15 launches of
-each, Debug and Release), so the pictures' script waits for a drawn page. And macOS 27 opens no window when a scene is given a least
-and a largest size together, above its last one: only CI's `-SeaglassWindowSize` does that (as a person opens it, zoomed or not, the
-window was there every time).
+each, Debug and Release), so the pictures' script waits for a drawn page. And macOS 27 shows no window
+when a scene's least and largest size don't hold its last one: only CI's `-SeaglassWindowSize` did that, which now resizes the
+window once it is there (as a person opens it, zoomed or not, the window was there every time).
 
 **TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
 for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.

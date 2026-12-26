@@ -119,6 +119,23 @@ func roomCases() {
         }
     }
 
+    section("a place that only looks right at first is put right soon") {
+        // Seaglass's engine after a pause: it knows its output's delay a moment late, so its first readings are ahead.
+        for late in [0.09, 0.3] {
+            var sync = RoomSync()
+            sync.loaded()
+            var joined = Drift(sync, behind: 5)
+            joined.run(5)
+            sync = joined.sync
+            sync.loaded()
+            var again = Drift(sync, behind: late)
+            again.time = joined.time
+            again.run(6) { $0 < 4 ? late : 0 }
+            check(again.jumps.count == 1 && again.jumps[0] - joined.time < 2.6, "jumps for \(late): \(again.jumps)")
+            check(abs(again.drift) <= RoomSync.near, "in its place, for \(late): \(again.drift)")
+        }
+    }
+
     section("a jump learns how long it takes") {
         var sync = RoomSync()
         sync.loaded()
