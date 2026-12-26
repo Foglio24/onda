@@ -51,6 +51,10 @@ enum LaunchScene {
     }
     nonisolated private static let lookups = OSAllocatedUnfairLock(initialState: [String: Int]())
 
+    /// `room` and `together`: "Ascolta insieme" with a room made up in the app (see `DemoRoom`), and what a link shows of it.
+    static var roomLine: RoomLine? { ["room", "together"].contains(scene?.prefix { $0 != ":" }.description) ? DemoRoom.shared : nil }
+    static var roomGlimpse: RoomGlimpse? { roomLine == nil ? nil : RoomGlimpse(people: 2, host: "Marco", isFull: false) }
+
     /// The songs go around the listener on any output, as if it rendered spatial audio (Tools/EngineScene).
     static var forcesSpatial: Bool { scene == "engine:around" }
 
@@ -438,6 +442,13 @@ enum LaunchScene {
                 default: await engineLiveCheck(value)
                 }
             }
+        case "together":
+            select(.home)
+            showRoom(value, router)
+        case "room":
+            // CI (Tools/RoomScene): "Ascolta insieme" with a room made up here, on both engines.
+            router.openPlayer()
+            Task { await roomCheck() }
         case "cut":
             // CI (Tools/CutScene): songs whose links stop halfway, as some of YouTube's do.
             router.openPlayer()
@@ -1437,7 +1448,7 @@ enum LaunchScene {
     }
 
     /// Generated locally and used only by explicitly requested demo scenes; no external media.
-    private static let previewTracks: [Track] = {
+    static let previewTracks: [Track] = {
         ["Neon Coast", "Moonlit Avenue", "Tide Pools", "Afterglow"].enumerated().map { index, title in
             let id = "DemoMusic0\(index + 1)"
             if let cover = previewCover(index: index) {

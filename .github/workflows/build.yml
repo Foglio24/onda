@@ -110,7 +110,9 @@ jobs:
           (cd server/account && npm ci --no-audit --no-fund)
           (cd server/account && exec node test/serve.mjs) > build-rooms.txt &
           for _ in $(seq 60); do grep -q ^http build-rooms.txt && break; sleep 1; done
-          SEAGLASS_ROOMS="$(grep -m1 ^http build-rooms.txt)" bash Tools/RoomCheck/run.sh
+          SEAGLASS_ROOMS="$(grep -m1 ^http build-rooms.txt)" # (Without it the step fails, rather than skip that part.)
+          export SEAGLASS_ROOMS
+          bash Tools/RoomCheck/run.sh
           kill %1
           rm build-rooms.txt
 
@@ -433,6 +435,12 @@ jobs:
       - name: Check the crossfade on the Mac
         timeout-minutes: 10
         run: bash Tools/CrossfadeScene/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
+
+      # "Ascolta insieme" with a room made up in the app: on both engines the player stays with the room, and
+      # what the others ask happens.
+      - name: Check listening together on the Mac
+        timeout-minutes: 10
+        run: bash Tools/RoomScene/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
 
       # The Home's AutoMix demo, "Ordina per il mix", the smart collections and the monthly recap, for
       # real in the Mac app (see Tools/FeatureScenes/run.sh): the demo over a playing queue, a playlist

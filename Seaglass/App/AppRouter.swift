@@ -49,6 +49,8 @@ final class AppRouter: ObservableObject {
     /// Premium page in its place where recognition needs Premium.
     @Published var showRecognition = false
     @Published var recognitionPaywall: PremiumFeature?
+    /// "Ascolta insieme" (see `RoomSheet`): from the player, or a room's link.
+    @Published var showRoom = false
     /// The Home's AutoMix demo (see `AutoMixDemoView`).
     @Published var showAutoMixDemo = false
     /// The account's welcome screen (see `offerAccountWelcome`).
@@ -102,6 +104,34 @@ final class AppRouter: ObservableObject {
         if AccountService.shared.unlocks(.recognition) { showRecognition = true } else { recognitionPaywall = .recognition }
     }
 
+    /// The room, or the invitation a link brought: over the player when it is open, once the sheets of the app's
+    /// pages are out of the way (only one can be open).
+    func openRoom() {
+        guard !closesAccountWelcome(then: openRoom) else { return }
+        guard page != nil || trackToAdd != nil || showSettings || profilePage != nil || trackActions != nil || showRecognition
+                || recognitionPaywall != nil || showAutoMixDemo || mixTarget != nil else {
+            showRoom = true
+            return
+        }
+        page = nil
+        trackToAdd = nil
+        showSettings = false
+        profilePage = nil
+        trackActions = nil
+        showRecognition = false
+        recognitionPaywall = nil
+        showAutoMixDemo = false
+        mixTarget = nil
+        Task {
+            try? await Task.sleep(for: .seconds(0.7))
+            showRoom = true
+        }
+    }
+
+    func roomBinding(fromPlayer: Bool) -> Binding<Bool> {
+        Binding(get: { self.showRoom && self.showPlayer == fromPlayer }, set: { self.showRoom = $0 })
+    }
+
     func openPlayer() {
         guard !closesAccountWelcome(then: openPlayer) else { return }
         var transaction = Transaction()
@@ -113,7 +143,7 @@ final class AppRouter: ObservableObject {
     /// doing nothing else: never over the player, a page, an update or a sign-in.
     func offerAccountWelcome() {
         let account = AccountService.shared, updater = AppUpdater.shared
-        guard account.welcomeIsDue, !LaunchScene.isActive, !showAccountWelcome, !updater.showsNotice, !updater.showsRestartPrompt,
+        guard account.welcomeIsDue, !LaunchScene.isActive, !showAccountWelcome, !showRoom, !updater.showsNotice, !updater.showsRestartPrompt,
               UIApplication.shared.applicationState == .active else { return }
         let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
         guard !windows.isEmpty, windows.allSatisfy({ $0.rootViewController?.presentedViewController == nil }) else { return }

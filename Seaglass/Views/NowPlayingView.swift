@@ -92,6 +92,7 @@ struct NowPlayingView: View {
         .sheet(item: router.pageBinding(fromPlayer: true)) { page in
             MusicPageSheet(page: page).appEnvironment()
         }
+        .sheet(isPresented: router.roomBinding(fromPlayer: true)) { RoomSheet().appEnvironment() }
         .sheet(isPresented: $showClassicQueue) {
             // Glass as dark or light as the player.
             classicQueueSheet.appEnvironment().preferredColorScheme(lightPlayer ? .light : .dark)
@@ -162,7 +163,7 @@ struct NowPlayingView: View {
     }
 
     private var isCovered: Bool {
-        showTempo || showEqualizer || showClassicQueue || paywall != nil || router.trackToAdd != nil || router.page != nil
+        showTempo || showEqualizer || showClassicQueue || paywall != nil || router.trackToAdd != nil || router.page != nil || router.showRoom
     }
 
     /// An iPad in landscape (or a wide window): the lyrics or the queue open beside the player
@@ -610,10 +611,8 @@ struct NowPlayingView: View {
         HStack(spacing: 12) {
             Button { close() } label: { roundButton("chevron.down") }
                 .accessibilityLabel(Text("Chiudi player"))
-            Text(player.source)
-                .font(.footnote.weight(.semibold))
+            PlayerSourceLabel()
                 .foregroundStyle(Color.primary.opacity(0.8))
-                .lineLimit(1)
                 .frame(maxWidth: .infinity)
             Menu {
                 moreMenu
@@ -642,9 +641,7 @@ struct NowPlayingView: View {
                     .frame(width: 44, height: 44).contentShape(.rect)
             }
             Spacer(minLength: 8)
-            Text(player.source)
-                .font(.footnote.weight(.bold))
-                .lineLimit(1)
+            PlayerSourceLabel(weight: .bold)
             Spacer(minLength: 8)
             Menu {
                 moreMenu
@@ -1383,6 +1380,7 @@ struct NowPlayingView: View {
                     .frame(width: 44, height: 44)
             }
         }
+        .overlay(alignment: .top) { PlayerSourceLabel(onlyRoom: true).frame(maxWidth: 420).padding(.top, 4) }
         .overlay(alignment: .topTrailing) {
             macCapsule {
                 AirPlayButton(activeTint: accent.color).frame(width: 36, height: 36)

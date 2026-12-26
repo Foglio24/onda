@@ -82,6 +82,14 @@ if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   shot browse-account-welcome-light en 7 account-welcome -theme.style seaglass -theme.mode light
   shot browse-account-welcome-classic it 7 account-welcome -theme.style classic -theme.mode dark
   shot browse-account-welcome-onda de 7 account-welcome -theme.style onda -theme.mode light
+  # "Ascolta insieme": outside a room, in one, a link's question, and the player in a room (see `DemoRoom`).
+  shot browse-room it 6 together -theme.style seaglass -theme.mode dark
+  shot browse-room-in it 7 together:in -theme.style seaglass -theme.mode dark
+  shot browse-room-in-light en 7 together:in -theme.style classic -theme.mode light
+  shot browse-room-invite de 6 together:invite -theme.style onda -theme.mode dark
+  shot browse-room-player it 7 together:player -theme.style seaglass
+  shot browse-room-player-classic ru 7 together:player -theme.style classic
+  shot browse-room-tempo it 8 together:player -SeaglassPanel tempo -theme.style seaglass
   shot browse-widgets en 5 widgets -theme.style seaglass
   shot browse-player-regression en 6 player-demo -theme.style seaglass
   # The demo and "Ordina per il mix" make and analyse their songs as they open: slow in a Debug build, the

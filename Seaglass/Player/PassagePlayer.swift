@@ -44,7 +44,7 @@ final class PassagePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let main = PlayerController.shared
         if main.isPlaying || main.isLoading {
             resumesQueue = true
-            main.pause()
+            main.pauseHere()
         }
         guard let player = try? AVAudioPlayer(contentsOf: clip.url) else { return }
         player.delegate = self
@@ -75,7 +75,7 @@ final class PassagePlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
         stop()
         guard resumesQueue else { return }
         resumesQueue = false
-        PlayerController.shared.resume()
+        PlayerController.shared.resumeHere()
     }
 
     private func tick() {

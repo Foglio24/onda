@@ -48,6 +48,7 @@ struct RootView: View {
         .sheet(item: router.pageBinding(fromPlayer: false)) { page in
             MusicPageSheet(page: page).appEnvironment()
         }
+        .sheet(isPresented: router.roomBinding(fromPlayer: false)) { RoomSheet().appEnvironment() }
         .sheet(isPresented: $router.showSettings) {
             SettingsView()
                 .appEnvironment()

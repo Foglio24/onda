@@ -38,9 +38,10 @@ struct SeaglassApp: App {
         WindowGroup {
             RootView()
                 .appEnvironment()
-                // A tap on the widget opens the player.
+                // A tap on the widget opens the player, a room's link the question whether to join it.
                 .onOpenURL { url in
                     if url == WidgetLink.player, PlayerController.shared.current != nil { AppRouter.shared.openPlayer() }
+                    if ListenTogether.shared.invite(url) { AppRouter.shared.openRoom() }
                 }
                 .task {
                     // The user's own songs: their folders opened, so a song from the history plays at once.

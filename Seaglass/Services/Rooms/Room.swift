@@ -20,6 +20,14 @@ struct RoomState: Equatable {
     var end: RoomEnd?
 }
 
+/// The connection, and who hears what it says.
+@MainActor
+protocol RoomLine: RoomWire {
+    var opened: (() -> Void)? { get set }
+    var heard: ((String) -> Void)? { get set }
+    var closed: ((_ code: Int?, _ status: Int?) -> Void)? { get set }
+}
+
 /// "Ascolta insieme" with a real connection: `RoomBrain` decides, this connects it to the account service and gives
 /// it the time. Nothing runs outside a room.
 @MainActor
@@ -33,16 +41,18 @@ final class Room: ObservableObject {
     var onRefused: ((String) -> Void)?
 
     private let origin: URL
-    private let wire: Wire
+    private let wire: RoomLine
     private let brain: RoomBrain
     private var opening: Task<Void, Never>?
     private var ticker: Task<Void, Never>?
     /// The brain has nothing to show: the last room's end was read, or a new one is being opened.
     private var forgotten = true
 
-    init(origin: URL, output: RoomOutput) {
+    /// `line`: another connection, for a room made up on the device (see `LaunchScene`).
+    init(origin: URL, output: RoomOutput, line: RoomLine? = nil) {
         self.origin = origin
-        wire = Wire(origin: origin)
+        let wire = line ?? Wire(origin: origin)
+        self.wire = wire
         brain = RoomBrain(output: output, wire: wire)
         brain.onRefused = { [weak self] in self?.onRefused?($0) }
         wire.opened = { [weak self] in self?.told { $0.opened(here: Self.here) } }
@@ -194,7 +204,7 @@ final class Room: ObservableObject {
     // MARK: The connection
 
     /// One socket at a time; what an older one still has to say isn't heard. Everything of it happens on the main queue.
-    private final class Wire: NSObject, RoomWire, URLSessionWebSocketDelegate {
+    private final class Wire: NSObject, RoomLine, URLSessionWebSocketDelegate {
         var opened: (() -> Void)?
         var heard: ((String) -> Void)?
         var closed: ((_ code: Int?, _ status: Int?) -> Void)?

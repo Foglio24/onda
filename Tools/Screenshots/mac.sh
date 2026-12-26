@@ -142,6 +142,10 @@ if [ "${3:-}" = "browse" ]; then
   # The account's welcome screen: over the whole window, and in a low one with its buttons at the side.
   shot mac-browse-account-welcome 7 account-welcome -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1280x820
   shot mac-browse-account-welcome-small 7 account-welcome -theme.style classic -theme.mode light -SeaglassWindowSize 980x640
+  # "Ascolta insieme" with a room made up in the app (see `DemoRoom`).
+  shot mac-browse-room 7 together:in -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1280x820
+  shot mac-browse-room-player 8 together:player -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1280x820
+  shot mac-browse-room-player-small 8 together:player -theme.style classic -SeaglassWindowSize 960x640
   shot mac-browse-playlist-dark 8 library-playlist -theme.style seaglass -theme.mode dark -SeaglassWindowSize 1440x900
   shot mac-browse-search-dark 6 search -theme.style seaglass -theme.mode dark
   shot mac-browse-automix-demo 75 automix-demo -theme.style seaglass -SeaglassWindowSize 1440x900

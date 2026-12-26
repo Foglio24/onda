@@ -838,6 +838,7 @@ private struct TrackToastView: View {
 private struct TrackToasts: ViewModifier {
     let presenter: AppRouter.Presenter
     @EnvironmentObject private var router: AppRouter
+    @ObservedObject private var together = ListenTogether.shared
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -855,10 +856,27 @@ private struct TrackToasts: ViewModifier {
                         .padding(.horizontal, 16)
                         .padding(.bottom, inset)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else if let notice = together.notice, router.isOnTop(presenter) {
+                        Button { together.closeNotice() } label: {
+                            Label(notice, systemImage: "person.2.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(3)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 14)
+                                .contentShape(.rect(cornerRadius: 20))
+                        }
+                        .buttonStyle(.plain)
+                        .styledSurface(in: .rect(cornerRadius: 20), interactive: true)
+                        .frame(maxWidth: 520)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, inset)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .animation(.spring(duration: 0.35), value: router.toast)
+                .animation(.spring(duration: 0.35), value: together.notice)
             }
         }
     }

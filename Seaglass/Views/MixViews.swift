@@ -1258,7 +1258,7 @@ final class MixPreview: ObservableObject {
             stop()
             return
         }
-        PlayerController.shared.pause()
+        PlayerController.shared.pauseHere()
         isPreparing = true
         task = Task {
             let url = FileManager.default.temporaryDirectory.appending(path: "seaglass-mix-preview.caf")

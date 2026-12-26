@@ -99,6 +99,7 @@ final class PlayerController: ObservableObject {
 
     @Published private(set) var queue: [Track] = [] {
         didSet {
+            if isInRoom, queue.map(\.videoId) != oldValue.map(\.videoId) { roomRevision += 1 }
             scheduleQueueSave()
             syncNowPlaying()
         }
@@ -396,6 +397,12 @@ final class PlayerController: ObservableObject {
     private var routeSettling = false
     /// The playlist the queue was started from, whose Mix then plays (see `playlistMix`).
     private var playlistContext: UUID?
+    /// "Ascolta insieme" moves this player (see `RoomOutput` below): no mixes, no other speed, no repeat, which
+    /// would part the devices. The settings stay as they are, and count again outside the room.
+    private var isInRoom = false
+    /// Another number whenever the queue holds other songs, in a room.
+    private var roomRevision = 0
+    private var repeatOutsideRoom = RepeatMode.off
 
     private init() {
         autoRadio = UserDefaults.standard.object(forKey: "player.autoRadio") as? Bool ?? true
@@ -446,6 +453,7 @@ final class PlayerController: ObservableObject {
     func play(_ tracks: [Track], startAt start: Int = 0, source: String, startRadio: Bool = false,
               shuffled: Bool? = nil, playlist: UUID? = nil) {
         guard tracks.indices.contains(start) else { return }
+        if roomTakes(tracks, startAt: start, source: source, shuffled: shuffled) { return }
         stopMusicRecognitionForPlayback()
         playlistContext = playlist
         requests.replaceQueue()
@@ -510,7 +518,8 @@ final class PlayerController: ObservableObject {
         } else {
             playRadio(from: point.track)
         }
-        pendingStartTime = Self.startTime(of: point)
+        // (In someone else's room the song was asked for, and starts from its beginning.)
+        if !ListenTogether.shared.follows { pendingStartTime = Self.startTime(of: point) }
     }
 
     /// Plays podcast episodes, each from where it was left (see `loadCurrent`), without a radio after.
@@ -526,6 +535,7 @@ final class PlayerController: ObservableObject {
     }
 
     func setEpisodeSpeed(_ speed: Float) {
+        if ListenTogether.shared.forbids(always: true) { return }
         episodeSpeed = speed
         UserDefaults.standard.set(speed, forKey: Preferences.episodeSpeed)
         applyRate()
@@ -534,7 +544,7 @@ final class PlayerController: ObservableObject {
     /// Songs up to 15 % faster or slower (see `PlaybackTempo`), until set back to 0.
     func setSongTempo(_ tempo: Double) {
         let value = PlaybackTempo.snapped(tempo)
-        guard value != songTempo else { return }
+        guard value != songTempo, !ListenTogether.shared.forbids(always: true) else { return }
         let wasMixing = songTempo == 0
         songTempo = value
         UserDefaults.standard.set(value, forKey: Preferences.songTempo)
@@ -674,6 +684,7 @@ final class PlayerController: ObservableObject {
 
     /// The current item's speed: podcasts at theirs, songs at the tempo set.
     private var playbackRate: Float {
+        if isInRoom { return 1 }
         if current?.isPodcastEpisode == true { return episodeSpeed }
         // A song a live mix brought in keeps the matched speed until it returns to its own
         // (fresh player after the window, or a pause/seek; see `liveSpeed`).
@@ -850,33 +861,51 @@ final class PlayerController: ObservableObject {
     /// its songs so, as the common streaming apps keep what was queued when a song is picked there.
     func playNow(_ track: Track) {
         guard current != nil else { return playRadio(from: track) }
-        playNext(track)
-        jump(to: index + 1)
+        if ListenTogether.shared.takes(.playNext([track])) {
+            _ = ListenTogether.shared.takes(.next)
+            return
+        }
+        insertNext([track])
+        jumpHere(to: index + 1)
     }
 
     /// Right after the song playing, before the songs added earlier.
     func playNext(_ track: Track) {
         guard current != nil else { return play([track], source: String(localized: "Coda")) }
-        queue.insert(track, at: index + 1)
-        queuedAhead += 1
+        if !ListenTogether.shared.takes(.playNext([track])) { insertNext([track]) }
+    }
+
+    private func insertNext(_ tracks: [Track]) {
+        queue.insert(contentsOf: tracks, at: index + 1)
+        queuedAhead += tracks.count
         offerUpcoming()
     }
 
     /// After the song playing and the songs added before it, ahead of the rest of the queue.
     func addToQueue(_ track: Track) {
         guard current != nil else { return play([track], source: String(localized: "Coda")) }
-        queue.insert(track, at: min(queue.count, index + 1 + queuedAhead))
-        queuedAhead += 1
+        if !ListenTogether.shared.takes(.add([track])) { insertLater([track]) }
+    }
+
+    private func insertLater(_ tracks: [Track]) {
+        queue.insert(contentsOf: tracks, at: min(queue.count, index + 1 + queuedAhead))
+        queuedAhead += tracks.count
         offerUpcoming()
     }
 
     func jump(to position: Int) {
+        guard queue.indices.contains(position) else { return }
+        if !ListenTogether.shared.takes(.jump(index: position, videoID: queue[position].videoId ?? "")) { jumpHere(to: position) }
+    }
+
+    private func jumpHere(to position: Int) {
         guard queue.indices.contains(position) else { return }
         index = position
         loadCurrent()
     }
 
     func toggleShuffle() {
+        if ListenTogether.shared.forbids() { return }
         guard !queue.isEmpty else {
             shuffleEnabled.toggle()
             return
@@ -910,6 +939,16 @@ final class PlayerController: ObservableObject {
     }
 
     func removeUpcoming(atOffsets offsets: IndexSet) {
+        if ListenTogether.shared.inRoom {
+            for place in offsets.map({ $0 + index + 1 }).reversed() where queue.indices.contains(place) {
+                _ = ListenTogether.shared.takes(.remove(index: place, videoID: queue[place].videoId ?? ""))
+            }
+            return
+        }
+        removeHere(atOffsets: offsets)
+    }
+
+    private func removeHere(atOffsets offsets: IndexSet) {
         let removed = offsets.map { queue[$0 + index + 1] }
         queuedAhead -= offsets.filter { $0 < queuedAhead }.count
         queue.remove(atOffsets: IndexSet(offsets.map { $0 + index + 1 }))
@@ -918,6 +957,17 @@ final class PlayerController: ObservableObject {
     }
 
     func moveUpcoming(fromOffsets source: IndexSet, toOffset destination: Int) {
+        if ListenTogether.shared.inRoom {
+            // (`toOffset` counts the song itself, still in its place.)
+            guard let from = source.first, queue.indices.contains(from + index + 1) else { return }
+            let to = destination > from ? destination - 1 : destination
+            _ = ListenTogether.shared.takes(.move(from: from + index + 1, to: to + index + 1, videoID: queue[from + index + 1].videoId ?? ""))
+            return
+        }
+        moveHere(fromOffsets: source, toOffset: destination)
+    }
+
+    private func moveHere(fromOffsets source: IndexSet, toOffset destination: Int) {
         queue.move(fromOffsets: IndexSet(source.map { $0 + index + 1 }), toOffset: destination + index + 1)
         offerUpcoming()
     }
@@ -1029,6 +1079,21 @@ final class PlayerController: ObservableObject {
     }
 
     func pause() {
+        if !ListenTogether.shared.takes(.pause) { stopHere() }
+    }
+
+    /// A pause only this person wants (the sleep timer, headphones pulled out, the volume at zero, a preview):
+    /// in a room the others go on.
+    func pauseHere() {
+        if !ListenTogether.shared.pausesHere(true) { stopHere() }
+    }
+
+    /// After such a pause: in a room, back to where the others are.
+    func resumeHere() {
+        if !ListenTogether.shared.pausesHere(false) { startHere() }
+    }
+
+    private func stopHere() {
         stopMusicRecognitionForPlayback()
         endCrossfade()
         playWhenReady = false
@@ -1058,7 +1123,7 @@ final class PlayerController: ObservableObject {
     func reserveAudioForMusicRecognition(onStop: @escaping @MainActor () -> Void) -> UUID {
         stopMusicRecognitionForPlayback()
         let wasPlaying = playWhenReady && current != nil && !isRestoredSession
-        pause()
+        pauseHere()
         pausedForHeadphones = nil
         resetAutoMix()
         loadTask?.cancel()
@@ -1083,11 +1148,13 @@ final class PlayerController: ObservableObject {
         guard let reservation = recognitionAudio, reservation.id == id else { return }
         recognitionAudio = nil
         PreparedPlayback.shared.resumeAfterStartup()
-        guard resume, reservation.wasPlaying, reservation.mayResume,
-              requests.isCurrentQueue(reservation.queueGeneration),
+        guard resume, reservation.wasPlaying, reservation.mayResume else { return }
+        // (A room goes on meanwhile, whatever this player was at.)
+        if ListenTogether.shared.pausesHere(false) { return }
+        guard requests.isCurrentQueue(reservation.queueGeneration),
               requests.isCurrentLoad(reservation.loadGeneration),
               current?.id == reservation.trackID, index == reservation.index else { return }
-        self.resume()
+        startHere()
     }
 
     private func stopMusicRecognitionForPlayback() {
@@ -1101,8 +1168,9 @@ final class PlayerController: ObservableObject {
     /// The updater is about to quit the whole Mac app, including its menu-bar session. Persist
     /// playback before releasing every player and invalidate in-flight results before they return.
     func prepareForAppTermination() {
+        ListenTogether.shared.leave()
         stopMusicRecognitionForPlayback()
-        pause()
+        stopHere()
         saveQueueTask?.cancel()
         saveQueue()
         requests.replaceQueue()
@@ -1134,6 +1202,10 @@ final class PlayerController: ObservableObject {
     }
 
     func resume() {
+        if !ListenTogether.shared.takes(.play) { startHere() }
+    }
+
+    private func startHere() {
         guard current != nil else { return }
         stopMusicRecognitionForPlayback()
         pausedForHeadphones = nil
@@ -1160,6 +1232,7 @@ final class PlayerController: ObservableObject {
     }
 
     func next() {
+        if ListenTogether.shared.takes(.next) { return }
         stopMusicRecognitionForPlayback()
         // Counts as a skip for the recommendations if the song played less than 30 seconds.
         ListeningLog.shared.noteSkip()
@@ -1223,11 +1296,15 @@ final class PlayerController: ObservableObject {
     }
 
     func previous() {
+        if !ListenTogether.shared.takes(.previous) { goBack() }
+    }
+
+    private func goBack() {
         stopMusicRecognitionForPlayback()
         skipMixTask?.cancel()
         skipMixTask = nil
         if progress.currentTime > 3 || index == 0 {
-            seek(to: 0)
+            seekHere(to: 0)
         } else {
             index -= 1
             loadCurrent(reason: .skip)
@@ -1235,6 +1312,10 @@ final class PlayerController: ObservableObject {
     }
 
     func seek(to seconds: TimeInterval) {
+        if !ListenTogether.shared.takes(.seek(seconds)) { seekHere(to: seconds) }
+    }
+
+    private func seekHere(to seconds: TimeInterval) {
         recognitionAudio?.mayResume = false
         takenOver = nil
         if outgoingPlayer != nil { endCrossfade() }
@@ -1290,6 +1371,7 @@ final class PlayerController: ObservableObject {
     }
 
     func cycleRepeat() {
+        if ListenTogether.shared.forbids(always: true) { return }
         repeatMode = repeatMode.next
     }
 
@@ -1303,7 +1385,7 @@ final class PlayerController: ObservableObject {
         sleepTask = Task {
             await SleepFade.run(until: end, quiet: { PlaybackVolume.shared.quiet = $0 }, pause: {
                 self.sleepTimer = .off
-                self.pause()
+                self.pauseHere()
             })
         }
     }
@@ -2640,7 +2722,7 @@ final class PlayerController: ObservableObject {
             startupMetrics.itemReady(requests.loadGeneration)
             if let start = pendingStartTime {
                 pendingStartTime = nil
-                seek(to: start)
+                seekHere(to: start)
                 if start > 0.5 { takenOver = (item, start) }
             }
             updateNowPlayingInfo()
@@ -2718,8 +2800,9 @@ final class PlayerController: ObservableObject {
         failuresInARow += 1
         let failedIndex = index
         let generation = requests.loadGeneration
-        // Skip unplayable songs, but don't spin through a whole broken queue.
-        guard failuresInARow < 3, index + 1 < queue.count else { return }
+        // Skip unplayable songs, but don't spin through a whole broken queue. In someone else's room the song
+        // is only missed here: the others are listening to it.
+        guard failuresInARow < 3, index + 1 < queue.count, !ListenTogether.shared.follows else { return }
         Task {
             try? await Task.sleep(for: .seconds(1.5))
             guard self.requests.isCurrentLoad(generation), self.index == failedIndex,
@@ -2742,7 +2825,7 @@ final class PlayerController: ObservableObject {
             let generation = requests.loadGeneration
             advanceTask = Task {
                 // After an episode the queue simply ends: no radio of songs.
-                if self.autoRadio, self.current?.isPodcastEpisode != true { await self.extendQueue() }
+                if self.autoRadio, self.current?.isPodcastEpisode != true, !ListenTogether.shared.follows { await self.extendQueue() }
                 guard !Task.isCancelled, self.requests.isCurrentLoad(generation) else { return }
                 if self.index + 1 < self.queue.count {
                     self.index += 1
@@ -2750,7 +2833,9 @@ final class PlayerController: ObservableObject {
                 } else {
                     self.player.pause()
                     self.engine?.pause()
-                    self.seek(to: 0)
+                    // (A room has to know that nothing plays any more.)
+                    if self.isInRoom { self.playWhenReady = false }
+                    self.seekHere(to: 0)
                 }
             }
         }
@@ -2764,11 +2849,11 @@ final class PlayerController: ObservableObject {
         }
         if sleepTimer == .endOfTrack {
             sleepTimer = .off
-            pause()
+            pauseHere()
             return
         }
         guard repeatMode == .one, let track = current else { return advance() }
-        seek(to: 0)
+        seekHere(to: 0)
         scrobbler.begin(track)
         // Played again: another listen (until 1.37.0 the repeats added to the first one).
         ListeningLog.shared.start(track)
@@ -2887,7 +2972,7 @@ final class PlayerController: ObservableObject {
 
     /// The Mix of the playlist playing, when it is on: its transitions play, whatever the setting.
     private var playlistMix: PlaylistMix? {
-        guard let id = playlistContext, let mix = Library.shared.playlist(id)?.mix, mix.enabled,
+        guard !isInRoom, let id = playlistContext, let mix = Library.shared.playlist(id)?.mix, mix.enabled,
               AccountService.shared.unlocks(.playlistMix) else { return nil }
         return mix
     }
@@ -2895,8 +2980,10 @@ final class PlayerController: ObservableObject {
     /// The transitions that play: the setting, with a crossfade instead of AutoMix where AutoMix
     /// needs Premium and there is none.
     private var transitionSetting: SongTransition {
+        // (No device in a room may play a song's end over the next one's start: the others wouldn't be with it.)
+        if isInRoom { return .off }
         // Modalità serata is AutoMix pushed further: on, the transitions are AutoMix's whatever the setting.
-        TransitionRules.playing(chosen: Preferences.songTransitionSetting, partyOn: partyActive,
+        return TransitionRules.playing(chosen: Preferences.songTransitionSetting, partyOn: partyActive,
                                 autoMixUnlocked: AccountService.shared.unlocks(.autoMix))
     }
 
@@ -2927,8 +3014,8 @@ final class PlayerController: ObservableObject {
         (transitionSetting == .autoMix || playlistMix != nil) && (songTempo == 0 || onEngine)
     }
 
-    /// Modalità serata applies: turned on, and AutoMix unlocked (it is AutoMix pushed further).
-    var partyActive: Bool { UserDefaults.standard.bool(forKey: PartyMode.onKey) && AccountService.shared.unlocks(.autoMix) }
+    /// Modalità serata applies: turned on, and AutoMix unlocked (it is AutoMix pushed further), and not in a room.
+    var partyActive: Bool { !isInRoom && UserDefaults.standard.bool(forKey: PartyMode.onKey) && AccountService.shared.unlocks(.autoMix) }
 
     /// AutoMix's live transitions: the setting, or always while Modalità serata is on (its moments are
     /// the live mix's).
@@ -4055,7 +4142,7 @@ final class PlayerController: ObservableObject {
 
     /// Keeps the music going: when few songs are left, appends a radio based on the current one.
     private func extendQueueIfNeeded() {
-        guard autoRadio, queue.count - index <= 3, current?.isPodcastEpisode != true else { return }
+        guard autoRadio, queue.count - index <= 3, current?.isPodcastEpisode != true, !ListenTogether.shared.follows else { return }
         let generation = requests.queueGeneration
         Task {
             guard self.requests.isCurrentQueue(generation) else { return }
@@ -4528,14 +4615,14 @@ final class PlayerController: ObservableObject {
             }
         } else if let paused = pausedForHeadphones, Self.isAway(current), !playWhenReady,
                   Date.now.timeIntervalSince(paused) > 2, Date.now.timeIntervalSince(paused) < 30 * 60 {
-            resume()
+            resumeHere()
             action = String(localized: "ripresa")
         }
         noteRouteChange(reason, from: previous, to: current, action: action)
     }
 
     private func pauseForHeadphones() {
-        pause()
+        pauseHere()
         pausedForHeadphones = .now
     }
 
@@ -4564,6 +4651,9 @@ final class PlayerController: ObservableObject {
         UserDefaults.standard.set(text, forKey: Preferences.lastRouteChange)
     }
 
+    /// The system took the sound away from a room that was heard here.
+    private var interruptedRoom = false
+
     private func handleInterruption(_ note: Notification) {
         guard recognitionAudio == nil else { return }
         guard let rawType = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
@@ -4572,13 +4662,18 @@ final class PlayerController: ObservableObject {
             requestedSeek?.setPlaying(false, now: ProcessInfo.processInfo.systemUptime)
             stopPreparationWork()
             endCrossfade()
+            // A room, playing or not, does without this device until the sound is given back.
+            if let room = ListenTogether.shared.room.info, !room.pausedForMe { interruptedRoom = ListenTogether.shared.pausesHere(true) }
             engine?.interrupt()
             return
         }
+        let wasInRoom = interruptedRoom
+        interruptedRoom = false
         guard let rawOptions = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt,
-              AVAudioSession.InterruptionOptions(rawValue: rawOptions).contains(.shouldResume),
-              playWhenReady else { return }
-        resume()
+              AVAudioSession.InterruptionOptions(rawValue: rawOptions).contains(.shouldResume) else { return }
+        if wasInRoom, ListenTogether.shared.pausesHere(false) { return }
+        guard playWhenReady else { return }
+        startHere()
     }
 
     private func configureRemoteCommands(_ center: MPRemoteCommandCenter) {
@@ -5364,6 +5459,7 @@ private extension PlayerController {
     /// How the songs are heard: the tempo, the key lock and the key. An episode has a speed of its own, and
     /// always the voice's own pitch.
     var engineTone: EngineTone {
+        if isInRoom { return EngineTone(speed: 1, keepsPitch: keyLock) }
         if current?.isPodcastEpisode == true { return EngineTone(speed: episodeSpeed) }
         return EngineTone(speed: playbackRate, keepsPitch: keyLock, semitones: songKey)
     }
@@ -5424,6 +5520,7 @@ extension PlayerController {
 
     /// A loop on the beat of 1, 2, 4 or 8 bars of the playing song; the one playing, or nil, lets it go on.
     func setLoop(_ bars: Int?) {
+        if bars != nil, ListenTogether.shared.forbids(always: true) { return }
         loopTask?.cancel()
         loopTask = nil
         guard let bars, loopState != .playing(bars), onEngine, let track = current, !track.isPodcastEpisode else {
@@ -5438,6 +5535,175 @@ extension PlayerController {
             guard !Task.isCancelled, self.current?.id == track.id, self.loopState == .searching(bars) else { return }
             self.startLoop(of: bars)
         }
+    }
+}
+
+// MARK: Ascolta insieme
+
+/// The player as a room moves it (see `RoomBrain`): everything here is this device's alone, while what a person
+/// presses goes through `ListenTogether`, which asks the room.
+extension PlayerController: RoomOutput {
+    /// A room gets the songs to play, when there is one: a guest's as they will be heard, so that the holder's
+    /// player doesn't shuffle them again.
+    private func roomTakes(_ tracks: [Track], startAt start: Int, source: String, shuffled: Bool?) -> Bool {
+        guard ListenTogether.shared.follows else { return ListenTogether.shared.takes(.start(tracks, index: start)) }
+        guard tracks[start].videoId != nil else {
+            // Known only by its title and artist (recognized, from Last.fm): the others have to know which one it is.
+            Task {
+                let known = Library.shared.resolvedTrack(matching: tracks[start])
+                guard let found = known?.videoId == nil ? try? await InnerTube.shared.resolve(tracks[start]) : known, found.videoId != nil else {
+                    return ListenTogether.shared.say(PlayerError.unavailable.localizedDescription)
+                }
+                var list = tracks
+                list[start] = found
+                self.play(list, startAt: start, source: source, shuffled: shuffled)
+            }
+            return true
+        }
+        guard shuffled == true, tracks.count > 1 else { return ListenTogether.shared.takes(.start(tracks, index: start)) }
+        var rest = tracks
+        let chosen = rest.remove(at: start)
+        return ListenTogether.shared.takes(.start([chosen] + rest.shuffled(), index: 0))
+    }
+
+    /// A song is there to be heard, on either engine.
+    private var hasSound: Bool { onEngine ? engine?.song != nil : player.currentItem != nil }
+
+    func roomLook() -> RoomPlayback {
+        let place = pendingStartTime ?? takenOver?.at
+        let isPlayable = onEngine || player.currentItem?.status == .readyToPlay
+        let time = !hasSound ? progress.currentTime : onEngine ? engine?.time ?? 0 : player.currentTime().seconds - itemOffset
+        return RoomPlayback(tracks: queue, revision: roomRevision, index: index,
+                            position: max(0, place ?? (time.isFinite ? time : 0)), playing: playWhenReady,
+                            ready: hasSound && isPlayable && !isLoading && place == nil && (isSounding || !playWhenReady),
+                            duration: roomLength, failed: errorMessage != nil)
+    }
+
+    /// How long the playing song's file is heard, which is when the next one starts here; the catalogue's length
+    /// when the file's isn't known, or is one of YouTube's wrong ones (see `tick`).
+    private var roomLength: Double? {
+        let length = progress.duration
+        guard length > 0 else { return nil }
+        if onEngine {
+            let ends = engineEnd(length)
+            return ends.isKnown ? ends.end : length
+        }
+        guard let file = player.currentItem.map({ $0.duration.seconds - itemOffset }), file.isFinite, abs(file - length) < 3 else { return length }
+        return file
+    }
+
+    func roomLoad(_ tracks: [Track], index place: Int, position: Double, playing: Bool) {
+        guard tracks.indices.contains(place) else { return }
+        let look = roomLook()
+        let goesOn = look.current?.videoId == tracks[place].videoId && hasSound && !isLoading && !look.failed && abs(look.position - position) < 1.5
+        requests.replaceQueue()
+        advanceTask?.cancel()
+        if tracks.map(\.videoId) != queue.map(\.videoId) {
+            // The order is the room's; the playing song stays the one it is here.
+            var list = tracks
+            if goesOn, let current { list[place] = current }
+            shuffleEnabled = false
+            unshuffledUpcoming = []
+            playlistContext = nil
+            playedInQueue = []
+            queue = list
+            source = String(localized: "Ascolta insieme")
+        }
+        guard goesOn else {
+            failuresInARow = 0
+            index = place
+            queuedAhead = 0
+            loadRoomSong()
+            // (Loading means to play, and from the start.)
+            playWhenReady = playing
+            pendingStartTime = position > 0.05 ? position : nil
+            return
+        }
+        if index != place { index = place }
+        queuedAhead = 0
+        offerUpcoming()
+        if playing != playWhenReady { roomSetPlaying(playing) }
+    }
+
+    func roomSeek(to position: Double) { seekHere(to: max(0, position)) }
+
+    func roomSetPlaying(_ playing: Bool) {
+        if playing { startHere() } else { stopHere() }
+    }
+
+    func roomPerform(_ ask: RoomAsk) {
+        switch ask {
+        case .play: startHere()
+        case .pause: stopHere()
+        case .next: advance(reason: .skip)
+        case .previous: goBack()
+        case .seek(let position): seekHere(to: position)
+        case .jump(let place, _): jumpHere(to: place)
+        case .remove(let place, _):
+            guard queue.indices.contains(place), place != index else { return }
+            guard place < index else { return removeHere(atOffsets: IndexSet(integer: place - index - 1)) }
+            queue.remove(at: place)
+            index -= 1
+        case .move(let from, let to, _):
+            guard from > index, to > index, max(from, to) < queue.count, from != to else { return }
+            moveHere(fromOffsets: IndexSet(integer: from - index - 1), toOffset: to - index - 1 + (to > from ? 1 : 0))
+        case .add(let tracks): if current == nil { roomStart(tracks, at: 0) } else { insertLater(tracks) }
+        case .playNext(let tracks): if current == nil { roomStart(tracks, at: 0) } else { insertNext(tracks) }
+        case .start(let tracks, let first): roomStart(tracks, at: first)
+        }
+    }
+
+    /// The music a guest chose, on the player of who holds the room.
+    private func roomStart(_ tracks: [Track], at first: Int) {
+        guard tracks.indices.contains(first) else { return }
+        requests.replaceQueue()
+        advanceTask?.cancel()
+        shuffleEnabled = false
+        unshuffledUpcoming = []
+        playlistContext = nil
+        playedInQueue = []
+        queue = tracks
+        index = first
+        queuedAhead = 0
+        source = String(localized: "Ascolta insieme")
+        failuresInARow = 0
+        loadRoomSong()
+    }
+
+    /// The song at `index`; not while the microphone is in use for "Che canzone è?": the one before it is let go,
+    /// and the room's is loaded once the sound is given back.
+    private func loadRoomSong() {
+        if recognitionAudio != nil {
+            itemStatus = nil
+            player.replaceCurrentItem(with: nil)
+            leaveEngine()
+        }
+        loadCurrent()
+    }
+
+    func roomEntered() {
+        guard !isInRoom else { return }
+        // A mix under way or prepared, a loop, another speed: all that would part the devices.
+        skipMixTask?.cancel()
+        skipMixTask = nil
+        endCrossfade()
+        dropLiveSpeed()
+        setLoop(nil)
+        isInRoom = true
+        roomRevision += 1
+        repeatOutsideRoom = repeatMode
+        repeatMode = .off
+        follow(with: nil)
+        applyTransitionPreference()
+        applyRate()
+    }
+
+    func roomLeft() {
+        guard isInRoom else { return }
+        isInRoom = false
+        repeatMode = repeatOutsideRoom
+        applyRate()
+        applyTransitionPreference()
     }
 }
 

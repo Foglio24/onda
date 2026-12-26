@@ -8,6 +8,9 @@ struct TempoView: View {
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
     @AppStorage(Preferences.audioEngine) private var audioEngine: AudioEngineKind = .apple
     @Environment(\.interfaceStyle) private var style
+    @ObservedObject private var together = ListenTogether.shared
+    /// A room plays at the songs' own tempo, with nothing done to them: the devices wouldn't stay together.
+    private var inRoom: Bool { together.state.info != nil }
 
     /// Onda draws the panel in its own way: its sea behind, round cards, the fader on the wave's colours.
     private var onda: Bool { style == .onda }
@@ -40,73 +43,11 @@ struct TempoView: View {
 
     private var list: some View {
         List {
-            Section {
-                VStack(spacing: 10) {
-                    header
-                    HStack(spacing: 18) {
-                        // Back to the song's own tempo.
-                        Button { player.setSongTempo(0) } label: {
-                            Image(systemName: player.songTempo == 0 ? "circle.fill" : "circle")
-                                .font(.system(size: 12))
-                                .foregroundStyle(onda && player.songTempo == 0 ? tint : Color.primary)
-                                .frame(width: 44, height: 44)
-                        }
-                        .accessibilityLabel(Text("Reimposta"))
-                        TempoFader(value: player.songTempo, limit: player.tempoLimit, onda: onda) { player.setSongTempo($0) }
-                            .frame(width: 150, height: 230)
-                        // The key lock: the note lit while voices keep their pitch.
-                        Button { player.setKeyLock(!player.keyLock) } label: {
-                            Image(systemName: "music.note")
-                                .font(.title2)
-                                .foregroundStyle(player.keyLock ? tint : Color.secondary)
-                                .frame(width: 44, height: 44)
-                        }
-                        .accessibilityLabel(Text("Blocca tonalità"))
-                        .accessibilityAddTraits(player.keyLock ? .isSelected : [])
-                    }
-                    .buttonStyle(.plain)
-                    HStack(spacing: 48) {
-                        Button { player.setSongTempo(player.songTempo - 0.001) } label: {
-                            Image(systemName: "minus").font(.title2.weight(.semibold)).frame(width: 52, height: 36)
-                                .background(onda ? ClassicPalette.pill : Color.clear, in: .capsule)
-                        }
-                        Button { player.setSongTempo(player.songTempo + 0.001) } label: {
-                            Image(systemName: "plus").font(.title2.weight(.semibold)).frame(width: 52, height: 36)
-                                .background(onda ? ClassicPalette.pill : Color.clear, in: .capsule)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-                // The fader and its buttons the same way round in every language.
-                .environment(\.layoutDirection, .leftToRight)
-                .sensoryFeedback(.selection, trigger: player.songTempo == 0)
-                .listRowBackground(cardColor)
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Accelera o rallenta i brani fino al \(player.tempoLimit.formatted(.percent)), come il cursore del tempo di un'app da DJ. Resta così per tutti i brani finché non lo reimposti; i podcast hanno la loro velocità.")
-                    if audioEngine == .seaglass {
-                        Text("Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo.")
-                    } else {
-                        Text("Con il tempo cambiato, AutoMix e la dissolvenza si fermano: i brani si susseguono senza mix.")
-                    }
-                }
+            if inRoom {
+                Section { Label("Non disponibile in una stanza.", systemImage: "person.2.fill") }
+                    .listRowBackground(cardColor)
             }
-            Section {
-                Toggle(isOn: Binding(get: { player.keyLock }, set: { player.setKeyLock($0) })) {
-                    Label("Blocca tonalità", systemImage: "music.note")
-                }
-                .tint(onda ? tint : nil)
-                .listRowBackground(cardColor)
-            } footer: {
-                Text("La voce resta alla sua altezza a qualsiasi tempo. Disattivato, cambia con il tempo come su un giradischi: più veloce è più acuta, più lenta è più grave.")
-            }
-            if audioEngine == .seaglass {
-                loops
-                key
-                effects
-            }
+            Group { content }.disabled(inRoom)
         }
         .scrollContentBackground(onda ? .hidden : .automatic)
         .background { if onda { FlatBackground() } }
@@ -115,6 +56,76 @@ struct TempoView: View {
         // Measured for each song while the panel is open, and again once a song's stream is in (a
         // song just started has no audio to measure yet).
         .task(id: "\(player.current?.id ?? "")|\(player.streamInfo ?? "")") { player.measureSongBPM() }
+    }
+
+    @ViewBuilder private var content: some View {
+        Section {
+            VStack(spacing: 10) {
+                header
+                HStack(spacing: 18) {
+                    // Back to the song's own tempo.
+                    Button { player.setSongTempo(0) } label: {
+                        Image(systemName: player.songTempo == 0 ? "circle.fill" : "circle")
+                            .font(.system(size: 12))
+                            .foregroundStyle(onda && player.songTempo == 0 ? tint : Color.primary)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel(Text("Reimposta"))
+                    TempoFader(value: player.songTempo, limit: player.tempoLimit, onda: onda) { player.setSongTempo($0) }
+                        .frame(width: 150, height: 230)
+                    // The key lock: the note lit while voices keep their pitch.
+                    Button { player.setKeyLock(!player.keyLock) } label: {
+                        Image(systemName: "music.note")
+                            .font(.title2)
+                            .foregroundStyle(player.keyLock ? tint : Color.secondary)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel(Text("Blocca tonalità"))
+                    .accessibilityAddTraits(player.keyLock ? .isSelected : [])
+                }
+                .buttonStyle(.plain)
+                HStack(spacing: 48) {
+                    Button { player.setSongTempo(player.songTempo - 0.001) } label: {
+                        Image(systemName: "minus").font(.title2.weight(.semibold)).frame(width: 52, height: 36)
+                            .background(onda ? ClassicPalette.pill : Color.clear, in: .capsule)
+                    }
+                    Button { player.setSongTempo(player.songTempo + 0.001) } label: {
+                        Image(systemName: "plus").font(.title2.weight(.semibold)).frame(width: 52, height: 36)
+                            .background(onda ? ClassicPalette.pill : Color.clear, in: .capsule)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            // The fader and its buttons the same way round in every language.
+            .environment(\.layoutDirection, .leftToRight)
+            .sensoryFeedback(.selection, trigger: player.songTempo == 0)
+            .listRowBackground(cardColor)
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Accelera o rallenta i brani fino al \(player.tempoLimit.formatted(.percent)), come il cursore del tempo di un'app da DJ. Resta così per tutti i brani finché non lo reimposti; i podcast hanno la loro velocità.")
+                if audioEngine == .seaglass {
+                    Text("Con il Motore Seaglass AutoMix e la dissolvenza continuano a qualsiasi tempo.")
+                } else {
+                    Text("Con il tempo cambiato, AutoMix e la dissolvenza si fermano: i brani si susseguono senza mix.")
+                }
+            }
+        }
+        Section {
+            Toggle(isOn: Binding(get: { player.keyLock }, set: { player.setKeyLock($0) })) {
+                Label("Blocca tonalità", systemImage: "music.note")
+            }
+            .tint(onda ? tint : nil)
+            .listRowBackground(cardColor)
+        } footer: {
+            Text("La voce resta alla sua altezza a qualsiasi tempo. Disattivato, cambia con il tempo come su un giradischi: più veloce è più acuta, più lenta è più grave.")
+        }
+        if audioEngine == .seaglass {
+            loops
+            key
+            effects
+        }
     }
 
     // MARK: Motore Seaglass

@@ -36,13 +36,13 @@ final class VolumeWatcher {
         let player = PlayerController.shared
         switch gate.changed(to: value, playing: player.isPlaying, now: ProcessInfo.processInfo.systemUptime) {
         case .pause:
-            player.pause()
+            player.pauseHere()
             // The pause lets the audio session go, and without one the system doesn't say when the volume
             // is raised. In the background the app is suspended soon after pausing: there it stays paused.
             if !ProcessInfo.processInfo.isMacCatalystApp, UIApplication.shared.applicationState == .active {
                 try? AVAudioSession.sharedInstance().setActive(true)
             }
-        case .resume: player.resume()
+        case .resume: player.resumeHere()
         case .none: break
         }
     }

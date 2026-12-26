@@ -5,6 +5,7 @@ import UIKit
 struct SettingsView: View {
     @EnvironmentObject private var lastfm: LastFM
     @ObservedObject private var listenBrainz = ListenBrainz.shared
+    @ObservedObject private var together = ListenTogether.shared
     @EnvironmentObject private var library: Library
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var updater: AppUpdater
@@ -45,6 +46,11 @@ struct SettingsView: View {
                         SettingsRow("Testi", symbol: "quote.bubble.fill", tint: .purple,
                                     value: translateLyrics && account.unlocks(.lyricsTranslation)
                                         ? String(localized: "Tradotti") : nil)
+                    }
+                    if account.isAvailable {
+                        NavigationLink { ListenTogetherView() } label: {
+                            SettingsRow("Ascolta insieme", symbol: "person.2.fill", tint: .green, value: together.state.info?.code)
+                        }
                     }
                 }
                 .classicSettingsSection(classic)

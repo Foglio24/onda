@@ -288,7 +288,7 @@ struct AccountSettingsView: View {
 }
 
 /// The account's initial in a circle, or a person when signed out.
-private struct AccountAvatar: View {
+struct AccountAvatar: View {
     let name: String?
     let size: CGFloat
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink

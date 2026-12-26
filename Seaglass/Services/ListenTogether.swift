@@ -1,0 +1,193 @@
+import Combine
+import Foundation
+
+/// "Ascolta insieme" in this app: the room, joined to the player. In a room the player's buttons go through here
+/// (`takes`), the app's as the lock screen's and the headphones': on a guest's device they ask the holder's app,
+/// which is the one everyone follows.
+@MainActor
+final class ListenTogether: ObservableObject {
+    static let shared = ListenTogether()
+
+    let room: Room
+    /// The room as the screens show it.
+    @Published private(set) var state = RoomState()
+    /// A room to join, from a link: the app asks first.
+    @Published private(set) var invitation: Invitation?
+    /// A short message for whichever screen is open; it goes away by itself.
+    @Published private(set) var notice: String?
+
+    struct Invitation: Identifiable, Equatable {
+        let code: String
+        var id: String { code }
+    }
+
+    /// The room's page is open somewhere: it says itself why the last room ended.
+    var pagesOpen = 0
+
+    private var noticeTask: Task<Void, Never>?
+    private var watching: AnyCancellable?
+
+    private init() {
+        // (Without the account service in the build there are no rooms, and nothing that opens one.)
+        room = Room(origin: AccountService.shared.origin ?? URL(fileURLWithPath: "/"), output: PlayerController.shared, line: LaunchScene.roomLine)
+        room.onRefused = { [weak self] in self?.refused($0) }
+        watching = room.$state.sink { [weak self] in self?.tell($0) }
+    }
+
+    /// The room as it is now; why it ended is said once, wherever the user is.
+    private func tell(_ new: RoomState) {
+        let ended = new.end != nil && new.end != state.end
+        state = new
+        guard ended else { return }
+        Task {
+            guard self.pagesOpen == 0, let message = self.state.end?.message else { return }
+            self.say(message)
+            self.forget()
+        }
+    }
+
+    var inRoom: Bool { room.info != nil }
+    /// Someone else holds the room: this player plays what theirs does.
+    var follows: Bool { room.info.map { !$0.holds } ?? false }
+
+    // MARK: In and out
+
+    /// The name the others see: the one typed last, or to begin with the account's first name.
+    var name: String {
+        let typed = UserDefaults.standard.string(forKey: Preferences.roomName) ?? ""
+        return typed.isEmpty ? AccountService.shared.details?.profile?.firstName?.trimmingCharacters(in: .whitespaces) ?? "" : typed
+    }
+
+    func open(name: String) {
+        keep(name)
+        room.open(name: name)
+    }
+
+    func join(_ code: String, name: String) {
+        keep(name)
+        room.join(code, name: name)
+    }
+
+    private func keep(_ name: String) {
+        UserDefaults.standard.set(name.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Preferences.roomName)
+    }
+
+    func leave() { room.leave() }
+    func close() { room.close() }
+    func setOpen(_ open: Bool) { room.setOpen(open) }
+    func forget() { room.forget() }
+
+    /// A room's link was opened (`seaglass://r/<code>`): nothing is joined by a link alone.
+    func invite(_ link: URL) -> Bool {
+        guard link.scheme == "seaglass", link.host() == "r", let code = RoomMessages.code(in: link.absoluteString) else { return false }
+        if room.info?.code != code { invitation = Invitation(code: code) }
+        return true
+    }
+
+    func closeInvitation() { invitation = nil }
+
+    // MARK: The player's buttons
+
+    /// True when the room took `ask`, so the player has nothing to do by itself.
+    func takes(_ ask: RoomAsk) -> Bool {
+        guard let info = room.info else { return false }
+        if info.holds, case .start = ask {
+            // The holder plays something else: that's what the room plays now.
+            room.takeOver()
+            return false
+        }
+        if !room.ask(ask) { say(cantChoose(ask)) }
+        return true
+    }
+
+    /// True, and says so, when what was pressed would part the devices (`always`), or isn't a guest's to change.
+    func forbids(always: Bool = false) -> Bool {
+        guard let info = room.info else { return false }
+        if always {
+            say(String(localized: "Non disponibile in una stanza."))
+        } else if !info.holds {
+            say(String(localized: "Lo sceglie chi tiene la stanza."))
+        } else if info.pausedForMe {
+            say(String(localized: "In pausa solo per te: gli altri continuano."))
+        } else {
+            return false
+        }
+        return true
+    }
+
+    /// A pause that is only this person's (a phone call, the sleep timer, the volume at zero): the others go on.
+    /// False outside a room.
+    func pausesHere(_ paused: Bool) -> Bool {
+        guard inRoom else { return false }
+        room.pauseForMe(paused)
+        return true
+    }
+
+    private func cantChoose(_ ask: RoomAsk) -> String {
+        guard let info = room.info else { return "" }
+        if !info.connected { return String(localized: "Connessione alla stanza persa: sto riprovando.") }
+        if !info.mayChoose { return String(localized: "In questa stanza la musica la sceglie solo \(info.hostName).") }
+        switch ask {
+        case .add, .playNext, .start: return String(localized: "I file del dispositivo non si possono ascoltare insieme.")
+        default: return String(localized: "Non disponibile in una stanza.")
+        }
+    }
+
+    private func refused(_ code: String) {
+        switch code {
+        case "host_away": say(String(localized: "\(room.info?.hostName ?? "") ha perso la connessione: riprova tra poco."))
+        case "not_open": say(cantChoose(.play))
+        default: break
+        }
+    }
+
+    // MARK: Notices
+
+    func say(_ text: String) {
+        guard !text.isEmpty else { return }
+        notice = text
+        noticeTask?.cancel()
+        noticeTask = Task {
+            try? await Task.sleep(for: .seconds(3.5))
+            if !Task.isCancelled { self.notice = nil }
+        }
+    }
+
+    func closeNotice() { notice = nil }
+}
+
+extension RoomEnd {
+    /// Why a room ended, in words; nil when there's nothing to say (the user left it).
+    var message: String? {
+        switch self {
+        case .left: nil
+        case .closed: String(localized: "La stanza è stata chiusa.")
+        case .expired, .notFound: String(localized: "Questa stanza non c'è più: chiedi un nuovo link.")
+        case .lost: String(localized: "Connessione alla stanza persa.")
+        case .elsewhere: String(localized: "Ora sei nella stanza da un'altra finestra o un altro dispositivo.")
+        case .full: String(localized: "Questa stanza è al completo.")
+        case .update: String(localized: "Per entrare serve l'ultima versione di Seaglass.")
+        case .busy: String(localized: "Troppi tentativi: riprova tra qualche minuto.")
+        case .unavailable: String(localized: "Le stanze non sono disponibili in questo momento: riprova più tardi.")
+        case .offline: String(localized: "Connessione non riuscita. Controlla la rete e riprova.")
+        }
+    }
+}
+
+extension RoomInfo {
+    /// The room in one line: what matters most of how it is.
+    var line: String {
+        let others = people.filter { $0.here && $0.id != me }
+        if !connected { return String(localized: "Connessione alla stanza persa: sto riprovando.") }
+        if pausedForMe { return String(localized: "In pausa solo per te: gli altri continuano.") }
+        if onlyHere {
+            return holds ? String(localized: "Questo brano è un file del tuo dispositivo: gli altri non lo sentono.")
+                : String(localized: "\(hostName) ascolta un file del suo dispositivo.")
+        }
+        switch others.count {
+        case 0: return String(localized: "Stanza aperta: manda il link per ascoltare insieme.")
+        case 1: return String(localized: "Ascolti insieme a \(others[0].name).")
+        default: return String(localized: "Ascoltate insieme in \(others.count + 1).")
+        }
+    }
+}
