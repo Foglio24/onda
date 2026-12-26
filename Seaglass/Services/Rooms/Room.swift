@@ -142,6 +142,9 @@ final class Room: ObservableObject {
 
     var info: RoomInfo? { brain.info }
 
+    /// See `RoomBrain.serviceTime`.
+    var serviceTime: Double? { brain.serviceTime(here: Self.here) }
+
     /// See `RoomBrain.ask`.
     func ask(_ ask: RoomAsk) -> Bool {
         defer { changed() }

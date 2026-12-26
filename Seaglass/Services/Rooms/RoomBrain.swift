@@ -563,6 +563,9 @@ final class RoomBrain {
         return Place(index: index, position: position, guessed: index != now.index)
     }
 
+    /// The service's time as it is believed here, in milliseconds: Tools/RoomScene measures how right that is.
+    func serviceTime(here: Double) -> Double? { clock.now(here: here) }
+
     /// Where in its song `now` is at `time`.
     private func at(_ now: RoomNow, _ time: Double) -> Double { now.position + (now.playing ? max(0, time - now.at) / 1000 : 0) }
 

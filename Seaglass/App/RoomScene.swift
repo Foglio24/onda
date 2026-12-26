@@ -198,11 +198,16 @@ extension LaunchScene {
             }
             return condition()
         }
-        /// How far the player is from the room; nil when they aren't at the same song, or one plays without the other.
+        /// How far the room's time as the app believes it is from the real one, in seconds. An answer that takes longer than
+        /// its question can't be told from the other way round, on any network; here it is this Mac, when it is busy, that
+        /// answers late (0.04 s, once). The place the app keeps is moved by as much, and no jump would put that right.
+        func clockError() -> Double { together.room.serviceTime.map { ($0 - room.time) / 1000 } ?? 0 }
+        /// How far the player is from the room, by the app's clock; nil when they aren't at the same song, or one plays
+        /// without the other.
         func drift() -> Double? {
             let look = player.roomLook()
             guard let place = room.place, look.index == place.index, look.playing == place.playing, look.ready else { return nil }
-            return look.position - place.position
+            return look.position - place.position - (place.playing ? clockError() : 0)
         }
         /// Within `seconds` the player is with the room, for two seconds on end (it may be put right more than once at
         /// first, each time more exactly), and then stays there for `calm` without another jump.
@@ -223,17 +228,18 @@ extension LaunchScene {
             let took = since.map { ($0 - start) / .seconds(1) }
             // (A jump is told by the player's own time: the readings of both waver by 0.03 s, and the least it jumps
             // is `RoomSync.near`.)
-            var most = 0.0, jumps = 0, last: Double?, lost = 0
+            var most = 0.0, jumps = 0, last: Double?, lost = 0, wrong = 0.0
             let from = ContinuousClock.now
             while ContinuousClock.now - from < .seconds(calm) {
                 if let now = drift() { most = max(most, abs(now)) } else { lost += 1 }
+                wrong = max(wrong, abs(clockError()))
                 let own = player.roomLook().position - (ContinuousClock.now - from) / .seconds(1)
                 if let last, abs(own - last) > 0.05 { jumps += 1 }
                 last = own
                 await wait(0.05)
             }
-            print("room-drift: \(text): \(number(most)) s at most, \(jumps) jumps, \(lost) times elsewhere, settled in \(number(took)) s")
-            let stayed = took != nil && most < 0.12 && jumps == 0 && lost == 0
+            print("room-drift: \(text): \(number(most)) s at most, \(jumps) jumps, \(lost) times elsewhere, settled in \(number(took)) s, the clock \(number(wrong)) s wrong")
+            let stayed = took != nil && most < 0.12 && jumps == 0 && lost == 0 && wrong < 0.08
             if !stayed { print("room-drift: its first readings, 0.03 s apart: \(seen.joined(separator: " "))") }
             expect(stayed, text)
         }
