@@ -54,7 +54,7 @@ Messages are JSON with a `type`. `v` is 1: another version is told to update.
 - To the server: `hello {v, name, key?}`, `time {id}`, `now {index, position, playing, at, queue?}` (holder),
   `ask {do, …}`, `settings {open}` (holder), `leave`, `close` (holder). `ping` as plain text gets `pong` without waking the room.
 - From the server: `welcome {v, you, key, time, room}`, `time {id, time}`, `people {host, open, people}`,
-  `now {rev, index, position, playing, at, queue?}`, `ask {from, do, …}` (to the holder), `closed {reason}`, `error {code}`.
+  `now {rev, index, position, playing, at, queue?}`, `ask {by, do, …}` (to the holder), `closed {reason}`, `error {code}`.
 
 `position` is in seconds at the server's time `at` (milliseconds), so a message that arrives late still says the right place.
 `ask`'s `do` is one of `play`, `pause`, `next`, `previous`, `seek {position}`, `jump {index, videoId}`, `add {tracks}`,
@@ -75,12 +75,14 @@ updated, which drops everyone at once). After that the holder's place goes to th
 `room/` is the same Kotlin on Android and Windows, and the same in Swift:
 
 - **RoomClock**: the server's time from a few `time` exchanges on connecting (the quickest answer wins), over the device's monotonic clock.
-- **RoomSync**: pure rules. Given where the song should be and where it is: nothing under 40 ms; up to 1 second, the speed
-  changes by at most 2 % (its pitch kept) until it is within 15 ms; beyond, or just after a song is loaded, one jump. After a jump, three
+- **RoomSync**: pure rules. Given where the song should be and where it is: nothing under 30 ms; up to half a second, the speed
+  changes by 2 to 4 % (its pitch kept) until it is within 15 ms; beyond, or just after a song is loaded, one jump. After a jump, three
   seconds without another, and what the jump itself took is learned for the next. So a slow connection can't make it jump over and over.
 - **RoomMessages**: reading and writing messages, with the limits above.
-- **RoomSession**: the connection: hello, clock, keepalive every 30 seconds, coming back (1, 2, 4… 30 seconds, for 10 minutes).
-- **Room**: joins these to the player. Lives with playback, not with a screen; leaving, or closing the app, ends it.
+- **RoomBrain**: the room on this device, without threads or a clock of its own (so whole rooms are checked in a simulation): the
+  connection (hello, clock, keepalive every 30 seconds, coming back after 1, 2, 4… 30 seconds, for 10 minutes), saying what plays when
+  this device holds the room, following when another does.
+- **Room**: joins it to a real connection and to the player. Lives with playback, not with a screen; leaving, or closing the app, ends it.
 
 The holder's device says where it is when something changes (song, pause, jump, queue) and when its own place strays from what it said by over 150 ms
 (it had to load). Everyone else plays the same queue by themselves, so songs follow without a gap, and adjusts.

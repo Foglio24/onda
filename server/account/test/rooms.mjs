@@ -134,10 +134,13 @@ const parts = {
     // Asking the holder.
     bruno.say({ type: "ask", do: "seek", position: 42 });
     const asked = await anna.hear("ask");
-    check(asked?.from === 2 && asked.do === "seek" && asked.position === 42, "a guest asks, the holder's app does", asked);
+    check(asked?.by === 2 && asked.do === "seek" && asked.position === 42, "a guest asks, the holder's app does", asked);
     bruno.say({ type: "ask", do: "add", tracks: [song("e"), song("f", { artwork: "javascript:alert(1)" })], anything: "else" });
     const added = await anna.hear("ask");
     check(added?.tracks?.length === 2 && added.tracks[1].artwork === undefined && added.anything === undefined, "songs to add are checked too", added);
+    bruno.say({ type: "ask", do: "move", from: 0, to: 2, videoId: queue[0].videoId });
+    const moved = await anna.hear("ask");
+    check(moved?.by === 2 && moved.from === 0 && moved.to === 2, "a move says from where to where, and who asks", moved);
     for (const bad of [{ do: "explode" }, { do: "seek" }, { do: "seek", position: "1" }, { do: "jump", index: -1, videoId: queue[0].videoId }, { do: "jump", index: 0 }, { do: "add", tracks: [] },
       { do: "start", tracks: [song("a")], index: 1 }]) {
       bruno.say({ type: "ask", ...bad });
