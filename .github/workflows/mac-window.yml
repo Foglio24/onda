@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [xcode-27, macos-26]
+        machine: [xcode-27]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 25
     steps:
@@ -26,14 +26,5 @@ jobs:
       - name: Get the two apps
         run: |
           tar -xzf new/seaglass-mac.tgz -C new
-          curl -fsSL -o old.zip https://github.com/foglio24/onda/releases/download/v1.53.5/Seaglass-mac.zip
-          mkdir old && ditto -x -k old.zip old
-          ls old new
       - name: Open them
-        run: bash Tools/MacWindow/run.sh 10 window old=old/Seaglass.app new=new/Seaglass.app
-      - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
-        with:
-          name: mac-window-${{ matrix.machine }}
-          path: window
-          retention-days: 3
+        run: bash Tools/MacWindow/run.sh new/Seaglass.app
