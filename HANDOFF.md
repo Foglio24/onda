@@ -921,7 +921,8 @@ the owner asked, on 2026-12-23, for one release with everything (1.52.0). It is 
   **It isn't what the friend of the owner's had with Opus**: at "Alta" the songs reached their end (the owner, 2026-12-26). The likeliest
   cause is Opus on a slow line: after the first range (128 KB, 7 s, for a song made ready; else 512 KB, 26 s) `OpusStream` asked for four
   1 MB ranges at once, each heard only once whole, so below about 5 Mbit/s (1.3) the music ran out before any was in; after 8 s of
-  silence AAC took over. Reproduced against a slow local server, not seen on that phone: "Ultimo ripiego su AAC" in Diagnostica would
+  silence AAC took over. Reproduced on a Mac against a slow local server (600 KB/s for a song that takes 359: 5 to 6.6 s of silence
+  before the fix, none after), not seen on that phone: "Ultimo ripiego su AAC" in Diagnostica would
   tell (empty brackets: a slow line; 403: cut). Fixed in 1.53.7 (`StreamLead`, one range at a time, played as it comes).
   Android reads one range at a time as it comes and never had it; Windows starts late on such a line (four pieces of 512 KB together
   before the first sound) but then goes on: read in the code, not measured.
