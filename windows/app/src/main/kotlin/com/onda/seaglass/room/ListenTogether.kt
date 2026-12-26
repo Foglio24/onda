@@ -2,6 +2,7 @@ package com.onda.seaglass.room
 
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.audio.Player
+import com.onda.seaglass.cast.Cast
 import com.onda.seaglass.core.Http
 import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
@@ -93,13 +94,20 @@ object ListenTogether {
 
     fun open(name: String) {
         Prefs.roomName.value = name.trim()
-        scope.launch { room.open(name) }
+        scope.launch {
+            // The music comes back here first: a room and a Google Cast device exclude each other.
+            Cast.disconnect()
+            room.open(name)
+        }
     }
 
     /** [listens]: the music is heard here too; otherwise only on the device of who holds the room. */
     fun join(code: String, name: String, listens: Boolean = true) {
         Prefs.roomName.value = name.trim()
-        scope.launch { room.join(code, name, listens) }
+        scope.launch {
+            Cast.disconnect()
+            room.join(code, name, listens)
+        }
     }
 
     fun setListens(listens: Boolean) {

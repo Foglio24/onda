@@ -259,6 +259,7 @@ object AppUpdater {
         installerStarted = true
         // The installer replaces the Bluetooth helper too: it must be over by then.
         runCatching { ListenTogether.closeRadio() }
+        runCatching { com.onda.seaglass.cast.Cast.shutdown() }
         val arguments = mutableListOf(ready.file.absolutePath, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/SEAGLASSUPDATE=1")
         if (background) arguments += "/SEAGLASSBACKGROUND"
         ProcessBuilder(arguments).inheritIO().start()

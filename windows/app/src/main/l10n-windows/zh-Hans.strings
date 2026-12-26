@@ -289,3 +289,13 @@
 "Persone nella stanza: %lld" = "房间里的人数：%lld";
 "Entra" = "加入";
 "Non ora" = "以后再说";
+"Ascolta su" = "在此设备播放";
+"Questo computer" = "这台电脑";
+"Cerco dispositivi Google Cast…" = "正在查找 Google Cast 设备…";
+"Nessun dispositivo Google Cast trovato: dev'essere acceso e sulla tua stessa rete." = "未找到 Google Cast 设备：设备需要已开机，并与你在同一网络中。";
+"Impossibile collegarsi a %@." = "无法连接到 %@。";
+"%@ non è più collegato: la musica è in pausa qui." = "%@ 已断开连接：音乐在这里已暂停。";
+"In ascolto su %@" = "正在 %@ 上播放";
+"I file del dispositivo non si possono trasmettere." = "无法投放设备上的文件。";
+"Non disponibile su un dispositivo Google Cast." = "在 Google Cast 设备上不可用。";
+"Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "在 Google Cast 设备上，歌曲切换不使用 AutoMix 或交叉淡入淡出，也没有均衡器、卡拉 OK 和音量均衡，并以正常速度播放。";

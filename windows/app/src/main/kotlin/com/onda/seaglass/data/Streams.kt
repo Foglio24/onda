@@ -87,6 +87,22 @@ object Streams {
             lastPlayed[videoId] = it.rendition
             return it
         }
+        val json = playable(videoId)
+        val renditions = parse(json)
+        val chosen = choose(renditions, quality) ?: throw NoStreamException()
+        val loudness = loudness(json)
+        val resolved = Resolved(chosen, System.currentTimeMillis() + (lifetime(json) * 1000).toLong(), loudness)
+        cache[key] = resolved
+        lastPlayed[videoId] = chosen
+        if (loudness != null) {
+            loudnessByVideo[videoId] = loudness
+            onLoudness?.invoke(videoId)
+        }
+        return resolved
+    }
+
+    /** YouTube's answer about a song it lets play. */
+    private suspend fun playable(videoId: String): JSONObject {
         val stored = Prefs.visitorData
         var json = request(videoId, stored)
         if (!isPlayable(json)) {
@@ -97,20 +113,28 @@ object Streams {
             json = request(videoId, fresh)
         }
         if (!isPlayable(json)) throw NoStreamException(refusal(json))
-        val renditions = parse(json)
-        val chosen = choose(renditions, quality) ?: throw NoStreamException()
-        val loudness = loudness(json)
-        // Links are signed for about six hours; keep a margin.
-        val lifetime = J.value(json, "streamingData", "expiresInSeconds").toString().toDoubleOrNull() ?: 21_600.0
-        val resolved = Resolved(chosen, System.currentTimeMillis() + (maxOf(3_600.0, lifetime - 1_800) * 1000).toLong(), loudness)
-        cache[key] = resolved
-        lastPlayed[videoId] = chosen
-        if (loudness != null) {
-            loudnessByVideo[videoId] = loudness
-            onLoudness?.invoke(videoId)
-        }
-        return resolved
+        return json
     }
+
+    /** How long, in seconds, the links of an answer are good for: they're signed for about six hours; keep a margin. */
+    private fun lifetime(json: JSONObject): Double {
+        val seconds = J.value(json, "streamingData", "expiresInSeconds").toString().toDoubleOrNull() ?: 21_600.0
+        return maxOf(3_600.0, seconds - 1_800)
+    }
+
+    /**
+     * A link for a Google Cast device, which gets the song by itself, and how many seconds it's good for. A new one each
+     * time (the device keeps it for as long as the song), and apart from what this player keeps about its own.
+     */
+    suspend fun forCast(videoId: String): Pair<Rendition, Double> {
+        val json = playable(videoId)
+        val chosen = chooseForCast(parse(json), AudioQuality.of(Prefs.quality.value)) ?: throw NoStreamException()
+        return chosen to lifetime(json)
+    }
+
+    /** AAC, which every Cast device plays, at the quality chosen; Opus only when there's nothing else. */
+    fun chooseForCast(renditions: List<Rendition>, quality: AudioQuality): Rendition? =
+        choose(renditions.filter { it.isAac }, quality) ?: choose(renditions.filter { it.isOpus }, quality)
 
     /**
      * The rendition for [quality], as the iPhone app chooses: "Massima" is AAC 256 kbps when YouTube

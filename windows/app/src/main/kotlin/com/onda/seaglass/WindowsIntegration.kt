@@ -2,6 +2,7 @@ package com.onda.seaglass
 
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.audio.Player
+import com.onda.seaglass.cast.Cast
 import com.onda.seaglass.core.Log
 import com.onda.seaglass.core.Paths
 import com.onda.seaglass.core.Prefs
@@ -84,6 +85,7 @@ object WindowsIntegration {
     fun quit() {
         if (Prefs.autoUpdate.value) runCatching { AppUpdater.installNow() }
         runCatching { ListenTogether.shutdown() }
+        runCatching { Cast.shutdown() }
         runCatching { Player.shutdown() }
         runCatching { server?.close() }
         runCatching { lock?.release() }

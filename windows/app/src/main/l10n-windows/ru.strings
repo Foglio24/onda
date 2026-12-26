@@ -289,3 +289,13 @@
 "Persone nella stanza: %lld" = "Человек в комнате: %lld";
 "Entra" = "Войти";
 "Non ora" = "Не сейчас";
+"Ascolta su" = "Слушать на";
+"Questo computer" = "Этот компьютер";
+"Cerco dispositivi Google Cast…" = "Ищу устройства Google Cast…";
+"Nessun dispositivo Google Cast trovato: dev'essere acceso e sulla tua stessa rete." = "Устройства Google Cast не найдены: устройство должно быть включено и подключено к вашей сети.";
+"Impossibile collegarsi a %@." = "Не удалось подключиться к %@.";
+"%@ non è più collegato: la musica è in pausa qui." = "%@ больше не подключено: музыка здесь на паузе.";
+"In ascolto su %@" = "Играет на %@";
+"I file del dispositivo non si possono trasmettere." = "Файлы с устройства нельзя транслировать.";
+"Non disponibile su un dispositivo Google Cast." = "Недоступно на устройстве Google Cast.";
+"Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "На устройстве Google Cast песни идут без AutoMix и плавных переходов, без эквалайзера, караоке и выравнивания громкости, с обычной скоростью.";

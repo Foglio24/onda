@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onda.seaglass.account.Account
+import com.onda.seaglass.audio.Player
 import com.onda.seaglass.audio.karaoke.Karaoke
 import com.onda.seaglass.audio.karaoke.KaraokeMode
 import com.onda.seaglass.audio.karaoke.KaraokeStatus
@@ -58,7 +59,7 @@ fun KaraokeButton(light: Boolean = false, size: Int = 20, disc: Boolean = false)
     Box {
         // Karaoke is a Premium feature, as on the iPhone.
         BarButton(if (mode == KaraokeMode.OFF) Icons.Rounded.Mic else mode.icon, tr("Karaoke AI"), active = mode != KaraokeMode.OFF, size = size, light = light, disc = disc) {
-            if (Account.unlocks()) open = true else Nav.premium = tr("Karaoke AI")
+            if (!Account.unlocks()) Nav.premium = tr("Karaoke AI") else if (!Player.forbidsThere()) open = true
         }
         DropdownMenu(open, { open = false }, modifier = Modifier.widthIn(min = 240.dp)) {
             Column {

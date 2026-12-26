@@ -101,6 +101,17 @@ class CastChannelTest {
     /** Older devices: a certificate Java wouldn't take from anyone else, and only the song's address given back. */
     @Test fun anOldDevice() = FakeChromecast(weakCertificate = true, forgetful = true).use(::aQueue)
 
+    /** Someone else's phone has the same plain player open: it's joined, since opened again it would be another one. */
+    @Test fun aPlayerAlreadyOpen() = FakeChromecast().use { device ->
+        connect(device)
+        val first = channel
+        connect(device)
+        assertEquals(1, device.told.count { it.startsWith("launch") })
+        onMain { first.close(); brain.play(song("a", 50.0), 0.0, true) }
+        until("playing") { onMain { !brain.loading } }
+        assertEquals(emptyList<String>(), happened.toList())
+    }
+
     @Test fun theVolumeIsTheDevices() = FakeChromecast().use { device ->
         connect(device)
         onMain { channel.setVolume(0.7) }

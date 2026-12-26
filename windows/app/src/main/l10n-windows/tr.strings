@@ -289,3 +289,13 @@
 "Persone nella stanza: %lld" = "Odadaki kişi sayısı: %lld";
 "Entra" = "Katıl";
 "Non ora" = "Şimdi değil";
+"Ascolta su" = "Şurada dinle";
+"Questo computer" = "Bu bilgisayar";
+"Cerco dispositivi Google Cast…" = "Google Cast cihazları aranıyor…";
+"Nessun dispositivo Google Cast trovato: dev'essere acceso e sulla tua stessa rete." = "Google Cast cihazı bulunamadı: cihaz açık olmalı ve sizinle aynı ağda bulunmalı.";
+"Impossibile collegarsi a %@." = "%@ cihazına bağlanılamadı.";
+"%@ non è più collegato: la musica è in pausa qui." = "%@ artık bağlı değil: müzik burada duraklatıldı.";
+"In ascolto su %@" = "%@ üzerinde çalıyor";
+"I file del dispositivo non si possono trasmettere." = "Cihazdaki dosyalar yayınlanamaz.";
+"Non disponibile su un dispositivo Google Cast." = "Google Cast cihazında kullanılamaz.";
+"Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "Google Cast cihazında şarkılar AutoMix ve çapraz geçiş olmadan, ekolayzır, karaoke ve eşit ses düzeyi olmadan, normal hızda çalar.";

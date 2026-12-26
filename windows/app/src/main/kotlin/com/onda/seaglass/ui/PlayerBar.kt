@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.audio.Player
+import com.onda.seaglass.cast.Cast
 import com.onda.seaglass.audio.isLocal
 import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
@@ -151,6 +152,7 @@ private fun SeaglassPlayerBar() {
                 RoomButton(size = icon)
                 SleepTimerButton(state.sleepAt > 0 || state.sleepAtEnd, size = icon)
                 BarDivider()
+                CastButton(size = icon)
                 VolumeControl(width = if (compact) 72.dp else 110.dp, iconSize = icon)
                 BarButton(Icons.Rounded.OpenInFull, tr("Schermo intero"), size = icon - 2, enabled = track != null) { Nav.fullPlayer = true }
             }
@@ -191,7 +193,7 @@ private fun FlatPlayerBar() {
     BoxWithConstraints(Modifier.fillMaxWidth().height(84.dp).background(palette.bar).padding(horizontal = 16.dp)) {
     val compact = maxWidth < 1150.dp
     // The buttons on the right always have the room they need: in a narrower window the controls, then the title, give way.
-    val buttons = if (compact) 410.dp else 460.dp
+    val buttons = if (compact) 444.dp else 496.dp
     val controlsWidth = (maxWidth * 0.4f).coerceIn(300.dp, 640.dp).coerceAtMost(maxOf(300.dp, maxWidth - buttons - 230.dp))
     val sides = (maxWidth - controlsWidth) / 2
     val icon = if (compact) 18 else 20
@@ -252,6 +254,7 @@ private fun FlatPlayerBar() {
             RoomButton(size = icon)
             SleepTimerButton(state.sleepAt > 0 || state.sleepAtEnd, size = icon)
             BarDivider()
+            CastButton(size = icon)
             VolumeControl(width = if (compact) 64.dp else 96.dp, iconSize = icon)
             BarButton(Icons.Rounded.OpenInFull, tr("Schermo intero"), size = icon - 2, enabled = track != null) { Nav.fullPlayer = true }
         }
@@ -461,7 +464,10 @@ fun Scrubber(modifier: Modifier = Modifier, light: Boolean = false, wavy: Boolea
 @Composable
 fun VolumeControl(width: Dp, light: Boolean = false, iconSize: Int = 20) {
     val palette = LocalPalette.current
-    val volume by Prefs.volume.state.collectAsState()
+    val here by Prefs.volume.state.collectAsState()
+    val there by Cast.state.collectAsState()
+    // (Heard from another device, it's that device's.)
+    val volume = if (there.device != null) there.volume ?: 0.0 else here
     var hovered by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         val icon = when {
@@ -487,7 +493,7 @@ fun VolumeControl(width: Dp, light: Boolean = false, iconSize: Int = 20) {
                 // The mouse wheel moves it too.
                 .onPointerEvent(PointerEventType.Scroll) { event ->
                     val delta = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
-                    Player.setVolume(Prefs.volume.value - delta * 0.05)
+                    Player.setVolume(Player.volume - delta * 0.05)
                 },
             contentAlignment = Alignment.CenterStart,
         ) {
@@ -522,7 +528,7 @@ fun TempoButton(light: Boolean = false, size: Int = 20, disc: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     Box {
         BarButton(Icons.Rounded.Speed, tr("Tempo"), active = tempo != 1.0, size = size, light = light, disc = disc) {
-            if (Account.unlocks()) open = true else Nav.premium = tr("Tempo")
+            if (!Account.unlocks()) Nav.premium = tr("Tempo") else if (!Player.forbidsThere()) open = true
         }
         DropdownMenu(open, { open = false }) { TempoPanel() }
     }

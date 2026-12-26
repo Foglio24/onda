@@ -171,8 +171,8 @@ fun main(args: Array<String>) {
                     WindowsIntegration.isWindows && event.key == Key.MediaPrevious -> { if (!WindowsIntegration.hookTookAMediaKey()) Player.previous(); true }
                     event.isCtrlPressed && event.key == Key.DirectionRight -> { Player.next(); true }
                     event.isCtrlPressed && event.key == Key.DirectionLeft -> { Player.previous(); true }
-                    event.isCtrlPressed && event.key == Key.DirectionUp -> { Player.setVolume(Prefs.volume.value + 0.05); true }
-                    event.isCtrlPressed && event.key == Key.DirectionDown -> { Player.setVolume(Prefs.volume.value - 0.05); true }
+                    event.isCtrlPressed && event.key == Key.DirectionUp -> { Player.setVolume(Player.volume + 0.05); true }
+                    event.isCtrlPressed && event.key == Key.DirectionDown -> { Player.setVolume(Player.volume - 0.05); true }
                     event.isCtrlPressed && event.key == Key.P -> { Player.toggle(); true }
                     event.isCtrlPressed && event.key == Key.L -> { Nav.togglePanel(Nav.Panel.LYRICS); true }
                     event.isCtrlPressed && event.key == Key.Comma -> { Nav.section(Route.Settings); true }

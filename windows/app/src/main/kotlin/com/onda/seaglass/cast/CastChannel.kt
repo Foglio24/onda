@@ -171,20 +171,21 @@ class CastChannel private constructor(private val socket: Socket, private val po
     /** What's to be sent; an empty message ends it. */
     private val outgoing = LinkedBlockingQueue<CastMessage>()
     private val last = CastMessage("", "", "", "")
+    private var writer: Thread? = null
     private var request = 0
 
     /** The player on the device: its session, and where messages for it go. */
     private var appSession: String? = null
     private var transport: String? = null
+    private var launched = false
 
     // MARK: The socket
 
     private fun begin() {
         Thread({ read() }, "cast-read").apply { isDaemon = true }.start()
-        Thread({ write() }, "cast-write").apply { isDaemon = true }.start()
+        writer = Thread({ write() }, "cast-write").apply { isDaemon = true }.also { it.start() }
         send(DEVICE, CONNECTION, jsonOf("type" to "CONNECT", "origin" to JSONObject()))
         ask(DEVICE, RECEIVER, "GET_STATUS")
-        ask(DEVICE, RECEIVER, "LAUNCH") { put("appId", PLAYER) }
     }
 
     private fun read() {
@@ -253,6 +254,11 @@ class CastChannel private constructor(private val socket: Socket, private val po
         outgoing += last
     }
 
+    /** After [close], waits for what was still to be sent. */
+    fun flush(ms: Long) {
+        writer?.join(ms)
+    }
+
     // MARK: What the device says
 
     private fun heard(message: CastMessage, json: JSONObject) {
@@ -285,7 +291,13 @@ class CastChannel private constructor(private val socket: Socket, private val po
             if (app?.optString("sessionId") != appSession) gone()
             return
         }
-        appSession = app?.optString("sessionId")?.ifEmpty { null } ?: return
+        if (app == null) {
+            // (One already open is joined: opened twice, it would close the first.)
+            if (!launched) ask(DEVICE, RECEIVER, "LAUNCH") { put("appId", PLAYER) }
+            launched = true
+            return
+        }
+        appSession = app.optString("sessionId").ifEmpty { null } ?: return
         val to = app.optString("transportId").ifEmpty { return gone() }
         transport = to
         send(to, CONNECTION, jsonOf("type" to "CONNECT", "origin" to JSONObject()))

@@ -289,3 +289,13 @@
 "Persone nella stanza: %lld" = "Pessoas na sala: %lld";
 "Entra" = "Entrar";
 "Non ora" = "Agora não";
+"Ascolta su" = "Ouvir em";
+"Questo computer" = "Este computador";
+"Cerco dispositivi Google Cast…" = "Procurando dispositivos Google Cast…";
+"Nessun dispositivo Google Cast trovato: dev'essere acceso e sulla tua stessa rete." = "Nenhum dispositivo Google Cast encontrado: ele precisa estar ligado e na mesma rede que você.";
+"Impossibile collegarsi a %@." = "Não foi possível conectar a %@.";
+"%@ non è più collegato: la musica è in pausa qui." = "%@ não está mais conectado: a música está pausada aqui.";
+"In ascolto su %@" = "Tocando em %@";
+"I file del dispositivo non si possono trasmettere." = "Os arquivos do dispositivo não podem ser transmitidos.";
+"Non disponibile su un dispositivo Google Cast." = "Não disponível em um dispositivo Google Cast.";
+"Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "Em um dispositivo Google Cast as músicas passam sem AutoMix nem crossfade, sem equalizador, karaokê e volume uniforme, e em velocidade normal.";

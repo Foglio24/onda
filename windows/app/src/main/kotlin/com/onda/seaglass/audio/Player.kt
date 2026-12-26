@@ -1,6 +1,10 @@
 package com.onda.seaglass.audio
 
 import com.onda.seaglass.audio.karaoke.Karaoke
+import com.onda.seaglass.audio.karaoke.KaraokeMode
+import com.onda.seaglass.cast.Cast
+import com.onda.seaglass.cast.CastBrain
+import com.onda.seaglass.cast.CastEntry
 import com.onda.seaglass.core.Log
 import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.core.tr
@@ -93,7 +97,7 @@ object Player {
     private class Elsewhere(val position: Double, val at: Long, val playing: Boolean)
     @Volatile private var elsewhere: Elsewhere? = null
     /** Where the music is now, wherever it's heard ([position] is told four times a second). */
-    val heard: Double get() = elsewhere?.let { it.position + if (it.playing) (System.nanoTime() - it.at) / 1e9 else 0.0 } ?: engine.position
+    val heard: Double get() = remote?.position ?: elsewhere?.let { it.position + if (it.playing) (System.nanoTime() - it.at) / 1e9 else 0.0 } ?: engine.position
 
     /**
      * The mix the player bar shows: an AutoMix mix coming ([startsIn] seconds, in its last 15) or a
@@ -211,7 +215,7 @@ object Player {
     }
 
     /** AutoMix is on (and unlocked: a Premium feature, as on the iPhone). */
-    private val autoMix: Boolean get() = !inRoom && Prefs.transition.value == "automix" && com.onda.seaglass.account.Account.unlocks()
+    private val autoMix: Boolean get() = !inRoom && !casting && Prefs.transition.value == "automix" && com.onda.seaglass.account.Account.unlocks()
 
     // MARK: Playing
 
@@ -257,16 +261,23 @@ object Player {
     }
 
     private fun pausePlayer() {
-        engine.pause()
+        remote?.pause() ?: engine.pause()
         com.onda.seaglass.data.ListeningLog.paused()
         _state.value = _state.value.copy(isPlaying = false)
-        _position.value = engine.position
+        _position.value = heard
         stopTicker()
     }
 
     private fun resumePlayer() {
         val current = _state.value
         if (current.current == null) return
+        remote?.let { brain ->
+            if (brain.key == null) return load(current.queue[current.index])
+            _state.value = current.copy(error = null)
+            brain.resume()
+            // (After "Fine del brano" the device has nothing to go on to.)
+            return prepareNext()
+        }
         // Nothing loaded (the queue of the last time, a song that failed): it starts.
         if (engine.current == null && !current.isLoading) return load(current.queue[current.index])
         volumePause.playbackChanged(playing = true)
@@ -277,7 +288,7 @@ object Player {
 
     fun seek(seconds: Double) {
         if (ListenTogether.takes(RoomAsk.Seek(seconds))) return
-        engine.seek(seconds)
+        remote?.seek(seconds) ?: engine.seek(seconds)
         _position.value = seconds
     }
 
@@ -361,7 +372,7 @@ object Player {
     fun previous() {
         if (ListenTogether.takes(RoomAsk.Previous)) return
         val current = _state.value
-        if (engine.position > 3 || current.index <= 0) {
+        if (heard > 3 || current.index <= 0) {
             seek(0.0)
             if (!current.isPlaying) resume()
         } else {
@@ -475,7 +486,7 @@ object Player {
     val tempo: StateFlow<Double> = _tempo
 
     fun setTempo(value: Double) {
-        if (value != 1.0 && ListenTogether.forbids(always = true)) return
+        if (value != 1.0 && (ListenTogether.forbids(always = true) || forbidsThere())) return
         val range = Prefs.tempoRange.value.takeIf { it in listOf(0.08, 0.15, 0.25, 0.5) } ?: 0.15
         val change = Math.round((value - 1).coerceIn(-range, range) * 1000) / 1000.0
         val snapped = if (Math.abs(change) < 0.003) 1.0 else 1 + change
@@ -510,7 +521,11 @@ object Player {
         }
     }
 
+    /** This player's volume, or that of the device it's heard from. */
+    val volume: Double get() = if (casting) Cast.state.value.volume ?: 0.0 else Prefs.volume.value
+
     fun setVolume(value: Double) {
+        if (casting) return Cast.setVolume(value)
         val clamped = value.coerceIn(0.0, 1.0)
         engine.volume = clamped.toFloat()
         Prefs.volume.value = clamped
@@ -529,6 +544,8 @@ object Player {
     /** Stops the music in [minutes], going down little by little at the end (0: off; -1: at the end of the song). */
     fun setSleepTimer(minutes: Int) {
         sleepJob?.cancel()
+        // (What comes next is already on the device: with "Fine del brano" it is taken off it.)
+        if (casting) scope.launch(Dispatchers.Main) { prepareNext() }
         when {
             minutes == 0 -> _state.value = _state.value.copy(sleepAt = 0, sleepAtEnd = false)
             minutes < 0 -> _state.value = _state.value.copy(sleepAt = 0, sleepAtEnd = true)
@@ -538,7 +555,7 @@ object Player {
                 val clock = { System.nanoTime() / 1_000_000 }
                 sleepJob = scope.launch(Dispatchers.Main) {
                     SleepFade.run(
-                        end = clock() + minutes * 60_000L, now = clock, wait = { delay(it) }, fades = { true },
+                        end = clock() + minutes * 60_000L, now = clock, wait = { delay(it) }, fades = { !casting },
                         quiet = { engine.quiet = it }, minutes = {},
                         pause = {
                             pauseHere()
@@ -672,13 +689,108 @@ object Player {
         }
     }
 
+    // MARK: On a Google Cast device
+
+    /** What plays on the device the music is heard from; null: it's heard here. */
+    @Volatile private var remote: CastBrain? = null
+    val casting: Boolean get() = remote != null
+    private var remoteName = ""
+    /** The song whose play is in the history already (its place in the queue). */
+    private var recorded: Any? = null
+
+    /** The music goes on from [brain]'s device, called [name], from where it is. All of this on the main thread. */
+    internal fun castTo(brain: CastBrain, name: String) {
+        val before = _state.value
+        val at = if (before.isLoading) loadingAt else heard
+        loadJob?.cancel()
+        skipJob?.cancel()
+        prepareJob?.cancel()
+        preparedFor = -1
+        albumRun = false
+        _mixMark.value = null
+        _mix.value = null
+        setTempo(1.0)
+        engine.stop()
+        engine.queue(null)
+        stopTicker()
+        // (Nothing is heard here to take the voice out of.)
+        Karaoke.setMode(KaraokeMode.OFF)
+        remoteName = name
+        remote = brain
+        val entry = before.queue.getOrNull(before.index) ?: return
+        recorded = entry.id.takeIf { !before.isLoading && before.error == null }
+        _state.value = before.copy(nextMix = null)
+        load(entry, if (before.duration > 0 && at >= before.duration - 0.5) 0.0 else at, before.isPlaying)
+    }
+
+    /** The music is heard here again: it goes on ([goesOn]), or waits where it was. */
+    internal fun castBack(goesOn: Boolean) {
+        val brain = remote ?: return
+        val before = _state.value
+        val at = if (brain.key == null) _position.value else brain.position
+        val playing = goesOn && before.isPlaying
+        brain.stop()
+        remote = null
+        stopTicker()
+        if (!playing) com.onda.seaglass.data.ListeningLog.paused()
+        val entry = before.queue.getOrNull(before.index) ?: return
+        load(entry, if (before.duration > 0 && at >= before.duration - 0.5) 0.0 else at, playing, counts = false)
+    }
+
+    private fun loadThere(brain: CastBrain, entry: QueueEntry, startAt: Double, playing: Boolean) {
+        _state.value = _state.value.copy(format = tr("In ascolto su %@", remoteName))
+        brain.play(CastEntry(entry.id, entry.track), startAt, playing)
+        prepareNext()
+    }
+
+    /** True, and says so, for what a device that only plays files can't do. */
+    fun forbidsThere(): Boolean {
+        if (casting) com.onda.seaglass.ui.Nav.toast(tr("Non disponibile su un dispositivo Google Cast."))
+        return casting
+    }
+
+    internal object CastEvents : com.onda.seaglass.cast.CastEvents {
+        override fun advanced(key: Any) {
+            val current = _state.value
+            // ("Ripeti brano": the same place again.)
+            val index = if (key == AGAIN) current.index else current.queue.indexOfFirst { it.id == key }.takeIf { it >= 0 } ?: (current.index + 1)
+            recorded = null
+            wentOn(index, current.queue.getOrNull(index)?.track?.duration ?: 0.0, current.format)
+        }
+
+        override fun ended() = onEnded()
+        override fun failed(error: Exception) = onFailed(error)
+        override fun lost() = Cast.lost()
+
+        override fun changed() {
+            val brain = remote ?: return
+            val current = _state.value
+            _state.value = current.copy(
+                isPlaying = brain.playing, isLoading = brain.loading, duration = brain.duration.takeIf { it > 0 } ?: current.duration,
+                error = if (brain.playing && !brain.loading) null else current.error,
+            )
+            _position.value = brain.position
+            if (brain.loading) return
+            if (recorded != brain.key) {
+                recorded = brain.key
+                current.current?.let { if (!it.isLocal) Library.recordPlay(it) }
+            }
+            if (brain.playing) startTicker() else if (current.isPlaying) {
+                stopTicker()
+                com.onda.seaglass.data.ListeningLog.paused()
+            }
+        }
+    }
+
+    private const val AGAIN = "again"
+
     // MARK: Loading
 
     /** Where the song being loaded starts. */
     @Volatile private var loadingAt = 0.0
 
-    /** Plays [entry] from [startAt], or gets it ready there when it isn't [playing]. */
-    private fun load(entry: QueueEntry, startAt: Double = 0.0, playing: Boolean = true) {
+    /** Plays [entry] from [startAt], or gets it ready there when it isn't [playing]; [counts] unless its play is in the history already. */
+    private fun load(entry: QueueEntry, startAt: Double = 0.0, playing: Boolean = true, counts: Boolean = true) {
         loadJob?.cancel()
         skipJob?.cancel()
         prepareJob?.cancel()
@@ -689,6 +801,7 @@ object Player {
         _state.value = _state.value.copy(isLoading = true, isPlaying = playing, error = null, duration = track.duration ?: 0.0, format = null)
         _position.value = startAt
         loadingAt = startAt
+        remote?.let { return loadThere(it, entry, startAt, playing) }
         loadJob = scope.launch {
             try {
                 val (deck, format) = withContext(Dispatchers.IO) { open(entry, startAt) }
@@ -701,7 +814,7 @@ object Player {
                     engine.play(deck, _state.value.isPlaying)
                     _state.value = _state.value.copy(isLoading = false, duration = deck.duration.takeIf { it > 0 } ?: (track.duration ?: 0.0), format = format)
                     if (_state.value.isPlaying) startTicker()
-                    if (!track.isLocal) Library.recordPlay(track)
+                    if (counts && !track.isLocal) Library.recordPlay(track)
                     prepareNext()
                 }
             } catch (e: Exception) {
@@ -791,6 +904,10 @@ object Player {
         }
         val current = _state.value
         val entry = following()
+        remote?.let { brain ->
+            // The device is given the next song's address, and goes on to it by itself.
+            return brain.next(entry?.takeIf { !_state.value.sleepAtEnd }?.let { CastEntry(if (repeat == Repeat.ONE) AGAIN else it.id, it.track) })
+        }
         // The karaoke separates the playing song and the next one.
         Karaoke.songs(current.current, entry?.track)
         if (entry == null || _state.value.sleepAtEnd) {
@@ -925,17 +1042,23 @@ object Player {
             entry.id == repeatOneEntry?.id -> current.index
             else -> current.queue.indexOfFirst { it.id == entry.id }.takeIf { it >= 0 } ?: (current.index + 1)
         }
+        wentOn(index, next.duration, preparedFormat)
+        _state.value.current?.let { if (!it.isLocal) Library.recordPlay(it) }
+    }
+
+    /** The song at [index] plays now, by itself after the one before. */
+    private fun wentOn(index: Int, duration: Double, format: String?) {
+        val current = _state.value
         albumRun = false
         _state.value = current.copy(
             index = index.coerceAtMost(current.queue.lastIndex),
-            duration = next.duration,
-            format = preparedFormat,
+            duration = duration,
+            format = format,
             isLoading = false,
             nextMix = null,
         )
         preparedFor = -1
         _mixMark.value = null
-        _state.value.current?.let { if (!it.isLocal) Library.recordPlay(it) }
         if (_state.value.sleepAtEnd) {
             pauseHere()
             _state.value = _state.value.copy(sleepAtEnd = false)
@@ -1005,13 +1128,14 @@ object Player {
 
     private fun startTicker() {
         if (ticker?.isActive == true) return
-        ticker = scope.launch {
+        // (A device's place is the main thread's.)
+        ticker = scope.launch(if (casting) Dispatchers.Main else Dispatchers.Default) {
             while (isActive) {
-                val now = engine.position
+                val now = remote?.position ?: engine.position
                 listening(now)
                 _position.value = now
                 _mix.value = mixNow(now)
-                if (engine.outputFailure != null && _state.value.error == null) {
+                if (!casting && engine.outputFailure != null && _state.value.error == null) {
                     _state.value = _state.value.copy(error = tr("Nessuna uscita audio disponibile."))
                 }
                 delay(250)
@@ -1020,6 +1144,7 @@ object Player {
     }
 
     private fun mixNow(position: Double): Mix? {
+        if (casting) return null
         val next = _state.value.upcoming.firstOrNull()?.track
         val playing = engine.mixProgress
         val planned = engine.nextTransition

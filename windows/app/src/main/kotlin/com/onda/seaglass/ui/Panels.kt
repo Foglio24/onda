@@ -830,6 +830,7 @@ private fun RowControls(mix: String?, ink: Color, light: Boolean) {
             RoomButton(light = light)
             FullPlayerSleepTimer(light = light)
             BarDivider(light = light)
+            CastButton(light = light)
             VolumeControl(width = 110.dp, light = light)
         }
     }
@@ -895,6 +896,7 @@ private fun SeaglassControls(mix: String?) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         if (maxWidth >= 1180.dp) {
             Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+                CastButton(light = true)
                 VolumeControl(width = 110.dp, light = true)
                 Spacer(Modifier.width(16.dp))
                 NextMix(mix, Color.White, Modifier.widthIn(max = 220.dp))
@@ -907,6 +909,7 @@ private fun SeaglassControls(mix: String?) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     capsule(Modifier)
                     Spacer(Modifier.width(16.dp))
+                    CastButton(light = true)
                     VolumeControl(width = 110.dp, light = true)
                 }
             }

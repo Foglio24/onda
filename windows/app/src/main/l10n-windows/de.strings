@@ -289,3 +289,13 @@
 "Persone nella stanza: %lld" = "Personen im Raum: %lld";
 "Entra" = "Beitreten";
 "Non ora" = "Nicht jetzt";
+"Ascolta su" = "Anhören auf";
+"Questo computer" = "Dieser Computer";
+"Cerco dispositivi Google Cast…" = "Google Cast-Geräte werden gesucht …";
+"Nessun dispositivo Google Cast trovato: dev'essere acceso e sulla tua stessa rete." = "Kein Google Cast-Gerät gefunden: Es muss eingeschaltet und in deinem Netzwerk sein.";
+"Impossibile collegarsi a %@." = "Verbindung mit %@ nicht möglich.";
+"%@ non è più collegato: la musica è in pausa qui." = "%@ ist nicht mehr verbunden: Die Musik ist hier pausiert.";
+"In ascolto su %@" = "Wiedergabe auf %@";
+"I file del dispositivo non si possono trasmettere." = "Dateien auf dem Gerät können nicht gestreamt werden.";
+"Non disponibile su un dispositivo Google Cast." = "Auf einem Google Cast-Gerät nicht verfügbar.";
+"Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "Auf einem Google Cast-Gerät wechseln die Titel ohne AutoMix und Überblendung, ohne Equalizer, Karaoke und Lautstärkeangleichung, und in normalem Tempo.";
