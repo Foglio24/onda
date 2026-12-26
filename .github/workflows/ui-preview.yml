@@ -31,13 +31,13 @@ concurrency:
 
 jobs:
   preview:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest
+          xcode-version: "27.2"
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Karaoke model
@@ -78,13 +78,13 @@ jobs:
   # The Mac app built and opened on the runner (see Tools/Screenshots/mac.sh).
   mac:
     if: ${{ github.event_name == 'push' || inputs.mac }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest
+          xcode-version: "27.2"
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Karaoke model

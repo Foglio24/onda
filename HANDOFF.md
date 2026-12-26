@@ -138,10 +138,11 @@ pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and w
 - The texts the iPhone now shares moved out of `l10n-android` into `Seaglass/Resources`. When `windows` next merges `main`
   with them, take them out of `windows/app/src/main/l10n-windows` too.
 
-**Xcode 27 by April 2027.** Apple's mail about build 134 (ITMS-90725, only a warning): from April 2027 uploads must be built
-with the iOS 27 SDK. `build.yml` and `testflight.yml` run on `macos-26`, whose newest Xcode is 26.6; GitHub's `xcode-27`
-runner has been generally available since October 2026. To do in the version after 1.54, looking at every screen: the newer
-SDK can change how the system's controls look, and it compiles in the iOS 27 player (`canImport(NowPlaying)`).
+**Xcode 27 (since 1.53.6 and 1.55.1).** Apple asks for the iOS 27 SDK from April 2027 (ITMS-90725). Every macOS job that builds
+the app runs on GitHub's `xcode-27` machine, with Xcode 27.2 chosen by number: "latest" there is a release candidate without its
+simulators. When GitHub takes 27.2 off the machine, put the newest released one in all the workflows. That machine's simulators
+are iOS 27's only: `older-system.yml` (on demand) opens what it builds on iOS 26 and macOS 26, and `build.yml`'s `mac-sign` checks
+the signed app on macOS 26. The newer SDK compiles in the iOS 27 player (`SystemNowPlaying`, `canImport(NowPlaying)`).
 
 **TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
 for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.

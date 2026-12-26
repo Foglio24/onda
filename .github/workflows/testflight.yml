@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   archive:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     outputs:
       xcode: ${{ steps.xcode.outputs.path }}
@@ -68,10 +68,10 @@ jobs:
           python3 Tools/TestFlight/test_credentials.py
           python3 Tools/check_privacy.py
 
-      - name: Select the newest Xcode
+      - name: Select Xcode 27
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest
+          xcode-version: "27.2"
 
       - name: Show toolchain
         id: xcode
@@ -130,7 +130,7 @@ jobs:
   upload:
     needs: archive
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload && github.ref == 'refs/heads/main' }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       DEVELOPER_DIR: ${{ needs.archive.outputs.xcode }}
