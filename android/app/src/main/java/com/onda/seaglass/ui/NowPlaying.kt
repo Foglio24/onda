@@ -184,6 +184,11 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
     // Back from the lyrics or the queue goes back to the cover first (composed after the one above, so
     // it comes first while it's on).
     BackHandler(enabled = panel != Panel.ARTWORK) { panel = Panel.ARTWORK }
+    // In a room the queue is everyone's, and it's on the room's page: the player's own doesn't say who added what.
+    val app = LocalApp.current
+    val inRoom = ListenTogether.state.collectAsStateWithLifecycle().value.info != null
+    LaunchedEffect(inRoom) { if (inRoom && panel == Panel.QUEUE) panel = Panel.ARTWORK }
+    val onPanel: (Panel) -> Unit = { if (it == Panel.QUEUE && inRoom) app.openRoom() else panel = if (panel == it) Panel.ARTWORK else it }
     // Pulled down anywhere (the artwork, the title, the controls' empty space) the player follows
     // the finger and closes past a quarter of the screen or with a flick, as the iPhone's card.
     val drag = remember { Animatable(0f) }
@@ -292,13 +297,11 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                             }
                             Spacer(Modifier.width(32.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Controls(track, position, state, panel, lyrics, wide = true) { panel = if (panel == it) Panel.ARTWORK else it }
+                                Controls(track, position, state, panel, lyrics, wide = true, onPanel = onPanel)
                             }
                         }
                     } else if (scrolls) {
-                        ClassicPlayerPage(track, position, state, lyrics, pullDown, foot, Modifier.weight(1f)) {
-                            panel = if (panel == it) Panel.ARTWORK else it
-                        }
+                        ClassicPlayerPage(track, position, state, lyrics, pullDown, foot, Modifier.weight(1f), onPanel)
                     } else {
                         // Over Seaglass's lyrics and queue the song is a small header, and the room is theirs.
                         val compact = !flat && panel != Panel.ARTWORK
@@ -307,7 +310,7 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                             PanelContent(panel, track, position, state, lyrics) { panel = Panel.LYRICS }
                         }
                         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp)) {
-                            Controls(track, position, state, panel, lyrics, title = !compact) { panel = if (panel == it) Panel.ARTWORK else it }
+                            Controls(track, position, state, panel, lyrics, title = !compact, onPanel = onPanel)
                         }
                     }
                 }
@@ -757,7 +760,7 @@ private fun FlatBarButton(icon: ImageVector, description: String, selected: Bool
  * symbol in the page's; in Onda white on the wave's gradient, glowing a little in its blue.
  */
 @Composable
-private fun PlayButton(playing: Boolean, buffering: Boolean) {
+internal fun PlayButton(playing: Boolean, buffering: Boolean) {
     val style = LocalStyle.current
     val palette = LocalPalette.current
     val symbol: @Composable (Color, Dp) -> Unit = { tint, size ->
@@ -859,7 +862,7 @@ private val MarkColors = listOf(Color(0.39f, 0.82f, 1f), Color(0.75f, 0.35f, 0.9
 
 /** The song's progress: drag or tap to move through it; the audio format sits in the middle. */
 @Composable
-private fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
+internal fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
     val position = positionOf()
     var dragging by remember { mutableStateOf<Float?>(null) }
     var width by remember { mutableFloatStateOf(1f) }

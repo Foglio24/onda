@@ -8,11 +8,14 @@ import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,29 +25,21 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -76,11 +71,11 @@ import com.onda.seaglass.room.ListenTogether
 import com.onda.seaglass.room.NearbyProblem
 import com.onda.seaglass.room.NearbyRoom
 import com.onda.seaglass.room.NearbyState
+import com.onda.seaglass.room.RoomAsk
 import com.onda.seaglass.room.RoomEnd
 import com.onda.seaglass.room.RoomGlimpse
 import com.onda.seaglass.room.RoomInfo
 import com.onda.seaglass.room.RoomMessages
-import com.onda.seaglass.room.RoomPerson
 import com.onda.seaglass.room.RoomState
 
 /** Why a room ended, in words; null when there's nothing to say (the user left it). */
@@ -123,61 +118,134 @@ internal fun RoomChip(info: RoomInfo, modifier: Modifier = Modifier, onOpen: () 
     }
 }
 
-/** "Ascolta insieme": opening a room or joining one; once in it, its code and who's there. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Over whatever is open: what to do before the room's sheets are gone. */
+private enum class RoomOver { INVITE, PEOPLE, DEVICE, ADD, LEAVE }
+
+/**
+ * "Ascolta insieme": a sheet to open a room or join one; once in it, the room's page ([RoomPage]), which opens on the
+ * invitation when the room is new.
+ */
 @Composable
-fun RoomSheet(onDismiss: () -> Unit) {
+fun ListenTogetherScreen(open: Boolean, onDismiss: () -> Unit) {
     val state by ListenTogether.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var askedAgain by rememberSaveable { mutableStateOf(true) }
-    // Why the last room ended has been read once the sheet closes.
-    DisposableEffect(Unit) {
-        ListenTogether.watchNearby(true)
-        onDispose {
-            ListenTogether.watchNearby(false)
-            ListenTogether.forget()
+    val info = state.info
+    var over by rememberSaveable { mutableStateOf<RoomOver?>(null) }
+    var opening by rememberSaveable { mutableStateOf(false) }
+    val nearby = nearbyPart(open, onEntered = onDismiss)
+    if (open) {
+        // Why the last room ended has been read once the sheet closes.
+        DisposableEffect(Unit) {
+            ListenTogether.watchNearby(true)
+            onDispose {
+                ListenTogether.watchNearby(false)
+                ListenTogether.forget()
+            }
+        }
+        LaunchedEffect(info?.code) {
+            if (info == null) over = null
+            if (info != null && opening) over = RoomOver.INVITE
+            opening = false
         }
     }
-    val nearbyOn by Prefs.roomNearby.flow.collectAsStateWithLifecycle()
+    AnimatedVisibility(open && info != null, enter = slideInVertically(tween(320)) { it }, exit = slideOutVertically(tween(260)) { it }) {
+        // (What it showed last, while it goes away.)
+        var last by remember { mutableStateOf(info) }
+        if (info != null) last = info
+        val room = last ?: return@AnimatedVisibility
+        RoomPage(
+            room,
+            RoomActions(
+                onClose = onDismiss, onInvite = { over = RoomOver.INVITE }, onPeople = { over = RoomOver.PEOPLE }, onDevice = { over = RoomOver.DEVICE }, onAdd = { over = RoomOver.ADD },
+                // Alone, or a guest: just out. The holder of a room with others in it says what becomes of it.
+                onLeave = {
+                    if (room.holds && room.people.size > 1) {
+                        over = RoomOver.LEAVE
+                    } else {
+                        if (room.holds) ListenTogether.close() else ListenTogether.leave()
+                        onDismiss()
+                    }
+                },
+                onEveryone = ListenTogether::setOpen, onResume = { ListenTogether.pausesHere(false) }, onChoose = ListenTogether::choose,
+            ),
+        )
+    }
+    if (open && info == null) {
+        RoomSheet(onDismiss) {
+            RoomStart(
+                state, ListenTogether.name,
+                onOpen = { name ->
+                    opening = true
+                    ListenTogether.open(name)
+                },
+                onJoin = { code, name ->
+                    opening = false
+                    ListenTogether.join(code, name)
+                },
+                onLeave = ListenTogether::leave, nearby = nearby,
+            )
+        }
+    }
+    if (open && info != null) over?.let { shown ->
+        val close = { over = null }
+        RoomSheet(close) {
+            when (shown) {
+                RoomOver.INVITE -> InviteContent(info, ListenTogether.room.link(info.code), onShare = { shareText(context, ListenTogether.room.link(info.code)) }, nearby)
+                RoomOver.PEOPLE -> PeopleContent(info)
+                RoomOver.DEVICE -> DeviceContent(info) {
+                    ListenTogether.setListens(it)
+                    close()
+                }
+                RoomOver.ADD -> AddSongs(info.queue.getOrNull(info.index), onAdd = { ListenTogether.takes(RoomAsk.Add(listOf(it))) })
+                RoomOver.LEAVE -> LeaveContent(
+                    onLeave = {
+                        ListenTogether.leave()
+                        onDismiss()
+                    },
+                    onClose = {
+                        ListenTogether.close()
+                        onDismiss()
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** "Dispositivi vicini": the switch, with the permissions Android wants for it. */
+@Composable
+private fun nearbyPart(open: Boolean, onEntered: () -> Unit): NearbyPart {
+    val context = LocalContext.current
+    var askedAgain by rememberSaveable { mutableStateOf(true) }
+    val on by Prefs.roomNearby.flow.collectAsStateWithLifecycle()
     val around by ListenTogether.around.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
-        ListenTogether.watchNearby(true)
+        ListenTogether.watchNearby(open)
         // Refused for good, Android asks no more: its settings are the only way.
         val forGood = answers.any { (name, given) -> !given && activity?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, name) } == false }
         if (forGood && askedAgain) context.startSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         askedAgain = true
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DialogColor.copy(alpha = 0.97f),
-    ) {
-        RoomPage(
-            state, ListenTogether.name, ListenTogether.origin,
-            onOpen = ListenTogether::open, onJoin = ListenTogether::join, onLeave = ListenTogether::leave, onCloseRoom = ListenTogether::close,
-            onEveryone = ListenTogether::setOpen, onShare = { shareText(context, ListenTogether.room.link(it)) }, onResume = { ListenTogether.pausesHere(false) },
-            nearby = NearbyPart(
-                nearbyOn, around,
-                onSwitch = { on ->
-                    Prefs.roomNearby.set(on)
-                    askedAgain = false
-                    if (on) permissions.launch(BluetoothRadio.permissions().toTypedArray())
-                },
-                onEnter = { room ->
-                    ListenTogether.enter(room)
-                    onDismiss()
-                },
-                onSolve = { problem ->
-                    when (problem) {
-                        NearbyProblem.OFF -> context.startSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
-                        NearbyProblem.LOCATION_OFF -> context.startSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-                        else -> permissions.launch(BluetoothRadio.permissions().toTypedArray())
-                    }
-                },
-            ),
-        )
-    }
+    return NearbyPart(
+        on, around,
+        onSwitch = { now ->
+            Prefs.roomNearby.set(now)
+            askedAgain = false
+            if (now) permissions.launch(BluetoothRadio.permissions().toTypedArray())
+        },
+        onEnter = { room ->
+            ListenTogether.enter(room)
+            onEntered()
+        },
+        onSolve = { problem ->
+            when (problem) {
+                NearbyProblem.OFF -> context.startSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
+                NearbyProblem.LOCATION_OFF -> context.startSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                else -> permissions.launch(BluetoothRadio.permissions().toTypedArray())
+            }
+        },
+    )
 }
 
 private fun Context.startSettings(action: String, data: Uri? = null) {
@@ -190,21 +258,18 @@ class NearbyPart(
     val onSolve: (NearbyProblem) -> Unit = {},
 )
 
+/** Not in a room: opening one, or joining someone's. */
 @Composable
-fun RoomPage(
-    state: RoomState, name: String, origin: String,
-    onOpen: (String) -> Unit, onJoin: (String, String) -> Unit, onLeave: () -> Unit, onCloseRoom: () -> Unit,
-    onEveryone: (Boolean) -> Unit, onShare: (String) -> Unit, onResume: () -> Unit, nearby: NearbyPart = NearbyPart(),
+fun RoomStart(
+    state: RoomState, name: String, onOpen: (String) -> Unit, onJoin: (String, String) -> Unit, onLeave: () -> Unit, nearby: NearbyPart = NearbyPart(),
 ) {
-    val info = state.info
     Column(
         Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 20.dp).padding(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(tr("Ascolta insieme"), style = SectionTitle)
-        if (info != null) InRoom(info, origin, onLeave, onCloseRoom, onEveryone, onShare, onResume, nearby)
-        else Outside(state, name, onOpen, onJoin, onLeave, nearby)
+        Outside(state, name, onOpen, onJoin, onLeave, nearby)
     }
 }
 
@@ -253,7 +318,7 @@ private fun Outside(state: RoomState, name: String, onOpen: (String) -> Unit, on
 }
 
 @Composable
-private fun NameField(name: String, onChange: (String) -> Unit) {
+internal fun NameField(name: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         name, { onChange(it.take(RoomMessages.NAME)) }, label = { Text(tr("Il tuo nome")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
         supportingText = { Text(tr("È quello che vedono gli altri nella stanza.")) },
@@ -261,89 +326,9 @@ private fun NameField(name: String, onChange: (String) -> Unit) {
     )
 }
 
-@Composable
-private fun InRoom(
-    info: RoomInfo, origin: String, onLeave: () -> Unit, onCloseRoom: () -> Unit, onEveryone: (Boolean) -> Unit, onShare: (String) -> Unit, onResume: () -> Unit,
-    nearby: NearbyPart,
-) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            SelectionContainer { Text(info.code, color = Ink, fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp) }
-            Text("${origin.removePrefix("https://")}/r/${info.code}", color = Secondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        BigButton(tr("Condividi link"), icon = Icons.Rounded.Share) { onShare(info.code) }
-    }
-    Text(roomLine(info), color = if (info.connected) Secondary else Destructive, fontSize = 15.sp)
-    if (info.pausedForMe && info.connected) BigButton(tr("Riprendi con gli altri"), filled = false, onClick = onResume)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()).padding(horizontal = 16.dp, vertical = 6.dp)) {
-        // Who holds it first, then as they came.
-        info.people.sortedBy { it.id != info.host }.forEach { Person(it, info) }
-    }
-    if (info.holds) {
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()).clickable { onEveryone(!info.open) }
-                .padding(horizontal = 16.dp, vertical = 10.dp).semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(tr("Tutti possono scegliere la musica"), color = Ink, fontSize = 16.sp)
-                Text(tr("Spento, solo tu metti in pausa, salti e scegli i brani."), color = Secondary, fontSize = 13.sp, lineHeight = 17.sp)
-            }
-            Switch(info.open, onEveryone, colors = SwitchDefaults.colors(checkedTrackColor = LocalAccent.current))
-        }
-        NearbySwitch(nearby, tr("Chi è vicino e ha quest'opzione accesa riceve l'invito quando apre Seaglass. Su iPhone e iPad la stanza si trova solo finché Seaglass è sullo schermo."))
-    } else {
-        Text(
-            if (info.open) tr("Anche tu puoi mettere in pausa, saltare e scegliere i brani.") else tr("In questa stanza la musica la sceglie solo %@.", info.hostName),
-            color = Secondary, fontSize = 15.sp, lineHeight = 20.sp,
-        )
-    }
-    Text(
-        tr("In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme."),
-        color = Secondary, fontSize = 13.sp, lineHeight = 17.sp,
-    )
-    BigButton(tr("Esci dalla stanza"), filled = false, tint = Destructive, onClick = onLeave)
-    if (info.holds) {
-        Text(
-            tr("Chiudi la stanza per tutti"), color = Destructive, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clip(CircleShape).clickable(onClick = onCloseRoom).padding(vertical = 12.dp),
-        )
-    }
-}
-
-@Composable
-private fun Person(person: RoomPerson, info: RoomInfo) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(if (person.here) LocalAccent.current else Faint), contentAlignment = Alignment.Center) {
-            Text(initial(person.name), color = if (person.here) LocalPalette.current.onAccent else Secondary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                person.name + if (person.id == info.me) " · " + tr("tu") else "", color = if (person.here) Ink else Secondary,
-                fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            val note = when {
-                !person.here -> tr("Si sta ricollegando…")
-                person.id == info.host -> tr("Tiene la stanza")
-                else -> null
-            }
-            if (note != null) Text(note, color = Secondary, fontSize = 13.sp)
-        }
-    }
-}
-
-/** A name's first letter, whole when it is an emoji or has an accent of its own. */
-private fun initial(name: String): String = name.trim().let { text -> if (text.isEmpty()) "?" else text.substring(0, text.offsetByCodePoints(0, 1)).uppercase() }
-
 /** "Dispositivi vicini": the switch, and what keeps it from working. */
 @Composable
-private fun NearbySwitch(nearby: NearbyPart, caption: String) {
+internal fun NearbySwitch(nearby: NearbyPart, caption: String) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor())) {
         Row(
             Modifier.fillMaxWidth().clickable { nearby.onSwitch(!nearby.on) }.padding(horizontal = 16.dp, vertical = 10.dp).semantics(mergeDescendants = true) {},
@@ -401,9 +386,7 @@ private fun NearbyRow(room: NearbyRoom, onEnter: () -> Unit) {
         Modifier.fillMaxWidth().clickable(onClick = onEnter).padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(LocalAccent.current), contentAlignment = Alignment.Center) {
-            Text(initial(room.host), color = LocalPalette.current.onAccent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        }
+        Face(room.host, faceColor(1), 38.dp)
         Column(Modifier.weight(1f)) {
             Text(title(room), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(tr("Persone nella stanza: %lld", room.people), color = Secondary, fontSize = 13.sp)
@@ -412,29 +395,9 @@ private fun NearbyRow(room: NearbyRoom, onEnter: () -> Unit) {
     }
 }
 
-/** A room next door, offered at the bottom of whatever page is open. Entering still asks first. */
-@Composable
-internal fun NearbyCard(room: NearbyRoom, onEnter: () -> Unit, onDismiss: () -> Unit) {
-    GlassSurface(corner = 22.dp, tint = if (LocalPalette.current.dark) Color.Black.copy(alpha = 0.35f) else null) {
-        Column(Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Icon(Icons.Rounded.Group, null, Modifier.size(28.dp), tint = LocalAccent.current)
-                Column(Modifier.weight(1f)) {
-                    Text(title(room), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(tr("Vuoi ascoltare insieme?"), color = Secondary, fontSize = 14.sp)
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BigButton(tr("Non ora"), Modifier.weight(1f), filled = false, onClick = onDismiss)
-                BigButton(tr("Entra"), Modifier.weight(1f), onClick = onEnter)
-            }
-        }
-    }
-}
-
 /** A button as wide as the sheet; tall enough for a long title on two lines. */
 @Composable
-private fun BigButton(
+internal fun BigButton(
     title: String, modifier: Modifier = Modifier, icon: ImageVector? = null, filled: Boolean = true, enabled: Boolean = true, tint: Color = Ink, onClick: () -> Unit,
 ) {
     val color = if (!enabled) Secondary else if (filled) LocalPalette.current.onAccent else tint
@@ -450,64 +413,27 @@ private fun BigButton(
     }
 }
 
-/** A room's link was opened: whose room it is, and the question whether to join. Nothing is joined by a link alone. */
+/** A room's link was opened, or a room is next door: whose it is, and the question whether to join. */
 @Composable
 fun RoomInvitation(onJoined: () -> Unit) {
-    val code = ListenTogether.invitation.collectAsStateWithLifecycle().value ?: return
-    var glimpse by remember(code) { mutableStateOf<Result<RoomGlimpse?>?>(null) }
-    LaunchedEffect(code) { glimpse = runCatching { ListenTogether.room.look(code) } }
+    val invitation = ListenTogether.invitation.collectAsStateWithLifecycle().value ?: return
+    val near = invitation.nearby
+    var glimpse by remember(invitation) { mutableStateOf(near?.let { Result.success<RoomGlimpse?>(RoomGlimpse(it.people, it.host, full = false)) }) }
+    // (What's known of a room next door may be half a minute old.)
+    LaunchedEffect(invitation) {
+        val seen = runCatching { ListenTogether.room.look(invitation.code) }
+        if (seen.isSuccess || glimpse == null) glimpse = seen
+    }
     val state by ListenTogether.state.collectAsStateWithLifecycle()
-    RoomInvitation(
-        code, glimpse, ListenTogether.name, inRoom = state.info != null,
-        onJoin = { name ->
-            ListenTogether.closeInvitation()
-            ListenTogether.join(code, name, listens = true)
-            onJoined()
-        },
-        onDismiss = ListenTogether::closeInvitation,
-    )
-}
-
-@Composable
-fun RoomInvitation(code: String, glimpse: Result<RoomGlimpse?>?, name: String, inRoom: Boolean, onJoin: (String) -> Unit, onDismiss: () -> Unit) {
-    var typed by rememberSaveable { mutableStateOf(name) }
-    val room = glimpse?.getOrNull()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = DialogColor,
-        icon = { Icon(Icons.Rounded.Group, null, Modifier.size(34.dp), tint = LocalAccent.current) },
-        title = { Text(tr("Ascolta insieme"), textAlign = TextAlign.Center) },
-        text = { InvitationText(code, glimpse, inRoom, typed) { typed = it } },
-        confirmButton = {
-            if (room?.full == false) TextButton(onClick = { onJoin(typed) }, enabled = typed.isNotBlank()) { Text(tr("Entra nella stanza")) }
-            else TextButton(onClick = onDismiss) { Text(tr("Chiudi")) }
-        },
-        dismissButton = { if (room?.full == false) TextButton(onClick = onDismiss) { Text(tr("Annulla")) } },
-    )
-}
-
-/** What the invitation says of the room, and the name to join it with. */
-@Composable
-internal fun InvitationText(code: String, glimpse: Result<RoomGlimpse?>?, inRoom: Boolean, name: String, onName: (String) -> Unit) {
-    val room = glimpse?.getOrNull()
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            when {
-                glimpse == null -> tr("Cerco la stanza %@…", code)
-                glimpse.isFailure -> tr("Connessione non riuscita. Controlla la rete e riprova.")
-                room == null -> tr("Questa stanza non c'è più: chiedi un nuovo link.")
-                room.full -> tr("Questa stanza è al completo.")
-                room.host.isEmpty() -> tr("Vuoi entrare nella stanza %@?", code)
-                else -> tr("%@ ti invita ad ascoltare insieme.", room.host)
+    RoomSheet(ListenTogether::closeInvitation) {
+        JoinContent(
+            invitation.code, glimpse, nearby = near != null, ListenTogether.name, inRoom = state.info != null,
+            onJoin = { name, listens ->
+                ListenTogether.closeInvitation()
+                ListenTogether.join(invitation.code, name, listens)
+                onJoined()
             },
-            color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Medium,
+            onDismiss = ListenTogether::closeInvitation,
         )
-        if (room?.full == false) {
-            Text(
-                if (inRoom) tr("Se entri, esci dalla stanza in cui sei ora.") else tr("Se entri, la musica che stai ascoltando lascia il posto a quella della stanza."),
-                color = Secondary, fontSize = 15.sp,
-            )
-            NameField(name, onName)
-        }
     }
 }

@@ -86,6 +86,6 @@
 "Per te" = "为你推荐";
 "Sotto le righe in cirillico, greco, coreano e cinese, come si leggono. Il giapponese non è compreso." = "在西里尔文、希腊文、韩文和中文歌词下方显示读音，不包括日文。";
 "Apri impostazioni posizione" = "打开位置设置";
-"Con la tua versione di Android il Bluetooth trova i dispositivi solo a posizione accesa. Seaglass non legge dove sei." = "在您的 Android 版本上，只有开启位置信息后蓝牙才能找到设备。Seaglass 不会读取您的位置。";
-"Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "在您的 Android 版本上，查找附近设备需要位置权限。Seaglass 不会读取您的位置。";
+"Con la tua versione di Android il Bluetooth trova i dispositivi solo a posizione accesa. Seaglass non legge dove sei." = "在你的 Android 版本上，只有开启位置信息后蓝牙才能找到设备。Seaglass 不会读取你的位置。";
+"Con la tua versione di Android, per trovare i dispositivi vicini serve il permesso della posizione. Seaglass non legge dove sei." = "在你的 Android 版本上，查找附近设备需要位置权限。Seaglass 不会读取你的位置。";
 "Dai il permesso" = "授予权限";

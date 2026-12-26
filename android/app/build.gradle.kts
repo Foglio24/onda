@@ -141,6 +141,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
     implementation(libs.okhttp)
+    // The room's QR code ("Ascolta insieme").
+    implementation(libs.zxing)
     implementation(libs.haze)
     implementation(libs.haze.glass)
     implementation(libs.haze.blur)

@@ -311,34 +311,11 @@ fun AppRoot(launch: State<Launch?>) {
                     }
                 }
 
-                AnimatedVisibility(
-                    toast != null,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding),
-                    enter = fadeIn() + slideInVertically { it },
-                    exit = fadeOut(),
-                ) {
-                    GlassSurface(corner = 22.dp, tint = if (LocalPalette.current.dark) Color.Black.copy(alpha = 0.25f) else null) {
-                        Text(
-                            toast?.text.orEmpty(), color = Ink, fontSize = 14.sp,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                        )
-                    }
-                }
-
-                // A room next door ("Dispositivi vicini"), while the user isn't doing something else.
+                // A room next door ("Dispositivi vicini") is offered once, while the user isn't doing something else.
                 val near = ListenTogether.around.collectAsStateWithLifecycle().value.offered
                 val asking = ListenTogether.invitation.collectAsStateWithLifecycle().value != null
-                val offered = near.takeIf { toast == null && !asking && !roomOpen && !playerOpen && !spotifyOpen && !welcomeOpen && menu == null && picker == null && !profileOpen }
-                var lastOffered by remember { mutableStateOf(offered) }
-                if (offered != null) lastOffered = offered
-                AnimatedVisibility(
-                    offered != null,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp).padding(bottom = bottomPadding),
-                    enter = fadeIn() + slideInVertically { it },
-                    exit = fadeOut(),
-                ) {
-                    lastOffered?.let { room -> NearbyCard(room, onEnter = { ListenTogether.enter(room) }, onDismiss = { ListenTogether.dismiss(room) }) }
-                }
+                val free = !asking && !roomOpen && !playerOpen && !spotifyOpen && !welcomeOpen && menu == null && picker == null && !profileOpen
+                LaunchedEffect(near?.code, free) { if (near != null && free) ListenTogether.enter(near) }
 
                 // Over the tabs and the mini player too, as the common streaming apps' profile menu.
                 if (style.isFlat) ProfileDrawer(profileOpen) { profileOpen = false }
@@ -359,6 +336,23 @@ fun AppRoot(launch: State<Launch?>) {
                     SpotifyImportScreen(onClose = ::closeSpotify)
                 }
 
+                ListenTogetherScreen(roomOpen, onDismiss = { roomOpen = false })
+
+                // Over every page, the player's and the room's too.
+                AnimatedVisibility(
+                    toast != null,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding),
+                    enter = fadeIn() + slideInVertically { it },
+                    exit = fadeOut(),
+                ) {
+                    GlassSurface(corner = 22.dp, tint = if (LocalPalette.current.dark) Color.Black.copy(alpha = 0.25f) else null) {
+                        Text(
+                            toast?.text.orEmpty(), color = Ink, fontSize = 14.sp,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+
                 menu?.let { request ->
                     TrackMenu(
                         track = request.track,
@@ -370,7 +364,6 @@ fun AppRoot(launch: State<Launch?>) {
                     )
                 }
                 picker?.let { track -> PlaylistPicker(track, onDismiss = { picker = null }) }
-                if (roomOpen) RoomSheet(onDismiss = { roomOpen = false })
                 RoomInvitation(onJoined = { roomOpen = true })
                 PremiumDialog()
                 CrashReportDialog()

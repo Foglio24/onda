@@ -73,15 +73,17 @@ object ListenTogether {
     /** Short messages for whichever screen is open. */
     val notices: SharedFlow<String> = _notices
 
-    /** A room to join, from a link: the app asks first. */
-    private val _invitation = MutableStateFlow<String?>(null)
-    val invitation: StateFlow<String?> = _invitation
+    /** A room to join, from a link or found next door ([nearby]): the app asks first. */
+    data class Invitation(val code: String, val nearby: NearbyRoom? = null)
+
+    private val _invitation = MutableStateFlow<Invitation?>(null)
+    val invitation: StateFlow<Invitation?> = _invitation
 
     const val SCHEME = "seaglass"
 
     fun invite(link: String) {
         val code = RoomMessages.code(link) ?: return
-        if (state.value.info?.code != code) _invitation.value = code
+        if (state.value.info?.code != code) _invitation.value = Invitation(code)
     }
 
     fun closeInvitation() {
@@ -118,15 +120,13 @@ object ListenTogether {
         nearby?.watch(open)
     }
 
-    /** "Non ora", or gone to its question: the card has been answered. */
-    fun dismiss(room: NearbyRoom) {
-        nearby?.dismiss(room.code)
-    }
-
-    /** A room next door was chosen: as with a link, the question comes first. */
+    /**
+     * A room next door was chosen, or is offered for the first time: as with a link, the question comes first. It isn't
+     * offered again by itself, whatever the answer; the page still lists it.
+     */
     fun enter(room: NearbyRoom) {
-        dismiss(room)
-        _invitation.value = room.code
+        nearby?.dismiss(room.code)
+        _invitation.value = Invitation(room.code, room)
     }
 
     /** The name the others see: the one typed last, or to begin with the account's first name. */

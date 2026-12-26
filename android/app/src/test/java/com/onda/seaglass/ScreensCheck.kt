@@ -20,19 +20,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.AppearanceMode
 import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.InterfaceStyle
@@ -52,27 +59,34 @@ import com.onda.seaglass.playback.PlaybackService
 import com.onda.seaglass.playback.PlayerController
 import com.onda.seaglass.recognition.MusicRecognizer.Phase
 import com.onda.seaglass.recognition.RecognizedSong
+import com.onda.seaglass.room.RoomAsk
 import com.onda.seaglass.room.RoomEnd
 import com.onda.seaglass.room.RoomGlimpse
 import com.onda.seaglass.room.RoomInfo
 import com.onda.seaglass.room.RoomPerson
 import com.onda.seaglass.room.RoomState
+import com.onda.seaglass.ui.AddSongs
 import com.onda.seaglass.ui.AppActions
 import com.onda.seaglass.ui.Background
 import com.onda.seaglass.ui.DelayRow
 import com.onda.seaglass.ui.DialogColor
 import com.onda.seaglass.ui.GlassSurface
 import com.onda.seaglass.ui.HomeScreen
-import com.onda.seaglass.ui.InvitationText
+import com.onda.seaglass.ui.InviteContent
+import com.onda.seaglass.ui.JoinContent
+import com.onda.seaglass.ui.LeaveContent
 import com.onda.seaglass.ui.LocalApp
 import com.onda.seaglass.ui.LyricsPanel
 import com.onda.seaglass.ui.MonthlyRecapScreen
+import com.onda.seaglass.ui.NearbyPart
+import com.onda.seaglass.ui.PeopleContent
 import com.onda.seaglass.ui.PlayerLyrics
 import com.onda.seaglass.ui.RecapStoryCard
 import com.onda.seaglass.ui.RecognitionPage
+import com.onda.seaglass.ui.RoomActions
 import com.onda.seaglass.ui.RoomChip
-import com.onda.seaglass.ui.RoomInvitation
 import com.onda.seaglass.ui.RoomPage
+import com.onda.seaglass.ui.RoomStart
 import com.onda.seaglass.ui.SeaglassTheme
 import com.onda.seaglass.ui.SearchScreen
 import com.onda.seaglass.ui.SettingsPage
@@ -81,6 +95,7 @@ import com.onda.seaglass.ui.VersePicker
 import com.onda.seaglass.ui.VerseSharing
 import com.onda.seaglass.ui.VerseStory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -128,6 +143,8 @@ class ScreensCheck {
     @Before
     fun start() {
         val context = RuntimeEnvironment.getApplication()
+        // (A check in another language leaves its words behind.)
+        L10n.load(context)
         shadowOf(context).declareComponentUnbindable(ComponentName(context, PlaybackService::class.java))
         PlayerController.init(context)
         Prefs.init(context)
@@ -350,9 +367,14 @@ class ScreensCheck {
         compose.onNodeWithText("Il brano non è su YouTube Music.").assertIsDisplayed()
     }
 
-    private val people = listOf(RoomPerson(1, "Marta", true), RoomPerson(2, "Luca", true), RoomPerson(3, "Zoë", false))
-    private fun room(me: Int, open: Boolean = true, connected: Boolean = true, paused: Boolean = false) =
-        RoomInfo("K7QXM2", me = me, host = 1, open = open, people = people, connected = connected, pausedForMe = paused, onlyHere = false)
+    private val people = listOf(RoomPerson(1, "Marta", true), RoomPerson(2, "Luca", true), RoomPerson(3, "Zoë", false), RoomPerson(4, "Ivo", true, listens = false))
+    private val shared = listOf("Mare di vetro", "Corrente", "Scogliera al tramonto con un titolo molto lungo", "Bassa marea", "Faro spento", "Onda lunga").mapIndexed { at, title ->
+        Track(videoId = "song$at", title = title, artists = listOf("Le Onde"))
+    }
+    private fun room(me: Int, open: Boolean = true, connected: Boolean = true, paused: Boolean = false, listens: Boolean = true, queue: List<Track> = shared) = RoomInfo(
+        "K7QXM2", me = me, host = 1, open = open, people = people, connected = connected, pausedForMe = paused, onlyHere = false,
+        queue = queue, index = 0, by = listOf<Int?>(null, 2, 1, 3, null, null).take(queue.size), listens = listens,
+    )
 
     /** Each step of "Ascolta insieme", with the buttons it has then. */
     @Test
@@ -364,70 +386,242 @@ class ScreensCheck {
     fun listeningTogetherInGermanOnANarrowPhone() = roomScreens("-de")
 
     private fun roomScreens(suffix: String) {
-        L10n.load(RuntimeEnvironment.getApplication())
         val state = androidx.compose.runtime.mutableStateOf(RoomState())
         val did = ArrayList<String>()
         show {
-            androidx.compose.material3.Surface(color = DialogColor, modifier = Modifier.fillMaxSize()) {
+            val info = state.value.info
+            if (info == null) {
+                androidx.compose.material3.Surface(color = DialogColor, modifier = Modifier.fillMaxSize()) {
+                    RoomStart(state.value, "Luca", onOpen = { did += "open $it" }, onJoin = { code, name -> did += "join $code $name" }, onLeave = { did += "cancel" })
+                }
+            } else {
                 RoomPage(
-                    state.value, "Luca", "https://account.mystudioappweb.com",
-                    onOpen = { did += "open $it" }, onJoin = { code, name -> did += "join $code $name" }, onLeave = { did += "leave" }, onCloseRoom = { did += "close" },
-                    onEveryone = { did += "everyone $it" }, onShare = { did += "share $it" }, onResume = { did += "resume" },
+                    info,
+                    RoomActions(
+                        onClose = { did += "close" }, onInvite = { did += "invite" }, onLeave = { did += "leave" }, onPeople = { did += "people" }, onDevice = { did += "device" },
+                        onAdd = { did += "add" }, onEveryone = { did += "everyone $it" }, onResume = { did += "resume" }, onChoose = { did += "$it" },
+                    ),
                 )
             }
         }
         fun tap(title: String) {
-            compose.onNodeWithText(tr(title)).performScrollTo().performClick()
+            compose.onNodeWithText(tr(title)).performClick()
+            compose.waitForIdle()
+        }
+        fun now(next: RoomState) {
+            state.value = next
             compose.waitForIdle()
         }
         picture("room-outside$suffix")
+        compose.onNodeWithText(tr("Apri una stanza")).performScrollTo()
         tap("Apri una stanza")
         compose.onNodeWithText(tr("Codice o link di una stanza")).performScrollTo().performTextInput("https://account.mystudioappweb.com/r/k7qxm2")
+        compose.onNodeWithText(tr("Entra nella stanza")).performScrollTo()
         tap("Entra nella stanza")
         picture("room-joining$suffix")
-        state.value = RoomState(entering = true)
+        now(RoomState(entering = true))
+        compose.onNodeWithText(tr("Annulla")).performScrollTo()
         tap("Annulla")
-        state.value = RoomState(end = RoomEnd.CLOSED)
+        now(RoomState(end = RoomEnd.CLOSED))
         compose.onNodeWithText(tr("La stanza è stata chiusa.")).assertExists()
-        state.value = RoomState(info = room(me = 1))
-        compose.waitForIdle()
+        assertEquals(listOf("open Luca", "join K7QXM2 Luca", "cancel"), did)
+
+        did.clear()
+        now(RoomState(info = room(me = 1)))
         picture("room-holder$suffix")
-        tap("Condividi link")
-        tap("Tutti possono scegliere la musica")
-        tap("Chiudi la stanza per tutti")
-        state.value = RoomState(info = room(me = 2, open = false, paused = true))
-        compose.waitForIdle()
-        picture("room-guest$suffix")
-        tap("Riprendi con gli altri")
+        compose.onNodeWithText(tr("La tua stanza")).assertIsDisplayed()
+        // Who holds the room hears it from their own device: nothing to choose.
+        tap("Su questo dispositivo")
+        tap("Invita")
         tap("Esci dalla stanza")
-        assertEquals(listOf("open Luca", "join K7QXM2 Luca", "leave", "share K7QXM2", "everyone false", "close", "resume", "leave"), did)
-        // One who only listens has no way to close it for the others.
-        compose.onNodeWithText(tr("Chiudi la stanza per tutti")).assertDoesNotExist()
-        state.value = RoomState(info = room(me = 2, connected = false))
+        tap("Tutti possono scegliere la musica")
+        tap("Aggiungi brani")
+        assertEquals(listOf("invite", "leave", "everyone false", "add"), did)
+
+        did.clear()
+        now(RoomState(info = room(me = 2, listens = false)))
+        picture("room-guest$suffix")
+        compose.onNodeWithText(tr("Stanza di %@", "Marta")).assertIsDisplayed()
+        compose.onNodeWithText(tr("Sul dispositivo di %@", "Marta")).performClick()
+        compose.onNodeWithContentDescription(tr("Chi c'è nella stanza") + ": Marta, Luca, Zoë, Ivo").performClick()
+        assertEquals(listOf("device", "people"), did)
+
+        did.clear()
+        now(RoomState(info = room(me = 2, open = false, paused = true)))
+        picture("room-guest-listens$suffix")
+        tap("Riprendi con gli altri")
+        tap("Corrente")
+        // One who only listens sees the same queue, and changes nothing in it.
+        for (gone in listOf("Aggiungi brani", "Tutti possono scegliere la musica")) compose.onNodeWithText(tr(gone)).assertDoesNotExist()
+        compose.onAllNodesWithContentDescription(tr("Rimuovi"), useUnmergedTree = true).assertCountEquals(0)
+        assertEquals(listOf("resume"), did)
+        now(RoomState(info = room(me = 2, connected = false)))
         compose.onNodeWithText(tr("Connessione alla stanza persa: sto riprovando.")).assertExists()
+        now(RoomState(info = room(me = 1, queue = emptyList())))
+        compose.onNodeWithText(tr("La coda è vuota")).assertExists()
     }
 
-    /** A link opened from outside only asks. (A field to type in never settles inside a dialog here, whichever it is: it's drawn outside.) */
+    /** The queue everyone shares: who added each song, and what a tap, the cross and the handle ask of the room. */
+    @Test
+    @Config(qualifiers = "it-w400dp-h1100dp-night-xhdpi")
+    fun theRoomsQueue() {
+        val info = androidx.compose.runtime.mutableStateOf(room(me = 2))
+        val asked = ArrayList<RoomAsk>()
+        show { RoomPage(info.value, RoomActions(onChoose = { asked += it })) }
+        picture("room-queue")
+        compose.onNodeWithContentDescription("Aggiunto da Luca", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Aggiunto da Zoë", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Bassa marea").performClick()
+        compose.onAllNodesWithContentDescription("Rimuovi", useUnmergedTree = true)[1].performClick()
+        assertEquals(listOf<RoomAsk>(RoomAsk.Jump(3, "song3"), RoomAsk.Remove(2, "song2")), asked)
+
+        // The first one to come goes two places down: said once, when it's left.
+        asked.clear()
+        fun titles() = shared.map { it.title }.filter { title -> compose.onAllNodesWithText(title, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            .sortedBy { compose.onNodeWithText(it, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y }
+        val row = with(compose.density) { 60.dp.toPx() }
+        val handle = compose.onAllNodesWithContentDescription("Sposta", useUnmergedTree = true)[0]
+        handle.performTouchInput { down(center) }
+        repeat(24) {
+            handle.performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, row / 10)) }
+            compose.waitForIdle()
+        }
+        picture("room-queue-moving")
+        assertEquals(emptyList<RoomAsk>(), asked)
+        handle.performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(listOf<RoomAsk>(RoomAsk.Move(1, 3, "song1")), asked)
+        val moved = listOf(0, 2, 3, 1, 4, 5).map { shared[it].title }
+        assertEquals(moved, titles())
+        // The room answers with its queue, then someone else changes it.
+        info.value = info.value.copy(queue = listOf(0, 2, 3, 1, 4, 5).map { shared[it] }, by = listOf(null, 1, 3, 2, null, null))
+        compose.waitForIdle()
+        assertEquals(moved, titles())
+        info.value = info.value.copy(queue = shared.take(3), by = listOf(null, 2, 1))
+        compose.waitForIdle()
+        assertEquals(shared.take(3).map { it.title }, titles())
+    }
+
+    /** The room in the other looks, dark and light: the same queue and the same buttons. */
+    @Test
+    fun theRoomInEveryLook() {
+        val mode = Prefs.appearanceMode.value
+        try {
+            val content = androidx.compose.runtime.mutableStateOf(0)
+            for (style in InterfaceStyle.entries) {
+                Prefs.interfaceStyle.set(style)
+                if (style == InterfaceStyle.entries.first()) show(style) {
+                    when (content.value) {
+                        0 -> RoomPage(room(me = 2), RoomActions())
+                        else -> androidx.compose.material3.Surface(color = DialogColor, modifier = Modifier.fillMaxSize()) {
+                            Column(Modifier.padding(top = 60.dp)) {
+                                JoinContent("K7QXM2", Result.success(RoomGlimpse(3, "Marta", full = false)), nearby = true, "Luca", inRoom = false, { _, _ -> }, {})
+                            }
+                        }
+                    }
+                }
+                for (light in listOf(false, true)) for (which in 0..1) {
+                    Prefs.appearanceMode.set(if (light) AppearanceMode.LIGHT else AppearanceMode.DARK)
+                    content.value = which
+                    picture("look-$which-${style.name.lowercase()}-${if (light) "light" else "dark"}")
+                    compose.onNodeWithText(if (which == 0) "Aggiungi brani" else "Entra").assertIsDisplayed()
+                }
+            }
+        } finally {
+            Prefs.appearanceMode.set(mode)
+        }
+    }
+
+    /** A move the room never answers (refused, or lost) doesn't leave this device with an order of its own. */
+    @Test
+    fun aMoveTheRoomDoesntTakeGoesBack() {
+        show { RoomPage(room(me = 2, queue = shared.take(3)), RoomActions()) }
+        val handle = compose.onAllNodesWithContentDescription("Sposta", useUnmergedTree = true)[0]
+        handle.performTouchInput { down(center) }
+        repeat(12) { handle.performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, 14f)) } }
+        handle.performTouchInput { up() }
+        compose.waitForIdle()
+        fun y(title: String) = compose.onNodeWithText(title, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+        assertTrue(y(shared[2].title) < y(shared[1].title))
+        compose.mainClock.advanceTimeBy(3_500)
+        compose.waitForIdle()
+        assertTrue(y(shared[1].title) < y(shared[2].title))
+    }
+
+    /** The invitation: its link, the devices nearby and a code a camera reads. */
+    @Test
+    fun invitingToTheRoom() {
+        val did = ArrayList<String>()
+        val link = "https://account.mystudioappweb.com/r/K7QXM2"
+        sheet { InviteContent(room(me = 1), link, onShare = { did += "share" }, NearbyPart(on = true, onSwitch = { did += "nearby $it" })) }
+        picture("room-invite")
+        compose.onNodeWithText("Condividi link").performClick()
+        compose.onNodeWithText("Dispositivi vicini").performClick()
+        assertEquals(listOf("share", "nearby false"), did)
+        val view = compose.activity.window.decorView
+        val drawn = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { view.draw(Canvas(drawn)) }
+        val pixels = IntArray(drawn.width * drawn.height).also { drawn.getPixels(it, 0, drawn.width, 0, 0, drawn.width, drawn.height) }
+        val image = com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(com.google.zxing.RGBLuminanceSource(drawn.width, drawn.height, pixels)))
+        assertEquals(link, com.google.zxing.qrcode.QRCodeReader().decode(image, mapOf(com.google.zxing.DecodeHintType.TRY_HARDER to true)).text)
+    }
+
+    @Test
+    fun whosInTheRoomAndHowToLeave() {
+        val did = ArrayList<String>()
+        sheet {
+            PeopleContent(room(me = 2))
+            LeaveContent(onLeave = { did += "leave" }, onClose = { did += "close" })
+        }
+        picture("room-people")
+        for (text in listOf("Luca · tu", "Tiene la stanza", "Si sta ricollegando…", "Ascolta dal dispositivo di Marta")) compose.onNodeWithText(text).assertExists()
+        compose.onNodeWithText("Esci e lascia la stanza agli altri").performClick()
+        compose.onNodeWithText("Chiudi la stanza per tutti").performClick()
+        assertEquals(listOf("leave", "close"), did)
+    }
+
+    /** A sheet's content, without the sheet. (A field to type in never settles inside a dialog here, whichever it is.) */
+    private fun sheet(content: @Composable () -> Unit) = show {
+        androidx.compose.material3.Surface(color = DialogColor, modifier = Modifier.fillMaxSize()) { Column(Modifier.padding(top = 60.dp)) { content() } }
+    }
+
+    /** A room next door: nothing is joined by itself, and the music would be heard twice, so it stays on the other device. */
+    @Test
+    fun aRoomNextDoorAsks() {
+        val joined = ArrayList<Pair<String, Boolean>>()
+        var refused = 0
+        sheet { JoinContent("K7QXM2", Result.success(RoomGlimpse(3, "Marta", full = false)), nearby = true, "Luca", inRoom = false, { name, listens -> joined += name to listens }, { refused += 1 }) }
+        picture("room-nearby-asks")
+        compose.onNodeWithText("Vuoi entrare nella stanza di Marta?").assertIsDisplayed()
+        compose.onNodeWithText("Dove vuoi ascoltare?").assertIsDisplayed()
+        compose.onNodeWithText("Sul dispositivo di Marta").assertIsSelected()
+        compose.onNodeWithText("Entra").performScrollTo().performClick()
+        compose.onNodeWithText("Su questo dispositivo").performScrollTo().performClick()
+        compose.onNodeWithText("Entra").performScrollTo().performClick()
+        compose.onNodeWithText("Non ora").performScrollTo().performClick()
+        assertEquals(listOf("Luca" to false, "Luca" to true), joined)
+        assertEquals(1, refused)
+    }
+
+    /** From a link the other person is somewhere else: heard here, unless one says otherwise. The first time it wants a name. */
     @Test
     fun aRoomsLinkAsks() {
-        val typed = androidx.compose.runtime.mutableStateOf("")
-        show {
-            androidx.compose.material3.Surface(color = DialogColor, modifier = Modifier.padding(24.dp)) {
-                InvitationText("K7QXM2", Result.success(RoomGlimpse(2, "Marta", full = false)), inRoom = false, typed.value) { typed.value = it }
-            }
-        }
-        compose.onNodeWithText("Marta ti invita ad ascoltare insieme.").assertExists()
-        compose.onNodeWithText("Se entri, la musica che stai ascoltando lascia il posto a quella della stanza.").assertExists()
-        compose.onNodeWithText("Il tuo nome").performTextInput("Luca")
-        assertEquals("Luca", typed.value)
-        picture("room-invitation")
+        val joined = ArrayList<Pair<String, Boolean>>()
+        sheet { JoinContent("K7QXM2", Result.success(RoomGlimpse(1, "Marta", full = false)), nearby = false, "", inRoom = false, { name, listens -> joined += name to listens }, {}) }
+        compose.onNodeWithText("Su questo dispositivo").assertIsSelected()
+        compose.onNodeWithText("Se entri, la musica che stai ascoltando lascia il posto a quella della stanza.", substring = true).assertExists()
+        compose.onNodeWithText("Entra").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Il tuo nome").performScrollTo().performTextInput("Luca")
+        picture("room-link-asks")
+        compose.onNodeWithText("Entra").performScrollTo().performClick()
+        assertEquals(listOf("Luca" to true), joined)
     }
 
     @Test
     fun aRoomsLinkThatLeadsNowhere() {
         val glimpse = androidx.compose.runtime.mutableStateOf<Result<RoomGlimpse?>?>(null)
         var closed = 0
-        show { RoomInvitation("K7QXM2", glimpse.value, "Luca", inRoom = false, onJoin = { error("nothing to join") }, onDismiss = { closed += 1 }) }
+        sheet { JoinContent("K7QXM2", glimpse.value, nearby = false, "Luca", inRoom = false, { _, _ -> error("nothing to join") }, { closed += 1 }) }
         for ((found, text) in listOf(
             null to "Cerco la stanza K7QXM2…",
             Result.success(null) to "Questa stanza non c'è più: chiedi un nuovo link.",
@@ -436,10 +630,27 @@ class ScreensCheck {
         )) {
             glimpse.value = found
             compose.onNodeWithText(text).assertExists()
-            compose.onNodeWithText("Entra nella stanza").assertDoesNotExist()
+            compose.onNodeWithText("Entra").assertDoesNotExist()
             compose.onNodeWithText("Chiudi").performClick()
         }
         assertEquals(4, closed)
+    }
+
+    /** "Aggiungi brani": first what's like the song playing, then what one looks for; a tap adds. */
+    @Test
+    fun addingSongsToTheRoom() {
+        val added = ArrayList<String>()
+        sheet { AddSongs(shared[0], { added += it.videoId }, similar = { shared.drop(1) }, search = { words -> listOf(shared[4].copy(title = "Trovato: $words")) }) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Simili a quello che ascoltate").assertIsDisplayed()
+        compose.onNodeWithText("Corrente").performClick()
+        picture("room-add")
+        compose.onNodeWithContentDescription("Aggiunto alla coda", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Cerca su YouTube Music").performTextInput("faro")
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        compose.onNodeWithText("Trovato: faro").performClick()
+        assertEquals(listOf("song1", "song4"), added)
     }
 
     @Test
@@ -451,7 +662,7 @@ class ScreensCheck {
                 RoomChip(room(me = 2, paused = true), Modifier.padding(12.dp)) {}
             }
         }
-        compose.onNodeWithText("Ascolti insieme a Marta.").assertIsDisplayed()
+        compose.onNodeWithText("Ascoltate insieme in 3.").assertIsDisplayed()
         picture("room-chip")
     }
 }
