@@ -14,7 +14,9 @@ final class SpotifySession: NSObject, ObservableObject {
 
     private static let home = "https://open.spotify.com/"
     private static let library = "https://open.spotify.com/collection/playlists"
-    private static let login = "https://accounts.spotify.com/login?continue=" +
+    /// Spotify's form with email and password, as the sheet says to use. Without "allow_password" its page sends a code by
+    /// email first, and on Android that was refused before any code went out; "Log in without password" leads to the other ways in.
+    private static let login = "https://accounts.spotify.com/login?allow_password=1&continue=" +
         (home.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? home)
     /// A desktop browser's name: with a phone's, Spotify's page asks to open the app instead of playing.
     private static let desktopAgent =

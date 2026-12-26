@@ -308,7 +308,7 @@ Android 0.18.1 and Windows 1.19.1 have the same pace, and the import's summary s
 have no Spotify sync yet**: it is the next thing to bring there (`SpotifyImport.importPublic` is a start on Android).
 Android 0.18.1 also fixes the sign-in to Spotify ("Ops, qualcosa è andato storto"): Spotify's page starts with a code by email and
 refuses it inside an app; `accounts.spotify.com/login?allow_password=1` opens the one for email and password, with the web view's
-own user agent. Tried with made-up details only: nobody has signed in with a real account yet, ask the owner.
+own user agent (1.53.7, 1.55.2 and Windows 1.19.1 open the same page). Tried with made-up details only: nobody has signed in with a real account yet, ask the owner.
 1.40.0 (the owner asked for "a Dolby Atmos made by you", then for anything that improves the sound):
 real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Audio spaziale Seaglass**
 remixes a song on five channels (C, L, R, Ls, Rs) from the karaoke's stems (`Player/SpatialUpmix.swift`:

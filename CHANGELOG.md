@@ -40,6 +40,8 @@ TestFlight's version (see 1.54.0) with everything new in 1.53.5.
 - "1 playlist importate" is now said properly.
 - A Spotify playlist that can't be read any more, because it became private or was deleted, says so and stays as it is.
 - Importing a playlist from your Spotify account no longer links it to an earlier import that only has the same name.
+- An artist with a comma in the name is no longer taken for two when importing from a Spotify link.
+- "Accedi a Spotify" opens Spotify's page for email and password at once. The one before started by sending a code to your email, which failed on Android.
 
 ## 1.53.6 (2026-12-26)
 
