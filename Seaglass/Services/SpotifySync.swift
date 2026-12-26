@@ -219,8 +219,9 @@ final class SpotifySync: ObservableObject {
     /// A playlist imported from Spotify on this device before links were kept, with this name and these songs.
     func unlinkedImport(named name: String, of content: SpotifyPlaylistContent) -> Playlist? {
         let keys = content.songs.compactMap { $0 }.map { SpotifyLink.key(title: $0.title, artists: $0.artists) }
-        return unlinked(named: name).first { playlist in
-            guard let report = playlist.importReport, report.service == "Spotify" else { return false }
+        return Library.shared.playlists.first { playlist in
+            guard links[playlist.id] == nil, let report = playlist.importReport, report.service == "Spotify",
+                  playlist.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame else { return false }
             return SpotifyLink.isSame(report, as: keys)
         }
     }
