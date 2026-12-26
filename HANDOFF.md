@@ -913,6 +913,17 @@ the owner asked, on 2026-12-23, for one release with everything (1.52.0). It is 
   lost network, which is waited for. **Every song, on some devices** (a friend of the owner's, 1.53.5, 2026-12-26: "dopo qualche
   secondo la canzone smette di andare avanti"). Measured: YouTube cuts every song for some visitor codes (1 of 9 new ones), and the
   app keeps its own (`youtube.visitorData`) for good: the likeliest cause, not seen on that device. 1.53.4 and 1.53.5 behave the same, so no version brought it.
+  **The cut is in bytes, about 1 MB** (ours: 600 KB in is served, half of the file isn't; others with the same client, since the end
+  of November 2026: up to 758 KB served, from 1 MiB on refused, https://github.com/ygelfand/LANovo/issues/29, who suspect YouTube
+  asks that client for a proof-of-origin token, which `SECURITY.md` forbids). So how much is heard depends on the quality: about
+  52 s of Opus 160, 65 s of AAC 128, 120 s of Opus 70, 171 s of AAC 48; and at the Opus qualities only the first 512 KB, about half
+  a minute, as the next range goes over the limit. It fits the owner's "non riuscivo a caricare le canzoni in Opus, poi ho cambiato la
+  qualità e lì andava" (2026-12-26), if that was "Risparmio": **which one, and whether songs reached their end, is still to ask**; at
+  "Alta" it would be something of Opus's own. The player gives up after AAC 128 and never tries the 48 kbps: proposed to the owner,
+  not built.
+  **The searches' 403 while importing is another matter**: they don't carry that code, and another app's user had every search
+  refused while songs played (https://github.com/ItzSkyeYT/InterTune/issues/531). In common they have the network and, on iPhone and
+  Mac only, the cookies of `URLSession.shared` (not checked whether YouTube sets any there).
   Asking for a new code after a refusal is the rotation `SECURITY.md` forbids: how long a code is kept is for the owner to decide,
   and **don't probe YouTube to study it**: it answered with bot checks. Since 1.53.6 the app says so in a few seconds rather than wait
   in silence for half a minute per song, goes on to the next, and stops at the third in a row (`CutSongs`, `cutSong`,
