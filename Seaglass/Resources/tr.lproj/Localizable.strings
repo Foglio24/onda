@@ -893,7 +893,7 @@
 "Ora suona %@" = "Şimdi çalan: %@";
 "Ferma" = "Durdur";
 "Ascolta: %@" = "Dinle: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "Demo şarkıları cihazda oluşturulur: deneme hesapsız, Premium olmadan ve çevrimdışı çalışır, geçmişe de eklenmez.";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Demo şarkıları cihazda oluşturulur: deneme hesapsız ve çevrimdışı da çalışır, geçmişe de eklenmez.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Dinlediğiniz şey duraklatıldı; kapattığınızda kaldığı yerden devam eder.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "AutoMix ayarlarınızla bu şarkılar miks edilmiyor: demo varsayılan ayarları kullanıyor.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "Aynı geçiş, normal ve miksli. Çevrimdışı da.";
@@ -984,6 +984,10 @@
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "Seaglass’ı açtığında (en fazla 6 saatte bir veya çalma listesindeki “Şimdi eşzamanla” ile) Spotify’da eklenen şarkılar buraya da eklenir, Spotify’dan kaldırılanlar kaldırılır. Seaglass’taki değişikliklerin kalır; Spotify’da hiçbir şey değişmez.";
 "Sincronizza ora con Spotify" = "Spotify ile şimdi senkronize et";
 "Scollega da Spotify" = "Spotify bağlantısını kaldır";
+"Collega a Spotify" = "Spotify'a bağla";
+"Collega" = "Bağla";
+"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "“%@” listesinin senkronize tutulacağı Spotify çalma listesini seç. Zaten sahip olduğun şarkılar kalır.";
+"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglass'ta bu adda bir çalma listesi var: şarkıları aynıysa yeniden kopyalanmadan bağlanacak";
 "Sincronizzazione in corso…" = "Senkronize ediliyor…";
 "Non ancora sincronizzata" = "Henüz senkronize edilmedi";
 "Aggiornata %@" = "Güncellendi: %@";
@@ -1197,6 +1201,21 @@
 "Nuova uscita di %@" = "Yeni çıktı: %@";
 "Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "Bunları almak için cihazın ayarlarında Seaglass bildirimlerine izin ver.";
 "Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova." = "Bulunamayan ve araması başarısız olan şarkıları arar, bulduklarını ekler.";
+
+/* The quick-play widget, and Apple's own version of the app */
+"Avvio rapido" = "Hızlı başlat";
+"Ultima playlist" = "Son çalma listesi";
+"Radio" = "Radyo";
+"Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "Favorilerin, son çalma listesi ya da bir radyo tek dokunuşla. Arabada da, CarPlay widget’ları arasında.";
+"Elimina account" = "Hesabı sil";
+"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "Seaglass web sitesi açılır: onayladıktan sonra hesap ve eşzamanlanan her şey hemen silinir.";
+"Per l'account o un problema con l'app." = "Hesap veya uygulamayla ilgili bir sorun için.";
+"Accedi per salvare playlist, preferiti, cronologia e preferenze e ritrovarli su tutti i tuoi dispositivi." = "Çalma listelerinizi, favorilerinizi, geçmişinizi ve tercihlerinizi kaydetmek ve tüm aygıtlarınızda bulmak için giriş yapın.";
+"Nome e password si gestiscono sul sito di Seaglass." = "Ad ve parola Seaglass web sitesinde yönetilir.";
+"La stessa libreria su tutti i tuoi dispositivi." = "Tüm aygıtlarında aynı arşiv.";
+"Scorri a sinistra su un artista o su un brano per toglierlo dall'iPhone: resta nei preferiti e nelle playlist." = "Bir sanatçıyı veya şarkıyı bu aygıttan kaldırmak için sola kaydır: favorilerinde ve çalma listelerinde kalır.";
+"Questi brani non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato." = "Bu şarkılar analiz edilemiyor: çalma listesindeki sırayla sonda kalırlar ve hiçbir değer uydurulmaz.";
+"Vale per tutti i brani, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca." = "Tüm şarkılara, karaokeye de uygulanır. Bir ön ayar bazı frekansları yükselttiğinde, sesin bozulmaması için genel ses düzeyi gerektiği kadar düşer.";
 "Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne." = "Parti modu açık ve her zaman AutoMix kullanır. Başka bir geçiş seçerseniz kapanır.";
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "Çalan çalma listesinin miksi açık: bu seçim yerine onun geçişleri çalar. Çalma listesinin Miks menüsünden kapatabilirsiniz.";
 

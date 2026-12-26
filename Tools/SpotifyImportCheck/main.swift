@@ -394,6 +394,63 @@ expect(afterEmptied.tracks.map(\.videoId) == ["v9"], "an emptied Spotify playlis
 expect(!SpotifyPlaylistContent(name: nil, songs: [nil], total: 2).isComplete, "a reading with fewer rows than Spotify's count isn't whole")
 expect(!SpotifyPlaylistContent(name: nil, songs: []).isComplete, "a reading without Spotify's count isn't whole")
 
+// A playlist that came from another device with the Seaglass account: its songs, without the import's summary
+// nor the link, which stay on the device that made them. Each song still says which Spotify song it was.
+let elsewhere = SpotifyPlaylistContent(name: "Trip", songs: [
+    SpotifySong(title: "Città vuota", artists: ["Mina"], album: nil, durationSeconds: 180),
+    nil,
+    SpotifySong(title: "Duet", artists: ["Uno", "Due"], album: nil, durationSeconds: 200),
+    SpotifySong(title: "Never found", artists: ["Uno"], album: nil, durationSeconds: 210),
+], total: 4)
+let tripSource = PlaylistImportSource.spotify(name: "Trip", content: elsewhere)
+let tripImport = PlaylistImportReport.assemble(service: "Spotify", rows: tripSource.rows, matches: tripSource.rows.map { row in
+    switch row.track.title {
+    // As YouTube Music writes them, not as Spotify does.
+    case "Città vuota": return .matched(Track(videoId: "yt-citta", title: "Citta vuota (It\'s a Lonely Town)", artists: ["Mina Mazzini"]))
+    case "Duet": return .matched(Track(videoId: "yt-duet", title: "Duet (feat. Due)", artists: ["Uno"]))
+    default: return .issue(.notFound)
+    }
+}, mayBeTruncated: false)
+let throughAccount = try! JSONDecoder().decode([Track].self, from: JSONEncoder().encode(tripImport.tracks))
+let ownSong = song("yt-own", "Added here")
+let tripSongs = elsewhere.songs.compactMap { $0 }
+let recognized = SpotifyLink.rows(recognizing: tripSongs, in: [ownSong] + throughAccount)
+expect(recognized == [SpotifyLink.Row(key: SpotifyLink.key(title: "Città vuota", artists: ["Mina"]), videoId: "yt-citta"),
+                      SpotifyLink.Row(key: SpotifyLink.key(title: "Duet", artists: ["Uno", "Due"]), videoId: "yt-duet")],
+       "songs that came through the account are recognized as Spotify\'s, whatever YouTube Music calls them")
+let tripKeys = tripSongs.map { SpotifyLink.key(title: $0.title, artists: $0.artists) }
+let tripPlan = SpotifySyncPlan.make(previous: recognized, current: tripKeys)
+expect(tripPlan.added == [2] && tripPlan.removedVideoIds.isEmpty,
+       "linked again, only the song it doesn\'t have is looked up, and nothing is taken out")
+let tripApplied = SpotifySyncPlan.apply(tripPlan, found: [2: song("yt-late", "Never found")], to: [ownSong] + throughAccount)
+expect(tripApplied.tracks.map(\.videoId) == ["yt-own", "yt-citta", "yt-duet", "yt-late"],
+       "the songs already there stay, none twice, with the ones added in Seaglass")
+let tripShorter = SpotifySyncPlan.make(previous: tripApplied.rows, current: Array(tripKeys.dropFirst()))
+expect(SpotifySyncPlan.apply(tripShorter, found: [:], to: tripApplied.tracks).tracks.map(\.videoId) == ["yt-own", "yt-duet", "yt-late"],
+       "from then on it follows Spotify: a song taken off there goes, one added in Seaglass doesn\'t")
+
+// Linked by hand to another Spotify playlist, which has only one of its songs.
+let otherSongs = [tripSongs[1], SpotifySong(title: "Elsewhere", artists: ["Tre"], album: nil, durationSeconds: nil)]
+let otherPlan = SpotifySyncPlan.make(previous: SpotifyLink.rows(recognizing: otherSongs, in: tripApplied.tracks),
+                                     current: otherSongs.map { SpotifyLink.key(title: $0.title, artists: $0.artists) })
+expect(otherPlan.added == [1] && otherPlan.removedVideoIds.isEmpty
+        && SpotifySyncPlan.apply(otherPlan, found: [:], to: tripApplied.tracks).tracks == tripApplied.tracks,
+       "linking to another Spotify playlist takes no song out")
+
+expect(SpotifyLink.isCopy(throughAccount, of: tripSongs), "a playlist with Spotify\'s songs is that playlist\'s copy")
+expect(SpotifyLink.isCopy([ownSong] + throughAccount, of: tripSongs), "with a song added in Seaglass too")
+expect(!SpotifyLink.isCopy([ownSong, song("yt-other", "Another")], of: tripSongs), "another playlist with the same name isn\'t")
+expect(!SpotifyLink.isCopy([ownSong, song("yt-b", "B"), song("yt-c", "C")] + throughAccount.prefix(1), of: tripSongs),
+       "nor is one that only has a song in common")
+expect(!SpotifyLink.isCopy([], of: tripSongs) && !SpotifyLink.isCopy(throughAccount, of: []), "nor an empty one")
+// The songs an import cut short left out (131 of 241) are missing here, not different.
+let long = (0..<241).map { SpotifySong(title: "Song \($0)", artists: ["Artist"], album: nil, durationSeconds: nil) }
+let cutShort = long.prefix(131).enumerated().map { index, item in
+    Track(videoId: "yt\(index)", title: item.title, artists: item.artists)
+        .retainingIdentity(of: Track(videoId: nil, title: item.title, artists: item.artists))
+}
+expect(SpotifyLink.isCopy(cutShort, of: long), "a copy that an import left half empty is still a copy")
+
 // Albums, artists and podcasts are found on YouTube Music by name, and only when the names agree.
 expect(SpotifyMatch.baseTitle("Abbey Road (Remastered 2019)") == "Abbey Road" && SpotifyMatch.baseTitle("Abbey Road - Deluxe") == "Abbey Road",
        "an album's edition is left out of its title")

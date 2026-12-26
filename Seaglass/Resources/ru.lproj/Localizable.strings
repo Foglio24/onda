@@ -893,7 +893,7 @@
 "Ora suona %@" = "Сейчас играет %@";
 "Ferma" = "Остановить";
 "Ascolta: %@" = "Слушать: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia." = "Демо-треки создаются на устройстве: демо работает без аккаунта, без Premium и офлайн и не попадает в историю.";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Демо-треки создаются на устройстве: демо работает без аккаунта и даже офлайн и не попадает в историю.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "То, что вы слушали, на паузе и продолжится с того же места, когда вы закроете это окно.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "С вашими настройками AutoMix эти треки не сводятся: демо использует настройки по умолчанию.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "Один и тот же переход — обычный и сведённый. Даже офлайн.";
@@ -984,6 +984,10 @@
 "Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente." = "При открытии Seaglass (не чаще раза в 6 часов или по кнопке «Синхронизировать» в плейлисте) треки, добавленные в Spotify, добавляются и сюда, а удалённые там — удаляются. Ваши изменения в Seaglass сохраняются; в Spotify ничего не меняется.";
 "Sincronizza ora con Spotify" = "Синхронизировать со Spotify сейчас";
 "Scollega da Spotify" = "Отвязать от Spotify";
+"Collega a Spotify" = "Связать со Spotify";
+"Collega" = "Связать";
+"Scegli la playlist di Spotify con cui tenere sincronizzata «%@». I brani che hai già restano." = "Выберите плейлист Spotify, с которым нужно синхронизировать «%@». Треки, которые уже есть, останутся.";
+"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "В Seaglass есть плейлист с таким названием: если треки те же, он будет связан, а не скопирован снова";
 "Sincronizzazione in corso…" = "Синхронизация…";
 "Non ancora sincronizzata" = "Ещё не синхронизирован";
 "Aggiornata %@" = "Обновлено %@";
@@ -1197,6 +1201,21 @@
 "Nuova uscita di %@" = "Новый релиз: %@";
 "Per riceverle, consenti le notifiche di Seaglass nelle impostazioni del dispositivo." = "Чтобы получать их, разрешите уведомления Seaglass в настройках устройства.";
 "Cerca i brani non trovati e quelli la cui ricerca non è riuscita, e aggiunge quelli che trova." = "Ищет ненайденные песни и те, поиск которых не удался, и добавляет найденные.";
+
+/* The quick-play widget, and Apple's own version of the app */
+"Avvio rapido" = "Быстрый запуск";
+"Ultima playlist" = "Последний плейлист";
+"Radio" = "Радио";
+"Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "Избранное, последний плейлист или радио одним касанием. И в машине — среди виджетов CarPlay.";
+"Elimina account" = "Удалить аккаунт";
+"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "Откроется сайт Seaglass: после подтверждения аккаунт и всё синхронизированное сразу удаляются.";
+"Per l'account o un problema con l'app." = "По вопросам аккаунта или работы приложения.";
+"Accedi per salvare playlist, preferiti, cronologia e preferenze e ritrovarli su tutti i tuoi dispositivi." = "Войдите, чтобы сохранять плейлисты, избранное, историю и настройки и видеть их на всех ваших устройствах.";
+"Nome e password si gestiscono sul sito di Seaglass." = "Имя и пароль настраиваются на сайте Seaglass.";
+"La stessa libreria su tutti i tuoi dispositivi." = "Одна и та же медиатека на всех ваших устройствах.";
+"Scorri a sinistra su un artista o su un brano per toglierlo dall'iPhone: resta nei preferiti e nelle playlist." = "Смахните исполнителя или песню влево, чтобы удалить с этого устройства: они останутся в избранном и плейлистах.";
+"Questi brani non si possono analizzare: restano in fondo, nell'ordine della playlist, e nessun valore viene inventato." = "Эти треки нельзя проанализировать: они остаются в конце в порядке плейлиста, и никакие значения не выдумываются.";
+"Vale per tutti i brani, anche in karaoke. Quando un preset alza delle frequenze, il volume generale scende di quanto serve perché il suono non distorca." = "Применяется ко всем песням, в том числе в караоке. Когда пресет поднимает какие-то частоты, общая громкость снижается ровно настолько, чтобы звук не искажался.";
 "Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne." = "Режим вечеринки включён и всегда использует AutoMix. Если выбрать другой переход, он выключится.";
 "La playlist in ascolto ha il Mix attivo: suonano le sue transizioni, non questa. Si spegne dal menu Mix della playlist." = "У играющего плейлиста включён микс: звучат его переходы, а не этот. Выключить его можно в меню «Микс» плейлиста.";
 

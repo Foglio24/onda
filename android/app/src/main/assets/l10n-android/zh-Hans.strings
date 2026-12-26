@@ -104,8 +104,3 @@
 "Cuffie, altoparlanti e altre uscite" = "耳机、扬声器和其他输出设备";
 "Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "要找到这些设备，Android 会请求访问你网络中设备的权限。";
 "Impossibile riprodurre il brano." = "无法播放这首歌曲。";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "快速播放";
-"Radio" = "电台";
-"Ultima playlist" = "上次的播放列表";

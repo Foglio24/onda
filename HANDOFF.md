@@ -35,9 +35,9 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.5 (build 136) for everyone; 1.55.0 (137) on TestFlight only, both uploaded there on 2026-12-26, see below | `v1.53.5`, the repository's "Latest"; AltStore source at 1.53.5 / 136 | `main` (it holds 1.55.0) |
-| Android | 0.17.0 (versionCode 26), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.17.0` (not Latest) | `main`, `android/` |
-| Windows | 1.18.0 | `windows-v1.18.0` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.53.6 (build 138) for everyone; 1.55.1 (139) for TestFlight only, to upload once `main`'s checks on it are green, see below. The next build is 140 | `v1.53.6`, the repository's "Latest"; AltStore source at 1.53.6 / 138 | `main` (it holds 1.55.1) |
+| Android | 0.18.0 (versionCode 27), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.18.0` (not Latest) | `main`, `android/` |
+| Windows | 1.19.0 | `windows-v1.19.0` (not Latest) | branch **`windows`**, `windows/` |
 
 **Two lines of the iPhone and Mac app (2026-12-26).** The owner: "pubblicale come versione 1.53.5 (versione con download e
 premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se è la versione legittima con la base della
@@ -52,11 +52,9 @@ premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se
    (that commit's `upload.sh` marks the build for internal testers only: never add it to the "Pubblico" group).
 3. Once every run started from `main` is over, revert that commit (keeping `altstore-source.json` and the changelog's
    new entry), `main` to it, and `testflight.yml` again for 1.55.
-1.53.5 doesn't have what 1.54 added: the quick-play widget, "Elimina account" and "Collega a Spotify". Nor the fix found while it was
-being released (`MacWindowMode`: with the Mac light and Seaglass dark, the title of a sheet was black on dark), which is in
-1.55.0: the next 1.53.x has it, and its changelog has to say so.
+1.53.x doesn't have what 1.54 added: the quick-play widget, "Elimina account" and "Collega a Spotify".
 
-**1.54.0 is on TestFlight only (2026-12-24; now 1.55.0, for which all this holds).** The owner first wrote "non pubblicare nulla su github o altstore", then
+**1.54.0 is on TestFlight only (2026-12-24; now 1.55.1, for which all this holds).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
 la devo testare prima io", then "ok, carica la 1.54 su TestFlight dopo la 1.53.1". So `main` holds that line (TestFlight is
 uploaded from there, and the account page Apple looks at is deployed from there) but **nobody releases it**: no `build.yml`
@@ -73,7 +71,7 @@ tell it (`Track.sourceIDs` holds each Spotify song's identity and does go throug
 `isCopy`), and the playlist's menu and Preferiti's have "Collega a Spotify". The link still stays on each device, on purpose.
 Not tried with a real Spotify account by us. Uploaded to TestFlight on 2026-12-25 for the internal testers ("Carica su
 TestFlight"): once Apple approves 130, the build to add to the "Pubblico" group is the newest of this line
-(137, 1.55.0, which Apple reviews as a new version), not 132.
+(139, 1.55.1, which Apple reviews as a new version), not 132.
 
 **Android 0.15.0 and Windows 1.16.0 (2026-12-25): playlists from the Spotify account.** The owner: "su android e windows
 manca l'importazione delle playlist tramite account spotify". Android had none; on Windows it was hidden inside the links'

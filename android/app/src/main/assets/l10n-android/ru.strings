@@ -104,8 +104,3 @@
 "Cuffie, altoparlanti e altre uscite" = "Наушники, колонки и другие устройства вывода";
 "Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "Чтобы их найти, Android запрашивает разрешение на доступ к устройствам в вашей сети.";
 "Impossibile riprodurre il brano." = "Не удалось воспроизвести песню.";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "Быстрый запуск";
-"Radio" = "Радио";
-"Ultima playlist" = "Последний плейлист";

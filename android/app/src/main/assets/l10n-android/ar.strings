@@ -104,8 +104,3 @@
 "Cuffie, altoparlanti e altre uscite" = "سماعات الرأس ومكبرات الصوت ومخارج أخرى";
 "Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "للعثور عليها، يطلب أندرويد إذن الوصول إلى الأجهزة الموجودة على شبكتك.";
 "Impossibile riprodurre il brano." = "تعذّر تشغيل الأغنية.";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "تشغيل سريع";
-"Radio" = "راديو";
-"Ultima playlist" = "آخر قائمة تشغيل";

@@ -14,10 +14,13 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
-    MARKETING_VERSION: "1.53.6"
-    CURRENT_PROJECT_VERSION: "138"
-    # Where the build goes (Seaglass/Services/Distribution.swift): testflight.yml says "testflight".
+    MARKETING_VERSION: "1.55.1"
+    CURRENT_PROJECT_VERSION: "139"
+    # Where the build goes (Seaglass/Services/Distribution.swift): testflight.yml says "testflight", and
+    # the app is compiled with TESTFLIGHT, without the code that downloads songs.
     SEAGLASS_DISTRIBUTION: github
+    SEAGLASS_CONDITION_github: ""
+    SEAGLASS_CONDITION_testflight: TESTFLIGHT
     # Lists the localizable strings of each Swift file, for Tools/check_localization.py.
     SWIFT_EMIT_LOC_STRINGS: YES
 
@@ -132,6 +135,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Seaglass
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(SEAGLASS_CONDITION_$(SEAGLASS_DISTRIBUTION))"
         # The identifier of when the app was called Onda: the same app, so updates keep its data.
         PRODUCT_BUNDLE_IDENTIFIER: com.onda.player
         # iPhone and iPad: one app (and one IPA) for both.
