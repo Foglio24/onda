@@ -14,8 +14,10 @@ start = time.time()
 def cut(song, lookup, name):
     """Whether this link stops halfway."""
     opus = name == "opus"
+    if song.startswith("Ever"):
+        return True
     return {"Once": lookup == 1, "Twice": lookup <= 2 and opus, "Thrice": lookup <= 2, "Stuck": opus,
-            "Plain": lookup == 1, "Ever": True}.get(song, False)
+            "Plain": lookup == 1}.get(song, False)
 
 
 class Links(http.server.BaseHTTPRequestHandler):
@@ -50,13 +52,15 @@ class Links(http.server.BaseHTTPRequestHandler):
         if asked:
             self.send_header("Content-Range", f"bytes {low}-{high - 1}/{len(data)}")
         self.end_headers()
-        # AAC, which AVPlayer reads whole, at four times the song's pace.
+        # AAC at four times the song's pace to AVPlayer, which reads it whole, and at once to the app, which asks for a
+        # megabyte at a time: as YouTube does.
+        slow = name != "opus" and (song.startswith("Slow") or not asked or not b or int(b) < len(data))
         step = 16 << 10
         try:
             for at in range(low, min(high, first), step):
                 self.wfile.write(data[at:min(at + step, high, first)])
                 self.wfile.flush()
-                if name != "opus":
+                if slow:
                     time.sleep(0.25)
         except OSError:
             self.close_connection = True

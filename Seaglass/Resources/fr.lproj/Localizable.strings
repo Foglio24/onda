@@ -149,6 +149,8 @@
 "Con la radio automatica arriveranno brani simili." = "La radio automatique ajoutera des morceaux similaires.";
 "Aggiungi brani dal menu ··· di ogni canzone." = "Ajoutez des morceaux depuis le menu ··· de n’importe quel morceau.";
 "Questo brano non è disponibile." = "Ce morceau n’est pas disponible.";
+"YouTube dà solo l'inizio di questo brano." = "YouTube ne donne que le début de ce morceau.";
+"Per ora YouTube dà a questo dispositivo solo l'inizio dei brani." = "Pour l’instant, YouTube ne donne à cet appareil que le début des morceaux.";
 "Normale" = "Normal";
 "Senza voce" = "Sans voix";
 "Solo voce" = "Voix seule";
@@ -445,6 +447,7 @@
 "primo audio %@" = "premier audio %@";
 "Opus non riuscito: AAC" = "Échec d’Opus : AAC";
 "Ultimo ripiego su AAC" = "Dernier repli sur AAC";
+"Ultimo brano interrotto da YouTube" = "Dernier morceau interrompu par YouTube";
 "Ultimo ripiego sul Motore Apple" = "Dernier retour au moteur Apple";
 "Mix" = "Mix";
 "Mix attivo" = "Mix activé";

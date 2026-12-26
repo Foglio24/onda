@@ -149,6 +149,8 @@
 "Con la radio automatica arriveranno brani simili." = "Автоматическое радио добавит похожие песни.";
 "Aggiungi brani dal menu ··· di ogni canzone." = "Добавляйте песни через меню ··· любой песни.";
 "Questo brano non è disponibile." = "Эта песня недоступна.";
+"YouTube dà solo l'inizio di questo brano." = "YouTube отдаёт только начало этой песни.";
+"Per ora YouTube dà a questo dispositivo solo l'inizio dei brani." = "Пока YouTube отдаёт этому устройству только начало песен.";
 "Normale" = "Обычный";
 "Senza voce" = "Без вокала";
 "Solo voce" = "Только вокал";
@@ -445,6 +447,7 @@
 "primo audio %@" = "первое аудио %@";
 "Opus non riuscito: AAC" = "Opus не удался: AAC";
 "Ultimo ripiego su AAC" = "Последний переход на AAC";
+"Ultimo brano interrotto da YouTube" = "Последняя песня, прерванная YouTube";
 "Ultimo ripiego sul Motore Apple" = "Последний переход на движок Apple";
 "Mix" = "Микс";
 "Mix attivo" = "Микс включён";

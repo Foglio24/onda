@@ -149,6 +149,8 @@
 "Con la radio automatica arriveranno brani simili." = "سيضيف الراديو التلقائي أغاني مشابهة.";
 "Aggiungi brani dal menu ··· di ogni canzone." = "أضف أغاني من قائمة ··· لأي أغنية.";
 "Questo brano non è disponibile." = "هذه الأغنية غير متاحة.";
+"YouTube dà solo l'inizio di questo brano." = "لا يوفّر YouTube سوى بداية هذه الأغنية.";
+"Per ora YouTube dà a questo dispositivo solo l'inizio dei brani." = "في الوقت الحالي لا يوفّر YouTube لهذا الجهاز سوى بداية الأغاني.";
 "Normale" = "عادي";
 "Senza voce" = "بدون غناء";
 "Solo voce" = "الغناء فقط";
@@ -445,6 +447,7 @@
 "primo audio %@" = "أول صوت %@";
 "Opus non riuscito: AAC" = "فشل Opus: ‏AAC";
 "Ultimo ripiego su AAC" = "آخر رجوع إلى AAC";
+"Ultimo brano interrotto da YouTube" = "آخر أغنية قطعها YouTube";
 "Ultimo ripiego sul Motore Apple" = "آخر رجوع إلى محرك Apple";
 "Mix" = "المزيج";
 "Mix attivo" = "المزيج مفعّل";

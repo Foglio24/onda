@@ -149,6 +149,8 @@
 "Con la radio automatica arriveranno brani simili." = "Otomatik radyo benzer şarkılar ekleyecek.";
 "Aggiungi brani dal menu ··· di ogni canzone." = "Herhangi bir şarkının ··· menüsünden şarkı ekle.";
 "Questo brano non è disponibile." = "Bu şarkı kullanılamıyor.";
+"YouTube dà solo l'inizio di questo brano." = "YouTube bu şarkının yalnızca başını veriyor.";
+"Per ora YouTube dà a questo dispositivo solo l'inizio dei brani." = "Şu anda YouTube bu cihaza şarkıların yalnızca başını veriyor.";
 "Normale" = "Normal";
 "Senza voce" = "Vokalsiz";
 "Solo voce" = "Yalnızca vokal";
@@ -445,6 +447,7 @@
 "primo audio %@" = "ilk ses %@";
 "Opus non riuscito: AAC" = "Opus başarısız: AAC";
 "Ultimo ripiego su AAC" = "Son AAC’ye geri dönüş";
+"Ultimo brano interrotto da YouTube" = "YouTube’un yarıda kestiği son şarkı";
 "Ultimo ripiego sul Motore Apple" = "Apple motoruna son geçiş";
 "Mix" = "Miks";
 "Mix attivo" = "Miks açık";

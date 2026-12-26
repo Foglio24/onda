@@ -21,6 +21,8 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
         let togglePlayPause: @MainActor () -> Void
         let next: @MainActor () -> Void
         let previous: @MainActor () -> Void
+        let seek: @MainActor (TimeInterval) -> Void
+        let skip: @MainActor (TimeInterval) -> Void
     }
 
     /// One session per app.
@@ -31,6 +33,10 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
     var artist: String?
     var duration: TimeInterval = 0
     var isPlaying = false
+    /// The speed it plays at: an episode's, or a song's with "Tempo".
+    var rate: Float = 1
+    /// An episode goes back 15 seconds and on 30, as with the older player.
+    var isEpisode = false
     var elapsed: TimeInterval = 0
     var timestamp = Date()
     /// Encoded cover of the current song.
@@ -50,18 +56,24 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
     }
 
     var playbackSnapshot: MediaPlaybackSnapshot? {
-        let state: MediaPlaybackSnapshot.PlaybackState = isPlaying ? .playing() : .paused
+        let state: MediaPlaybackSnapshot.PlaybackState = isPlaying ? .playing(rate: rate) : .paused
         return MediaPlaybackSnapshot(state: state, elapsedTime: elapsed, timestamp: timestamp)
     }
 
     var commands: [MediaCommand] {
         guard let handlers else { return [] }
+        let skips: [MediaCommand] = isEpisode ? [
+            .skipBackward(preferredIntervals: [15]) { handlers.skip(-$0) },
+            .skipForward(preferredIntervals: [30]) { handlers.skip($0) },
+        ] : []
         return [
             .play { handlers.play() },
             .pause { handlers.pause() },
             .togglePlayPause { handlers.togglePlayPause() },
+        ] + skips + [
             .next { handlers.next() },
             .previous { handlers.previous() },
+            .seekToPosition { handlers.seek($0) },
         ]
     }
 }

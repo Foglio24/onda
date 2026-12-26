@@ -73,6 +73,18 @@ enum PlaybackQueueOrder {
     }
 }
 
+/// Songs given up one after the other because YouTube sends only their beginning. To some devices it does so with
+/// every song: from the third in a row the player stops and says so, rather than go on with half a minute of each.
+struct CutSongs {
+    private(set) var inARow = 0
+
+    var isEverySong: Bool { inARow >= 3 }
+
+    mutating func gaveUp() { inARow += 1 }
+    /// A song came in whole.
+    mutating func cameWhole() { inARow = 0 }
+}
+
 /// Position requested while streaming, advanced only while audio actually plays.
 /// A monotonic clock avoids counting pauses, buffering, or wall-clock changes.
 struct StreamingSeekPosition {

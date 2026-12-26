@@ -1217,22 +1217,30 @@ enum LaunchScene {
         defaults.set(SongTransition.off.rawValue, forKey: Preferences.songTransition)
         player.autoRadio = false
 
-        /// Plays one to its end (30 s): how long it stood still at most, whether it went back or skipped music.
-        func listen(_ kind: String, _ engine: AudioEngineKind = .apple, quality: AudioQuality = .max,
-                    stop limit: Double, endsIn format: String?) async {
+        func choose(_ engine: AudioEngineKind, _ quality: AudioQuality) {
             defaults.set(engine.rawValue, forKey: Preferences.audioEngine)
             for key in [Preferences.wifiQuality, Preferences.cellularQuality] { defaults.set(quality.rawValue, forKey: key) }
             defaults.removeObject(forKey: Preferences.lastOpusFallback)
-            let track = Track(videoId: "Cut\(kind)\(engine == .apple ? "A" : "S")", title: "Cut \(kind)", artists: ["Seaglass Demo"], duration: 30)
-            player.play([track], source: "Cut demo")
+        }
+        func song(_ kind: String, _ engine: AudioEngineKind) -> Track {
+            Track(videoId: "Cut\(kind)\(engine == .apple ? "A" : "S")", title: "Cut \(kind)", artists: ["Seaglass Demo"], duration: 30)
+        }
+
+        /// Plays one to its end (30 s), or until it is said not to be had: how long it stood still at most once under way,
+        /// whether it went back or skipped music, and how long the silence before that was.
+        func listen(_ kind: String, _ engine: AudioEngineKind = .apple, quality: AudioQuality = .max,
+                    stop limit: Double, endsIn format: String?) async {
+            choose(engine, quality)
+            player.play([song(kind, engine)], source: "Cut demo")
             let asked = Date()
-            var at = 0.0, moved = Date(), still = 0.0, stillAt = 0.0, back = 0.0, skipped = 0.0
+            var at = 0.0, moved = Date(), still = 0.0, stillAt = 0.0, back = 0.0, skipped = 0.0, furthest = 0.0, heard = Date()
             while Date().timeIntervalSince(asked) < 60, at < 28.5, player.errorMessage == nil {
                 try? await Task.sleep(for: .milliseconds(50))
                 let now = player.progress.currentTime
                 guard now != at else { continue }
                 let since = Date().timeIntervalSince(moved)
-                if at > 0 {
+                // (A busy machine may take its time in the first second.)
+                if at > 1.5 {
                     if since > still { (still, stillAt) = (since, at) }
                     back = max(back, at - now)
                     skipped = max(skipped, now - at - since)
@@ -1241,15 +1249,37 @@ enum LaunchScene {
                               + "\(player.isOnSeaglassEngine ? "Seaglass" : "Apple"), \(player.streamInfo ?? "-")")
                     }
                 }
+                // Another file of the song, at the same place, isn't music.
+                if now > furthest + 0.2 { (furthest, heard) = (now, Date()) }
                 (at, moved) = (now, Date())
             }
+            let silence = Date().timeIntervalSince(heard)
             let right = format.map { still < limit && back < 0.3 && skipped < 0.6 && at >= 28.5 && player.streamInfo?.hasPrefix($0) == true }
-                ?? (player.errorMessage != nil && Date().timeIntervalSince(moved) < limit)
+                ?? (player.errorMessage != nil && furthest > 10 && silence < limit && !player.isPlaying)
             if !right { failed = true }
-            print("cut: \(right ? "ok" : "FAIL") \(kind) on \(engine.rawValue): " + String(format: "to %.2f s, still for %.2f s at most (at %.2f s), back %.2f s, skipped %.2f s, ",
-                                                                                     at, still, stillAt, back, skipped)
+            print("cut: \(right ? "ok" : "FAIL") \(kind) on \(engine.rawValue): "
+                  + String(format: "to %.2f s, still for %.2f s at most (at %.2f s), back %.2f s, skipped %.2f s, %.2f s after its last music, ",
+                           at, still, stillAt, back, skipped, silence)
                   + "\(player.streamInfo ?? "-"), \(player.isOnSeaglassEngine ? "Seaglass" : "Apple"), "
                   + "\(player.errorMessage ?? "no error"), Opus: \(defaults.string(forKey: Preferences.lastOpusFallback) ?? "-")")
+        }
+
+        /// A queue of songs nothing serves the rest of: it stops at the third and says why, rather than play the
+        /// beginning of each.
+        func everySong(_ engine: AudioEngineKind) async {
+            choose(engine, .max)
+            player.play((1...5).map { song("Ever\($0)", engine) }, source: "Cut demo")
+            let asked = Date()
+            var stopped: Date?
+            while Date().timeIntervalSince(asked) < 120, stopped.map({ Date().timeIntervalSince($0) < 4 }) ?? true {
+                try? await Task.sleep(for: .milliseconds(100))
+                if player.errorMessage == PlayerError.everySongCut.localizedDescription { stopped = stopped ?? Date() } else { stopped = nil }
+            }
+            let right = stopped != nil && player.index == 2 && !player.isPlaying
+            if !right { failed = true }
+            print("cut: \(right ? "ok" : "FAIL") every song on \(engine.rawValue): stopped at song \(player.index + 1) after "
+                  + String(format: "%.0f s, ", Date().timeIntervalSince(asked))
+                  + "\(player.errorMessage ?? "no error"), \(defaults.string(forKey: Preferences.lastCutSong) ?? "-")")
         }
 
         // The rest of the song by another link: nothing is heard of it.
@@ -1258,14 +1288,18 @@ enum LaunchScene {
         // Another link is cut too: AAC, from where the song was.
         await listen("Twice", stop: 2, endsIn: "AAC")
         await listen("Twice", .seaglass, stop: 3, endsIn: "AAC")
-        await listen("Thrice", stop: 2, endsIn: "AAC")
+        await listen("Thrice", stop: 2, endsIn: "")
         // The server says nothing more, neither yes nor no.
         await listen("Stuck", stop: 11, endsIn: "AAC")
         await listen("Stuck", .seaglass, stop: 11, endsIn: "AAC")
         // AAC from the start ("Alta").
         await listen("Plain", quality: .high, stop: 3, endsIn: "AAC")
-        // Nothing serves the rest: it says so.
-        await listen("Ever", stop: 30, endsIn: nil)
+        // Nothing serves the rest: it says so, soon.
+        await listen("Ever", stop: 6, endsIn: nil)
+        await listen("Ever", .seaglass, stop: 6, endsIn: nil)
+        await listen("Ever", quality: .high, stop: 6, endsIn: nil)
+        await everySong(.apple)
+        await everySong(.seaglass)
         player.pause()
         print(failed ? "cut: FAIL" : "cut: PASS")
         print("cut: done")

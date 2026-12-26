@@ -149,6 +149,8 @@
 "Con la radio automatica arriveranno brani simili." = "自動ステーションが似た曲を追加します。";
 "Aggiungi brani dal menu ··· di ogni canzone." = "曲の ··· メニューから曲を追加できます。";
 "Questo brano non è disponibile." = "この曲は利用できません。";
+"YouTube dà solo l'inizio di questo brano." = "YouTube はこの曲の冒頭しか提供していません。";
+"Per ora YouTube dà a questo dispositivo solo l'inizio dei brani." = "現在、YouTube はこの端末に曲の冒頭しか提供していません。";
 "Normale" = "標準";
 "Senza voce" = "ボーカルなし";
 "Solo voce" = "ボーカルのみ";
@@ -445,6 +447,7 @@
 "primo audio %@" = "最初の音声 %@";
 "Opus non riuscito: AAC" = "Opus 失敗：AAC";
 "Ultimo ripiego su AAC" = "前回の AAC への切り替え";
+"Ultimo brano interrotto da YouTube" = "最後に YouTube に中断された曲";
 "Ultimo ripiego sul Motore Apple" = "最後にAppleエンジンへ切り替えた曲";
 "Mix" = "ミックス";
 "Mix attivo" = "ミックス オン";

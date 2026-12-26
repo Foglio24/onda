@@ -1,0 +1,41 @@
+# Temporary: Tools/CutScene on the Mac app built with Xcode 26.6 and with Xcode 27.
+name: Cut songs check
+
+on:
+  push:
+    branches: ["claude/canzone-auto-mix-taglio-2xt8x1"]
+    paths: [".github/workflows/cut-check.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  scene:
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { machine: macos-26, xcode: "26.6" }
+          - { machine: xcode-27, xcode: "27.2" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ matrix.xcode }}
+      - run: xcodebuild -version && brew install xcodegen
+      - uses: ./.github/actions/karaoke-model
+      - uses: ./.github/actions/beat-model
+      - name: Build for Mac
+        run: |
+          mkdir -p Support
+          xcodegen generate
+          /usr/libexec/PlistBuddy -c "Set :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes true" Support/Info.plist
+          xcodebuild -project Seaglass.xcodeproj -scheme Seaglass -configuration Release \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build-mac \
+            -skipPackagePluginValidation -skipMacroValidation -quiet ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          bash Tools/MacSigning/codesign.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
+      - name: Play the songs
+        run: bash Tools/CutScene/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app cut-out

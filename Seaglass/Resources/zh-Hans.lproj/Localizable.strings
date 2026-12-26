@@ -149,6 +149,8 @@
 "Con la radio automatica arriveranno brani simili." = "自动电台会添加相似的歌曲。";
 "Aggiungi brani dal menu ··· di ogni canzone." = "从任意歌曲的 ··· 菜单添加歌曲。";
 "Questo brano non è disponibile." = "此歌曲不可用。";
+"YouTube dà solo l'inizio di questo brano." = "YouTube 只提供这首歌曲的开头。";
+"Per ora YouTube dà a questo dispositivo solo l'inizio dei brani." = "目前 YouTube 只向这台设备提供歌曲的开头。";
 "Normale" = "正常";
 "Senza voce" = "无人声";
 "Solo voce" = "仅人声";
@@ -445,6 +447,7 @@
 "primo audio %@" = "首段音频 %@";
 "Opus non riuscito: AAC" = "Opus 失败：AAC";
 "Ultimo ripiego su AAC" = "上次回退到 AAC";
+"Ultimo brano interrotto da YouTube" = "上一首被 YouTube 中断的歌曲";
 "Ultimo ripiego sul Motore Apple" = "上次改用 Apple 引擎";
 "Mix" = "混音";
 "Mix attivo" = "混音已开启";

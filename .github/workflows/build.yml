@@ -442,6 +442,12 @@ jobs:
         timeout-minutes: 10
         run: bash Tools/RoomScene/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
 
+      # Songs whose links stop halfway, as some of YouTube's do: on both engines the music goes on from where it was,
+      # and a song that can't be had says so instead of staying silent.
+      - name: Check cut songs on the Mac
+        timeout-minutes: 12
+        run: bash Tools/CutScene/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app cut-scene
+
       # The Home's AutoMix demo, "Ordina per il mix", the smart collections and the monthly recap, for
       # real in the Mac app (see Tools/FeatureScenes/run.sh): the demo over a playing queue, a playlist
       # analysed in part, plays recorded once through pauses, seeks and "Riprendi", the recap's image.

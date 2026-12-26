@@ -139,6 +139,20 @@ private struct PlaybackCheck {
         expect(await fresh.value, "the new queue's request must succeed")
         expect(await freshWaiter.value, "the new queue's waiter must share that success")
         expect(appended == ["radio", "fresh"], "only the active queue may receive recommendations")
+
+        // Songs YouTube gives only the beginning of: the player stops at the third in a row (see `CutSongs`).
+        var cut = CutSongs()
+        cut.gaveUp()
+        cut.gaveUp()
+        expect(!cut.isEverySong, "two songs cut off are those songs' matter")
+        cut.cameWhole()
+        cut.gaveUp()
+        cut.gaveUp()
+        expect(!cut.isEverySong, "a whole song in between starts the count again")
+        cut.gaveUp()
+        expect(cut.isEverySong, "three in a row: it is every song")
+        cut.gaveUp()
+        expect(cut.isEverySong && cut.inARow == 4, "and it stays so until one comes in whole")
         print("Playback checks passed: \(checks)")
     }
 }

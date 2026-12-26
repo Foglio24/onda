@@ -31,8 +31,16 @@ struct QueueEntry: Identifiable {
 
 enum PlayerError: LocalizedError {
     case unavailable
+    /// YouTube sends only the beginning of the song, by whatever link; or of every song (see `CutSongs`).
+    case cut, everySongCut
 
-    var errorDescription: String? { String(localized: "Questo brano non è disponibile.") }
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: String(localized: "Questo brano non è disponibile.")
+        case .cut: String(localized: "YouTube dà solo l'inizio di questo brano.")
+        case .everySongCut: String(localized: "Per ora YouTube dà a questo dispositivo solo l'inizio dei brani.")
+        }
+    }
 }
 
 /// Playback position, kept apart from `PlayerController` so that only the views
@@ -265,6 +273,10 @@ final class PlayerController: ObservableObject {
     private var stallTask: Task<Void, Never>?
     /// The song whose stream was already reloaded once for a long stall.
     private var stallReloaded: String?
+    /// The playing song, once YouTube has refused the rest of it: when its music runs out nothing is waited for.
+    /// `reloaded`: by the links looked up again after a stall too, so the song can't be had.
+    private var cutSong: (trackID: String, reloaded: Bool)?
+    private var cutSongs = CutSongs()
     private var advanceTask: Task<Void, Never>?
     private var lyricsTask: Task<Void, Never>?
     /// The next songs' lyrics, fetched ahead of time, by track id.
@@ -424,7 +436,9 @@ final class PlayerController: ObservableObject {
                 pause: { self.pause() },
                 togglePlayPause: { self.togglePlayPause() },
                 next: { self.next() },
-                previous: { self.previous() })
+                previous: { self.previous() },
+                seek: { self.seek(to: $0) },
+                skip: { self.skip(by: $0) })
             systemNowPlayingBox = system
             usesNowPlayingFramework = true
         }
@@ -1989,6 +2003,7 @@ final class PlayerController: ObservableObject {
         pendingStartTime = nil
         takenOver = nil
         stallReloaded = nil
+        cutSong = nil
         rejoining = false
         isRestoredSession = false
         loopTask?.cancel()
@@ -2245,6 +2260,7 @@ final class PlayerController: ObservableObject {
         Task { [weak item] in
             do {
                 _ = try await stream.completedFile()
+                self.cutSongs.cameWhole()
             } catch {
                 // Hardly begun, the item fails by itself (see `itemStatusChanged`).
                 guard let item, self.opusPlayback?.item === item, self.player.currentItem === item,
@@ -2252,7 +2268,7 @@ final class PlayerController: ObservableObject {
                 _ = self.noteOpusFallback(String(localized: "non riuscito (\(error.localizedDescription))"))
                 // Already out of music, it doesn't end: at once.
                 if self.isStarved { return self.playAAC(insteadOf: item, track: track) }
-                guard let copy = try? await Self.prepareCopy(videoId: videoId, quality: Preferences.streamingQuality),
+                guard let copy = await self.copy(of: track, videoId: videoId, quality: Preferences.streamingQuality),
                       self.opusPlayback?.item === item, self.player.currentItem === item else { return }
                 self.offerLocal(copy.url, label: "\(copy.label) · " + String(localized: "Opus non riuscito"), track: track)
             }
@@ -2333,6 +2349,34 @@ final class PlayerController: ObservableObject {
             guard stream.format != .opus else { throw PlayerError.unavailable }
             return (try await OpusPipeline.shared.localCopy(videoId: videoId, stream: stream), stream.label)
         }
+    }
+
+    /// The playing song's copy (`prepareCopy`), or nil. YouTube refusing the rest of the song is remembered, for when
+    /// its music runs out, which may have happened already.
+    private func copy(of track: Track, videoId: String, quality: AudioQuality) async -> (url: URL, label: String)? {
+        let reloaded = stallReloaded == track.id
+        do {
+            let copy = try await Self.prepareCopy(videoId: videoId, quality: quality)
+            cutSongs.cameWhole()
+            return copy
+        } catch {
+            if (error as? URLError)?.code == .badServerResponse, !Task.isCancelled, current?.id == track.id {
+                cutSong = (track.id, reloaded)
+                watchStall(player.timeControlStatus, player: player)
+            }
+            return nil
+        }
+    }
+
+    /// YouTube sends only the beginning of the playing song. The next one follows, unless every song is so.
+    private func giveUpCut(_ track: Track, on watched: AVPlayer) {
+        cutSongs.gaveUp()
+        let time = Date.now.formatted(date: .omitted, time: .standard)
+        UserDefaults.standard.set("\(time) · \(track.title) · \(Int(progress.currentTime)) s · ×\(cutSongs.inARow)", forKey: Preferences.lastCutSong)
+        // Out of the player: "play" then asks for the song anew, from there.
+        watched.pause()
+        watched.replaceCurrentItem(with: nil)
+        fail((cutSongs.isEverySong ? PlayerError.everySongCut : .cut).localizedDescription, goesOn: !cutSongs.isEverySong)
     }
 
     /// The decoded Opus file for the top qualities, when YouTube's best stream is Opus. Nil otherwise.
@@ -2658,12 +2702,12 @@ final class PlayerController: ObservableObject {
         let generation = requests.loadGeneration
         upgradeTask = Task {
             guard !Task.isCancelled, self.requests.isCurrentLoad(generation), self.playWhenReady else { return }
-            if isStreaming, let copy = try? await Self.prepareCopy(videoId: videoId, quality: quality),
+            if isStreaming, let copy = await self.copy(of: track, videoId: videoId, quality: quality),
                !Task.isCancelled, self.requests.isCurrentLoad(generation), self.playWhenReady {
                 self.offerLocal(copy.url, label: copy.label, track: track)
             }
             guard !Task.isCancelled, self.requests.isCurrentLoad(generation), self.playWhenReady,
-                  !Self.isInBackground,
+                  !Self.isInBackground, self.cutSong?.reloaded != true,
                   quality.usesOpus, EnergyPolicy.current.allowsAudioConversion else { return }
             // Decoded Opus plays from the next listen, or from the next seek.
             if let opus = await Self.prepareOpus(videoId: videoId, quality: quality, duration: track.duration),
@@ -2793,7 +2837,7 @@ final class PlayerController: ObservableObject {
         return parts.joined(separator: " › ")
     }
 
-    private func fail(_ message: String) {
+    private func fail(_ message: String, goesOn: Bool = true) {
         isLoading = false
         if engine != nil, player.currentItem == nil, !onEngine { isPlaying = false }
         errorMessage = message
@@ -2802,7 +2846,7 @@ final class PlayerController: ObservableObject {
         let generation = requests.loadGeneration
         // Skip unplayable songs, but don't spin through a whole broken queue. In someone else's room the song
         // is only missed here: the others are listening to it.
-        guard failuresInARow < 3, index + 1 < queue.count, !ListenTogether.shared.follows else { return }
+        guard goesOn, failuresInARow < 3, index + 1 < queue.count, !ListenTogether.shared.follows else { return }
         Task {
             try? await Task.sleep(for: .seconds(1.5))
             guard self.requests.isCurrentLoad(generation), self.index == failedIndex,
@@ -2844,6 +2888,7 @@ final class PlayerController: ObservableObject {
     private func itemFinished() {
         guard recognitionAudio == nil, !finishedCurrent else { return }
         finishedCurrent = true
+        if current?.isLocal != true { cutSongs.cameWhole() }
         if let track = current, track.isPodcastEpisode, let videoId = track.videoId {
             PodcastLibrary.shared.setFinished(true, videoId)
         }
@@ -4333,16 +4378,19 @@ final class PlayerController: ObservableObject {
     /// faster than YouTube sends it never does) gets going again after a few seconds: from its local
     /// copy when there is one (sooner, then), else from a fresh link to its stream, where it was; once per
     /// song. An Opus stream that stopped coming leaves its place to AAC, at once when it has given up.
-    /// When YouTube refuses all of it, the player says so rather than stay silent.
+    /// When YouTube refuses all of it, the player says so rather than stay silent, and soon: that is usually
+    /// known before the music runs out (see `cutSong`).
     private func watchStall(_ status: AVPlayer.TimeControlStatus, player watched: AVPlayer) {
         stallTask?.cancel()
-        guard status == .waitingToPlayAtSpecifiedRate, watched.reasonForWaitingToPlay == .toMinimizeStalls,
+        guard status == .waitingToPlayAtSpecifiedRate,
+              watched.reasonForWaitingToPlay == .toMinimizeStalls || cutSong?.trackID == current?.id,
               playWhenReady, let track = current, let item = watched.currentItem,
               let url = (item.asset as? AVURLAsset)?.url, !url.isFileURL else { return }
         let opus = opusPlayback?.item === item ? opusPlayback?.stream : nil
         guard opus != nil || url.scheme != OpusStream.scheme else { return }
         stallTask = Task {
-            if opus?.failure == nil { try? await Task.sleep(for: .seconds(self.localFile?.trackID == track.id ? 1 : 8)) }
+            let isKnown = self.localFile?.trackID == track.id || self.cutSong?.trackID == track.id
+            if opus?.failure == nil { try? await Task.sleep(for: .seconds(isKnown ? 1 : 8)) }
             guard !Task.isCancelled, self.player === watched, watched.currentItem === item, self.current?.id == track.id,
                   watched.timeControlStatus == .waitingToPlayAtSpecifiedRate, self.playWhenReady else { return }
             if opus != nil { return self.playAAC(insteadOf: item, track: track) }
@@ -4354,6 +4402,7 @@ final class PlayerController: ObservableObject {
             guard self.stallReloaded != track.id, let videoId = track.videoId else {
                 // Still stuck after a reload. The whole file plays even where its stream doesn't; refused too, the
                 // song can't be had. With the network slow or gone neither is known: it may still come.
+                if let cut = self.cutSong, cut.trackID == track.id, cut.reloaded { return self.giveUpCut(track, on: watched) }
                 var copy: (url: URL, label: String)?, isRefused = false
                 do {
                     if let videoId = track.videoId {
@@ -4367,8 +4416,7 @@ final class PlayerController: ObservableObject {
                 if let copy {
                     self.switchItem(to: AVPlayerItem(url: copy.url), label: copy.label, track: track)
                 } else if isRefused {
-                    watched.pause()
-                    self.fail(PlayerError.unavailable.localizedDescription)
+                    self.giveUpCut(track, on: watched)
                 } else {
                     // Play what is buffered rather than wait for ever.
                     watched.playImmediately(atRate: watched.defaultRate > 0 ? watched.defaultRate : 1)
@@ -4380,6 +4428,8 @@ final class PlayerController: ObservableObject {
             guard let stream = try? await StreamResolver.shared.stream(for: videoId, quality: .high),
                   self.player === watched, watched.currentItem === item, self.current?.id == track.id else { return }
             self.switchItem(to: AVPlayerItem(url: stream.url), label: stream.label, track: track)
+            // Its other links were refused: whether this one is too is asked now, not when it stops.
+            if self.cutSong?.trackID == track.id { self.prepareCurrentAudio(for: track) }
         }
     }
 
@@ -4734,10 +4784,12 @@ final class PlayerController: ObservableObject {
             model.artist = track.artist
             model.duration = progress.duration
             model.isPlaying = isSounding
+            model.rate = playbackRate
+            model.isEpisode = track.isPodcastEpisode
             model.elapsed = progress.currentTime
             model.timestamp = .now
             model.artworkData = currentArtworkData
-            reportedPosition = (progress.currentTime, ProcessInfo.processInfo.systemUptime, model.isPlaying, 1)
+            reportedPosition = (progress.currentTime, ProcessInfo.processInfo.systemUptime, model.isPlaying, Double(playbackRate))
             return
         }
         #endif
@@ -5202,6 +5254,7 @@ private extension PlayerController {
     func engineFailed(_ message: String, at time: Double) {
         guard onEngine, let track = current else { return }
         noteEngine(message)
+        let isRefused = engineSong?.playable.stream?.failure is OpusStream.StreamError
         engineFailures += 1
         leaveEngine()
         karaokeTrackID = nil
@@ -5216,6 +5269,8 @@ private extension PlayerController {
                 self.streamInfo = stream.label
                 self.pendingStartTime = time > 0.5 ? time : nil
                 self.start(url: stream.url, track: track, isRetry: true)
+                // Refused halfway, its AAC may stop there too: known before that is waited for.
+                if isRefused { self.prepareCurrentAudio(for: track) }
             } catch {
                 guard !Task.isCancelled, self.requests.isCurrentLoad(generation) else { return }
                 self.fail(error.localizedDescription)

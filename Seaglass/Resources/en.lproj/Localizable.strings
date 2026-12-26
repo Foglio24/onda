@@ -172,6 +172,8 @@
 "Con la radio automatica arriveranno brani simili." = "Automatic radio will add similar songs.";
 "Aggiungi brani dal menu ··· di ogni canzone." = "Add songs from the ··· menu of any song.";
 "Questo brano non è disponibile." = "This song isn't available.";
+"YouTube dà solo l'inizio di questo brano." = "YouTube only gives the beginning of this song.";
+"Per ora YouTube dà a questo dispositivo solo l'inizio dei brani." = "For now YouTube gives this device only the beginning of songs.";
 
 /* Karaoke */
 "Normale" = "Normal";
@@ -506,6 +508,7 @@
 "primo audio %@" = "first audio %@";
 "Opus non riuscito: AAC" = "Opus failed: AAC";
 "Ultimo ripiego su AAC" = "Last fallback to AAC";
+"Ultimo brano interrotto da YouTube" = "Last song cut off by YouTube";
 "Ultimo ripiego sul Motore Apple" = "Last fallback to the Apple engine";
 
 /* Playlist Mix */

@@ -1385,6 +1385,7 @@ private struct DiagnosticsSettingsView: View {
     @ObservedObject private var diagnostics = Diagnostics.shared
     @ObservedObject private var startupMetrics = PlaybackStartupMetrics.shared
     @AppStorage(Preferences.lastOpusFallback) private var lastOpusFallback = ""
+    @AppStorage(Preferences.lastCutSong) private var lastCutSong = ""
     @AppStorage(Preferences.opusLastError) private var opusLastError = ""
     @AppStorage(Preferences.nowPlayingAccepted) private var nowPlayingAccepted = -1
     @AppStorage(Preferences.nowPlayingBackend) private var nowPlayingBackend = ""
@@ -1436,6 +1437,10 @@ private struct DiagnosticsSettingsView: View {
                 }
                 if !lastOpusFallback.isEmpty {
                     LabeledContent("Ultimo ripiego su AAC", value: lastOpusFallback)
+                        .textSelection(.enabled)
+                }
+                if !lastCutSong.isEmpty {
+                    LabeledContent("Ultimo brano interrotto da YouTube", value: lastCutSong)
                         .textSelection(.enabled)
                 }
                 LabeledContent {

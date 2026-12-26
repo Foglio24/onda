@@ -210,6 +210,8 @@ enum Preferences {
     static let opusFromStart = "audio.opusFromStart"
     /// The last time Opus couldn't play from the start and AAC played instead, and why.
     static let lastOpusFallback = "diagnostics.lastOpusFallback"
+    /// The last song YouTube sent only the beginning of, where it stopped and how many in a row.
+    static let lastCutSong = "diagnostics.lastCutSong"
     static let accent = "theme.accent"
     /// The interface style (see `InterfaceStyle`): "seaglass", "classic" or "onda" (older versions, which know only the first two, read "onda" as "seaglass").
     static let interfaceStyle = "theme.style"
