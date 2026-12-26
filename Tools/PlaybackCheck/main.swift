@@ -161,6 +161,10 @@ private struct PlaybackCheck {
         let usual = [step(16.5, 16.75, after: 0.25), step(16.75, 17, after: 0.25)]
         let held = CutStep.measure(usual + [step(17, 17.25, after: 0.89, late: 0.7), step(17.25, 18.1, after: 0.08), step(18.1, 18.35, after: 0.25)])
         expect(held.still < 0.3 && held.skipped < 0.2 && held.back == 0, "music that went on while the main thread was held up neither stopped nor skipped")
+        let single = CutStep.measure(usual + [step(17.25, 18.1, after: 0.87, late: 0.7), step(18.1, 18.35, after: 0.25)])
+        expect(single.still < 0.3 && single.skipped < 0.2, "nor did it when the position came late in one go")
+        let unseen = CutStep.measure(usual + [step(17.25, 18.1, after: 0.87), step(18.1, 18.35, after: 0.25)])
+        expect(unseen.still == 0.87, "with the scene on time, that is a stop")
         let jumped = CutStep.measure(usual + [step(17, 17.25, after: 0.89), step(17.25, 18.1, after: 0.08)])
         expect(jumped.still == 0.89 && jumped.at == 17 && jumped.skipped > 0.7, "with the scene on time, the same is a stop and music skipped")
         let long = CutStep.measure(usual + [step(17, 17.25, after: 1.6, late: 1.5), step(17.25, 18.6, after: 0.08)])

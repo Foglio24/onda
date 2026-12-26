@@ -1270,7 +1270,7 @@ enum LaunchScene {
                 // (A busy machine may take its time in the first second.)
                 if at > 1.5 {
                     steps.append(CutStep(from: at, to: now, took: since, late: late))
-                    if abs(now - at - since) > 0.6 {
+                    if since > 0.5 || abs(now - at - since) > 0.6 {
                         print(String(format: "cut: %.2f s after %.2f s, from %.2f to %.2f s, the scene late by %.2f s, ",
                                      Date().timeIntervalSince(asked), since, at, now, late)
                               + "\(player.isOnSeaglassEngine ? "Seaglass" : "Apple"), \(player.streamInfo ?? "-")")
