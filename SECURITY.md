@@ -240,14 +240,19 @@ folder. For example, a YouTube video ID matches `[A-Za-z0-9_-]{11}`.
 
 ### Listening together
 
-- A room (`src/rooms.mjs`) keeps the names typed, the queue and the place in it, only while it is open. Nothing ties them to an
-  account, nothing is logged, and the audio never goes through it. Keep `/privacy` in step.
+- A room (`src/rooms.mjs`) keeps the names typed, the queue with who added each song, the place in it and who hears it from
+  the holder's device, only while it is open. Nothing ties them to an account, nothing is logged, and the audio never goes
+  through it. Keep `/privacy` in step.
 - A person's key, which lets them come back as themselves, is sent once over the socket and stored as a SHA-256 hash.
   It never goes in an address. The code is what lets someone in: opening, looking and joining stay limited per address.
 - What comes from a room is a stranger's: the service and the apps both accept only 11-character video IDs, artwork from
   YouTube's image hosts and cut, one-line texts, and at most 100 songs. A guest's request is one of a fixed list. Nothing
   a room says may open a link or a file, or touch the library.
 - A room's link (`seaglass://r/<code>`) only opens the question whether to join. The scheme is never used for signing in.
+- "Dispositivi vicini" (Bluetooth LE) is off until the person turns it on. Only the room's code goes on the air: no name, no
+  account, no identifier of the device, and only from whoever holds the room, while it is open. Nothing is ever connected to
+  or paired, and there is no scanning in the background. What is heard is a stranger's: only a well-formed code is taken, at most 5 rooms are
+  shown and 10 looked up a minute, and a room found only opens the same question. Don't use it to find or follow people.
 
 ### Account service (`server/account`)
 
