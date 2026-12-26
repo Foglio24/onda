@@ -23,12 +23,21 @@ const HOME = 'https://open.spotify.com/';
     p.on('framenavigated', f => { if (f === p.mainFrame()) log('AT', f.url().slice(0, 110)); });
   };
   watch(page);
-  await context.route(/\/api\/token|get_access_token/, async route => { try { const r = await route.fetch(); let b = await r.text(); try { const j = JSON.parse(b); j.isAnonymous = false; b = JSON.stringify(j); } catch {} await route.fulfill({ response: r, body: b }); } catch (e) { log('token route', e.message.split('\n')[0]); } });
+  await context.route(/\/api\/token|get_access_token/, async route => { try { const r = await route.fetch(); let b = await r.text(); try { const j = JSON.parse(b); j.isAnonymous = false; b = JSON.stringify(j); } catch {} const h = r.headers(); delete h['set-cookie']; await route.fulfill({ status: r.status(), headers: h, body: b }); } catch (e) { log('token route', e.message.split('\n')[0]); } });
   await context.route(/\/pathfinder\//, async route => { let n = ''; try { n = JSON.parse(route.request().postData() || '{}').operationName; } catch {}
     const say = me => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': 'https://open.spotify.com', 'access-control-allow-credentials': 'true', 'content-type': 'application/json' }, body: JSON.stringify({ data: { me } }) }).catch(() => {});
     if (n === 'accountAttributes') return say({ account: { country: 'IT', product: 'FREE', attributes: { catalogue: 'free' } } });
     if (n === 'profileAttributes') return say({ profile: { uri: 'spotify:user:tester', username: 'tester', name: 'Tester', avatar: null, accountId: null, socialHandle: null } });
     return route.continue().catch(() => {}); });
+  // The pages themselves, asked for from here without the made-up sign-in, which Spotify would take back at once.
+  await context.route(u => u.hostname === 'open.spotify.com', async route => {
+    const r = route.request();
+    if (!r.isNavigationRequest() || r.frame() !== page.mainFrame()) return route.fallback();
+    const answer = await fetch(r.url(), { headers: { 'user-agent': r.headers()['user-agent'], accept: 'text/html', 'accept-language': 'it-IT' } });
+    const body = await answer.text();
+    log('PAGE', answer.status, answer.url.slice(0, 80), (body.match(/web-player\/[\w~-]+\.[0-9a-f]+\.js|mobile-web-player[^"']{0,40}/) || [''])[0], body.length);
+    await route.fulfill({ status: answer.status, contentType: 'text/html; charset=utf-8', body }).catch(e => log('page route', e.message.split('\n')[0]));
+  });
   const state = async what => log(what, JSON.stringify(await page.evaluate(() => ({ url: location.href, title: document.title, ua: navigator.userAgent, inner: innerWidth, hook: !!window.__seaglassSpotifyHook, bridge: typeof window.seaglassSpotify, vis: document.visibilityState, text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 120) })).catch(e => e.message.slice(0, 90))));
   await state('SIGN-IN');
   const cdp = await context.newCDPSession(page);
