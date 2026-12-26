@@ -879,6 +879,9 @@ struct NowPlayingView: View {
                 Label("Fonte del testo", systemImage: "quote.bubble")
             }
         }
+        if account.isAvailable {
+            Button { router.openRoom() } label: { Label("Ascolta insieme", systemImage: "person.2") }
+        }
         sleepTimerMenu
         Button { showEqualizer = true } label: {
             Label("Equalizzatore", systemImage: "slider.vertical.3")

@@ -189,6 +189,7 @@ em, .grad { font-style: normal; background: var(--grad); -webkit-background-clip
 .bento .tile { grid-column: span 4; padding: 30px; display: flex; flex-direction: column; }
 .bento .wide { grid-column: span 12; display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 40px; align-items: center; padding: 48px; background: radial-gradient(70% 120% at 100% 0%, #4b5fa8, transparent 75%), #181c33; }
 .bento #tempo, .bento #sound { grid-column: span 6; }
+.bento .broad { grid-column: span 8; }
 .bento h3 { color: var(--muted); font-size: 1.3125rem; line-height: 1.24; font-weight: 600; letter-spacing: -0.02em; }
 .bento h3 b { color: var(--ink); }
 .bento .wide h3 { font-size: clamp(1.5rem, 2.8vw, 2.125rem); line-height: 1.14; letter-spacing: -0.03em; color: rgba(255, 255, 255, 0.72); }
@@ -313,7 +314,7 @@ input[type="range"]::-moz-range-thumb { width: 40px; height: 26px; border-radius
 
 /* Narrow screens */
 @media (max-width: 1000px) {
-  .bento .tile { grid-column: span 6; }
+  .bento .tile, .bento .broad { grid-column: span 6; }
   .bento .wide { grid-column: span 12; }
 }
 @media (max-width: 860px) {
@@ -348,7 +349,7 @@ input[type="range"]::-moz-range-thumb { width: 40px; height: 26px; border-radius
   .seg.full { width: 100%; }
   .seg.full button { flex: 1 1 auto; padding: 6px 8px; }
   .bento { gap: 12px; }
-  .bento .tile, .bento #tempo, .bento #sound { grid-column: span 12; }
+  .bento .tile, .bento .broad, .bento #tempo, .bento #sound { grid-column: span 12; }
   .bento .tile { padding: 26px; }
   /* The smaller tiles become rows: the icon beside its text, so the page stays short. */
   .bento .icon { display: grid; grid-template-columns: 30px 1fr; column-gap: 18px; align-items: start; padding: 22px 24px; }

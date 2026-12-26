@@ -1,8 +1,15 @@
 # Changelog
 
-## 1.55.0 (2026-12-25)
+## 1.55.0 (2026-12-26)
 
 ### Added
+- **"Ascolta insieme"**: open a room and send its link, or its six-letter code, and everyone in it hears the same song at the same moment, each on their own device: iPhone, iPad, Mac, Android and Windows together. No account is needed. It is in Impostazioni › Ascolta insieme and in the player's ··· menu; in a room, the top of the player says who you are listening with.
+  - Everyone can pause, skip, choose songs and change the queue, from the lock screen, the headphones and the widgets too. Whoever opened the room can keep that for themselves.
+  - Whoever runs the room can leave: it passes on to someone else and the music goes on.
+  - A phone call, headphones pulled out, the sleep timer and "Pausa quando il volume è a zero" stop only your device. After the call you are back where the others are; otherwise "Riprendi con gli altri" takes you there.
+  - A room's link opens Seaglass, which asks before joining.
+  - In a room songs change without AutoMix or crossfades, without repeat and at normal speed, so the devices stay together, within a few hundredths of a second. Files on your device play only for you.
+  - The room gets only the name you type and the queue, and deletes them when it closes. The music never goes through it.
 - **"Il tuo anno"**: the year in one picture to share, with the minutes, the artists, the songs and the month with the most music. It is beside the month in the recap. From now on Seaglass keeps every listen: it used to forget those before the last 3000.
 - **Lyrics**: in **Latin letters** under each line, for Russian and the other Cyrillic languages, Greek, Korean, Chinese and Japanese (Impostazioni › Testi); **"Tempo del testo"**, to move a song's lyrics earlier or later, half a second at a time, remembered for the song; **"Condividi una strofa"**, up to five lines as an image with the cover.
 - **"Non consigliarmi più …"** in a song's menu: that artist no longer shows up in radios, mixes and suggestions. Albums, playlists and searches you open yourself still play it. Impostazioni › Riproduzione › Artisti nascosti brings it back.

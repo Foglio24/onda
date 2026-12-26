@@ -3,8 +3,9 @@
 <plist version="1.0">
 <!-- What Seaglass keeps and which of Apple's "required reason" APIs it uses. App Store Connect refuses
      a build without it (TestFlight too). Tools/check_privacy.py compares it with the code; the data
-     below is what the account service's privacy notice says (server/account/public/privacy.html), and
-     only for who makes an account: change the two together. -->
+     below is what the account service's privacy notice says (server/account/public/privacy.html), for
+     who makes an account and, of the name and the songs, for a room of "Ascolta insieme" while it is
+     open: change the two together. -->
 <dict>
 	<key>NSPrivacyTracking</key>
 	<false/>

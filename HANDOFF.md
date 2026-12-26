@@ -81,6 +81,24 @@ fix. **Build 130, in Apple's review, still has the bug**: 132 was uploaded to Te
 ("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add the newest (134, above) to the "Pubblico" group (one build of a
 version in review at a time).
 
+**"Ascolta insieme" (2026-12-26): Android 0.17.0, Windows 1.18.0, iPhone, iPad and Mac 1.53.5 and 1.55.0.** Item 9 of the
+Metrolist list. Design and decisions: `docs/superpowers/specs/2026-12-26-listen-together-design.md`; rules in `SECURITY.md`.
+- **Service**: `server/account/src/rooms.mjs`, a Durable Object per room, and the link's page (`public/room.*`), which names
+  the versions that have rooms: keep them true. `node test/rooms.mjs` runs it; `node test/serve.mjs` serves a local copy.
+- **The same logic three times**: `room/*.kt` on Android and Windows (the same files but the package), `Services/Rooms/*.swift`
+  on the iPhone. The brain (`RoomBrain`) is a pure state machine: same cases in `RoomCheck.kt` and `Tools/RoomCheck`.
+  Change the three together, and never the messages in a way an older app wouldn't understand (4010 tells it to update).
+- **The player.** Every button that moves the music asks the room first (`ListenTogether.takes` / `forbids` on the iPhone);
+  what the app does on its own (sleep timer, headphones, volume at zero, a call) stops only this device (`pauseHere`).
+  A new command or a new automatism must choose one of the two. In a room: no AutoMix, crossfade, repeat or other tempo.
+- **Keeping together**: Android and Windows also nudge the speed for small differences; the iPhone only jumps, because changing
+  AVPlayer's rate while it plays was heard as a 20-40 ms jump. So iPhones may stay up to about 6 hundredths apart.
+- `Tools/RoomScene` plays with a made-up room (`DemoRoom`) in the Mac app on both engines and measures the distance.
+- **Never tried on real devices together.** Known limits: Android may not let a phone whose app has long been in the
+  background with the music paused start by itself; a paused iPhone app in the background is suspended, and reconnects on return.
+- **Google Cast, item 10, isn't done**: a home-made client needs an exception to `SECURITY.md` (a Chromecast shows a certificate
+  no authority signed), and Google's own library needs Play services. The owner has to choose first.
+
 **Android 0.16.0 and Windows 1.17.0 (2026-12-25): the round taken from Metrolist's list.** The owner chose items 1-6 and 8
 (not 7: Discord, Windows's mini player) of the list made from its README ("vai, parti con il primo e secondo giro (no N.7) e
 pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and why:
@@ -95,8 +113,7 @@ pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and w
   real ListenBrainz account, the fade heard from a phone. Android Auto hides apps from outside Google Play until "Unknown
   sources" is on in its developer settings: the README and the site's Android guide say how.
 - Hiding an artist doesn't take their songs out of the queue already made: only what is chosen after.
-- To fix in Android's next version: `PillButton` cuts a long title without an ellipsis (German "Wiedergeben", beside
-  another button, on a phone 360 dp wide). The new screens were also looked at in German and Arabic, light mode.
+- The new screens were also looked at in German and Arabic, light mode (`PillButton`'s cut titles: fixed in 0.17.0).
 - What the listener has open belongs to the song it was opened for (a verse to share), so its state is kept above the
   lyrics: those come and go as they scroll and at every song. Both apps' screen checks change song with it open.
 - **iPhone, iPad and Mac: 1.55.0 (135), written but not on `main`.** The same (not the widgets, Android Auto and
@@ -105,8 +122,8 @@ pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and w
   uploaded from. The next free build number is 136. Differences from Android: Japanese too in Latin letters (the system has
   the dictionary), and a listen's artist is the first one named (`Track` has only the joined text).
   All its checks passed on CI on 2026-12-25 (`build.yml`, no release), and its archive for TestFlight.
-- That branch moves the texts the iPhone now shares out of `l10n-android` into `Seaglass/Resources`. When `windows` next
-  merges `main` with it, take them out of `windows/app/src/main/l10n-windows` too.
+- The texts the iPhone now shares moved out of `l10n-android` into `Seaglass/Resources`. When `windows` next merges `main`
+  with them, take them out of `windows/app/src/main/l10n-windows` too.
 
 **Xcode 27 by April 2027.** Apple's mail about build 134 (ITMS-90725, only a warning): from April 2027 uploads must be built
 with the iOS 27 SDK. `build.yml` and `testflight.yml` run on `macos-26`, whose newest Xcode is 26.6; GitHub's `xcode-27`
