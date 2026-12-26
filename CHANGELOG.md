@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.55.1 (2026-12-26)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.6.
+
 ## 1.55.0 (2026-12-26)
 
 TestFlight's version (see 1.54.0) with everything new in 1.53.5.
@@ -19,6 +23,21 @@ TestFlight's version (see 1.54.0) with everything new in 1.53.5.
 
 ### Changed
 - **A version for TestFlight's public link**, made for Apple's review: it streams only, without saving music for offline listening, and has nothing to buy, with every feature open to everyone. The version on GitHub and AltStore stays complete, downloads and Premium included.
+
+## 1.53.6 (2026-12-26)
+
+### Added
+- **"Ascolta insieme" has a page for the room**: who is in it, the song playing and what comes next, with who added each song. The queue is the same for everyone, on iPhone, iPad, Mac, Android and Windows. "Aggiungi brani" searches without leaving the room; the songs can be moved and removed, and the player's queue shows the room's.
+- **"Dove vuoi ascoltare?"** Joining a room, choose whether the music plays on your device too or only on the other person's: next to each other, you don't hear it twice. Yours then stays silent, and you still see the queue and choose the songs.
+- **Rooms nearby.** With "Dispositivi vicini" on, Seaglass finds the rooms open next to you over Bluetooth and asks whether to join. It is off until you turn it on, and it has to be on on both devices. Only the room's code goes on the air. An iPhone or iPad with a room open can be found only while Seaglass is on its screen; everyone's Seaglass has to be open.
+- **"Invita"** gathers the ways into the room: the link, the devices nearby and a **QR code** to point a phone's camera at.
+
+### Fixed
+- **A song that YouTube cuts off no longer leaves you in silence.** To some devices YouTube sends only the first half a minute or so of a song and refuses the rest. The player kept waiting, silent for almost half a minute with the button on "playing", and the same again with the next song. Now it says so within a few seconds and goes on. If it happens to three songs in a row it stops there and says that it is every song, and Impostazioni › Diagnostica shows the last one. Seaglass can't get those songs whole: that is up to YouTube.
+- **Mac:** with Seaglass dark and the Mac light, the title and the buttons at the top of a sheet can be read: they stayed as on a light one.
+
+### Changed
+- Built with Apple's iOS 27 tools. On iOS 27 the lock screen and Control Center use the system's new player, where the position can be moved and episodes go back 15 seconds and on 30, as before.
 
 ## 1.53.5 (2026-12-26)
 

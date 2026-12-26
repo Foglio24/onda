@@ -184,6 +184,8 @@ struct RoomSheet: View {
                     RoomStart().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fine") { router.showRoom = false } } }
                 }
                 .presentationDetents([.large])
+                // As large as the room's page it becomes: an open sheet doesn't grow.
+                .classicPageSheet()
             }
         }
         .onChange(of: together.state.info, initial: true) { _, info in if let info { last = info } }
