@@ -166,33 +166,40 @@ extension LaunchScene {
             }
             return condition()
         }
-        /// How far the player is from the room; nil when they aren't at the same song, or nothing is heard.
+        /// How far the player is from the room; nil when they aren't at the same song, or one plays without the other.
         func drift() -> Double? {
             let look = player.roomLook()
-            guard let place = room.place, look.index == place.index, look.ready else { return nil }
+            guard let place = room.place, look.index == place.index, look.playing == place.playing, look.ready else { return nil }
             return look.position - place.position
         }
-        /// Within `seconds` the player is with the room, and then stays there for `calm` without another jump.
+        /// Within `seconds` the player is with the room, for a second on end (it may be put right more than once at
+        /// first, each time more exactly), and then stays there for `calm` without another jump.
         func staysWith(within seconds: Double, for calm: Double = 5, _ text: String) async {
             let start = ContinuousClock.now
-            _ = await until(seconds) { drift().map { abs($0) < 0.08 } == true }
-            // (It may be put right once more just after a song starts.)
-            await wait(1.5)
-            let took = (ContinuousClock.now - start) / .seconds(1)
+            var since: ContinuousClock.Instant?
+            while ContinuousClock.now - start < .seconds(seconds + 1) {
+                if let now = drift(), abs(now) < 0.08 {
+                    if since == nil { since = .now }
+                    if let since, ContinuousClock.now - since > .seconds(1) { break }
+                } else {
+                    since = nil
+                }
+                await wait(0.03)
+            }
+            let took = since.map { ($0 - start) / .seconds(1) }
+            // (A jump is told by the player's own time: the readings of both waver by 0.03 s, and the least it jumps
+            // is `RoomSync.near`.)
             var most = 0.0, jumps = 0, last: Double?, lost = 0
             let from = ContinuousClock.now
             while ContinuousClock.now - from < .seconds(calm) {
-                if let now = drift() {
-                    most = max(most, abs(now))
-                    if let last, abs(now - last) > 0.03 { jumps += 1 }
-                    last = now
-                } else {
-                    lost += 1
-                }
+                if let now = drift() { most = max(most, abs(now)) } else { lost += 1 }
+                let own = player.roomLook().position - (ContinuousClock.now - from) / .seconds(1)
+                if let last, abs(own - last) > 0.05 { jumps += 1 }
+                last = own
                 await wait(0.05)
             }
             print("room-drift: \(text): \(number(most)) s at most, \(jumps) jumps, \(lost) times elsewhere, settled in \(number(took)) s")
-            expect(most < 0.12 && jumps == 0 && lost == 0 && last != nil, text)
+            expect(took != nil && most < 0.12 && jumps == 0 && lost == 0, text)
         }
 
         let ids = ["1", "2", "3", "4"].map { "SeaglassRm\($0)" }
@@ -250,6 +257,9 @@ extension LaunchScene {
             player.setSongTempo(0.05)
             player.cycleRepeat()
             expect(player.songTempo == 0 && player.repeatMode == .off, "no other tempo and no repeat")
+            // (Far from the song's end, where the transition chosen outside the room would begin.)
+            room.plays(0, at: 6)
+            await staysWith(within: 5, for: 1, "the holder goes back in the song")
             room.leaves()
             let over = await until(2) { !together.inRoom }
             let at = player.roomLook().position

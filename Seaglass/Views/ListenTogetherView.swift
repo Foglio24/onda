@@ -53,7 +53,9 @@ struct ListenTogetherView: View {
             Button {
                 together.open(name: name)
             } label: {
-                Label("Apri una stanza", systemImage: "person.2.fill").fontWeight(.semibold)
+                Label("Apri una stanza", systemImage: "person.2.fill")
+                    .fontWeight(.semibold)
+                    .opacity(isNamed && link.isEmpty ? 1 : 0.4)
             }
             // (One thing at a time: with a code typed, joining is what's meant.)
             .disabled(!isNamed || !link.isEmpty)
