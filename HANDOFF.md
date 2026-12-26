@@ -46,6 +46,8 @@ premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se
 1. On the working branch, a commit that takes 1.54 out: `git revert 52c41ab 69d477d` (or cherry-pick the commit "1.53.5 (136)"),
    with the version, the build number (they only grow, across both lines) and the changelog of 1.53.x. **Android reads the
    same `Localizable.strings`**: a text that goes away with 1.54 and that Android uses (three in 1.53.5) goes into `l10n-android`.
+   `python3 Tools/whole_app_tree.py <a git worktree> <commit> 1.53.6 138` makes that tree (what went away in "1.53.5 (136)", on
+   today's code); then run Android's `L10nCheck` in it.
 2. `build.yml` there without a release; then `main` to it, the releases of the iPhone, of Android if any, and `testflight.yml`
    (that commit's `upload.sh` marks the build for internal testers only: never add it to the "Pubblico" group).
 3. Once every run started from `main` is over, revert that commit (keeping `altstore-source.json` and the changelog's
@@ -112,8 +114,21 @@ Metrolist list. Design and decisions: `docs/superpowers/specs/2026-12-26-listen-
 - `Tools/RoomScene` plays with a made-up room (`DemoRoom`) in the Mac app on both engines and measures the distance.
 - **Never tried on real devices together.** Known limits: Android may not let a phone whose app has long been in the
   background with the music paused start by itself; a paused iPhone app in the background is suspended, and reconnects on return.
-- **Google Cast, item 10, isn't done**: a home-made client needs an exception to `SECURITY.md` (a Chromecast shows a certificate
-  no authority signed), and Google's own library needs Play services. The owner has to choose first.
+
+**The room as a Jam, rooms nearby, Google Cast (2026-12-26): iPhone, iPad and Mac 1.53.6 and 1.55.1, Android 0.18.0, Windows
+1.19.0.** The owner, with Spotify's Jam screens: "fai una roba simile a livello grafico e funzionale", one queue the same for
+everyone, "trovasse i dispositivi vicini per mandare l'invito", and to be asked where to listen "in modo da non avere in automatico
+audio duplicati". Designs, with every decision: `docs/superpowers/specs/2026-12-26-{room-page,nearby-rooms,google-cast}-design.md`.
+- **The room's page** (`RoomPage`/`RoomSheets` on each platform) and the messages are the same everywhere; the order of the queue
+  is `RoomOrder`, one more file to keep the same three times. The service is deployed from `main` **before** the apps go out.
+- **Who listens on the holder's device** stays silent and in the room (`listens`): what this device does on its own doesn't count for it.
+- **Rooms nearby**: Bluetooth LE advertising of the code alone. An iPhone is found only while Seaglass is on its screen (iOS
+  takes the code off the air in the background). **Never tried between two real devices**: Android's phone finding an iPhone, and
+  the other way round, are the first to try.
+- **Google Cast**, on Android and Windows: `cast/CastBrain.kt` is the same file in both. The device plays YouTube's own link, AAC. On
+  Android `CastDeck` takes the player's place in the session (`PlaybackService.casting`), so whatever is asked of "the player"
+  reaches it: a new automatism there must work on both. **Never tried with a real Chromecast**: whether YouTube's link opens from
+  the device's own address (IPv6) is the first question; a song that can't be had there is passed over, with a message.
 
 **Android 0.16.0 and Windows 1.17.0 (2026-12-25): the round taken from Metrolist's list.** The owner chose items 1-6 and 8
 (not 7: Discord, Windows's mini player) of the list made from its README ("vai, parti con il primo e secondo giro (no N.7) e
@@ -875,9 +890,15 @@ the owner asked, on 2026-12-23, for one release with everything (1.52.0). It is 
   byte, unheard. Refused again, the item ends where what is decoded does and AAC goes on from there (`follow(opus:)`,
   `playAAC`); when nothing comes at all, after 8 s (`watchStall`, `watchEngineStall`). AAC from the start ("Alta") has its
   copy made by another link too (`prepareCopy`), and a song nothing serves says so: `ChunkedDownload` tells a refusal from a
-  lost network, which is waited for. A retry keeps the song's place
+  lost network, which is waited for. **Every song, on some devices** (a friend of the owner's, 1.53.5, 2026-12-26: "dopo qualche
+  secondo la canzone smette di andare avanti"). Measured: YouTube cuts every song for some visitor codes (1 of 9 new ones), and the
+  app keeps its own (`youtube.visitorData`) for good: the likeliest cause, not seen on that device. 1.53.4 and 1.53.5 behave the same, so no version brought it.
+  Asking for a new code after a refusal is the rotation `SECURITY.md` forbids: how long a code is kept is for the owner to decide,
+  and **don't probe YouTube to study it**: it answered with bot checks. Since 1.53.6 the app says so in a few seconds rather than wait
+  in silence for half a minute per song, goes on to the next, and stops at the third in a row (`CutSongs`, `cutSong`,
+  `giveUpCut`); Diagnostica shows "Ultimo brano interrotto da YouTube". A retry keeps the song's place
   (`takenOver`). Checks: `Tools/OpusStreamCheck` (the stream, against a server that cuts it) and `Tools/CutScene` (the Mac
-  app on both engines). Which of these the owner's Mac met isn't known: Impostazioni › Diagnostica says when AAC took over.
+  app on both engines; run by `build.yml` too). Which of these the owner's Mac met isn't known: Impostazioni › Diagnostica says when AAC took over.
 - **A private repository**, `seaglass-beta` (the owner agreed to it), built the engine before it was published. It must stay
   private, its macOS minutes are few, and since 1.52.0 nothing needs it.
 - **Never tried on a device yet**: calls, headphones pulled out, AirPlay, Bluetooth, a USB converter, the battery, and the
