@@ -411,7 +411,8 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         } else {
             given = null
             returning = room.holds && now?.playing == true
-            if (room.holds && !returning) output.setPlaying(true)
+            // Back to the room as it is: paused meanwhile, it stays paused, even if this player went on by itself.
+            if (room.holds && now?.playing == false) output.setPlaying(false)
             act(here)
         }
     }

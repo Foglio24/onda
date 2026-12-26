@@ -576,6 +576,34 @@ class RoomCheck {
     }
 
     @Test
+    fun aRoomPausedMeanwhileStaysPausedForWhoComesBack() {
+        val (world, anna, bruno) = room()
+        anna.player.playing = false
+        anna.brain.pauseForMe(true, anna.mono)
+        world.run(2.0)
+        bruno.brain.ask(RoomAsk.Pause)
+        world.run(2.0)
+        assertFalse(bruno.player.playing)
+        // The call ends, and the phone's player had started again by itself.
+        anna.player.playing = true
+        anna.brain.pauseForMe(false, anna.mono)
+        world.run(3.0)
+        assertFalse(anna.player.playing)
+        assertFalse(bruno.player.playing)
+        anna.brain.ask(RoomAsk.Play)
+        world.run(8.0)
+        assertTrue(anna.player.playing && bruno.player.playing)
+        assertTrue("${drift(anna, bruno)}", drift(anna, bruno) <= 0.045)
+        // Coming back with the play button instead is for everyone.
+        anna.brain.pauseForMe(true, anna.mono)
+        bruno.brain.ask(RoomAsk.Pause)
+        world.run(2.0)
+        anna.brain.ask(RoomAsk.Play)
+        world.run(8.0)
+        assertTrue(anna.player.playing && bruno.player.playing)
+    }
+
+    @Test
     fun theRoomGoesOnWhileItsHolderIsOnThePhone() {
         val (world, anna, bruno) = room()
         anna.player.playing = false
