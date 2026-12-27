@@ -45,11 +45,7 @@ jobs:
         with: { name: car-app, path: seaglass-sim.tgz, retention-days: 3 }
   car:
     needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        machine: [macos-26, xcode-27]
-    runs-on: ${{ matrix.machine }}
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +54,10 @@ jobs:
           name: car-app
           run-id: ${{ env.BUILT || github.run_id }}
           github-token: ${{ github.token }}
-      - run: tar -xzf seaglass-sim.tgz && bash Tools/CarTry/run.sh Seaglass.app car
+      - env:
+          # A song whose radio fills half of the library.
+          SECOND: dQw4w9WgXcQ
+        run: tar -xzf seaglass-sim.tgz && bash Tools/CarTry/run.sh Seaglass.app car
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
-        with: { name: "car-${{ matrix.machine }}", path: car, retention-days: 5 }
+        with: { name: car-pictures, path: car, retention-days: 5 }

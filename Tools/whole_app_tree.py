@@ -13,6 +13,9 @@ for path in git("diff", "--name-only", "--diff-filter=U").split():
         # Away with the quick-play widget, whatever was written in it since.
         git("rm", "-qf", path)
         continue
+    if path in ("Seaglass/Services/QuickPlay.swift", "Tools/TestFlight/REVIEW.md"):
+        git("checkout", source, "--", path)
+        continue
     s = open(f"{tree}/{path}").read()
     if path.endswith(".strings"):
         s = re.sub(r"<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n", r"\1\2", s, flags=re.S)
@@ -29,14 +32,17 @@ for path in git("diff", "--name-only", "--diff-filter=U").split():
 # What went away with the widget and CarPlay uses: the one-touch Radio, with its checks, and their texts.
 git("checkout", source, "--", "Seaglass/Services/QuickPlay.swift", "Tools/LibraryCheck")
 code = "".join(open(f"{tree}/{f}").read() for f in git("ls-files", "Seaglass", "Shared", "Widgets").split("\n") if f.endswith(".swift"))
+entry = re.compile(r'(?m)^"((?:[^"\\]|\\.)*)" = ')
 for path in git("ls-files", "Seaglass/Resources").split("\n"):
     if not path.endswith("Localizable.strings"): continue
     s = open(f"{tree}/{path}").read()
-    entry = re.compile(r'(?m)^"((?:[^"\\]|\\.)*)" = ')
+    away = set(entry.findall(git("show", f"3bbe006^:{path}"))) - set(entry.findall(git("show", f"3bbe006:{path}")))
+    # Those only 1.54 has, which a conflict kept, go; those CarPlay uses come back.
+    s = "".join(line for line in s.splitlines(True) if not (m := entry.match(line)) or m[1] not in away or f'"{m[1]}"' in code)
     kept = set(entry.findall(s))
     back = [line for line in git("show", f"{source}:{path}").splitlines()
-            if (m := entry.match(line)) and m[1] not in kept and f'"{m[1]}"' in code]
-    if back: open(f"{tree}/{path}", "a").write("\n/* CarPlay */\n" + "\n".join(back) + "\n")
+            if (m := entry.match(line)) and m[1] in away and m[1] not in kept and f'"{m[1]}"' in code]
+    open(f"{tree}/{path}", "w").write(s + "".join(line + "\n" for line in back))
 s = git("show", f"{source}:CHANGELOG.md")
 head, *entries = re.split(r"(?m)^(?=## )", s)
 entries = [e for e in entries if not re.match(r"## 1\.5[45]\.", e)]
