@@ -137,6 +137,7 @@ class PlaybackService : MediaLibraryService() {
         val resolving = audioDataSourceFactory()
         val player = ExoPlayer.Builder(this, FilteredRenderers(this, mainFilter, karaokeProcessor))
             .setMediaSourceFactory(DefaultMediaSourceFactory(resolving))
+            .setLoadControl(songBuffer())
             .setAudioAttributes(SystemSound.attributes(), true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)

@@ -10,8 +10,11 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -51,6 +54,53 @@ class FilteredRenderers(
             .setEnableFloatOutput(false)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
             .build()
+}
+
+/** The hidden player of [Transitions]: songs through the player's own data source, rendered mixes from their files. */
+@OptIn(UnstableApi::class)
+private fun hiddenPlayer(context: Context, filter: MixFilter): ExoPlayer = ExoPlayer.Builder(context, FilteredRenderers(context, filter))
+    .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, audioDataSourceFactory())))
+    // No audio focus of its own: it would pause the main player.
+    .setAudioAttributes(SystemSound.attributes(), false)
+    .setWakeMode(C.WAKE_MODE_NETWORK)
+    .build()
+
+/** How far ahead the songs load: enough for the next one to be there when a mix begins, up to a minute before this one's end. */
+const val SONG_BUFFER_MS = 80_000
+
+/**
+ * What the main player keeps in memory: [SONG_BUFFER_MS] ahead, and the last seconds played, so that falling in step
+ * with a mix never asks the network for them again.
+ */
+@OptIn(UnstableApi::class)
+fun songBuffer(): LoadControl = DefaultLoadControl.Builder()
+    .setBufferDurationsMs(SONG_BUFFER_MS, SONG_BUFFER_MS, DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS, DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS)
+    .setBackBuffer(15_000, true)
+    .build()
+
+/** AutoMix's work on two songs, apart from the players that play it (so that they can be checked without the songs). */
+interface MixMaker {
+    /** The transition from one song to the other; null when the songs can't be read. */
+    suspend fun plan(outgoing: String, incoming: String): TransitionPlan?
+    /** The plan's mix in a file; null when it can't be made. */
+    suspend fun render(plan: TransitionPlan, outgoing: String, incoming: String, gainOf: (String) -> Float): MixInfo?
+}
+
+private object AutoMixes : MixMaker {
+    override suspend fun plan(outgoing: String, incoming: String): TransitionPlan? {
+        val out = AutoMixLibrary.analysis(outgoing) ?: return null
+        val into = AutoMixLibrary.analysis(incoming) ?: return null
+        return Planner.plan(
+            out.tail, out.duration, into.head,
+            MixOptions(Prefs.autoMixTempoBend.value.maxRateChange, Prefs.autoMixLength.value.maxBars, Prefs.autoMixBass.value),
+        ).also {
+            Log.i("Transitions", "Plan $outgoing → $incoming: ${it.style} ${it.description}, out ${"%.2f".format(it.outStart)}–" +
+                "${"%.2f".format(it.outEnd)}, in ${"%.2f".format(it.inStart)}, rate ${"%.4f".format(it.incomingRate)}")
+        }
+    }
+
+    override suspend fun render(plan: TransitionPlan, outgoing: String, incoming: String, gainOf: (String) -> Float): MixInfo? =
+        AutoMixLibrary.render(plan, outgoing, incoming, gainOf)
 }
 
 /** What the screens show of the transitions: the next one planned, and the last made. */
@@ -93,6 +143,10 @@ class Transitions(
     private val gainOf: (String) -> Float,
     /** Whether a transition may begin: not in bit-perfect output, which can't change the samples, nor as the sleep timer ends. */
     private val allowed: () -> Boolean,
+    /** The hidden player, whose sound passes through the filter given. */
+    private val hiddenPlayer: (MixFilter) -> ExoPlayer = { hiddenPlayer(context, it) },
+    /** AutoMix's work on the two songs. */
+    private val mixes: MixMaker = AutoMixes,
 ) {
     private enum class Phase { IDLE, PREPARED, SYNCING, FADING, MIXING, GLIDING }
 
@@ -113,8 +167,11 @@ class Transitions(
     /** The transition the hidden player was readied for, kept from then on, and its mix. */
     private var locked: TransitionPlan? = null
     private var lockedMix: MixInfo? = null
-    /** What was chosen in the settings when it was. */
+    /** What was chosen in the settings when it was, and the song it leads to. */
     private var lockedChoice: PlainCrossfade.Choice? = null
+    private var lockedNext = ""
+    /** A mix that couldn't be played in time: this song's end crossfades instead, if it still can. */
+    private var missed: TransitionPlan? = null
     /** The outgoing song's time at the hidden player's 0 (the mix's start, or 0 for the song itself). */
     private var faderOffset = 0.0
     private var active: TransitionPlan? = null
@@ -130,6 +187,15 @@ class Transitions(
     /** How long the main player takes to sound after a seek, learnt from its seeks. */
     private var seekLatency = 0.15
     private var inStep = 0
+    /** During a mix: the main player has moved to the next song, and waits for it where the file ends. */
+    private var moved = false
+    private var parked = false
+    /** How far the hidden player was from the main one on the last steps (milliseconds), the newest last. */
+    private val drifts = ArrayDeque<Long>()
+    private var lastDrift = Long.MAX_VALUE
+    /** How far ahead the hidden player jumps so as to land in step, learnt from its jumps; and when it last did. */
+    private var hiddenLead = 120L
+    private var hiddenSeek = 0L
 
     /** True while the transition sets the main player's volume (so nothing else should). */
     val fading: Boolean
@@ -167,10 +233,15 @@ class Transitions(
         override fun onRepeatModeChanged(repeatMode: Int) = stop()
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            if (!switching && phase != Phase.GLIDING) stop()
+            // (During a mix the main player, silent, may reach its song's end by itself: the next song is where it was going.)
+            if (phase == Phase.MIXING && !switching && !moved && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && mediaItem?.mediaId == lockedNext) {
+                moved = true
+                incomingId = lockedNext
+            } else if (!switching && phase != Phase.GLIDING) stop()
             plan = null
             planFor = null
             mix = null
+            missed = null
             TransitionInfo.next.value = null
             TransitionInfo.mark.value = null
         }
@@ -183,17 +254,10 @@ class Transitions(
         return if (setting == SongTransition.AUTOMIX && !com.onda.seaglass.account.Account.unlocks()) SongTransition.CROSSFADE else setting
     }
 
-    private fun createFader(): ExoPlayer = fader ?: ExoPlayer.Builder(context, FilteredRenderers(context, faderFilter))
-        // Songs through the player's own data source, rendered mixes from their files.
-        .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, audioDataSourceFactory())))
-        // No audio focus of its own: it would pause the main player.
-        .setAudioAttributes(SystemSound.attributes(), false)
-        .setWakeMode(C.WAKE_MODE_NETWORK)
-        .build()
-        .also {
-            fader = it
-            SystemSound.opened(context, it.audioSessionId)
-        }
+    private fun createFader(): ExoPlayer = fader ?: hiddenPlayer(faderFilter).also {
+        fader = it
+        SystemSound.opened(context, it.audioSessionId)
+    }
 
     private fun tick() {
         crossing?.let {
@@ -231,6 +295,9 @@ class Transitions(
 
         // The plan: AutoMix's from the two songs' analyses (asked for well ahead), else a crossfade.
         if (mode == SongTransition.AUTOMIX && planFor != "$key>${next.mediaId}") requestPlan(key, current.mediaId, next.mediaId)
+        // Readied for another song than the one that comes now (the queue changed), or for a crossfade while the mix
+        // was being made, and it's ready after all: readied again.
+        if (locked != null && (lockedNext != next.mediaId || lockedMix == null && choose(mode, locked!!, position).rendered)) stop()
         val simple = PlainCrossfade.plan(duration / 1000.0, position, choice.seconds)
         // Once the hidden player is readied for a transition, that's the one made.
         val chosen = locked ?: choose(mode, simple, position)
@@ -245,9 +312,9 @@ class Transitions(
             return
         }
         when {
-            position < handover - 14 -> return
-            preparedFor != key -> prepare(current, key, chosen, rendered, handover, choice)
-            position >= handover -> handOver(chosen, rendered, nextIndex, current.mediaId)
+            position < handover - PlainCrossfade.LEAD -> return
+            preparedFor != key -> prepare(current, next, key, chosen, rendered, handover, choice)
+            position >= handover -> takeOver(chosen, rendered, handover, position, nextIndex, current.mediaId, key)
             position >= syncFrom(handover, rendered) -> keepInStep()
         }
     }
@@ -258,7 +325,7 @@ class Transitions(
 
     /** AutoMix's plan when it can be made in time (a rendered one once its mix is), else [simple]. */
     private fun choose(mode: SongTransition, simple: TransitionPlan, position: Double): TransitionPlan {
-        val automix = plan?.takeIf { mode == SongTransition.AUTOMIX } ?: return simple
+        val automix = plan?.takeIf { mode == SongTransition.AUTOMIX && it !== missed } ?: return simple
         if (automix.rendered && mix?.plan != automix) return simple
         // Too close to get the hidden player ready for it (the plan came late): the plain blend.
         return if (position > handoverTime(automix, mix) - PlainCrossfade.READY) simple else automix
@@ -268,12 +335,12 @@ class Transitions(
     private fun handoverTime(plan: TransitionPlan, rendered: MixInfo?): Double =
         if (rendered != null) maxOf(rendered.takeover, rendered.start + 3.0) else plan.outStart
 
-    /** When the hidden player starts playing, muted, to fall in step: from the mix's start, or 3 s ahead. */
+    /** When the hidden player starts playing, muted, to fall in step: from the mix's start, or [SYNC] ahead. */
     private fun syncFrom(handover: Double, rendered: MixInfo?): Double =
-        if (rendered != null) minOf(rendered.start + 0.3, handover - 2.0) else handover - 3.0
+        if (rendered != null) minOf(rendered.start + 0.3, handover - 2.0) else handover - SYNC
 
     private fun prepare(
-        current: MediaItem, key: String, chosen: TransitionPlan, rendered: MixInfo?, handover: Double, choice: PlainCrossfade.Choice,
+        current: MediaItem, next: MediaItem, key: String, chosen: TransitionPlan, rendered: MixInfo?, handover: Double, choice: PlainCrossfade.Choice,
     ) {
         val player = createFader()
         faderFilter.bassCut = 0f
@@ -284,7 +351,7 @@ class Transitions(
             player.setMediaItem(MediaItem.fromUri(Uri.fromFile(rendered.file)))
             faderOffset = rendered.start
         } else {
-            player.setMediaItem(current, ((handover - 3) * 1000).toLong().coerceAtLeast(0))
+            player.setMediaItem(current, ((handover - SYNC) * 1000).toLong().coerceAtLeast(0))
             faderOffset = 0.0
         }
         player.prepare()
@@ -292,6 +359,9 @@ class Transitions(
         locked = chosen
         lockedMix = rendered
         lockedChoice = choice
+        lockedNext = next.mediaId
+        drifts.clear()
+        hiddenSeek = 0
         phase = Phase.PREPARED
     }
 
@@ -304,52 +374,99 @@ class Transitions(
         mix = null
         analysing?.cancel()
         analysing = scope.launch {
-            val out = AutoMixLibrary.analysis(outgoing)
-            val into = AutoMixLibrary.analysis(incoming)
-            if (planFor != target || out == null || into == null) return@launch
-            val made = Planner.plan(
-                out.tail, out.duration, into.head,
-                MixOptions(Prefs.autoMixTempoBend.value.maxRateChange, Prefs.autoMixLength.value.maxBars, Prefs.autoMixBass.value),
-            ).also {
-                Log.i(TAG, "Plan $outgoing → $incoming: ${it.style} ${it.description}, out ${"%.2f".format(it.outStart)}–" +
-                    "${"%.2f".format(it.outEnd)}, in ${"%.2f".format(it.inStart)}, rate ${"%.4f".format(it.incomingRate)}")
-            }
+            val made = mixes.plan(outgoing, incoming)
+            if (planFor != target || made == null) return@launch
             plan = made
             if (made.rendered) {
-                val rendered = AutoMixLibrary.render(made, outgoing, incoming, gainOf)
+                val rendered = mixes.render(made, outgoing, incoming, gainOf)
                 if (planFor == target && plan == made) mix = rendered
             }
         }
     }
 
-    /** The hidden player plays muted, nudging its speed until it runs with the main player. */
+    /** The hidden player plays muted where the main one is: far off it jumps there, close it changes speed a little. */
     private fun keepInStep() {
         val player = fader ?: return
         val offset = (faderOffset * 1000).toLong()
         if (!player.isPlaying) {
-            if (player.playbackState != Player.STATE_READY) return
-            player.seekTo((main.currentPosition - offset + 120).coerceAtLeast(0))
+            drifts.clear()
+            if (player.playbackState != Player.STATE_READY || player.playWhenReady) return
+            player.seekTo((main.currentPosition - offset + hiddenLead).coerceAtLeast(0))
+            hiddenSeek = SystemClock.elapsedRealtime()
+            lastDrift = Long.MAX_VALUE
             player.play()
             phase = Phase.SYNCING
             return
         }
         val drift = player.currentPosition + offset - main.currentPosition
+        val steady = lastDrift != Long.MAX_VALUE && abs(drift - lastDrift) <= 20
+        lastDrift = drift
+        // After a jump its time stands still until its sound comes out: how far it is can't be told before.
+        if (!steady || SystemClock.elapsedRealtime() - hiddenSeek < 200) return
+        if (abs(drift) > 150) {
+            drifts.clear()
+            lastDrift = Long.MAX_VALUE
+            hiddenLead = (hiddenLead - drift).coerceIn(-300, 2_000)
+            player.setPlaybackSpeed(1f)
+            player.seekTo((main.currentPosition - offset + hiddenLead).coerceAtLeast(0))
+            hiddenSeek = SystemClock.elapsedRealtime()
+            return
+        }
+        drifts += drift
+        while (drifts.size > 3) drifts.removeFirst()
         val speed = if (abs(drift) <= 12) 1f else (1f - drift / 1000f).coerceIn(0.85f, 1.15f)
         if (abs(player.playbackParameters.speed - speed) > 0.001f) player.setPlaybackSpeed(speed)
     }
 
     /**
+     * It's time: the hidden player takes over once everything the transition plays is there. Until then the song goes
+     * on: a crossfade begins a little later, and shorter; a mix can't wait, and leaves its place to a crossfade at the
+     * song's end. With nothing of it possible, the song ends as it is and the next one follows it.
+     */
+    private fun takeOver(
+        chosen: TransitionPlan, rendered: MixInfo?, handover: Double, position: Double, nextIndex: Int, outgoing: String, key: String,
+    ) {
+        keepInStep()
+        val missing = missing(chosen, rendered, late = position > handover + 0.7)
+        if (missing == null) {
+            val begun = if (rendered == null && position > handover + 0.1 && chosen.overlap > 0) chosen.copy(outStart = minOf(position, chosen.outEnd)) else chosen
+            return handOver(begun, rendered, nextIndex, outgoing)
+        }
+        val until = if (rendered != null) rendered.start + rendered.incomingAt - 0.15 else maxOf(handover + 0.5, chosen.outEnd - SHORTEST)
+        if (position < until) return
+        Log.i(TAG, "No ${chosen.style}: $missing")
+        TransitionInfo.last.value = tr("Transizione saltata (%@)", missing)
+        stop()
+        if (rendered != null) missed = chosen else gaveUp = key
+    }
+
+    /** What isn't ready for the transition, in words for a report; null when nothing. */
+    private fun missing(chosen: TransitionPlan, rendered: MixInfo?, late: Boolean): String? {
+        val player = fader ?: return "no player"
+        player.playerError?.let { error ->
+            val status = (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+            return "this song's end: " + (status?.let { "HTTP $it" } ?: error.errorCodeName)
+        }
+        // The next song, from where it comes in.
+        val left = (main.duration - main.currentPosition) / 1000.0
+        val there = main.totalBufferedDuration / 1000.0 - left
+        if (there < chosen.inStart + NEXT && main.totalBufferedDuration < SONG_BUFFER_MS - 5_000) return "next song: ${"%.1f".format(maxOf(0.0, there))} s loaded"
+        // This one to its end: it can't stop halfway, once it's the hidden player's.
+        val end = minOf(player.duration.takeIf { it != C.TIME_UNSET } ?: Long.MAX_VALUE, (chosen.outEnd * 1000).toLong())
+        if (rendered == null && player.bufferedPosition < end - 400) return "this song's end: loaded to ${player.bufferedPosition / 1000} s of ${end / 1000}"
+        if (!player.isPlaying) return "player not ready (${player.playbackState})"
+        val close = if (late) 50 else 25
+        if (drifts.size < 3 || drifts.any { abs(it) > close }) return "not in step: ${drifts.lastOrNull() ?: "?"} ms"
+        return null
+    }
+
+    /**
      * The hidden player takes over, audibly: half and half for a moment (the two play the same music,
-     * a few milliseconds apart at most), then all its own; the main player moves to the next song.
+     * a few milliseconds apart at most), then all its own; the main player moves to the next song: at once for a
+     * crossfade, when the file has it for a mix (see [followMix]).
      */
     private fun handOver(plan: TransitionPlan, rendered: MixInfo?, nextIndex: Int, outgoing: String) {
-        val player = fader
-        if (player == null || !player.isPlaying) {
-            // Not ready in time (a slow connection): this song ends without a transition.
-            stop()
-            gaveUp = main.currentMediaItem?.let { "${main.currentMediaItemIndex}:${it.mediaId}" }
-            return
-        }
+        val player = fader ?: return stop()
         Log.i(TAG, "Taking over within ${player.currentPosition + (faderOffset * 1000).toLong() - main.currentPosition} ms")
         active = plan
         outgoingId = outgoing
@@ -360,9 +477,9 @@ class Transitions(
         volumes.hidden = full * 0.5f
         volumes.main = gain * 0.5f
         val automix = mode() == SongTransition.AUTOMIX
-        val missed = automix && this.plan?.rendered == true && rendered == null
+        val fallback = automix && this.plan?.rendered == true && rendered == null
         TransitionInfo.last.value = when {
-            missed -> "${tr("AutoMix")} · ${tr("Mix non riuscito: dissolvenza semplice")}"
+            fallback -> "${tr("AutoMix")} · ${tr("Mix non riuscito: dissolvenza semplice")}"
             automix -> "${tr("AutoMix")} · ${plan.description}"
             else -> plan.description
         }
@@ -370,48 +487,60 @@ class Transitions(
         crossing = {
             volumes.hidden = full
             volumes.main = 0f
-            switching = true
-            when {
-                rendered != null -> {
-                    // Into the next song where the file will have it in a moment, at the mix's tempo.
-                    val ahead = rendered.incomingTime(player.currentPosition / 1000.0 + 1.0)
-                    main.seekTo(nextIndex, (maxOf(0.0, ahead) * 1000).toLong())
-                    main.setPlaybackSpeed(plan.incomingRate.toFloat())
-                }
-                plan.inStart > 0.5 -> main.seekTo(nextIndex, (plan.inStart * 1000).toLong())
-                else -> main.seekToDefaultPosition(nextIndex)
-            }
-            switching = false
-            incomingId = main.currentMediaItem?.mediaId.orEmpty()
             seeks = 0
             inStep = 0
-            lastSeek = SystemClock.elapsedRealtime()
+            moved = false
+            parked = false
+            if (rendered == null) moveOn(nextIndex, if (plan.inStart > 0.5) plan.inStart else null)
         }
     }
 
+    /** The main player goes to the next song, at [time] of it (null: where it starts). */
+    private fun moveOn(nextIndex: Int, time: Double?) {
+        switching = true
+        if (time != null) main.seekTo(nextIndex, (time * 1000).toLong()) else main.seekToDefaultPosition(nextIndex)
+        switching = false
+        incomingId = main.currentMediaItem?.mediaId.orEmpty()
+        lastSeek = SystemClock.elapsedRealtime()
+        moved = true
+    }
+
     /**
-     * While the file plays the mix: the main player, muted, plays the next song where the file has it
-     * (far off it jumps there, allowing for the time a jump takes to sound; close, it changes speed a
-     * little). Once the file has only the next song left and the two are in step, it takes it back.
+     * While the file plays the mix: the main player, muted, moves to the next song as the file reaches it (sooner it
+     * would have to come back), and plays it where the file has it: far off it jumps there, allowing for the time a
+     * jump takes to sound; close, it changes speed a little. Once the file has only the next song left and the two are
+     * in step, it takes it back.
      */
     private fun followMix() {
         val player = fader ?: return stop()
         val mix = lockedMix ?: return stop()
         val mixTime = player.currentPosition / 1000.0
         val rate = mix.plan.incomingRate
+        val ended = player.playbackState == Player.STATE_ENDED || !player.isPlaying
+        if (!moved) {
+            // (The queue changed under the mix, or its file can't be played: the song goes on, where it is.)
+            val next = main.nextMediaItemIndex
+            if (ended || next == C.INDEX_UNSET || main.getMediaItemAt(next).mediaId != lockedNext) return stop()
+            val time = mix.incomingTime(mixTime + seekLatency)
+            if (time < 0) return
+            moveOn(next, time)
+            main.setPlaybackSpeed(rate.toFloat())
+            return
+        }
         val target = mix.incomingTime(mixTime)
         var drift: Double? = null
-        if (main.isPlaying && SystemClock.elapsedRealtime() - lastSeek > 500 && target > 0.3) {
+        if (main.isPlaying && SystemClock.elapsedRealtime() - lastSeek > 500) {
             val off = main.currentPosition / 1000.0 - target
             drift = off
-            if (abs(off) > 0.06 && seeks < 6 && mixTime < mix.length - 2.5) {
+            if (abs(off) > 0.06 && seeks < 8 && mixTime < mix.length - 1.5) {
                 // (Negative when the player reports a seek's position before it sounds.)
-                if (seeks > 0) seekLatency = (seekLatency - off / rate).coerceIn(-0.5, 1.0)
+                seekLatency = (seekLatency - off / rate).coerceIn(-0.5, 1.5)
                 switching = true
-                main.seekTo((mix.incomingTime(mixTime + seekLatency) * 1000).toLong())
+                main.seekTo((mix.incomingTime(mixTime + seekLatency).coerceAtLeast(0.0) * 1000).toLong())
                 switching = false
                 main.setPlaybackSpeed(rate.toFloat())
                 seeks++
+                parked = false
                 lastSeek = SystemClock.elapsedRealtime()
             } else {
                 val correction = (off * 1.5).coerceIn(-0.1, 0.1)
@@ -420,11 +549,18 @@ class Transitions(
             }
             inStep = if (mixTime >= mix.mixEnd && abs(off) <= 0.02) inStep + 1 else 0
         }
+        // The next song stopped coming: it waits where the file leaves it, not where it had got to.
+        if (!main.isPlaying && !parked && (ended || mixTime >= mix.length - 1.5)) {
+            switching = true
+            main.seekTo((mix.incomingTime(mix.length) * 1000).toLong())
+            switching = false
+            parked = true
+        }
+        if (ended) return finishMix()
         // In step: back at the next quiet moment (the crossing lands on it on the next step).
         val quiet = mix.quietMoments.firstOrNull { it >= mixTime }
         val atQuiet = quiet == null || quiet - mixTime <= 0.045
-        val ended = player.playbackState == Player.STATE_ENDED || !player.isPlaying
-        if (inStep >= 3 && atQuiet || mixTime >= mix.length - 1.0 || ended) handBack(mix, drift)
+        if (inStep >= 3 && atQuiet || mixTime >= mix.length - 1.0 && main.isPlaying && !parked) handBack(mix, drift)
     }
 
     /** The main player takes the next song back from the file: half and half for a moment, then all its own. */
@@ -457,11 +593,7 @@ class Transitions(
     }
 
     private fun finishMix() {
-        fader?.let {
-            it.stop()
-            it.clearMediaItems()
-            it.setPlaybackSpeed(1f)
-        }
+        restHidden()
         faderFilter.bassCut = 0f
         faderFilter.highPass = 0f
         mainFilter.bassCut = 0f
@@ -472,6 +604,7 @@ class Transitions(
         locked = null
         lockedMix = null
         lockedChoice = null
+        lockedNext = ""
         if (abs(main.playbackParameters.speed - 1f) > 0.001f) {
             // The next song glides back to its own tempo over about eight bars.
             glideFrom = main.playbackParameters.speed
@@ -480,6 +613,18 @@ class Transitions(
         } else {
             phase = Phase.IDLE
         }
+    }
+
+    /**
+     * The hidden player as it was made. Paused too: left to play, it would start by itself as soon as the next song is
+     * loaded into it, seconds before its time (until 0.18.2 only the first transition was right).
+     */
+    private fun restHidden() {
+        val player = fader ?: return
+        player.pause()
+        player.stop()
+        player.clearMediaItems()
+        player.setPlaybackSpeed(1f)
     }
 
     private fun glide() {
@@ -499,11 +644,8 @@ class Transitions(
         locked = null
         lockedMix = null
         lockedChoice = null
-        fader?.let {
-            it.stop()
-            it.clearMediaItems()
-            it.setPlaybackSpeed(1f)
-        }
+        lockedNext = ""
+        restHidden()
         faderFilter.bassCut = 0f
         faderFilter.highPass = 0f
         mainFilter.bassCut = 0f
@@ -522,5 +664,11 @@ class Transitions(
 
     private companion object {
         const val TAG = "Transitions"
+        /** Seconds the hidden player plays a song silently, to fall in step, before it takes it over. */
+        const val SYNC = 5.0
+        /** The shortest crossfade, when it has to wait for what it plays. */
+        const val SHORTEST = 1.5
+        /** Seconds of the next song that must be there before this one leaves it the place. */
+        const val NEXT = 5.0
     }
 }

@@ -11,6 +11,9 @@ internal object PlainCrossfade {
     /** Seconds the hidden player needs to be ready to take a song over. */
     const val READY = 2.5
 
+    /** Seconds before a transition when the hidden player begins to load what it will play. */
+    const val LEAD = 20.0
+
     /** What is chosen in the settings: a transition readied for another choice starts over. */
     data class Choice(val mode: SongTransition, val seconds: Double)
 
