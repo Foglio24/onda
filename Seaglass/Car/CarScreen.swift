@@ -266,11 +266,11 @@ final class CarScreen: NSObject {
     // MARK: Rows
 
     /// What the quick-play widget's buttons do too. The row says it's working until the music is heard.
-    private func start(_ title: String, _ detail: String?, symbol: String, _ command: WidgetCommand) -> CPListItem {
+    private func start(_ title: String, _ detail: String?, symbol: String, _ quick: QuickStart) -> CPListItem {
         let item = CPListItem(text: title, detailText: detail, image: Self.picture(symbol))
         item.handler = { [weak self] _, done in
             Task {
-                await WidgetPlayback.perform(command)
+                await quick.play()
                 done()
                 self?.showPlayer()
             }

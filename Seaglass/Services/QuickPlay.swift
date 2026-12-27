@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the quick-play widget's Radio starts from (see `WidgetPlayback`).
+/// What the one-touch Radio starts from (see `QuickStart`).
 enum QuickPlay {
     /// How far back in the history it looks.
     static let recentSongs = 25

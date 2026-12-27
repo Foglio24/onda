@@ -9,6 +9,10 @@ def git(*a, check=True): return subprocess.run(["git", "-C", tree, *a], check=ch
 git("reset", "-q", "--hard", source)
 git("cherry-pick", "-n", "3bbe006", check=False)
 for path in git("diff", "--name-only", "--diff-filter=U").split():
+    if path == "Seaglass/Services/WidgetPlayback.swift":
+        # Away with the quick-play widget, whatever was written in it since.
+        git("rm", "-qf", path)
+        continue
     s = open(f"{tree}/{path}").read()
     if path.endswith(".strings"):
         s = re.sub(r"<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n", r"\1\2", s, flags=re.S)
@@ -22,6 +26,17 @@ for path in git("diff", "--name-only", "--diff-filter=U").split():
         sys.exit(f"conflict in {path}")
     assert "<<<<<<<" not in s and ">>>>>>>" not in s
     open(f"{tree}/{path}", "w").write(s)
+# What went away with the widget and CarPlay uses: the one-touch Radio, with its checks, and their texts.
+git("checkout", source, "--", "Seaglass/Services/QuickPlay.swift", "Tools/LibraryCheck")
+code = "".join(open(f"{tree}/{f}").read() for f in git("ls-files", "Seaglass", "Shared", "Widgets").split("\n") if f.endswith(".swift"))
+for path in git("ls-files", "Seaglass/Resources").split("\n"):
+    if not path.endswith("Localizable.strings"): continue
+    s = open(f"{tree}/{path}").read()
+    entry = re.compile(r'(?m)^"((?:[^"\\]|\\.)*)" = ')
+    kept = set(entry.findall(s))
+    back = [line for line in git("show", f"{source}:{path}").splitlines()
+            if (m := entry.match(line)) and m[1] not in kept and f'"{m[1]}"' in code]
+    if back: open(f"{tree}/{path}", "a").write("\n/* CarPlay */\n" + "\n".join(back) + "\n")
 s = git("show", f"{source}:CHANGELOG.md")
 head, *entries = re.split(r"(?m)^(?=## )", s)
 entries = [e for e in entries if not re.match(r"## 1\.5[45]\.", e)]
