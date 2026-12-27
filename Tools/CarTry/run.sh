@@ -33,28 +33,31 @@ data=$(xcrun simctl get_app_container "$phone" $id data); rm -f "$data/Documents
 runs() { sleep 6; xcrun simctl spawn "$phone" launchctl list | grep "$id" | grep -v "^-"; }
 key() { osascript -e 'tell application "Simulator" to activate' -e "tell application \"System Events\" to key code $1"; sleep 1; }
 ax() { osascript -e "tell application \"System Events\" to tell process \"Simulator\" to $1" 2>&1 | cut -c1-1500; }
+menu() { osascript -e 'tell application "Simulator" to activate' -e "tell application \"System Events\" to tell process \"Simulator\" to click menu item \"$1\" of menu 1 of menu item \"External Displays\" of menu 1 of menu bar item \"I/O\" of menu bar 1" > /dev/null 2>&1; }
+where() { osascript -e 'tell application "System Events" to tell process "Simulator" to get position of (first window whose name contains "CarPlay")' 2>/dev/null; }
+press() {
+  local w; w=$(where); [ -n "$w" ] || { echo "no window"; return 1; }
+  ./touch $((${w%%,*} + 27 + 101)) $((${w##*, } + 60 + 141)); runs
+}
 open_it() {
-  # Does a touch reach the iPhone? Its Safari is in the dock.
-  ./touch 483 655; sleep 5; xcrun simctl io "$phone" screenshot "$out/0-telefono-tocco.png" > /dev/null 2>&1
-  xcrun simctl spawn "$phone" launchctl list | grep -i "mobilesafari" | grep -v "^-" && echo "touches reach the iPhone"
-  echo "--- what the car's window says it holds"
-  ax 'get {role, name, description} of every UI element of (first window whose name contains "CarPlay")'
-  ax 'get {role, name, description} of entire contents of (first window whose name contains "CarPlay")'
-  ax 'click (first UI element of entire contents of (first window whose name contains "CarPlay") whose description contains "Seaglass")'
-  runs && { echo "opened by its name"; return; }
-  echo "--- the window first, then the icon"
-  ./touch $((x + 200)) $((y + 16)); sleep 1; ./touch $((x + 27 + 101)) $((y + 60 + 141)); runs && { echo "opened by a second touch"; return; }
-  echo "--- without the frame"
-  ax 'click menu item "Show Device Bezels" of menu 1 of menu bar item "Window" of menu bar 1'; sleep 3
-  screencapture -x "$out/mac-senza-cornice.png"
-  ax 'get {name, position, size} of every window'
-  local w; w=$(ax 'get position of (first window whose name contains "CarPlay")'); local h; h=$(ax 'get size of (first window whose name contains "CarPlay")')
-  local wx=${w%%,*} wy=${w##*, } ww=${h%%,*} wh=${h##*, }
-  ./touch $((wx + ww * 202 / 800)) $((wy + wh - ww * 480 / 800 + ww * 282 / 800)); runs && { echo "opened without the frame"; return; }
+  # Others found that the car's window takes the touches only after it, or the Simulator, is opened again.
+  for time in 1 2 3; do
+    menu Disabled; sleep 4; menu CarPlay; sleep 12
+    press && { echo "opened after $time"; return; }
+  done
+  for time in 1 2; do
+    osascript -e 'tell application "Simulator" to quit'; sleep 6
+    open -a "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$phone"; sleep 15
+    [ -n "$(where)" ] || { menu CarPlay; sleep 12; }
+    press && { echo "opened after the Simulator's restart $time"; return; }
+  done
+  car 0-dopo-tocco; screencapture -x "$out/mac-chiusa.png"
   echo "--- what SimulatorKit can send"
-  local kit; kit=$(find "$(xcode-select -p)" -name SimulatorKit -type f 2>/dev/null | head -1); echo "$kit"
-  xcrun nm -gU "$kit" 2>/dev/null | grep -i "indigo\|HIDClient" | cut -c18- | head -60
-  xcrun simctl io "$phone" enumerate 2>&1 | grep -i "screen\|port:\|class\|UUID" | head -40
+  local kit; kit="$(xcode-select -p)/Library/PrivateFrameworks/SimulatorKit.framework/Versions/A/SimulatorKit"
+  xcrun nm -gU "$kit" 2>/dev/null | grep " _Indigo" | cut -c18-
+  for symbol in _IndigoHIDMessageForMouseNSEvent _IndigoHIDTargetForScreen; do
+    echo "--- $symbol"; xcrun otool -arch arm64 -tV -p "$symbol" "$kit" 2>/dev/null | head -90 | cut -f2-
+  done
   echo "::warning::not opened"
 }
 open_it
