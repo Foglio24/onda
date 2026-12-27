@@ -213,9 +213,13 @@ without Google's permission): they know. Nothing gets hidden from Apple. AltStor
   The "Avvio rapido" widget (`QuickPlayWidget`, `Services/WidgetPlayback.swift`) stays: iOS 26 shows it in the car too.
   **Neither was ever tried in a real car.** Its intents (`AudioPlaybackIntent`) and CarPlay's scene run with the app closed and the
   iPhone locked. Ask the owner how it went.
-  On CI's simulator (Xcode 26.6, iPhone 17 with iOS 26.5) Seaglass, closed, opens from the car's screen and all its pages were
-  photographed (the owner has the pictures). To do it again: commit `d68b508` has the try (`Tools/CarTry`, `car-try.yml`). The car's
-  window takes no touch until it is closed and opened again (I/O › External Displays), and Xcode 27's Simulator doesn't have it.
+  On CI's simulator (Xcode 26.6, iPhone 17 with iOS 26.5) Seaglass, closed, opens from the car's screen, all its pages were
+  photographed (the owner has the pictures) and the songs started there go on second by second. The system's Now Playing page
+  stayed on ▶ and 0:00 there although the app told it that it plays, also with the app open on the iPhone: others report the
+  same as a fault of the simulator (Apple's forums, "CarPlay plays but appears paused"), not of real cars. **Ask the owner what that page shows in the car** (on iOS 27 it reads `SystemNowPlaying`,
+  which that simulator doesn't have). To try again: commit `68345c5` (`Tools/CarTry`, `car-try.yml`). The car's window takes
+  no touch until it is closed and opened again (I/O › External Displays).
+  Done after those two builds, for the next ones: wide covers fill their square (`CarMenu.filling`); 1.53.x needs it too.
 - **Set-up, done on 2026-12-24** (kept as the record; `APPLE_TEAM_ID` had to be a Secret, not a Variable):
   1. developer.apple.com/account → Certificates, Identifiers & Profiles → Identifiers: the App Group
      `group.com.onda.player`; the App IDs `com.onda.player` and `com.onda.player.widgets`, both with App Groups, set to
