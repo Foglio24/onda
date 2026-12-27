@@ -102,7 +102,10 @@ is **heard** (silences, songs together, jumps). On 0.18.2's code it showed two f
 nothing looked whether the songs were there before beginning, nor whether the main player could go on when a mix ended (it
 sought backwards, without a back buffer, so from the network). What holds now: a transition begins only when `missing()` says
 nothing is; the main player moves to the next song as the file reaches it, never before; both players keep the last 15 s
-(`songBuffer()`); a next song that stops coming waits where the file ends. A transition that can't be played leaves its reason in
+(`songBuffer()`); a next song that stops coming waits where the file ends, and one that breaks off is asked for again in place
+(`recover()`, from the service's `onPlayerError`) instead of being skipped; a call (the main player suppressed, not paused) ends the
+mix. How far apart the players are is the middle of five measures (`Drift`), and the tolerance widens from 25 to 100 ms as the
+time runs out: with a strict one, a phone whose sound output tells its place badly skipped most of them (seen on CI's emulator). A transition that can't be played leaves its reason in
 `TransitionInfo.last` ("Transizione saltata (…)"), which Impostazioni › Riproduzione shows: ask for that screenshot. Run
 `TransitionsCheck` after any change to `Transitions.kt`.
 

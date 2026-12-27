@@ -5,8 +5,9 @@
 ### Fixed
 - **AutoMix and the crossfade cut the music, and the next song started over.** Only the first transition after opening Seaglass was right: from the second on, the player that keeps the outgoing song going started seconds too early, so the crossfade didn't happen or the mix came in out of place. And with a slow connection, the next song could stop at the end of a mix and begin again from its start. Now:
   - every transition begins only when both songs are there and in step; if the next one is late, the crossfade is shorter, or the song simply plays to its end and the next one follows;
-  - after a mix the next song goes on from where it is, whatever the connection does;
+  - after a mix the next song goes on from where it is: if the connection breaks off, it waits there instead of starting over or being skipped;
   - the songs load a little further ahead.
+- During a phone call, or while a navigator speaks, a mix under way went on playing over it. It stops, and the song goes on afterwards.
 - If a transition can't be played, Impostazioni › Riproduzione says why under the last one.
 - **Spotify's page that stayed still after the sign-in** ("nothing asked … 10%"): when the page doesn't answer, Seaglass asks for it again, up to three times, instead of waiting a minute for nothing. If it still doesn't open, the message says so, with what is known of the phone's connection.
 
