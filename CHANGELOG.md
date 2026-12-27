@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.55.3 (2026-12-27)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.8.
+
+## 1.53.8 (2026-12-27)
+
+On TestFlight only: CarPlay works in the versions signed with Seaglass's own Apple account, not in those installed with AltStore or another Apple ID, for which nothing changes from 1.53.7.
+
+### Added
+- **Seaglass on the car's screen, with CarPlay.** Home has the quick starts (Preferiti in random order, the last playlist, a radio), the day's mixes, Scelti per te and the songs you listened to last; Playlist and Preferiti have your music, and every list can be played in random order. While a song plays you can like it with the heart, and "Coda" shows the songs that come next: touch one to go to it. No lyrics and nothing to type while you drive.
+
 ## 1.55.2 (2026-12-26)
 
 TestFlight's version (see 1.54.0) with everything new in 1.53.7.

@@ -174,6 +174,10 @@ Treat a change that breaks any of these as **P0** (secrets, updates) or **P1** (
 - TestFlight's version saves no media from YouTube (Apple's guideline 5.2.3): the code that downloads
   isn't compiled in it, and `Tools/check_downloads.sh` checks the finished app. Don't add it back
   behind a setting, a flag from the server or a hidden gesture, there or in anything Apple reviews.
+- Apple granted CarPlay's audio entitlement for what the request said (`Tools/TestFlight/REVIEW.md`): lists, and the
+  system's Now Playing page. On the car's screen (`Seaglass/Car`) never show lyrics, video, messages or anything to type,
+  and declare the entitlement only in what Apple signs for the owner's account
+  (`Entitlements/SeaglassTestFlight.entitlements`), never in the IPA or in the Mac app.
 - Credentials the user enters (Last.fm) and the account's session token go in the Keychain on
   iOS (the login keychain on a Mac),
   never in `UserDefaults`, files in Documents, logs or diagnostics. The same applies on Android when Last.fm arrives:

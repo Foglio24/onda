@@ -26,14 +26,17 @@ final class MotionTilt: ObservableObject {
         inBackground = UIApplication.shared.applicationState == .background
         let center = NotificationCenter.default
         let updates: [(Notification.Name, Bool?)] = [
-            (UIApplication.didEnterBackgroundNotification, true),
-            (UIApplication.willEnterForegroundNotification, false),
+            // The window's, not the app's: with CarPlay the app stays in front for the car's screen while the
+            // iPhone is locked, and the tilt of a phone in a car would be measured for nobody.
+            (UIScene.didEnterBackgroundNotification, true),
+            (UIScene.willEnterForegroundNotification, false),
             (UIAccessibility.reduceMotionStatusDidChangeNotification, nil),
             (.NSProcessInfoPowerStateDidChange, nil),
             (ProcessInfo.thermalStateDidChangeNotification, nil),
         ]
         observers = updates.map { name, background in
-            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+            center.addObserver(forName: name, object: nil, queue: .main) { note in
+                if background != nil, !(note.object is UIWindowScene) { return }
                 MainActor.assumeIsolated {
                     if let background { MotionTilt.shared.inBackground = background }
                     MotionTilt.shared.update()

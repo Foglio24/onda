@@ -16,8 +16,8 @@ App Store Connect → Apps → Seaglass → TestFlight.
 
 **What to Test**
 
-> Playing music from Home and Search, the transitions between songs (AutoMix), lyrics and karaoke, and the new
-> "Quick play" widget, also among CarPlay's widgets.
+> Playing music from Home and Search, the transitions between songs (AutoMix), lyrics and karaoke, the "Quick play"
+> widget, and the new CarPlay app: Home, Playlists, Favorites and Now Playing on the car's screen.
 
 **Test Information → Beta App Review Information → Review Notes** (Sign-in required: no)
 
@@ -30,6 +30,8 @@ App Store Connect → Apps → Seaglass → TestFlight.
 >   same data twice (artwork, recently played audio, and the voice and music that karaoke separates on the device):
 >   Settings > Storage shows and clears them.
 > - There is nothing to buy: every feature is available to every tester.
+> - With CarPlay, the car's screen has lists to choose music from and the system's Now Playing page: no video, no lyrics
+>   and no text entry.
 > - The microphone is used only when the tester starts song recognition, the location only for concerts nearby.
 > - A complete version, distributed outside Apple's channels, is on the project's GitHub page; it has downloads and an
 >   optional paid membership, which are not part of this build.
@@ -42,7 +44,8 @@ lower limit can be set, and the link can be turned off).
 
 ## CarPlay
 
-<https://developer.apple.com/carplay/> → Request the CarPlay entitlement. Category: Audio.
+**Granted on 2026-12-27**, and turned on by the owner for `com.onda.player` (Identifiers → Capabilities → CarPlay Audio App). What was
+asked, which is what the app must stay (<https://developer.apple.com/carplay/> → Request the CarPlay entitlement, Audio):
 
 > Seaglass is an audio player for iPhone and iPad (bundle ID com.onda.player). It is an unofficial client for YouTube
 > Music: the music is streamed from YouTube Music, and Seaglass is not affiliated with Google or YouTube. In the car we

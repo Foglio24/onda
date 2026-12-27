@@ -12,8 +12,8 @@ device; its only server is the optional account service (`server/account`), wher
 iPad and Mac app keep the library in sync. It comes in two apps:
 
 - **iPhone and iPad**: SwiftUI, iOS 26 or later. The Xcode project is generated from `project.yml`
-  with XcodeGen. The sources are in `Seaglass/` (`App`, `Models`, `Player`, `Services`, `Views`,
-  `Utilities`). It is distributed as an unsigned IPA for sideloading and through an AltStore source.
+  with XcodeGen. The sources are in `Seaglass/` (`App`, `Car`, `Models`, `Player`, `Services`, `Views`,
+  `Utilities`; `Car` is CarPlay, only in what Apple signs: `Tools/TestFlight/carplay.py`). It is distributed as an unsigned IPA for sideloading and through an AltStore source.
   The same target also builds for Macs with Apple silicon (Mac Catalyst, iPad idiom, macOS 26 or
   later): CI signs it with the owner's Developer ID and has Apple notarize it (`Tools/MacSigning`,
   only when releasing; ad hoc in its checks), without the sandbox, sets `UIApplicationSupportsMultipleScenes` in

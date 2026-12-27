@@ -204,11 +204,15 @@ without Google's permission): they know. Nothing gets hidden from Apple. AltStor
   review of the first build of each version. The texts to fill in are in `Tools/TestFlight/REVIEW.md`.
 - It installs beside AltStore's (another identifier and signature), so its library starts empty: signing in to the
   Seaglass account brings it over, not the downloaded files.
-- **CarPlay.** A CarPlay app needs an entitlement Apple grants on request (`com.apple.developer.carplay-audio`); the
-  request's text is in `Tools/TestFlight/REVIEW.md`, and the owner sends it. Until then the car has the "Avvio rapido"
-  widget (`QuickPlayWidget`, `Services/WidgetPlayback.swift`): iOS 26 shows small widgets in CarPlay with no entitlement.
-  **Never tried in a real car or on a locked iPhone**: its intents (`AudioPlaybackIntent`) run in the app, which the
-  system starts in the background, and wait until the music plays. Never lyrics on CarPlay's screen.
+- **CarPlay (2026-12-27): 1.55.3 (142) and 1.53.8, TestFlight only.** Apple granted `com.apple.developer.carplay-audio` to the
+  owner's account and they turned it on for `com.onda.player`. Design: `docs/superpowers/specs/2026-12-27-carplay-design.md`; code in
+  `Seaglass/Car`, what it lists in `Services/CarMenu.swift` (`Tools/CarPlayCheck`). The scene (`Tools/TestFlight/carplay.py`) and the
+  entitlement (`Entitlements/SeaglassTestFlight.entitlements`) are only in what Apple signs: **GitHub's IPA and AltStore can't have
+  it**, so 1.53.8 isn't released there (the owner was told): the next 1.53.x with something for them is. Never lyrics on the
+  car's screen, and nothing beyond what the request said (`REVIEW.md`).
+  The "Avvio rapido" widget (`QuickPlayWidget`, `Services/WidgetPlayback.swift`) stays: iOS 26 shows it in the car too.
+  **Neither was ever tried in a real car**: its intents (`AudioPlaybackIntent`) and CarPlay's scene run with the app closed and
+  the iPhone locked. Ask the owner how it went.
 - **Set-up, done on 2026-12-24** (kept as the record; `APPLE_TEAM_ID` had to be a Secret, not a Variable):
   1. developer.apple.com/account → Certificates, Identifiers & Profiles → Identifiers: the App Group
      `group.com.onda.player`; the App IDs `com.onda.player` and `com.onda.player.widgets`, both with App Groups, set to
