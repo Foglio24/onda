@@ -1210,6 +1210,7 @@
 /* The quick-play widget, and Apple's own version of the app */
 "Avvio rapido" = "快速播放";
 "Ultima playlist" = "上次的播放列表";
+"Nessuna playlist" = "没有播放列表";
 "Radio" = "电台";
 "Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "轻点一下即可播放收藏、上次的播放列表或电台。在车内也能用：位于 CarPlay 的小组件中。";
 "Elimina account" = "删除账户";

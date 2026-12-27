@@ -1210,6 +1210,7 @@
 /* The quick-play widget, and Apple's own version of the app */
 "Avvio rapido" = "Início rápido";
 "Ultima playlist" = "Última playlist";
+"Nessuna playlist" = "Nenhuma playlist";
 "Radio" = "Rádio";
 "Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "Suas favoritas, a última playlist ou uma rádio com um toque. Também no carro, entre os widgets do CarPlay.";
 "Elimina account" = "Apagar conta";

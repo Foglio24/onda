@@ -1210,6 +1210,7 @@
 /* The quick-play widget, and Apple's own version of the app */
 "Avvio rapido" = "Hızlı başlat";
 "Ultima playlist" = "Son çalma listesi";
+"Nessuna playlist" = "Çalma listesi yok";
 "Radio" = "Radyo";
 "Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "Favorilerin, son çalma listesi ya da bir radyo tek dokunuşla. Arabada da, CarPlay widget’ları arasında.";
 "Elimina account" = "Hesabı sil";

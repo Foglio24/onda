@@ -21,16 +21,18 @@ for key in CFBundleShortVersionString CFBundleVersion; do
   test "$(value "$app" $key)" = "$(value "$widgets" $key)" || fail "$key differs between the app and the widgets"
 done
 python3 Tools/check_privacy.py "$app"
+python3 Tools/TestFlight/carplay.py --check "$app/Info.plist"
 
-# The archive is built without a signature, so its binaries don't say which App Group they share, and
-# the signing below takes that from them: written with an ad hoc signature, which Apple's replaces.
+# The archive is built without a signature, so its binaries don't say which App Group they share, nor that the
+# app is a CarPlay one, and the signing below takes that from them: written with an ad hoc signature, which Apple's replaces.
 # (Archiving with Xcode's automatic signing would ask for a development profile, and Apple makes one
 # only for an account with a registered device.)
 codesign --force --sign - --timestamp=none --entitlements Entitlements/SeaglassWidgets.entitlements "$widgets"
-codesign --force --sign - --timestamp=none --entitlements Entitlements/Seaglass.entitlements "$app"
+codesign --force --sign - --timestamp=none --entitlements Entitlements/SeaglassTestFlight.entitlements "$app"
 codesign --verify --deep --strict "$app"
 for bundle in "$app" "$widgets"; do
   signed="$(codesign --display --entitlements - --xml "$bundle" 2>/dev/null)"
   grep -q "group.com.onda.player" <<< "$signed" || fail "$(basename "$bundle") has no App Group"
 done
+codesign --display --entitlements - --xml "$app" 2>/dev/null | grep -q "com.apple.developer.carplay-audio" || fail "The app has no CarPlay entitlement"
 echo "Seaglass $(value "$app" CFBundleShortVersionString) ($(value "$app" CFBundleVersion)) is ready to be signed."

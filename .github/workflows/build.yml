@@ -66,6 +66,7 @@ jobs:
           bash Tools/PlaybackCheck/run.sh
           bash Tools/PlaybackVolumeCheck/run.sh
           bash Tools/LibraryCheck/run.sh
+          bash Tools/CarPlayCheck/run.sh
           bash Tools/AccountSyncCheck/run.sh
           bash Tools/LocalMusicCheck/run.sh
           bash Tools/LocalPlayableCheck/run.sh

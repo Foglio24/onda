@@ -66,6 +66,7 @@ jobs:
       - name: Check the key's checks and the privacy manifests
         run: |
           python3 Tools/TestFlight/test_credentials.py
+          python3 Tools/TestFlight/test_carplay.py
           python3 Tools/check_privacy.py
 
       - name: Select Xcode 27
@@ -96,6 +97,7 @@ jobs:
         run: |
           mkdir -p Support
           xcodegen generate
+          python3 Tools/TestFlight/carplay.py Support/Info.plist
           build="$(sed -nE 's/^ *CURRENT_PROJECT_VERSION: "([0-9]+)"$/\1/p' project.yml)"
           test -n "$build" || { echo "::error::No CURRENT_PROJECT_VERSION in project.yml"; exit 1; }
           xcodebuild archive \

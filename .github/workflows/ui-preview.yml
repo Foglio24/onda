@@ -9,6 +9,8 @@ on:
     paths:
       - "Seaglass/Views/**"
       - "Seaglass/App/RootView.swift"
+      - "Seaglass/Car/**"
+      - "Tools/TestFlight/carplay.py"
       - "Tools/Screenshots/**"
       - ".github/workflows/ui-preview.yml"
       - "Mac/**"
@@ -48,6 +50,8 @@ jobs:
         run: |
           mkdir -p Support
           xcodegen generate
+          # As in TestFlight's version, the only one that has it: the window has to open with the car's scene declared.
+          python3 Tools/TestFlight/carplay.py Support/Info.plist
       - name: Build for the simulator
         run: |
           xcodebuild \
