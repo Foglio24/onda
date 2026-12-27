@@ -52,7 +52,7 @@ premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se
    (that commit's `upload.sh` marks the build for internal testers only: never add it to the "Pubblico" group).
 3. Once every run started from `main` is over, revert that commit (keeping `altstore-source.json` and the changelog's
    new entry), `main` to it, and `testflight.yml` again for 1.55.
-1.53.x doesn't have what 1.54 added: the quick-play widget, "Elimina account" and "Collega a Spotify".
+1.53.x doesn't have what 1.54 added: the quick-play widget (its one-touch starts are there since 1.53.8, for CarPlay), "Elimina account" and "Collega a Spotify".
 
 **1.54.0 is on TestFlight only (2026-12-24; now 1.55.2, for which all this holds).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
@@ -204,7 +204,7 @@ without Google's permission): they know. Nothing gets hidden from Apple. AltStor
   review of the first build of each version. The texts to fill in are in `Tools/TestFlight/REVIEW.md`.
 - It installs beside AltStore's (another identifier and signature), so its library starts empty: signing in to the
   Seaglass account brings it over, not the downloaded files.
-- **CarPlay (2026-12-27): 1.55.3 (142) and 1.53.8, TestFlight only.** Apple granted `com.apple.developer.carplay-audio` to the
+- **CarPlay (2026-12-27): 1.53.8 (142) and 1.55.3 (143), TestFlight only.** Apple granted `com.apple.developer.carplay-audio` to the
   owner's account and they turned it on for `com.onda.player`. Design: `docs/superpowers/specs/2026-12-27-carplay-design.md`; code in
   `Seaglass/Car`, what it lists in `Services/CarMenu.swift` (`Tools/CarPlayCheck`). The scene (`Tools/TestFlight/carplay.py`) and the
   entitlement (`Entitlements/SeaglassTestFlight.entitlements`) are only in what Apple signs: **GitHub's IPA and AltStore can't have
