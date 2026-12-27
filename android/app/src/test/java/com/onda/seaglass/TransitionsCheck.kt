@@ -5,7 +5,11 @@ import android.net.Uri
 import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import android.media.AudioManager
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Format
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
@@ -110,6 +114,8 @@ class TransitionsCheck {
         val speed: Double = 20.0,
         /** Seconds of music after which nothing more comes. */
         val stopsAfter: Double = Double.MAX_VALUE,
+        /** The same, with an error instead of waiting. */
+        val breaksAfter: Double = Double.MAX_VALUE,
         val refused: Boolean = false,
     )
 
@@ -123,6 +129,7 @@ class TransitionsCheck {
         private var began = 0L
         private var given = 0L
         private var uri: Uri? = null
+        private var started = false
 
         override fun open(dataSpec: DataSpec): Long {
             uri = dataSpec.uri
@@ -136,6 +143,7 @@ class TransitionsCheck {
             began = now()
             given = 0
             transferStarted(dataSpec)
+            started = true
             return (bytes.size - position).toLong()
         }
 
@@ -143,6 +151,7 @@ class TransitionsCheck {
             if (position >= bytes.size) return C.RESULT_END_OF_INPUT
             val count = minOf(length, bytes.size - position, 4096)
             if (given + count > line.stopsAfter * BYTES) await(Long.MAX_VALUE)
+            if (given + count > line.breaksAfter * BYTES) throw IOException("broken off")
             await(began + ((given + count) * 1000 / (line.speed * BYTES)).toLong())
             System.arraycopy(bytes, position, buffer, offset, count)
             position += count
@@ -152,7 +161,7 @@ class TransitionsCheck {
         }
 
         override fun getUri() = uri
-        override fun close() { if (uri != null) { uri = null; transferEnded() } }
+        override fun close() { uri = null; if (started) { started = false; transferEnded() } }
 
         /** The loading threads live on the players' clock. (Interrupted when the player no longer wants the song.) */
         private fun await(time: Long) {
@@ -182,6 +191,9 @@ class TransitionsCheck {
         private var speed = PlaybackParameters.DEFAULT
         private var volume = 1f
         private var moved = false
+        private val chance = kotlin.random.Random(speakers.size)
+        private var said = 0L
+        private var says = 0L
         @Volatile private var heard: Sound? = null
 
         /** What was heard since it was last asked; null when nothing. */
@@ -195,7 +207,16 @@ class TransitionsCheck {
         override fun setPlaybackParameters(parameters: PlaybackParameters) { speed = parameters }
         override fun getPlaybackParameters() = speed
         override fun handleMessage(type: Int, message: Any?) { if (type == Renderer.MSG_SET_VOLUME) volume = message as Float }
-        override fun getPositionUs(): Long { advance(); return positionUs }
+        /** (A poor one says it in steps, the same for a while and then far on, each player's at moments of its own.) */
+        override fun getPositionUs(): Long {
+            advance()
+            if (!poorClock) return positionUs
+            if (now() >= says) {
+                said = positionUs
+                says = now() + chance.nextLong(20, 220)
+            }
+            return said
+        }
 
         override fun onStarted() { playing = true; clock = now(); silentUntil = now() + waking() }
         override fun onStopped() { advance(); playing = false }
@@ -207,6 +228,7 @@ class TransitionsCheck {
             done = 0.0
             ended = false
             this.positionUs = positionUs
+            said = positionUs
             from = positionUs
             clock = now()
             silentUntil = now() + waking()
@@ -263,6 +285,7 @@ class TransitionsCheck {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var hiddenWaking = WAKING_MS
+    private var poorClock = false
     private val speakers = mutableListOf<Speaker>()
     private val players = mutableListOf<ExoPlayer>()
     private lateinit var main: ExoPlayer
@@ -273,7 +296,7 @@ class TransitionsCheck {
         speakers += speaker
         val sources = DefaultMediaSourceFactory(DefaultDataSource.Factory(app, DataSource.Factory { Net(hidden) }))
         return ExoPlayer.Builder(app, { _, _, _, _, _ -> arrayOf<Renderer>(speaker) }, sources)
-            .setLoadControl(songBuffer()).build().also { players += it }
+            .setLoadControl(songBuffer()).setAudioAttributes(AudioAttributes.DEFAULT, !hidden).build().also { players += it }
     }
 
     private fun track(song: Int) = Track("canzone000$song", "Brano $song", listOf("Artista $song"), duration = SONG_SECONDS.toDouble())
@@ -285,6 +308,14 @@ class TransitionsCheck {
         main = player(hidden = false)
         transitions = Transitions(app, main, MixFilter(), scope, gainOf = { 1f }, allowed = { true }, hiddenPlayer = { player(hidden = true) }, mixes = mixes)
         transitions.start()
+        // As the service does: a song that can't be played leaves its place to the next one.
+        main.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                if (transitions.recover()) return
+                main.seekToNextMediaItem()
+                main.prepare()
+            }
+        })
         main.setMediaItems((1..4).map { track(it).toMediaItem() }, 0, at * 1000L)
         main.prepare()
         main.play()
@@ -394,6 +425,90 @@ class TransitionsCheck {
         scope.cancel()
     }
 
+    /** Whatever interrupts it in the middle of a transition: nothing is heard until it's over, then [song] goes on from where it was. */
+    private fun interrupted(song: Int, pause: () -> Unit, resume: () -> Unit) {
+        val was = lastHeard(song)
+        pause()
+        run(0.1)
+        moments.clear()
+        run(4.0)
+        assertEquals("nothing is heard", 0, moments.count { it.songs.isNotEmpty() })
+        resume()
+        run(3.0)
+        val first = moments.first { it.songs.isNotEmpty() }
+        assertEquals("the same song", setOf(song), first.songs.keys)
+        assertEquals("from where it was", was, first.songs.getValue(song).first(), 0.3)
+        assertEquals(emptyList<String>(), jumps())
+    }
+
+    // MARK: Interrupted
+
+    private fun pauses(mode: SongTransition, at: Double, song: Int) {
+        if (mode == SongTransition.AUTOMIX) mixes = BeatMatched()
+        stage(mode, 30, mixes ?: NoMixes)
+        run(at)
+        interrupted(song, main::pause, main::play)
+    }
+
+    /** The mix has begun and the next song isn't in it yet: the first one goes on. */
+    @Test fun aPauseAtTheStartOfAMix() = pauses(SongTransition.AUTOMIX, 14.5, song = 1)
+    @Test fun aPauseInTheMiddleOfAMix() = pauses(SongTransition.AUTOMIX, 20.0, song = 2)
+    @Test fun aPauseInTheMiddleOfACrossfade() = pauses(SongTransition.CROSSFADE, 27.0, song = 2)
+
+    /** A call takes the sound away without a pause: the hidden player must be silent too. */
+    @Test
+    fun aCallInTheMiddleOfAMix() {
+        mixes = BeatMatched()
+        stage(SongTransition.AUTOMIX, 30, mixes!!)
+        run(20.0)
+        val focus = shadowOf(app.getSystemService(AudioManager::class.java)).lastAudioFocusRequest.listener
+        interrupted(2, { focus.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) }, { focus.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN) })
+    }
+
+    @Test
+    fun aSkipInTheMiddleOfAMix() {
+        mixes = BeatMatched()
+        stage(SongTransition.AUTOMIX, 30, mixes!!)
+        run(20.0)
+        main.seekToNextMediaItem()
+        run(0.2)
+        moments.clear()
+        run(3.0)
+        assertEquals(setOf(3), moments.flatMap { it.songs.keys }.toSet())
+        assertTrue("from its start", moments.first { it.songs.isNotEmpty() }.songs.getValue(3).first() < 0.5)
+    }
+
+    // MARK: An error of the network
+
+    /** The next song breaks off, and nothing can be asked for a while: the mix goes on, and the same song after it. */
+    @Test
+    fun aMixWhoseNextSongBreaksOff() {
+        mixes = BeatMatched()
+        val back = now() + 27_000
+        network = { song, _, opening -> if (song != 2) Line() else if (opening == 1) Line(breaksAfter = 8.0) else Line(refused = now() < back) }
+        stage(SongTransition.AUTOMIX, 30, mixes!!)
+        run(45.0)
+        println("mix, the next song breaks off: ${report()}")
+        assertEquals(1, main.currentMediaItemIndex)
+        assertTrue(report(), together() > 9)
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps())
+    }
+
+    /** The same in a crossfade, with nothing left to hear when it's over: the song waits, and goes on from there. */
+    @Test
+    fun aCrossfadeWhoseNextSongBreaksOff() {
+        val back = now() + 32_000
+        network = { song, _, opening -> if (song != 2) Line() else if (opening == 1) Line(breaksAfter = 5.6) else Line(refused = now() < back) }
+        stage(SongTransition.CROSSFADE)
+        run(45.0)
+        println("crossfade, the next song breaks off: ${report()}")
+        assertEquals(1, main.currentMediaItemIndex)
+        assertTrue(report(), together() > 4.5)
+        val places = moments.mapNotNull { it.songs[2]?.first() }
+        assertTrue("never back", places.zipWithNext().all { (a, b) -> b - a in -0.045..0.2 })
+    }
+
     // MARK: The crossfade
 
     @Test
@@ -487,6 +602,19 @@ class TransitionsCheck {
         assertEquals(emptyList<String>(), jumps())
     }
 
+    /** A phone that says where it is only now and then: in step as well as it can be told, and heard all the same. */
+    @Test
+    fun aCrossfadeWithAPoorClock() {
+        poorClock = true
+        stage(SongTransition.CROSSFADE)
+        run(105.0)
+        println("two crossfades, a poor clock: ${report()}")
+        assertEquals(2, main.currentMediaItemIndex)
+        assertTrue(report(), together() > 9.5)
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps(tolerance = 0.1))
+    }
+
     /** The hidden player's request is refused: the song ends as it is, and the next one follows it. */
     @Test
     fun aCrossfadeWhoseSongIsRefused() {
@@ -531,6 +659,19 @@ class TransitionsCheck {
         assertTrue(report(), together() > 28)
         assertTrue(report(), silence() < 0.1)
         assertEquals(emptyList<String>(), jumps())
+    }
+
+    @Test
+    fun theMixesWithAPoorClock() {
+        poorClock = true
+        mixes = BeatMatched()
+        stage(SongTransition.AUTOMIX, 30, mixes!!)
+        run(90.0)
+        println("two mixes, a poor clock: ${report()}")
+        assertEquals(2, main.currentMediaItemIndex)
+        assertTrue(report(), together() > 18)
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps(tolerance = 0.1))
     }
 
     /** Each time the next song is asked for again it takes three seconds. */

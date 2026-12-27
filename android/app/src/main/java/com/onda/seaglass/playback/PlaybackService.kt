@@ -442,6 +442,8 @@ class PlaybackService : MediaLibraryService() {
                 player.prepare()
                 return
             }
+            // In the middle of a mix the next song would cut it, and lose this one.
+            if (transitions?.recover() == true) return
             val message = error.cause?.message ?: error.message ?: tr("Impossibile riprodurre il brano.")
             PlaybackEvents.error.value = message
             // (The next song, which follows at once, would take the message away.)

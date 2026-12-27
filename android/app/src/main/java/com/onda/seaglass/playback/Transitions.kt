@@ -80,6 +80,34 @@ fun songBuffer(): LoadControl = DefaultLoadControl.Builder()
     .setBackBuffer(15_000, true)
     .build()
 
+/**
+ * How far one player is from another, in milliseconds: the middle of the last measures, because a player's place is known
+ * by the phone's sound output, which says it now and then, some tens of milliseconds wrong.
+ */
+internal class Drift {
+    private val last = ArrayDeque<Long>()
+    private var before = Long.MAX_VALUE
+
+    /** Null until there are enough measures. */
+    val value: Long? get() = if (last.size < 3) null else last.sorted()[last.size / 2]
+
+    /** A new measure, taken [since] milliseconds after the last jump. The value then, if there is one. */
+    fun add(measure: Long, since: Long): Long? {
+        // After a jump a player's time stands still until its sound comes out: how far it is can't be told before.
+        val steady = before != Long.MAX_VALUE && abs(measure - before) <= 20
+        before = measure
+        if (since < 200 || last.isEmpty() && !steady && since < 1_000) return null
+        last += measure
+        while (last.size > 5) last.removeFirst()
+        return value
+    }
+
+    fun clear() {
+        last.clear()
+        before = Long.MAX_VALUE
+    }
+}
+
 /** AutoMix's work on two songs, apart from the players that play it (so that they can be checked without the songs). */
 interface MixMaker {
     /** The transition from one song to the other; null when the songs can't be read. */
@@ -192,17 +220,32 @@ class Transitions(
     /** During a mix: the main player has moved to the next song, and waits for it where the file ends. */
     private var moved = false
     private var parked = false
-    /** How far the hidden player was from the main one on the last steps (milliseconds), the newest last. */
-    private val drifts = ArrayDeque<Long>()
-    private var lastDrift = Long.MAX_VALUE
+    /** How far the hidden player is from the main one, and during a mix the main one from the file (milliseconds). */
+    private val hiddenDrift = Drift()
+    private val mainDrift = Drift()
     /** How far ahead the hidden player jumps so as to land in step, learnt from its jumps; and when it last did. */
     private var hiddenLead = 120L
     private var hiddenSeek = 0L
     private var hiddenSeeks = 0
+    /** How many times the main player has asked again for its song in this transition (see [recover]). */
+    private var recoveries = 0
 
     /** True while the transition sets the main player's volume (so nothing else should). */
     val fading: Boolean
         get() = switching || crossing != null || phase == Phase.FADING || phase == Phase.MIXING
+
+    /**
+     * The main player couldn't load its song any further while a transition plays: it isn't heard alone yet, so it asks
+     * again from where it is instead of leaving its place to the next song (which would cut what is heard). False when
+     * there's no transition, or it has asked often enough.
+     */
+    fun recover(): Boolean {
+        if (!fading || recoveries >= 6) return false
+        recoveries++
+        Log.i(TAG, "The main player asks again ($recoveries): ${main.playerError?.errorCodeName}")
+        main.prepare()
+        return true
+    }
 
     fun start() {
         main.addListener(listener)
@@ -226,6 +269,11 @@ class Transitions(
     private val listener = object : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (!playWhenReady) stop()
+        }
+
+        /** A call, or a navigator's voice: the main player falls silent without a pause, and the hidden one has to as well. */
+        override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) stop()
         }
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
@@ -363,9 +411,10 @@ class Transitions(
         lockedMix = rendered
         lockedChoice = choice
         lockedNext = next.mediaId
-        drifts.clear()
+        hiddenDrift.clear()
         hiddenSeek = 0
         hiddenSeeks = 0
+        recoveries = 0
         phase = Phase.PREPARED
     }
 
@@ -393,32 +442,24 @@ class Transitions(
         val player = fader ?: return
         val offset = (faderOffset * 1000).toLong()
         if (!player.isPlaying) {
-            drifts.clear()
+            hiddenDrift.clear()
             if (player.playbackState != Player.STATE_READY || player.playWhenReady) return
             player.seekTo((main.currentPosition - offset + hiddenLead).coerceAtLeast(0))
             hiddenSeek = SystemClock.elapsedRealtime()
-            lastDrift = Long.MAX_VALUE
             player.play()
             phase = Phase.SYNCING
             return
         }
-        val drift = player.currentPosition + offset - main.currentPosition
-        val steady = lastDrift != Long.MAX_VALUE && abs(drift - lastDrift) <= 20
-        lastDrift = drift
-        // After a jump its time stands still until its sound comes out: how far it is can't be told before.
-        if (!steady || SystemClock.elapsedRealtime() - hiddenSeek < 200) return
+        val drift = hiddenDrift.add(player.currentPosition + offset - main.currentPosition, SystemClock.elapsedRealtime() - hiddenSeek) ?: return
         if (abs(drift) > 150 && hiddenSeeks < 5) {
             hiddenSeeks++
-            drifts.clear()
-            lastDrift = Long.MAX_VALUE
+            hiddenDrift.clear()
             hiddenLead = (hiddenLead - drift).coerceIn(-300, 2_000)
             player.setPlaybackSpeed(1f)
             player.seekTo((main.currentPosition - offset + hiddenLead).coerceAtLeast(0))
             hiddenSeek = SystemClock.elapsedRealtime()
             return
         }
-        drifts += drift
-        while (drifts.size > 3) drifts.removeFirst()
         val speed = if (abs(drift) <= 12) 1f else (1f - drift / 1000f).coerceIn(0.85f, 1.15f)
         if (abs(player.playbackParameters.speed - speed) > 0.001f) player.setPlaybackSpeed(speed)
     }
@@ -432,7 +473,7 @@ class Transitions(
         chosen: TransitionPlan, rendered: MixInfo?, handover: Double, position: Double, nextIndex: Int, outgoing: String, key: String,
     ) {
         keepInStep()
-        val missing = missing(chosen, rendered, late = position > handover + 0.7)
+        val missing = missing(chosen, rendered, late = position - handover)
         if (missing == null) {
             val begun = if (rendered == null && position > handover + 0.1 && chosen.overlap > 0) chosen.copy(outStart = minOf(position, chosen.outEnd)) else chosen
             return handOver(begun, rendered, nextIndex, outgoing)
@@ -446,7 +487,7 @@ class Transitions(
     }
 
     /** What isn't ready for the transition, in words for a report; null when nothing. */
-    private fun missing(chosen: TransitionPlan, rendered: MixInfo?, late: Boolean): String? {
+    private fun missing(chosen: TransitionPlan, rendered: MixInfo?, late: Double): String? {
         val player = fader ?: return "no player"
         player.playerError?.let { error ->
             val status = (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
@@ -460,8 +501,10 @@ class Transitions(
         val end = minOf(player.duration.takeIf { it != C.TIME_UNSET } ?: Long.MAX_VALUE, (chosen.outEnd * 1000).toLong())
         if (rendered == null && player.bufferedPosition < end - 400) return "this song's end: loaded to ${player.bufferedPosition / 1000} s of ${end / 1000}"
         if (!player.isPlaying) return "player not ready (${player.playbackState})"
-        val close = if (late) 50 else 25
-        if (drifts.size < 3 || drifts.any { abs(it) > close }) return "not in step: ${drifts.lastOrNull() ?: "?"} ms"
+        // As close as can be; with a phone that tells its place badly, as close as it can be told, rather than not at all.
+        val close = (25 + late * 70).coerceIn(25.0, 100.0)
+        val drift = hiddenDrift.value ?: return "not in step"
+        if (abs(drift) > close) return "not in step: $drift ms"
         return null
     }
 
@@ -528,21 +571,25 @@ class Transitions(
             if (ended || next == C.INDEX_UNSET || main.getMediaItemAt(next).mediaId != lockedNext) return stop()
             val time = mix.incomingTime(mixTime + seekLatency)
             if (time < 0) return
+            mainDrift.clear()
             moveOn(next, time)
             main.setPlaybackSpeed(rate.toFloat())
             return
         }
         val target = mix.incomingTime(mixTime)
         var drift: Double? = null
-        if (main.isPlaying && SystemClock.elapsedRealtime() - lastSeek > 500) {
-            val off = main.currentPosition / 1000.0 - target
+        val far = if (main.isPlaying) mainDrift.add(main.currentPosition - (target * 1000).toLong(), SystemClock.elapsedRealtime() - lastSeek) else null
+        if (far != null) {
+            val off = far / 1000.0
             drift = off
-            if (abs(off) > 0.06 && seeks < 8 && mixTime < mix.length - 1.5) {
+            // (Closer than that its speed does it, unheard: every jump has the song after this one asked for again.)
+            if (abs(off) > 0.15 && seeks < 8 && mixTime < mix.length - 1.5) {
                 // (Negative when the player reports a seek's position before it sounds.)
                 seekLatency = (seekLatency - off / rate).coerceIn(-0.5, 1.5)
                 switching = true
                 main.seekTo((mix.incomingTime(mixTime + seekLatency).coerceAtLeast(0.0) * 1000).toLong())
                 switching = false
+                mainDrift.clear()
                 main.setPlaybackSpeed(rate.toFloat())
                 seeks++
                 parked = false
