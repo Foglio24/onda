@@ -10,8 +10,8 @@ adb shell mkdir -p /data/local/tmp/mixtry
 adb push songs/*.webm /data/local/tmp/mixtry/ > /dev/null
 adb shell chmod 755 /data/local/tmp/mixtry; adb shell chmod 644 "/data/local/tmp/mixtry/*"
 adb shell am start -W -S -n "$pkg/.MainActivity" | tail -1
-sleep 40
-echo "load $(adb shell cat /proc/loadavg)"; pactl list short sink-inputs
+for _ in $(seq 1 48); do load=$(adb shell cat /proc/loadavg | cut -d' ' -f1); awk -v l="$load" 'BEGIN { exit !(l < 4.0) }' && break; sleep 5; done
+echo "load $(adb shell cat /proc/loadavg)"; pactl list short clients
 for mode in crossfade automix automix-slow; do
   [ "$mode" = automix-slow ] && { adb shell "echo 2500 > /data/local/tmp/mixtry/delay; chmod 644 /data/local/tmp/mixtry/delay"; }
   adb logcat -c

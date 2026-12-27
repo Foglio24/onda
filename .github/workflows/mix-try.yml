@@ -31,7 +31,7 @@ jobs:
           sudo apt-get update -q > /dev/null
           sudo apt-get install -y -q pulseaudio pulseaudio-utils ffmpeg > /dev/null
           pip install -q numpy
-          pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink sink_name=phone rate=48000 && pactl set-default-sink phone
+          pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink sink_name=phone rate=48000 && pactl set-default-sink phone && pactl load-module module-native-protocol-tcp listen=127.0.0.1 auth-anonymous=1 && PULSE_SERVER=tcp:127.0.0.1:4713 pactl info | head -3
           mkdir songs && python3 Tools/MixTry/songs.py songs
           for n in 1 2 3 4; do
             ffmpeg -v error -i songs/mixtrysong$n.wav -c:a libopus -b:a 160k songs/mixtrysong$n.webm
@@ -52,6 +52,8 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           QEMU_AUDIO_DRV: pa
+          PULSE_SERVER: tcp:127.0.0.1:4713
+          QEMU_PA_SERVER: tcp:127.0.0.1:4713
         with:
           api-level: ${{ matrix.api }}
           target: google_apis

@@ -9,7 +9,7 @@ const HOME = 'https://open.spotify.com/';
 // late: the first token of the computer's player is nobody's, as right after a sign-in; nobody: they all are; slow: its
 // script takes 40 s to come; lost: the library's page is asked for and nothing comes the first time; never: nor after.
 const kase = process.argv[2]; let tokens = 0, held = false, asked = 0;
-const texts = () => { const x = sh('adb shell uiautomator dump /sdcard/w.xml >/dev/null; adb shell cat /sdcard/w.xml'); return [...x.matchAll(/text="([^"]+)"/g)].map(m => m[1]).join(' | '); };
+const texts = () => { sh('adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); const x = sh('adb shell uiautomator dump /sdcard/w.xml >/dev/null; adb shell cat /sdcard/w.xml'); return [...x.matchAll(/text="([^"]+)"/g)].map(m => m[1]).join(' | '); };
 (async () => {
   const [device] = await _android.devices();
   device.setDefaultTimeout(60000);
@@ -50,7 +50,7 @@ const texts = () => { const x = sh('adb shell uiautomator dump /sdcard/w.xml >/d
     log('PAGE', answer.status, answer.url.slice(0, 80), (body.match(/web-player\/[\w~-]+\.[0-9a-f]+\.js|mobile-web-player[^"']{0,40}/) || [''])[0], body.length);
     await route.fulfill({ status: answer.status, contentType: 'text/html; charset=utf-8', body }).catch(e => log('page route', e.message.split('\n')[0]));
   });
-  const state = async what => log(what, JSON.stringify(await page.evaluate(() => ({ url: location.href, title: document.title, ua: navigator.userAgent, inner: innerWidth, hook: !!window.__seaglassSpotifyHook, bridge: typeof window.seaglassSpotify, vis: document.visibilityState, text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 120) })).catch(e => e.message.slice(0, 90))));
+  const state = async what => log(what, JSON.stringify(await Promise.race([wait(3000).then(() => 'no answer'), page.evaluate(() => ({ url: location.href, title: document.title, ua: navigator.userAgent, inner: innerWidth, hook: !!window.__seaglassSpotifyHook, bridge: typeof window.seaglassSpotify, vis: document.visibilityState, text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 120) })).catch(e => e.message.slice(0, 90))])));
   await state('SIGN-IN');
   const cdp = await context.newCDPSession(page);
   log('cookie', JSON.stringify(await cdp.send('Network.setCookie', { name: 'sp_dc', value: 'made-up', domain: '.spotify.com', path: '/', secure: true, httpOnly: true, sameSite: 'None', expires: Date.now() / 1000 + 86400 })));
