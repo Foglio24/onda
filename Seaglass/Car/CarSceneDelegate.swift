@@ -5,8 +5,8 @@ import UIKit
 /// Seaglass on a car's screen. The system makes it when the car connects, also with the app closed and the
 /// iPhone locked: there may be no window, and nothing the app's window does (`SeaglassApp`) has happened.
 ///
-/// The scene is declared, with Apple's CarPlay entitlement, only in TestFlight's version
-/// (Tools/TestFlight/carplay.sh): the entitlement belongs to the owner's account, and an app signed with
+/// The scene is declared, with Apple's CarPlay entitlement, only in what Apple signs
+/// (Tools/TestFlight/carplay.py): the entitlement belongs to the owner's account, and an app signed with
 /// someone else's (AltStore) doesn't get it. The code is in every version, and without the scene never runs.
 @MainActor
 final class CarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
