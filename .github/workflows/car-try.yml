@@ -23,6 +23,10 @@ jobs:
         if: ${{ env.BUILT == '' }}
         with:
           xcode-version: "27.2"
+      - uses: ./.github/actions/karaoke-model
+        if: ${{ env.BUILT == '' }}
+      - uses: ./.github/actions/beat-model
+        if: ${{ env.BUILT == '' }}
       - name: Build for the simulator
         if: ${{ env.BUILT == '' }}
         run: |
