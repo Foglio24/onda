@@ -3,12 +3,16 @@ package com.onda.seaglass.spotify
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.MutableContextWrapper
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.SystemClock
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -80,6 +84,11 @@ object SpotifySession : SpotifyTransport {
     private val moves = MutableStateFlow(0)
     /** The host of the last page that loaded whole, until the next one starts. */
     private var landed: String? = null
+    /** A page was asked for and nothing of it has come yet; or it failed, and why. */
+    private var pending = false
+    private var failure: String? = null
+    /** The last page's HTTP error, for the error's text. */
+    private var refusal: Int? = null
 
     /** The page went elsewhere, or lost the network, with a request on its way. */
     private class Interrupted : IOException()
@@ -169,6 +178,9 @@ object SpotifySession : SpotifyTransport {
         traffic = PlayerTraffic()
         opening = false
         landed = null
+        pending = false
+        failure = null
+        refusal = null
         interrupt()
         val view = _view.value ?: return
         _view.value = null
@@ -234,11 +246,18 @@ object SpotifySession : SpotifyTransport {
     /** Opens the library and one playlist in the web player, noting its token and queries. */
     private suspend fun capture(): SpotifyWeb {
         val since = SystemClock.elapsedRealtime()
-        val library = awaitLibrary({ if (_view.value == null) throw gone() else traffic }) {
+        val library = awaitLibrary({
+            if (_view.value == null) throw gone()
+            // Without a network there's nothing to wait for.
+            if (failure != null && !isOnline()) throw unreachable()
+            traffic
+        }, arrived = { !pending && failure == null }) {
             traffic = PlayerTraffic()
             opening = true
             load(LIBRARY)
-        } ?: throw SpotifyException("libraryV3: not sent by the player (${state((SystemClock.elapsedRealtime() - since) / 1000)})")
+        }
+        if (library == null && (pending || failure != null)) throw unreachable()
+        if (library == null) throw SpotifyException("libraryV3: not sent by the player (${state((SystemClock.elapsedRealtime() - since) / 1000)})")
         settle()
         // The query for a playlist's songs only runs when a playlist opens: open the first one.
         val first = SpotifyWeb(this, traffic.headers, library, null).playlists().firstOrNull()
@@ -249,15 +268,45 @@ object SpotifySession : SpotifyTransport {
     private fun state(seconds: Long): String {
         val view = _view.value
         val place = view?.url?.let(Uri::parse)?.let { if (it.host == Uri.parse(PLAYER).host) it.path else it.host }.orEmpty()
-        return "${traffic.summary}; ${place.take(40)} ${view?.progress ?: 0}% ${seconds}s"
+        return "${traffic.summary}; ${place.take(40)} ${view?.progress ?: 0}% ${seconds}s${refusal?.let { " HTTP $it" }.orEmpty()}"
     }
 
+    /** Spotify's page never came, whatever the reason: that is for whoever holds the phone to look at, with what is known of its network. */
+    private fun unreachable() =
+        IOException(tr("La pagina di Spotify non si apre (%@). Controlla la connessione e riprova.", (failure ?: "no answer") + ", " + network()))
+
+    private fun connectivity(): ConnectivityManager? = _view.value?.context?.applicationContext?.getSystemService(ConnectivityManager::class.java)
+
+    /** Whether Android found the internet behind the network it's on. */
+    private fun isOnline(): Boolean = runCatching {
+        connectivity()?.let { it.getNetworkCapabilities(it.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) }
+    }.getOrNull() ?: false
+
+    /** The kind of network, and what of it can keep a page from coming: never its name. */
+    private fun network(): String = runCatching {
+        val manager = connectivity() ?: return "?"
+        val active = manager.activeNetwork
+        val can = manager.getNetworkCapabilities(active) ?: return "no network"
+        val kinds = listOf(NetworkCapabilities.TRANSPORT_WIFI to "Wi-Fi", NetworkCapabilities.TRANSPORT_CELLULAR to "mobile", NetworkCapabilities.TRANSPORT_VPN to "VPN")
+        listOfNotNull(
+            kinds.filter { can.hasTransport(it.first) }.joinToString("+") { it.second }.ifEmpty { "network" },
+            "without internet".takeUnless { can.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) },
+            "private DNS".takeIf { manager.getLinkProperties(active)?.isPrivateDnsActive == true && manager.getLinkProperties(active)?.privateDnsServerName != null },
+        ).joinToString(", ")
+    }.getOrDefault("?")
+
     private suspend fun learnPlaylist(id: String): PathfinderOperation? {
-        load(HOME + "playlist/" + Uri.encode(id))
-        return poll(30_000) { traffic.playlist }.also {
-            // The player is still loading the playlist: a request sent now is lost when the page moves on.
-            settle()
+        repeat(2) {
+            load(HOME + "playlist/" + Uri.encode(id))
+            val playlist = poll(30_000) { traffic.playlist }
+            // (Asked for again when nothing of the page came: see [awaitLibrary].)
+            if (playlist != null || !pending) {
+                // The player is still loading the playlist: a request sent now is lost when the page moves on.
+                settle()
+                return playlist
+            }
         }
+        return null
     }
 
     /** A reader for the public playlist [id], without signing in: the emulator's check of everything after the sign-in (see AppRoot). */
@@ -269,7 +318,11 @@ object SpotifySession : SpotifyTransport {
     }
 
     private fun load(address: String) {
-        (_view.value ?: throw gone()).loadUrl(address)
+        val view = _view.value ?: throw gone()
+        pending = true
+        failure = null
+        refusal = null
+        view.loadUrl(address)
     }
 
     /** Waits (up to 20 s) until the page has stopped loading for a second. Gives up quietly at the deadline. */
@@ -350,6 +403,7 @@ object SpotifySession : SpotifyTransport {
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
             interrupt()
             landed = null
+            pending = false
             if (opening) {
                 opening = false
                 traffic = PlayerTraffic()
@@ -364,6 +418,15 @@ object SpotifySession : SpotifyTransport {
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             moves.value++
+        }
+
+        /** (Of the page itself: the many small failures inside it are its own.) */
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) failure = error.description?.toString()?.take(40) ?: "error ${error.errorCode}"
+        }
+
+        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+            if (request.isForMainFrame) refusal = response.statusCode
         }
 
         /** Android closed the page's process (short of memory, or it crashed): without this it would close Seaglass too, and the music with it. */

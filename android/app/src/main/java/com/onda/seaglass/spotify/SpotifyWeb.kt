@@ -118,29 +118,46 @@ class PlayerTraffic {
 /**
  * Has the library's page opened ([open]) and waits for the player to ask for it: null when it hasn't after [patience] ms.
  *
+ * A page that doesn't come at all ([arrived]: its first answer is here) within [silent] ms is asked for again, three
+ * times in all: on a poor connection a request can be lost, and nothing would ever say so.
+ *
  * Right after a sign-in the player can open as for nobody, and then never asks: once that has lasted for [sure] ms, the
  * page is opened a second time. One that has asked nothing yet is still loading (a computer's page, on a phone): opened
  * again it would only start over.
  */
 suspend fun awaitLibrary(
-    traffic: () -> PlayerTraffic, patience: Long = 60_000, sure: Long = 5_000, every: Long = 250, open: suspend () -> Unit,
+    traffic: () -> PlayerTraffic, patience: Long = 60_000, sure: Long = 5_000, every: Long = 250,
+    silent: Long = 20_000, arrived: () -> Boolean = { true }, open: suspend () -> Unit,
 ): PathfinderOperation? {
-    open()
-    return withTimeoutOrNull(patience) {
-        var nobody = 0L
-        var again = false
-        var asked = traffic().library
-        while (asked == null) {
-            nobody = if (traffic().isForNobody) nobody + every else 0
-            if (nobody >= sure && !again) {
-                again = true
-                open()
+    suspend fun reached(): Boolean {
+        repeat(3) {
+            open()
+            val came = withTimeoutOrNull(silent) {
+                while (!arrived()) {
+                    traffic()
+                    delay(every)
+                }
+                true
             }
-            delay(every)
-            asked = traffic().library
+            if (came == true) return true
         }
-        asked
+        return false
     }
+    for (again in listOf(false, true)) {
+        if (!reached()) return null
+        var nobody = 0L
+        val asked = withTimeoutOrNull(patience) {
+            var asked = traffic().library
+            while (asked == null && (again || nobody < sure)) {
+                nobody = if (traffic().isForNobody) nobody + every else 0
+                delay(every)
+                asked = traffic().library
+            }
+            asked
+        }
+        if (asked != null || nobody < sure) return asked
+    }
+    return null
 }
 
 data class SpotifyRequest(val method: String, val url: String, val headers: Map<String, String>, val body: String?)

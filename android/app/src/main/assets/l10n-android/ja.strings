@@ -107,3 +107,4 @@
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "公開されている Spotify、Apple Music、YouTube、YouTube Music のプレイリストまたはアルバムのリンクを貼り付けてください。Spotify が最初の100曲しか表示しない場合は、ファイルから完全なリストを読み込めます。";
 "Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "Google、Apple、Facebook で Spotify にログインしていますか？ spotify.com の「パスワードを忘れた」から、そのアカウントのメールアドレスでパスワードを作成し、ここに戻ってください。";
 "Transizione saltata (%@)" = "トランジションを逃しました（%@）";
+"La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "Spotifyのページが開きません（%@）。接続を確認して、もう一度お試しください。";

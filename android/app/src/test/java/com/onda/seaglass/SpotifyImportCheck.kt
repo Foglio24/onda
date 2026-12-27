@@ -115,14 +115,17 @@ class SpotifyImportCheck {
         assertTrue(someone.summary, someone.summary.length < 140 && "Bearer" !in someone.summary)
     }
 
-    /** A player that says, at each opening, the queries given with their milliseconds; how many times it was opened. */
-    private class FakePlayer(vararg val openings: List<Pair<Long, String>>) {
+    /**
+     * A player that says, at each opening, the queries given with their milliseconds; how many times it was opened.
+     * Its page doesn't come at all at the openings before [comesAt].
+     */
+    private class FakePlayer(vararg val openings: List<Pair<Long, String>>, private val comesAt: Int = 1) {
         var opened = 0
         private var traffic = PlayerTraffic()
         private var at = 0L
 
         fun library(patience: Long = 1500, sure: Long = 200) = runBlocking {
-            awaitLibrary({ hear(); traffic }, patience, sure, every = 10) {
+            awaitLibrary({ hear(); traffic }, patience, sure, every = 10, silent = 150, arrived = { opened >= comesAt }) {
                 traffic = PlayerTraffic()
                 at = System.nanoTime()
                 opened++
@@ -130,6 +133,7 @@ class SpotifyImportCheck {
         }
 
         private fun hear() {
+            if (opened < comesAt) return
             val gone = (System.nanoTime() - at) / 1_000_000
             for ((time, name) in openings[minOf(opened, openings.size) - 1]) {
                 if (time <= gone) traffic.note("https://api-partner.spotify.com/pathfinder/v2/query", mapOf("authorization" to "Bearer t"),
@@ -166,6 +170,22 @@ class SpotifyImportCheck {
         val nothing = FakePlayer(emptyList())
         assertNull(nothing.library(patience = 400))
         assertEquals(1, nothing.opened)
+    }
+
+    /** A request can be lost on a poor connection: without an answer for a while the page is asked for again. */
+    @Test
+    fun asksAgainForAPageThatDoesNotCome() {
+        val lost = FakePlayer(emptyList(), listOf(20L to "profileAttributes", 60L to "libraryV3"), comesAt = 2)
+        assertEquals("libraryV3", lost.library()?.name)
+        assertEquals(2, lost.opened)
+        // Then the whole time to load, from when it came.
+        val late = FakePlayer(emptyList(), emptyList(), listOf(500L to "profileAttributes", 550L to "libraryV3"), comesAt = 3)
+        assertEquals("libraryV3", late.library(patience = 700)?.name)
+        assertEquals(3, late.opened)
+        // Three times, and no more.
+        val never = FakePlayer(emptyList(), comesAt = 99)
+        assertNull(never.library())
+        assertEquals(3, never.opened)
     }
 
     // Asking Spotify
