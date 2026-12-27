@@ -1,4 +1,7 @@
 // What Seaglass lists on a car's screen (`CarMenu`). Run from the repository root: bash Tools/CarPlayCheck/run.sh
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 var checks = 0

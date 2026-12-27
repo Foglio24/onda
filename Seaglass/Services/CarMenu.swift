@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// What a car's screen lists, apart from CarPlay itself (`CarScreen`) so that it can be checked.
