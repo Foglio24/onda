@@ -3,8 +3,7 @@ import SwiftUI
 import WidgetKit
 
 // Seaglass's widgets (the SeaglassWidgets extension, embedded in the app): the song playing on the
-// Home Screen, the lock screen and a Mac's desktop, three buttons that start music (made for CarPlay's
-// widgets, which need no CarPlay app), and on an iPhone two controls for Control Center.
+// Home Screen, the lock screen and a Mac's desktop, and on an iPhone two controls for Control Center.
 // The app writes what they show (see `SharedStore`, `WidgetFeed`) and asks them to reload when it
 // changes; their buttons run in the app (see `WidgetCommands`).
 
@@ -12,7 +11,6 @@ import WidgetKit
 struct SeaglassWidgetBundle: WidgetBundle {
     var body: some Widget {
         NowPlayingWidget()
-        QuickPlayWidget()
         #if !targetEnvironment(macCatalyst)
         RecognizeControl()
         PlaybackControl()
@@ -62,37 +60,6 @@ struct NowPlayingWidget: Widget {
         #else
         return [.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular]
         #endif
-    }
-}
-
-// MARK: Quick play
-
-struct QuickPlayEntry: TimelineEntry {
-    let date: Date
-    /// The theme's colour, from the song playing's snapshot (nil: nothing has played yet).
-    let tint: Color?
-}
-
-struct QuickPlayProvider: TimelineProvider {
-    private var entry: QuickPlayEntry { QuickPlayEntry(date: .now, tint: SharedStore.read()?.tintColor) }
-
-    func placeholder(in context: Context) -> QuickPlayEntry { QuickPlayEntry(date: .now, tint: nil) }
-    func getSnapshot(in context: Context, completion: @escaping (QuickPlayEntry) -> Void) { completion(entry) }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<QuickPlayEntry>) -> Void) {
-        // Always the same three buttons: nothing to refresh.
-        completion(Timeline(entries: [entry], policy: .never))
-    }
-}
-
-struct QuickPlayWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: SeaglassWidgetKind.quickPlay, provider: QuickPlayProvider()) { entry in
-            QuickPlayWidgetView(tint: entry.tint ?? .pink)
-        }
-        .configurationDisplayName("Avvio rapido")
-        .description("Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay.")
-        // The size CarPlay shows.
-        .supportedFamilies([.systemSmall])
     }
 }
 
