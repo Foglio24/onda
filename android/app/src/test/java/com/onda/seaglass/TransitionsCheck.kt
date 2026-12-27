@@ -168,7 +168,7 @@ class TransitionsCheck {
     private class Cell(val code: Int, val timeUs: Long, val speed: Float)
 
     /** An audio output: it holds a quarter of a second ahead of what is heard, and tells the player's time by it. */
-    private inner class Speaker(private val waking: Long) : BaseRenderer(C.TRACK_TYPE_AUDIO), MediaClock {
+    private inner class Speaker(private val waking: () -> Long) : BaseRenderer(C.TRACK_TYPE_AUDIO), MediaClock {
         private val buffer = DecoderInputBuffer(DecoderInputBuffer.BUFFER_REPLACEMENT_MODE_NORMAL)
         private val held = ArrayDeque<Cell>()
         private var pending: DecoderInputBuffer? = null
@@ -197,7 +197,7 @@ class TransitionsCheck {
         override fun handleMessage(type: Int, message: Any?) { if (type == Renderer.MSG_SET_VOLUME) volume = message as Float }
         override fun getPositionUs(): Long { advance(); return positionUs }
 
-        override fun onStarted() { playing = true; clock = now(); silentUntil = now() + waking }
+        override fun onStarted() { playing = true; clock = now(); silentUntil = now() + waking() }
         override fun onStopped() { advance(); playing = false }
         override fun onDisabled() = held.clear()
 
@@ -209,7 +209,7 @@ class TransitionsCheck {
             this.positionUs = positionUs
             from = positionUs
             clock = now()
-            silentUntil = now() + waking
+            silentUntil = now() + waking()
         }
 
         private fun advance() {
@@ -269,11 +269,11 @@ class TransitionsCheck {
     private lateinit var transitions: Transitions
 
     private fun player(hidden: Boolean): ExoPlayer {
-        val speaker = Speaker(if (hidden) hiddenWaking else WAKING_MS)
+        val speaker = Speaker { if (hidden) hiddenWaking else WAKING_MS }
         speakers += speaker
         val sources = DefaultMediaSourceFactory(DefaultDataSource.Factory(app, DataSource.Factory { Net(hidden) }))
         return ExoPlayer.Builder(app, { _, _, _, _, _ -> arrayOf<Renderer>(speaker) }, sources)
-            .apply { if (!hidden) setLoadControl(songBuffer()) }.build().also { players += it }
+            .setLoadControl(songBuffer()).build().also { players += it }
     }
 
     private fun track(song: Int) = Track("canzone000$song", "Brano $song", listOf("Artista $song"), duration = SONG_SECONDS.toDouble())
@@ -466,6 +466,23 @@ class TransitionsCheck {
         run(45.0)
         println("crossfade, a slow player: ${report()}")
         assertTrue(report(), together() > 4)
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps())
+    }
+
+    /** Slow to sound the first time, not the second: it lands ahead, and coming back mustn't mean asking the network again. */
+    @Test
+    fun aPlayerThatIsSlowOnlyOnce() {
+        hiddenWaking = 900
+        stage(SongTransition.CROSSFADE)
+        run(40.0)
+        assertEquals(1, main.currentMediaItemIndex)
+        hiddenWaking = WAKING_MS
+        run(60.0)
+        println("two crossfades, a player slow once: ${report()}")
+        assertEquals(2, main.currentMediaItemIndex)
+        assertTrue(report(), together() > 10)
+        assertTrue(report(), openings["2 hidden"]!! <= 2)
         assertTrue(report(), silence() < 0.1)
         assertEquals(emptyList<String>(), jumps())
     }

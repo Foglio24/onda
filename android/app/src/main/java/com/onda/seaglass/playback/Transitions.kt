@@ -60,6 +60,7 @@ class FilteredRenderers(
 @OptIn(UnstableApi::class)
 private fun hiddenPlayer(context: Context, filter: MixFilter): ExoPlayer = ExoPlayer.Builder(context, FilteredRenderers(context, filter))
     .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, audioDataSourceFactory())))
+    .setLoadControl(songBuffer())
     // No audio focus of its own: it would pause the main player.
     .setAudioAttributes(SystemSound.attributes(), false)
     .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -69,8 +70,9 @@ private fun hiddenPlayer(context: Context, filter: MixFilter): ExoPlayer = ExoPl
 const val SONG_BUFFER_MS = 80_000
 
 /**
- * What the main player keeps in memory: [SONG_BUFFER_MS] ahead, and the last seconds played, so that falling in step
- * with a mix never asks the network for them again.
+ * What the two players keep in memory: [SONG_BUFFER_MS] ahead, and the last seconds played, so that falling in step
+ * never asks the network for them again. (Without them a jump back takes the network's time to sound and one ahead
+ * doesn't: the hidden player, learning from one how far to jump the next time, could go to and fro without end.)
  */
 @OptIn(UnstableApi::class)
 fun songBuffer(): LoadControl = DefaultLoadControl.Builder()
@@ -196,6 +198,7 @@ class Transitions(
     /** How far ahead the hidden player jumps so as to land in step, learnt from its jumps; and when it last did. */
     private var hiddenLead = 120L
     private var hiddenSeek = 0L
+    private var hiddenSeeks = 0
 
     /** True while the transition sets the main player's volume (so nothing else should). */
     val fading: Boolean
@@ -362,6 +365,7 @@ class Transitions(
         lockedNext = next.mediaId
         drifts.clear()
         hiddenSeek = 0
+        hiddenSeeks = 0
         phase = Phase.PREPARED
     }
 
@@ -403,7 +407,8 @@ class Transitions(
         lastDrift = drift
         // After a jump its time stands still until its sound comes out: how far it is can't be told before.
         if (!steady || SystemClock.elapsedRealtime() - hiddenSeek < 200) return
-        if (abs(drift) > 150) {
+        if (abs(drift) > 150 && hiddenSeeks < 5) {
+            hiddenSeeks++
             drifts.clear()
             lastDrift = Long.MAX_VALUE
             hiddenLead = (hiddenLead - drift).coerceIn(-300, 2_000)
