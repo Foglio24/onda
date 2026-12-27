@@ -1,0 +1,60 @@
+# A try, to be removed: Seaglass on a simulated car's screen.
+name: Car try
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/car-try.yml", "Tools/CarTry/**"]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: car-try
+  cancel-in-progress: true
+env:
+  # A run whose app is used again, to try only the touches; empty to build it.
+  BUILT: ""
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        if: ${{ env.BUILT == '' }}
+        with:
+          xcode-version: "27.2"
+      - name: Build for the simulator
+        if: ${{ env.BUILT == '' }}
+        run: |
+          brew install xcodegen
+          python3 Tools/CarTry/patch.py
+          mkdir -p Support && xcodegen generate && python3 Tools/TestFlight/carplay.py Support/Info.plist
+          xcodebuild -project Seaglass.xcodeproj -scheme Seaglass -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
+            -skipPackagePluginValidation -skipMacroValidation -quiet ARCHS=arm64 SEAGLASS_DISTRIBUTION=testflight \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_ENTITLEMENTS="$PWD/Entitlements/SeaglassTestFlight.entitlements" build
+          python3 Tools/TestFlight/carplay.py --check build-sim/Build/Products/Debug-iphonesimulator/Seaglass.app/Info.plist
+          tar -czf seaglass-sim.tgz -C build-sim/Build/Products/Debug-iphonesimulator Seaglass.app
+      - uses: actions/upload-artifact@v4
+        if: ${{ env.BUILT == '' }}
+        with: { name: car-app, path: seaglass-sim.tgz, retention-days: 3 }
+  car:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-26, xcode-27]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: car-app
+          run-id: ${{ env.BUILT || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: tar -xzf seaglass-sim.tgz && bash Tools/CarTry/run.sh Seaglass.app car
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with: { name: "car-${{ matrix.machine }}", path: car, retention-days: 5 }
