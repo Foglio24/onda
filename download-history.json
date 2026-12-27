@@ -258,16 +258,22 @@
   },
   {
    "day": "2026-12-27",
-   "total": 1227,
+   "total": 1237,
    "platforms": {
-    "iphone": 726,
+    "iphone": 733,
     "mac": 140,
-    "android": 114,
+    "android": 117,
     "windows": 77
    }
   }
  ],
  "releases": [
+  {
+   "platform": "android",
+   "version": "0.18.3",
+   "day": "2026-12-27",
+   "downloads": 3
+  },
   {
    "platform": "mac",
    "version": "1.53.7",
@@ -278,7 +284,7 @@
    "platform": "iphone",
    "version": "1.53.7",
    "day": "2026-12-26",
-   "downloads": 13
+   "downloads": 20
   },
   {
    "platform": "mac",
@@ -441,12 +447,6 @@
    "version": "1.53.0",
    "day": "2026-12-23",
    "downloads": 6
-  },
-  {
-   "platform": "iphone",
-   "version": "1.53.0",
-   "day": "2026-12-23",
-   "downloads": 24
   }
  ]
 }
