@@ -36,7 +36,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.53.7 (build 140) for everyone since 2026-12-26 23:56 UTC, on TestFlight for the internal testers too; 1.55.2 (141) on TestFlight only. The next free build is 142 | `v1.53.7`, the repository's "Latest"; AltStore source at 1.53.7 / 140 | `main` (it holds 1.55.2) |
-| Android | 0.18.2 (versionCode 29). Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.18.2` (not Latest) | `main`, `android/` |
+| Android | 0.18.3 (versionCode 30). Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.18.3` (not Latest) | `main`, `android/` |
 | Windows | 1.19.2 | `windows-v1.19.2` (not Latest) | branch **`windows`**, `windows/` |
 
 **Two lines of the iPhone and Mac app (2026-12-26).** The owner: "pubblicale come versione 1.53.5 (versione con download e
@@ -88,8 +88,23 @@ more (`awaitLibrary`), waits up to 60 s for one that has asked nothing, and its 
 place, progress, seconds). On CI's emulator, with made-up answers, all three work (a first token that is nobody's, a script held for
 40 s, tokens that stay nobody's: run 52017265477, its files removed since); **the owner's cause is not proven**: ask
 whether it reads the playlists now, or for the new screenshot. What was ruled out there: the page's width, the change of user
-agent after the sign-in, web views 124 and 133. Playlists only: liked songs, Home's playlists, albums, artists,
+agent after the sign-in, web views 124 and 133. **The owner's third photo (0.18.2)** said "nothing asked; /collection/playlists
+10% 60s", with the "!" of a Wi-Fi without internet: the page was asked for and nothing of it ever came. 0.18.3 asks for it
+three times, 20 s each (`awaitLibrary`'s `arrived`), and says that the page doesn't open, the web view's reason if it gave one,
+and the kind of network ("Wi-Fi, without internet, private DNS": `SpotifySession.network`). Playlists only: liked songs, Home's playlists, albums, artists,
 podcasts and sync are still iPhone and Mac only.
+
+**Android 0.18.3 (2026-12-27): mixes that cut the music and started the next song over.** The owner: "l'AutoMix e dissolvenza …
+staccano l'audio e fanno ripartire la canzone all'inizio". `TransitionsCheck` runs two real ExoPlayers with a modelled
+loudspeaker, songs whose samples say which song and where, and a network that can be slow, stop or refuse; it writes what
+is **heard** (silences, songs together, jumps). On 0.18.2's code it showed two faults, neither recent: `ExoPlayer.stop()` leaves
+`playWhenReady` on, so from the second transition the hidden player started as soon as it was loaded, about 14 s early; and
+nothing looked whether the songs were there before beginning, nor whether the main player could go on when a mix ended (it
+sought backwards, without a back buffer, so from the network). What holds now: a transition begins only when `missing()` says
+nothing is; the main player moves to the next song as the file reaches it, never before; both players keep the last 15 s
+(`songBuffer()`); a next song that stops coming waits where the file ends. A transition that can't be played leaves its reason in
+`TransitionInfo.last` ("Transizione saltata (…)"), which Impostazioni › Riproduzione shows: ask for that screenshot. Run
+`TransitionsCheck` after any change to `Transitions.kt`.
 
 **1.53.3 (2026-12-25): the crossfade that didn't play.** The owner: "quando metto la dissolvenza incrociata … continua a
 essere usato l'automix". Only Modalità serata (on until turned off, and it forces AutoMix) or a playlist's own Mix can do
