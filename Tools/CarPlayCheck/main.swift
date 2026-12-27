@@ -55,4 +55,12 @@ expect(CarMenu.covers([song(1), song(2), song(3), song(4), song(5)]).count == 4,
 expect(CarMenu.covers([song(1), song(2)]).map(\.id) == [song(1).id], "one cover")
 expect(CarMenu.covers([]).isEmpty, "no covers")
 
+// A video's wide cover fills its square: its sides are cut, never squashed or left with empty bands.
+let whole = CGRect(x: 0, y: 0, width: 100, height: 100), corner = CGRect(x: 50, y: 0, width: 50, height: 50)
+expect(CarMenu.filling(whole, with: CGSize(width: 160, height: 90)) == CGRect(x: (100 - 1600.0 / 9) / 2, y: 0, width: 1600.0 / 9, height: 100),
+       "as high as the square, and wider")
+expect(CarMenu.filling(corner, with: CGSize(width: 50, height: 100)) == CGRect(x: 50, y: -25, width: 50, height: 100), "a tall one, in its corner")
+expect(CarMenu.filling(corner, with: CGSize(width: 544, height: 544)) == corner, "a square one is all there")
+expect(CarMenu.filling(whole, with: .zero) == whole, "an empty picture")
+
 print("CarPlayCheck: \(checks) checks passed")

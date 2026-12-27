@@ -397,21 +397,29 @@ final class CarScreen: NSObject {
         }
     }
 
-    /// A cover, or four of them in a square.
+    /// A cover, or four of them, filling a square.
     private nonisolated static func image(_ urls: [URL], pixels: Int) async -> UIImage? {
         var images: [UIImage] = []
         for url in urls {
             guard let image = await ImageCache.shared.image(for: url, pixels: urls.count == 4 ? pixels / 2 : pixels) else { continue }
             images.append(image)
         }
-        guard images.count == 4 else { return images.first }
+        guard let first = images.first else { return nil }
+        if images.count < 4, first.size.width == first.size.height { return first }
         let side = CGFloat(pixels), half = side / 2
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
-        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            func draw(_ image: UIImage, in square: CGRect) {
+                context.cgContext.saveGState()
+                context.clip(to: square)
+                image.draw(in: CarMenu.filling(square, with: image.size))
+                context.cgContext.restoreGState()
+            }
+            guard images.count == 4 else { return draw(first, in: CGRect(x: 0, y: 0, width: side, height: side)) }
             for (place, image) in images.enumerated() {
-                image.draw(in: CGRect(x: place % 2 == 0 ? 0 : half, y: place < 2 ? 0 : half, width: half, height: half))
+                draw(image, in: CGRect(x: place % 2 == 0 ? 0 : half, y: place < 2 ? 0 : half, width: half, height: half))
             }
         }
     }

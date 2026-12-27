@@ -51,4 +51,12 @@ enum CarMenu {
     static func covers(_ tracks: [Track]) -> [Track] {
         tracks.count >= 4 ? Array(tracks.prefix(4)) : Array(tracks.prefix(1))
     }
+
+    /// Where a picture is drawn to fill a square whole, its longer sides going past the edges: a video's cover is wide.
+    static func filling(_ square: CGRect, with picture: CGSize) -> CGRect {
+        guard picture.width > 0, picture.height > 0 else { return square }
+        let scale = max(square.width / picture.width, square.height / picture.height)
+        let size = CGSize(width: picture.width * scale, height: picture.height * scale)
+        return CGRect(x: square.midX - size.width / 2, y: square.midY - size.height / 2, width: size.width, height: size.height)
+    }
 }
