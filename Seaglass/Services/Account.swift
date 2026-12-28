@@ -222,6 +222,8 @@ final class AccountService: ObservableObject {
             isSignedIn = true
             await refresh(force: true)
             await sync()
+            // The playlists that came with their link to Spotify.
+            SpotifySync.shared.syncIfDue()
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
             // Closed by the user.
         } catch {
@@ -293,6 +295,9 @@ final class AccountService: ObservableObject {
             let data = try await send("v1/account", token: token)
             let fresh = try JSONDecoder().decode(Details.self, from: data)
             lastRefresh = .now
+            // Installed again, Seaglass is still signed in (the Keychain stays) and doesn't know to whom: without
+            // this, nothing would be synced.
+            if state.accountID == nil { state.accountID = fresh.id }
             state.details = fresh
             state.refreshedAt = .now
             state.save()
@@ -368,15 +373,13 @@ final class AccountService: ObservableObject {
     }
 
     /// The app came to the foreground: the account and what changed on the other devices.
-    func appBecameActive() {
+    func appBecameActive() async {
         guard isAvailable else { return }
         enforcePremium()
-        Task {
-            await refreshStatus()
-            guard isSignedIn else { return AppRouter.shared.offerAccountWelcome() }
-            await refresh()
-            await sync()
-        }
+        await refreshStatus()
+        guard isSignedIn else { return AppRouter.shared.offerAccountWelcome() }
+        await refresh()
+        await sync()
     }
 
     /// The app went to the background: what changed here (the history too) is sent now.
@@ -398,6 +401,13 @@ final class AccountService: ObservableObject {
         Publishers.Merge(library.$liked.map { _ in () }, library.$playlists.map { _ in () })
             .dropFirst(2)
             .sink { [weak self] in self?.libraryChanged() }
+            .store(in: &observers)
+        // (What the last try said of a link is this device's own: see `SyncedSpotifyLink`.)
+        SpotifySync.shared.$links
+            .map { links in links.mapValues { SpotifyLink(uri: $0.uri, name: $0.name, rows: $0.rows, lastSync: $0.lastSync, byLink: $0.byLink) } }
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] _ in self?.libraryChanged() }
             .store(in: &observers)
         NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
             .receive(on: RunLoop.main)
@@ -448,6 +458,13 @@ final class AccountService: ObservableObject {
                     break
                 }
             }
+            do {
+                try await syncSpotifyLinks(token: token, accountID: accountID)
+            } catch AccountError.signedOut {
+                throw AccountError.signedOut
+            } catch {
+                // The library is in step all the same: the links are, at the next sync.
+            }
             lastSync = .now
             state.lastSync = lastSync
             state.save()
@@ -479,6 +496,36 @@ final class AccountService: ObservableObject {
     private func remember(_ record: LibraryRecord, accountID: String) {
         state.base = StoredState.Base(accountID: accountID, revision: record.revision, snapshot: record.snapshot)
         state.save()
+    }
+
+    /// Which playlists follow one on Spotify, after the library they are in. In a record of their own: the apps that
+    /// don't know them send the library as a whole.
+    private func syncSpotifyLinks(token: String, accountID: String) async throws {
+        struct Record: Decodable {
+            var revision: Int
+            var data: SyncedSpotifyLinks
+        }
+        struct Pull: Decodable { var record: Record? }
+        struct Mutation: Encodable {
+            var revision: Int
+            var operationId: String
+            var data: SyncedSpotifyLinks
+        }
+        for _ in 0..<3 {
+            let remote = try JSONDecoder().decode(Pull.self, from: await send("v1/sync/spotify", token: token)).record
+            let base = state.spotify?.accountID == accountID ? state.spotify?.links : nil
+            applyingSync = true
+            let merged = SpotifySync.shared.merge(account: remote?.data, base: base)
+            applyingSync = false
+            // As they are here now, for what is taken away here while the account is being told.
+            let known = StoredState.SpotifyBase(accountID: accountID, links: SpotifySync.shared.addresses)
+            if merged != remote?.data ?? SyncedSpotifyLinks(links: [:]) {
+                let body = try JSONEncoder().encode(Mutation(revision: remote?.revision ?? 0, operationId: UUID().uuidString.lowercased(), data: merged))
+                do { _ = try await send("v1/sync/spotify", method: "PUT", body: body, token: token) } catch AccountError.conflict { continue }
+            }
+            state.spotify = known
+            return
+        }
     }
 
     private struct LibraryRecord {
@@ -649,6 +696,12 @@ private struct StoredState: Codable {
     var refreshedAt: Date?
     var lastSync: Date?
     var base: Base?
+    /// The playlists that followed one on Spotify here at the last sync, with its address (see `SpotifyLinkMerge`).
+    struct SpotifyBase: Codable {
+        var accountID: String
+        var links: [String: String]
+    }
+    var spotify: SpotifyBase?
     /// Whether Premium can be bought, as the service last said.
     var premiumEnabled: Bool?
     var supportEmail: String?

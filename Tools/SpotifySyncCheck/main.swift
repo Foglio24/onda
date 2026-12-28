@@ -272,6 +272,20 @@ func song(_ number: Int, of name: String = "Canzone") -> (title: String, artists
     library.playlists.removeAll { $0.id == long.id }
     sync.syncIfDue()
     expect(sync.link(of: long.id) == nil, "a playlist deleted here isn't followed any more")
+
+    // With the Seaglass account: the links go there, and come back to who hasn't them any more.
+    let key = SyncedSpotifyLinks.key(first.id), link = sync.link(of: first.id)
+    let record = sync.merge(account: nil, base: ["x": "y"])
+    expect(record.links[key]?.uri == link?.uri && record.links.count == sync.links.count, "the links go to the account")
+    let addresses = sync.addresses
+    sync.unlink(first.id)
+    expect(sync.merge(account: record, base: nil).links[key] != nil && sync.link(of: first.id)?.rows == link?.rows,
+           "installed again, with the playlists come from the account, they are followed from where they were")
+    sync.syncNow(first.id)
+    let followed = await waitUntil { !sync.isRunning && sync.link(of: first.id)?.lastSync ?? .distantPast > link?.lastSync ?? .distantFuture }
+    expect(followed && titles(first.id).count == 3, "and the next sync adds nothing twice")
+    sync.unlink(first.id)
+    expect(sync.merge(account: record, base: addresses).links[key] == nil && sync.link(of: first.id) == nil, "one unlinked here leaves the account")
 }
 
 setvbuf(stdout, nil, _IOLBF, 0)

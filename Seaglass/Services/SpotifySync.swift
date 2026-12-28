@@ -9,7 +9,8 @@ import Foundation
 /// It runs while Seaglass is open (an iPhone gives an app no time to load a web page in the background):
 /// when Seaglass comes to the foreground, at most once every six hours (every hour for the playlists a page is
 /// enough for), and when asked from a playlist ("Sincronizza ora"). It never runs while an import uses the web view,
-/// nor offline; a playlist that needs the Spotify sign-in says so. The links are kept in a file of this device's own.
+/// nor offline; a playlist that needs the Spotify sign-in says so. The links are kept in a file, and in the Seaglass
+/// account when there is one (see `SpotifyLinkMerge`): Seaglass installed again goes on from there.
 @MainActor
 final class SpotifySync: ObservableObject {
     static let shared = SpotifySync()
@@ -54,12 +55,38 @@ final class SpotifySync: ObservableObject {
     private var cut = Set<UUID>()
     private static var file: URL { Storage.support.appending(path: "spotify-links.json") }
 
+    /// The links' file was read. One that can't be isn't taken for links the user took away: the account gives them back.
+    private var wasRead = false
+
     private init() {
         if let data = try? Data(contentsOf: Self.file),
            let saved = try? JSONDecoder().decode([String: SpotifyLink].self, from: data) {
             for (key, link) in saved { if let id = UUID(uuidString: key) { links[id] = link } }
+            wasRead = true
         }
     }
+
+    /// Brings the links in step with the account's, once the library is (its playlists are here), and says what the account
+    /// should have. `base`: the links this device had the last time, if it was with this account.
+    func merge(account remote: SyncedSpotifyLinks?, base: [String: String]?) -> SyncedSpotifyLinks {
+        forgetDeletedPlaylists()
+        func byID<Value>(_ values: [String: Value]) -> [UUID: Value] {
+            Dictionary(values.compactMap { key, value in UUID(uuidString: key).map { ($0, value) } }, uniquingKeysWith: { first, _ in first })
+        }
+        // An account without a record isn't one whose links were all taken away.
+        let merged = SpotifyLinkMerge.merge(local: links, base: remote == nil || !wasRead ? nil : base.map(byID),
+                                            remote: byID(remote?.links ?? [:])) { id in tracks(of: id) != nil }
+        wasRead = true
+        if merged.local != links {
+            links = merged.local
+            save()
+        }
+        return SyncedSpotifyLinks(links: Dictionary(uniqueKeysWithValues: merged.account.map { (SyncedSpotifyLinks.key($0.key), $0.value) }))
+            .uploadable()
+    }
+
+    /// The links as the account is told of them the next time (see `merge`).
+    var addresses: [String: String] { Dictionary(uniqueKeysWithValues: links.map { (SyncedSpotifyLinks.key($0.key), $0.value.uri) }) }
 
     func link(of playlistID: UUID) -> SpotifyLink? { links[playlistID] }
 

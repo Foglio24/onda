@@ -56,12 +56,15 @@ struct SeaglassApp: App {
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     switch phase {
                     case .active:
-                        account.appBecameActive()
+                        Task {
+                            await account.appBecameActive()
+                            // The playlists linked to Spotify, when their last sync is old enough: another device may
+                            // have just made it, and the account says so.
+                            if UIApplication.shared.applicationState == .active { SpotifySync.shared.syncIfDue() }
+                        }
                         ListenTogether.shared.appIsInFront(true)
                         // Songs copied into the folders with Files while Seaglass was away.
                         LocalMusic.shared.refresh(minimumInterval: 30)
-                        // The playlists linked to Spotify, when their last sync is old enough.
-                        SpotifySync.shared.syncIfDue()
                         // The songs of an import that YouTube Music refused, once it can be asked again.
                         ImportResume.shared.appIsInFront(true)
                         Task { await NewReleases.shared.checkIfDue() }

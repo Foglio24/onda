@@ -503,6 +503,56 @@ let cutShort = long.prefix(131).enumerated().map { index, item in
 }
 expect(SpotifyLink.isCopy(cutShort, of: long), "a copy that an import left half empty is still a copy")
 
+// The links kept in the account: they come back after a new installation, and only their user takes them away.
+let road = UUID(), party = UUID(), gone = UUID()
+func linkTo(_ uri: String, _ songs: [String], at time: Double?, byLink: Bool? = nil, error: String? = nil) -> SpotifyLink {
+    SpotifyLink(uri: "spotify:playlist:" + uri, name: uri, rows: songs.map { SpotifyLink.Row(key: $0 + "|artist", videoId: $0 == "none" ? nil : "video-" + $0.prefix(5)) },
+                lastSync: time.map { Date(timeIntervalSince1970: $0) }, lastError: error, byLink: byLink)
+}
+let roadLink = linkTo("Road", ["song1", "none"], at: 1_000, byLink: true), partyLink = linkTo("Party", ["song2"], at: 1_000)
+func merged(_ local: [UUID: SpotifyLink], _ base: [UUID: SpotifyLink]?, _ remote: [UUID: SpotifyLink], library: Set<UUID> = [road, party])
+    -> (local: [UUID: SpotifyLink], account: [UUID: SyncedSpotifyLink]) {
+    SpotifyLinkMerge.merge(local: local, base: base?.mapValues(\.uri), remote: remote.mapValues(SyncedSpotifyLink.init), exists: library.contains)
+}
+let installedAgain = merged([:], nil, [road: roadLink, party: partyLink])
+expect(installedAgain.local == [road: roadLink, party: partyLink] && installedAgain.account.count == 2,
+       "installed again, the playlists follow Spotify from where they were")
+let firstTime = merged([road: roadLink], nil, [:])
+expect(firstTime.local == [road: roadLink] && firstTime.account[road] == SyncedSpotifyLink(roadLink), "the first time, this device's links go to the account")
+expect(merged([road: roadLink], [road: roadLink, party: partyLink], [road: roadLink, party: partyLink]).account.keys.sorted { $0.uuidString < $1.uuidString } == [road],
+       "a playlist unlinked here is unlinked in the account")
+expect(merged([road: roadLink, party: partyLink], [road: roadLink, party: partyLink], [road: roadLink]).local == [road: roadLink],
+       "one unlinked on another device is unlinked here")
+let coming = merged([road: roadLink], [road: roadLink], [road: roadLink, gone: partyLink])
+expect(coming.local == [road: roadLink] && coming.account[gone] != nil, "a playlist that isn't here yet keeps its link in the account")
+expect(merged(coming.local, coming.local, coming.account.mapValues(\.link), library: [road, gone]).local.keys.contains(gone), "and has it here once it comes")
+let later = linkTo("Road", ["song1", "song3"], at: 2_000, byLink: true)
+expect(merged([road: linkTo("Road", ["song1"], at: 1_000, error: "no")], [road: roadLink], [road: later]).local[road] == later,
+       "another device's later sync is the one to go on from")
+expect(merged([road: later], [road: roadLink], [road: roadLink]).account[road] == SyncedSpotifyLink(later), "and this device's, when it is the later")
+expect(merged([road: linkTo("Road", ["song1"], at: 2_000.75, error: "no")], nil, [road: later]).local[road]?.lastError == "no",
+       "what this device says of its last try stays, when nobody synced since")
+let other = linkTo("Other", ["song9"], at: 500)
+expect(merged([road: other], [road: roadLink], [road: later]).local[road] == other && merged([road: later], [road: roadLink], [road: other]).local[road] == other,
+       "linked to another Spotify playlist, on either device, that is the one")
+expect(merged([road: other], [road: roadLink], [:]).local[road] == other && merged([:], [road: roadLink], [road: other]).local[road] == other,
+       "even when the other device unlinked it")
+var odd = roadLink
+odd.rows += [SpotifyLink.Row(key: "x|y", videoId: "not a video"), SpotifyLink.Row(key: String(repeating: "k", count: 1001), videoId: nil)]
+expect(SyncedSpotifyLink(odd) == SyncedSpotifyLink(roadLink), "songs the service would refuse aren't sent")
+let sent = SyncedSpotifyLinks(links: [SyncedSpotifyLinks.key(road): SyncedSpotifyLink(roadLink), SyncedSpotifyLinks.key(party): SyncedSpotifyLink(linkTo("Party", Array(repeating: "song2", count: 50), at: 1))])
+expect((try? JSONDecoder().decode(SyncedSpotifyLinks.self, from: JSONEncoder().encode(sent))) == sent, "the account's record reads back the same")
+expect(String(decoding: (try? JSONEncoder().encode(sent)) ?? Data(), as: UTF8.self).contains(#"["none|artist",null]"#), "a song without a match has none in it")
+let short = sent.uploadable(900)
+expect(short.links[SyncedSpotifyLinks.key(party)]?.rows == [] && short.links[SyncedSpotifyLinks.key(road)] == SyncedSpotifyLink(roadLink) && sent.uploadable() == sent,
+       "too much for the service: the longest playlist goes without its songs")
+var strange = sent
+strange.links["x"] = SyncedSpotifyLink(linkTo("not an address", [], at: 1))
+expect(strange.uploadable() == sent, "an address that isn't a playlist's isn't sent: the service would refuse them all")
+var withoutSongs = later
+withoutSongs.rows = []
+expect(merged([road: roadLink], [road: roadLink], [road: withoutSongs]).local[road]?.rows == roadLink.rows, "and the ones known here stay")
+
 // Albums, artists and podcasts are found on YouTube Music by name, and only when the names agree.
 expect(SpotifyMatch.baseTitle("Abbey Road (Remastered 2019)") == "Abbey Road" && SpotifyMatch.baseTitle("Abbey Road - Deluxe") == "Abbey Road",
        "an album's edition is left out of its title")

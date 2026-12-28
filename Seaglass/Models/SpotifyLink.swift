@@ -1,8 +1,8 @@
 import Foundation
 
 /// A Seaglass playlist kept in step with a playlist of the user's Spotify account (see `SpotifySync`).
-/// Kept on this device only, never synced: the device that reads Spotify is the one that changes the
-/// playlist, and the account sync carries the change to the others.
+/// The device that reads Spotify is the one that changes the playlist; the account carries the change to
+/// the others, and the link with it (see `SpotifyLinkMerge`).
 ///
 /// The sync goes one way, from Spotify to Seaglass, and is a three-way merge: what Spotify had at the
 /// last sync (`rows`), what it has now, and the Seaglass playlist as it is. Songs added on Spotify since
