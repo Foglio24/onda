@@ -54,6 +54,11 @@ premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se
    new entry), `main` to it, and `testflight.yml` again for 1.55.
 1.53.x doesn't have what 1.54 added: the quick-play widget (its one-touch starts are there since 1.53.8, for CarPlay), "Elimina account" and "Collega a Spotify".
 
+**AltStore PAL (2026-12-28): prepared, nothing submitted.** The owner asked whether Seaglass can go there now that they have a
+developer account, was told the risks (no permission from Google, the same account signs everything) and said yes to
+preparing it. `Tools/AltStorePAL/README.md` has the steps and who does each; `source.py` writes the source from Apple's
+package. Only 1.55.x. The advice was to wait for Apple's answer on TestFlight's public link first.
+
 **1.54.0 is on TestFlight only (2026-12-24; now 1.55.4, for which all this holds).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
 la devo testare prima io", then "ok, carica la 1.54 su TestFlight dopo la 1.53.1". So `main` holds that line (TestFlight is
