@@ -41,7 +41,7 @@ final class DownloadManager: ObservableObject {
     private var downloadedIDs: Set<String>?
 
     private init() {
-        // Pieces of downloads interrupted when the app was closed (".<id>.seaglass-download.webm", ".<uuid>.part").
+        // Pieces of downloads interrupted when the app was closed (".<id>.webm", ".<uuid>.part").
         let folder = Storage.downloads
         for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasPrefix(".") {
             try? FileManager.default.removeItem(at: folder.appending(path: name))
@@ -119,6 +119,26 @@ final class DownloadManager: ObservableObject {
         lastError = nil
     }
 
+    func download(_ track: Track) {
+        downloadAll([track])
+    }
+
+    /// Queues every song that is not downloaded yet.
+    func downloadAll(_ tracks: [Track]) {
+        lastError = nil
+        if active.isEmpty, waiting.isEmpty {
+            batchTotal = 0
+            batchDone = 0
+        }
+        for track in tracks.uniqued() {
+            guard !isQueued(track), !isDownloaded(track) else { continue }
+            progress[track.videoId ?? track.id] = 0
+            waiting.append(track)
+            batchTotal += 1
+        }
+        pump()
+    }
+
     /// Stops the songs that have not started yet.
     func cancelWaiting(in tracks: [Track]? = nil) {
         let before = waiting.count
@@ -153,13 +173,6 @@ final class DownloadManager: ObservableObject {
         revision += 1
     }
 
-    private func deleteFiles(of track: Track) {
-        guard let videoId = (Library.shared.resolvedTrack(matching: track) ?? track).videoId else { return }
-        try? FileManager.default.removeItem(at: Storage.audioFile(for: videoId))
-        try? FileManager.default.removeItem(at: Storage.artworkFile(for: videoId))
-        LyricsService.shared.saved.remove(videoId)
-    }
-
     var totalSize: Int64 {
         let files = (try? FileManager.default.contentsOfDirectory(
             at: Storage.downloads, includingPropertiesForKeys: [.fileSizeKey])) ?? []
@@ -177,34 +190,7 @@ final class DownloadManager: ObservableObject {
         return labels?[videoId]
     }
 
-    // MARK: Downloading
-
-    #if TESTFLIGHT
-    // Nothing here saves a song (see `Distribution.allowsDownloads`): what starts a download is hidden,
-    // and if something still asked for one, nothing would happen.
-    func download(_ track: Track) {}
-    func downloadAll(_ tracks: [Track]) {}
-    func keepHeard(_ track: Track) {}
-    #else
-    func download(_ track: Track) {
-        downloadAll([track])
-    }
-
-    /// Queues every song that is not downloaded yet.
-    func downloadAll(_ tracks: [Track]) {
-        lastError = nil
-        if active.isEmpty, waiting.isEmpty {
-            batchTotal = 0
-            batchDone = 0
-        }
-        for track in tracks.uniqued() {
-            guard !isQueued(track), !isDownloaded(track) else { continue }
-            progress[track.videoId ?? track.id] = 0
-            waiting.append(track)
-            batchTotal += 1
-        }
-        pump()
-    }
+    // MARK: Queue
 
     private func pump() {
         while running < Self.maxConcurrent, !waiting.isEmpty {
@@ -283,8 +269,7 @@ final class DownloadManager: ObservableObject {
             }
             if stream.format == .opus {
                 // YouTube's best stream, decoded once: the Opus kept in ALAC, as the decoder gave it.
-                // The name is also how CI tells the app that downloads from the one that can't (Tools/check_downloads.sh).
-                let webm = Storage.downloads.appending(path: ".\(videoId).seaglass-download.webm")
+                let webm = Storage.downloads.appending(path: ".\(videoId).webm")
                 defer { try? FileManager.default.removeItem(at: webm) }
                 do {
                     try await Self.transfer(stream.url, to: webm, progress: report)
@@ -311,6 +296,13 @@ final class DownloadManager: ObservableObject {
             // Stopped by the user: not a failure.
             if !Task.isCancelled { lastError = "\(track.title): \(error.localizedDescription)" }
         }
+    }
+
+    private func deleteFiles(of track: Track) {
+        guard let videoId = (Library.shared.resolvedTrack(matching: track) ?? track).videoId else { return }
+        try? FileManager.default.removeItem(at: Storage.audioFile(for: videoId))
+        try? FileManager.default.removeItem(at: Storage.artworkFile(for: videoId))
+        LyricsService.shared.saved.remove(videoId)
     }
 
     // MARK: Lyrics and listened songs
@@ -358,5 +350,4 @@ final class DownloadManager: ObservableObject {
                                      progress: @escaping @Sendable (Double) -> Void) async throws {
         try await ChunkedDownload.fetch(url, to: destination, progress: progress)
     }
-    #endif
 }

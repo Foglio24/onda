@@ -58,12 +58,6 @@ struct DownloadIndicator: View {
     }
 }
 
-extension Library {
-    /// Whether the library shows Download: always where songs can be downloaded, and elsewhere as long
-    /// as there are songs an earlier version saved, to play them and remove them.
-    var showsDownloads: Bool { Distribution.current.allowsDownloads || !downloads.isEmpty }
-}
-
 // MARK: Albums and playlists
 
 /// Saves a whole album or playlist, like the Music app's download button: an arrow, then a ring
@@ -215,8 +209,7 @@ struct DownloadsView: View {
         .overlay {
             if songs.isEmpty, pending.isEmpty {
                 ContentUnavailableView("Nessun download", systemImage: "arrow.down.circle",
-                                       description: Distribution.current.allowsDownloads
-                                           ? Text("Tocca ··· accanto a un brano e scegli Scarica.") : nil)
+                                       description: Text("Tocca ··· accanto a un brano e scegli Scarica."))
             }
         }
         .navigationTitle("Download")
@@ -389,11 +382,7 @@ struct DownloadStorageView: View {
             } header: {
                 Text("Musica scaricata")
             } footer: {
-                if Distribution.current.allowsDownloads {
-                    Text("Scorri a sinistra su un artista o su un brano per toglierlo dall'iPhone: resta nei preferiti e nelle playlist, e si può riscaricare.")
-                } else {
-                    Text("Scorri a sinistra su un artista o su un brano per toglierlo dall'iPhone: resta nei preferiti e nelle playlist.")
-                }
+                Text("Scorri a sinistra su un artista o su un brano per toglierlo dall'iPhone: resta nei preferiti e nelle playlist, e si può riscaricare.")
             }
 
             if totalSize > 0 {

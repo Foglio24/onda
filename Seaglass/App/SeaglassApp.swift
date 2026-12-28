@@ -19,7 +19,13 @@ struct SeaglassApp: App {
         Diagnostics.shared.start()
         // What the widgets' buttons do: they run here, in the app (see `WidgetCommands`), even when the
         // system wakes it in the background for them.
-        WidgetCommands.handler = { command in await WidgetPlayback.perform(command) }
+        WidgetCommands.handler = { command in
+            switch command {
+            case .togglePlayback: PlayerController.shared.togglePlayPause()
+            case .next: PlayerController.shared.next()
+            case .recognize: AppRouter.shared.openRecognition()
+            }
+        }
         // The same commands when the system runs a widget's button in the widget extension.
         WidgetSignal.listen()
         VolumeWatcher.shared.update()
