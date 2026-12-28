@@ -835,6 +835,8 @@ released as a new `windows-v` minor version.
   everything and then couldn't create its release: 403, "Resource not accessible by integration". In between, `main` had
   gone from 1.53.3 back to 1.54.0, whose `build.yml` is different, and a workflow's own token can't tag a commit
   whose workflow files are no longer those of a branch (the same release went through with `main` left alone). Wait for every release started from `main`, then move it.
+  In a hurry, `main` can move if its workflow files stay the same: on 2026-12-28 1.55.4 went to TestFlight (145) while 1.53.9 was
+  still coming out, with 1.53.9's `build.yml` and `testflight.yml` left in `main`, and both went through; the 1.55.x ones came back after.
 
 ## 8. Releasing the other apps (short version of `AGENTS.md`)
 
