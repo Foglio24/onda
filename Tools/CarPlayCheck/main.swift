@@ -66,4 +66,54 @@ expect(CarMenu.filling(corner, with: CGSize(width: 50, height: 100)) == CGRect(x
 expect(CarMenu.filling(corner, with: CGSize(width: 544, height: 544)) == corner, "a square one is all there")
 expect(CarMenu.filling(whole, with: .zero) == whole, "an empty picture")
 
+// The Home's first cards: the liked songs, the playlists opened last, a radio.
+let lists = (0..<8).map { _ in UUID() }
+let listCards: [CarMenu.Card] = lists.map { .playlist($0) }
+var sixCards: [CarMenu.Card] = [.favourites]
+sixCards += listCards.prefix(4)
+sixCards.append(.radio)
+expect(CarMenu.cards(liked: true, playlists: lists, radio: true, most: 6) == sixCards, "six cards, the radio always the last")
+let noFavourites: [CarMenu.Card] = Array(listCards.prefix(5)) + [.radio]
+expect(CarMenu.cards(liked: false, playlists: lists, radio: true, most: 6) == noFavourites, "no liked songs: another playlist")
+expect(CarMenu.cards(liked: true, playlists: [], radio: true, most: 6) == [.favourites, .radio], "no playlists")
+expect(CarMenu.cards(liked: false, playlists: [], radio: false, most: 6).isEmpty, "a library still empty")
+expect(CarMenu.cards(liked: true, playlists: lists, radio: true, most: 2) == [.favourites, .radio], "a car with little room")
+expect(CarMenu.cards(liked: true, playlists: lists, radio: true, most: 0).isEmpty, "or none")
+
+// Recents: playlists opened, songs and episodes heard, the last first.
+func hour(_ hour: Double) -> Date { Date(timeIntervalSince1970: hour * 3600) }
+let evening = UUID(), gym = UUID()
+let opened: [CarMenu.Opened] = [.init(id: evening, at: hour(10), songs: ["video1", "video2"]), .init(id: gym, at: hour(20), songs: ["video5"])]
+let heard: [String: Date] = ["video5": hour(20.1), "video9": hour(18), "video2": hour(10.2), "video1": hour(10.1), "video7": hour(9)]
+expect(CarMenu.recents(playlists: opened, songs: [5, 9, 2, 1, 7].map(song), heard: heard, episodes: [("episode", hour(19))], most: 20)
+       == [.playlist(gym), .episode("episode"), .song(song(9)), .playlist(evening), .song(song(7))],
+       "a playlist's songs heard after it was opened are the playlist's")
+expect(CarMenu.recents(playlists: opened, songs: [song(1)], heard: ["video1": hour(21)], episodes: [], most: 20)
+       == [.song(song(1)), .playlist(gym), .playlist(evening)], "heard after another playlist was opened, it's a song of its own")
+expect(CarMenu.recents(playlists: [], songs: [song(1), song(2), song(3)], heard: ["video2": hour(3)], episodes: [("episode", hour(2))], most: 20)
+       == [.song(song(1)), .song(song(2)), .song(song(3)), .episode("episode")], "a song whose hour isn't known stays by the one before it")
+expect(CarMenu.recents(playlists: opened, songs: songs, heard: [:], episodes: [], most: 12).count == 12, "no more than the car shows")
+expect(CarMenu.recents(playlists: [], songs: [], heard: [:], episodes: [], most: 12).isEmpty, "nothing yet")
+
+// Artists and albums: those saved, then those of the songs one listens to, so that the pages aren't empty.
+func by(_ artist: String, id: String?, album: String? = nil, albumID: String? = nil) -> Track {
+    Track(videoId: "\(artist)-\(album ?? "")-\(Int.random(in: 0...Int.max))", title: "T", artists: [artist, "Guest"], album: album,
+          artworkURL: URL(string: "https://example.com/\(album ?? artist).jpg"), artistID: id, albumID: albumID)
+}
+let known = [by("Uno", id: "UC1"), by("Due", id: "UC2"), by("Due", id: "UC2"), by("Senza pagina", id: nil), by("Tre", id: "UC3")]
+let followed = [CarMenu.Page(id: "UC3", title: "Tre", detail: "", artwork: nil)]
+expect(CarMenu.artists(followed: followed, songs: known, most: 20).map(\.id) == ["UC3", "UC2", "UC1"], "followed first, then the most heard")
+expect(CarMenu.artists(followed: followed, songs: known, most: 20)[1].title == "Due", "by the first artist's name")
+expect(CarMenu.artists(followed: followed, songs: known, most: 1).map(\.id) == ["UC3"], "as many as fit")
+let onAlbums = [by("Uno", id: "UC1", album: "Primo", albumID: "MPREb_1"), by("Due", id: "UC2", album: "Secondo", albumID: "MPREb_2"),
+                by("Due", id: "UC2", album: "Secondo", albumID: "MPREb_2"), by("Due", id: "UC2", album: "Sconosciuto")]
+let saved = [CarMenu.Page(id: "MPREb_1", title: "Primo (salvato)", detail: "Uno", artwork: nil)]
+expect(CarMenu.albums(saved: saved, songs: onAlbums, most: 20).map(\.title) == ["Primo (salvato)", "Secondo"], "an album saved is listed once")
+expect(CarMenu.albums(saved: [], songs: onAlbums, most: 20).map(\.detail) == ["Due", "Uno"], "under its artist's name")
+
+// A car takes five pages, one on the other, Now Playing and what opens over it included: past them CarPlay stops the app.
+expect(CarMenu.kept(of: 1, adding: 2) == 1 && CarMenu.kept(of: 3, adding: 2) == 3, "there is room")
+expect(CarMenu.kept(of: 4, adding: 2) == 3 && CarMenu.kept(of: 5, adding: 1) == 4, "the last ones go")
+expect(CarMenu.kept(of: 5, adding: 9) == 1, "never the first")
+
 print("CarPlayCheck: \(checks) checks passed")

@@ -10,6 +10,11 @@ enum PlaylistUsage {
         UserDefaults.standard.set(dates, forKey: key)
     }
 
+    /// When its page was last opened, on this device.
+    static func opened(_ id: UUID) -> Date? {
+        (UserDefaults.standard.dictionary(forKey: key) as? [String: Double])?[id.uuidString].map(Date.init(timeIntervalSince1970:))
+    }
+
     /// Most recently opened first; never opened ones keep the library's order after them.
     static func sorted(_ playlists: [Playlist]) -> [Playlist] {
         let dates = UserDefaults.standard.dictionary(forKey: key) as? [String: Double] ?? [:]

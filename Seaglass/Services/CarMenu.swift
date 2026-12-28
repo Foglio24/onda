@@ -50,6 +50,91 @@ enum CarMenu {
         return songs
     }
 
+    /// A compact card at the top of the Home, two by two.
+    enum Card: Equatable {
+        case favourites, playlist(UUID), radio
+    }
+
+    /// The liked songs, the playlists opened last, and a radio at the end.
+    static func cards(liked: Bool, playlists: [UUID], radio: Bool, most: Int) -> [Card] {
+        guard most > 0 else { return [] }
+        let first: [Card] = liked ? [.favourites] : [], last: [Card] = radio ? [.radio] : []
+        let lists = playlists.prefix(max(0, most - first.count - last.count)).map { Card.playlist($0) }
+        return Array((first + lists + last).prefix(most))
+    }
+
+    /// A playlist whose page was opened, and when.
+    struct Opened {
+        let id: UUID
+        let at: Date
+        /// Its songs' ids.
+        let songs: Set<String>
+    }
+
+    enum Recent: Equatable {
+        case playlist(UUID), song(Track), episode(String)
+    }
+
+    /// What was opened or heard lately, the last first. `heard`: when each song of the history was; one whose hour isn't
+    /// known stays by the one before it. A song heard from the playlist opened last isn't listed beside it: a playlist's
+    /// twenty songs would push everything else away.
+    static func recents(playlists: [Opened], songs: [Track], heard: [String: Date], episodes: [(id: String, at: Date)], most: Int) -> [Recent] {
+        let opened = playlists.sorted { $0.at > $1.at }
+        var found: [(what: Recent, at: Date)] = opened.map { (.playlist($0.id), $0.at) } + episodes.map { (.episode($0.id), $0.at) }
+        var last = Date.distantFuture
+        for song in recent(songs, most: songs.count) {
+            let at = heard[song.id].map { min($0, last) } ?? last
+            last = at
+            if opened.first(where: { $0.at <= at })?.songs.contains(song.id) == true { continue }
+            found.append((.song(song), at))
+        }
+        // (Sorting keeps no order among equals.)
+        return found.enumerated().sorted { ($0.element.at, $1.offset) > ($1.element.at, $0.offset) }.prefix(max(0, most)).map(\.element.what)
+    }
+
+    /// An artist or an album, to open its page on YouTube Music.
+    struct Page: Equatable {
+        /// Its browse ID there.
+        let id: String
+        let title: String
+        let detail: String
+        let artwork: URL?
+    }
+
+    /// The artists followed, then those heard the most: whoever follows none finds theirs too.
+    static func artists(followed: [Page], songs: [Track], most: Int) -> [Page] {
+        adding(songs, to: followed, most: most) { song in
+            guard let id = song.artistID, !song.primaryArtist.isEmpty else { return nil }
+            return Page(id: id, title: song.primaryArtist, detail: "", artwork: song.artworkURL)
+        }
+    }
+
+    /// The albums saved, then those the songs are on.
+    static func albums(saved: [Page], songs: [Track], most: Int) -> [Page] {
+        adding(songs, to: saved, most: most) { song in
+            guard let id = song.albumID, let album = song.album, !album.isEmpty else { return nil }
+            return Page(id: id, title: album, detail: song.primaryArtist, artwork: song.artworkURL)
+        }
+    }
+
+    private static func adding(_ songs: [Track], to first: [Page], most: Int, page: (Track) -> Page?) -> [Page] {
+        let known = Set(first.map(\.id))
+        var pages: [Page] = [], times: [String: Int] = [:]
+        for case let found? in songs.lazy.filter({ !$0.isPodcastEpisode }).map(page) where !known.contains(found.id) {
+            if times[found.id] == nil { pages.append(found) }
+            times[found.id, default: 0] += 1
+        }
+        let others = pages.enumerated().sorted { a, b in
+            let one = times[a.element.id] ?? 0, other = times[b.element.id] ?? 0
+            return one != other ? one > other : a.offset < b.offset
+        }
+        return Array((first + others.map(\.element)).prefix(max(0, most)))
+    }
+
+    /// How many of the open pages stay for `adding` more: CarPlay takes five, one on the other, and stops an app that
+    /// goes past them.
+    static func kept(of pages: Int, adding: Int, most: Int = 5) -> Int { max(1, min(pages, most - adding)) }
+
     /// The songs whose covers make up a list's own: four of them, or the first one's alone (as `PlaylistArtwork`).
     static func covers(_ tracks: [Track]) -> [Track] {
         tracks.count >= 4 ? Array(tracks.prefix(4)) : Array(tracks.prefix(1))

@@ -152,7 +152,10 @@ final class PlayerController: ObservableObject {
     /// "AAC · 129 kbps", "Opus · 160 kbps", or "… · offline" for downloaded songs.
     @Published private(set) var streamInfo: String? = nil
     @Published private(set) var shuffleEnabled = false {
-        didSet { syncNowPlaying() }
+        didSet {
+            syncNowPlaying()
+            tellModes()
+        }
     }
     @Published private(set) var sleepTimer: SleepTimer = .off
     @Published private(set) var karaokeMode: KaraokeMode = .off
@@ -162,7 +165,12 @@ final class PlayerController: ObservableObject {
         didSet {
             // On Seaglass's engine the queue's first song follows its last without a gap, mixed in too.
             if repeatMode != oldValue, onEngine { prepareAutoMix() }
+            tellModes()
         }
+    }
+    /// Seaglass is on a car's screen, whose player has buttons for repeat and random order.
+    var isInCar = false {
+        didSet { tellModes() }
     }
     /// What AutoMix plans for the end of the current song, shown in the queue.
     @Published private(set) var autoMixNote: String?
@@ -441,7 +449,9 @@ final class PlayerController: ObservableObject {
                 next: { self.next() },
                 previous: { self.previous() },
                 seek: { self.seek(to: $0) },
-                skip: { self.skip(by: $0) })
+                skip: { self.skip(by: $0) },
+                again: { self.setRepeat($0) },
+                shuffle: { self.setShuffle($0) })
             systemNowPlayingBox = system
             usesNowPlayingFramework = true
         }
@@ -921,6 +931,10 @@ final class PlayerController: ObservableObject {
         loadCurrent()
     }
 
+    func setShuffle(_ isOn: Bool) {
+        if isOn != shuffleEnabled { toggleShuffle() }
+    }
+
     func toggleShuffle() {
         if ListenTogether.shared.forbids() { return }
         guard !queue.isEmpty else {
@@ -1387,9 +1401,11 @@ final class PlayerController: ObservableObject {
         updateNowPlayingInfo()
     }
 
-    func cycleRepeat() {
+    func cycleRepeat() { setRepeat(repeatMode.next) }
+
+    func setRepeat(_ mode: RepeatMode) {
         if ListenTogether.shared.forbids(always: true) { return }
-        repeatMode = repeatMode.next
+        repeatMode = mode
     }
 
     // MARK: Sleep timer
@@ -4789,6 +4805,21 @@ final class PlayerController: ObservableObject {
         }
         center.skipBackwardCommand.isEnabled = false
         center.skipForwardCommand.isEnabled = false
+        // CarPlay's (see `tellModes`).
+        center.changeRepeatModeCommand.addTarget { event in
+            guard let event = event as? MPChangeRepeatModeCommandEvent else { return .commandFailed }
+            let mode: RepeatMode = event.repeatType == .one ? .one : event.repeatType == .all ? .all : .off
+            Task { @MainActor in self.setRepeat(mode) }
+            return .success
+        }
+        center.changeShuffleModeCommand.addTarget { event in
+            guard let event = event as? MPChangeShuffleModeCommandEvent else { return .commandFailed }
+            let isOn = event.shuffleType != .off
+            Task { @MainActor in self.setShuffle(isOn) }
+            return .success
+        }
+        center.changeRepeatModeCommand.isEnabled = false
+        center.changeShuffleModeCommand.isEnabled = false
     }
 
     private func updateNowPlayingInfo() {
@@ -4811,6 +4842,7 @@ final class PlayerController: ObservableObject {
             model.contentID = track.id
             model.title = track.title
             model.artist = track.artist
+            model.album = track.album
             model.duration = progress.duration
             model.isPlaying = isSounding
             model.rate = playbackRate
@@ -4846,6 +4878,27 @@ final class PlayerController: ObservableObject {
         center.nowPlayingInfo = info
         reportedPosition = (progress.currentTime, ProcessInfo.processInfo.systemUptime,
                             isSounding, rate)
+    }
+
+    /// Repeat and random order as they are, for CarPlay's buttons, which the system draws. Only in the car: no other of
+    /// the system's players shows them.
+    private func tellModes() {
+        #if canImport(NowPlaying) && !targetEnvironment(macCatalyst)
+        if #available(iOS 27, *), let system = systemNowPlayingBox as? SystemNowPlaying {
+            system.model.modes = isInCar ? (repeatMode, shuffleEnabled) : nil
+            return
+        }
+        #endif
+        let commands = MPRemoteCommandCenter.shared()
+        commands.changeRepeatModeCommand.isEnabled = isInCar
+        commands.changeShuffleModeCommand.isEnabled = isInCar
+        guard isInCar else { return }
+        switch repeatMode {
+        case .off: commands.changeRepeatModeCommand.currentRepeatType = .off
+        case .all: commands.changeRepeatModeCommand.currentRepeatType = .all
+        case .one: commands.changeRepeatModeCommand.currentRepeatType = .one
+        }
+        commands.changeShuffleModeCommand.currentShuffleType = shuffleEnabled ? .items : .off
     }
 
     /// Built outside the main actor: the system calls the handler on a background queue.

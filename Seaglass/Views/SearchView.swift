@@ -689,9 +689,9 @@ private struct SearchLayout {
     }
 }
 
-/// A tile of the classic style's "browse all": a genre or a mood, the YouTube Music search it starts.
-private struct BrowseTile: Identifiable {
-    let title: LocalizedStringKey
+/// A tile of the classic style's "browse all", and of the car's Cerca: a genre or a mood, the YouTube Music search it starts.
+struct BrowseTile: Identifiable {
+    let title: LocalizedStringResource
     let query: String
     let symbol: String
     let tint: Color

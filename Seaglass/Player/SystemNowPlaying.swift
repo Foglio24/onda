@@ -24,6 +24,8 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
         let previous: @MainActor () -> Void
         let seek: @MainActor (TimeInterval) -> Void
         let skip: @MainActor (TimeInterval) -> Void
+        let again: @MainActor (RepeatMode) -> Void
+        let shuffle: @MainActor (Bool) -> Void
     }
 
     /// One session per app.
@@ -32,6 +34,7 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
     var contentID = "none"
     var title = ""
     var artist: String?
+    var album: String?
     var duration: TimeInterval = 0
     var isPlaying = false
     /// The speed it plays at: an episode's, or a song's with "Tempo".
@@ -44,6 +47,8 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
     /// shown isn't looked at.
     var cover: SystemPicture?
     var handlers: Handlers?
+    /// Repeat and random order, in a car (see `PlayerController.tellModes`).
+    var modes: (again: RepeatMode, isShuffled: Bool)?
 
     var content: (any MediaContentRepresentable)? {
         guard !title.isEmpty else { return nil }
@@ -53,6 +58,10 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
             artwork = Artwork(id: cover.id) { _ in try ArtworkRepresentation(data: try await cover.data()) }
         }
         let length: MediaDuration = duration > 0 ? .finite(duration) : .continuous
+        if let artist, let album, !album.isEmpty, !isEpisode {
+            return MusicContent(id: contentID, songTitle: title, artistName: artist, albumName: album, type: .audio,
+                                duration: length, artwork: artwork)
+        }
         return GenericContent(id: contentID, title: title, subtitle: artist, type: .audio,
                               duration: length, artwork: artwork)
     }
@@ -68,6 +77,14 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
             .skipBackward(preferredIntervals: [15]) { handlers.skip(-$0) },
             .skipForward(preferredIntervals: [30]) { handlers.skip($0) },
         ] : []
+        var carButtons: [MediaCommand] = []
+        if let modes {
+            let again: MediaCommand.RepeatMode = modes.again == .one ? .one : modes.again == .all ? .all : .off
+            carButtons = [
+                .changeRepeatMode(current: again) { handlers.again($0 == .one ? .one : $0 == .all ? .all : .off) },
+                .changeShuffleMode(current: modes.isShuffled ? .items : .off, supported: [.off, .items]) { handlers.shuffle($0 != .off) },
+            ]
+        }
         return [
             .play { handlers.play() },
             .pause { handlers.pause() },
@@ -76,7 +93,7 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
             .next { handlers.next() },
             .previous { handlers.previous() },
             .seekToPosition { handlers.seek($0) },
-        ]
+        ] + carButtons
     }
 }
 

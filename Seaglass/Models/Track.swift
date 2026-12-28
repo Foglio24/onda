@@ -42,8 +42,10 @@ struct Track: Codable, Hashable, Identifiable {
         [artist, album].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
-    var mediumArtworkURL: URL? { resizedArtwork(226) }
-    var largeArtworkURL: URL? { resizedArtwork(1080) }
+    var mediumArtworkURL: URL? { artwork(pixels: 226) }
+    var largeArtworkURL: URL? { artwork(pixels: 1080) }
+
+    func artwork(pixels: Int) -> URL? { artworkURL?.artwork(pixels: pixels) }
 
     var shareURL: URL? {
         guard !isLocal else { return nil }
@@ -93,12 +95,14 @@ struct Track: Codable, Hashable, Identifiable {
         return folded
     }
 
-    /// YouTube Music artwork URLs carry their size as a `=wNNN-hNNN` suffix.
-    private func resizedArtwork(_ size: Int) -> URL? {
-        guard let artworkURL else { return nil }
-        let string = artworkURL.absoluteString
-        guard let range = string.range(of: #"=w\d+-h\d+"#, options: .regularExpression) else { return artworkURL }
-        return URL(string: string.replacingCharacters(in: range, with: "=w\(size)-h\(size)"))
+}
+
+extension URL {
+    /// The same YouTube Music picture at another size: its address carries one, as a `=wNNN-hNNN` suffix.
+    func artwork(pixels: Int) -> URL {
+        let string = absoluteString
+        guard let range = string.range(of: #"=w\d+-h\d+"#, options: .regularExpression) else { return self }
+        return URL(string: string.replacingCharacters(in: range, with: "=w\(pixels)-h\(pixels)")) ?? self
     }
 }
 
