@@ -30,6 +30,8 @@ final class Model: @MainActor MediaSessionRepresentable {
     var elapsed: TimeInterval = 0
     var timestamp = Date()
     var artworkID: String?
+    /// Told as a song of an album.
+    var album: String?
     @ObservationIgnored var image: (@Sendable () async throws -> Data)?
     var content: (any MediaContentRepresentable)? {
         guard !title.isEmpty else { return nil }
@@ -42,6 +44,9 @@ final class Model: @MainActor MediaSessionRepresentable {
             }
         }
         say("content \(contentID) artwork \(artworkID ?? "nil")")
+        if let album {
+            return MusicContent(id: contentID, songTitle: title, artistName: "Prova", albumName: album, type: .audio, duration: .finite(200), artwork: artwork)
+        }
         return GenericContent(id: contentID, title: title, subtitle: "Prova", type: .audio, duration: .finite(200), artwork: artwork)
     }
     var playbackSnapshot: MediaPlaybackSnapshot? {
@@ -50,21 +55,35 @@ final class Model: @MainActor MediaSessionRepresentable {
     var commands: [MediaCommand] { [.play {}, .pause {}, .togglePlayPause {}, .next {}, .previous {}] }
 }
 
+/// An app built for iOS 27 has scenes, or isn't opened.
+@MainActor
+final class Scene: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let scene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIViewController(); window.backgroundColor = .darkGray; window.makeKeyAndVisible()
+        self.window = window
+    }
+}
+
 @MainActor
 final class App: UIResponder, UIApplicationDelegate {
-    var window: UIWindow?
     let model = Model()
     var session: MediaSession<Model>?
     var player: AVAudioPlayer?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        let window = UIWindow(frame: UIScreen.main.bounds)
-        window.rootViewController = UIViewController(); window.backgroundColor = .darkGray; window.makeKeyAndVisible()
-        self.window = window
         let mode = UserDefaults.standard.string(forKey: "mode") ?? "today"
         say("=== \(mode)")
         Task { await play(mode) }
         return true
+    }
+
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+        configuration.delegateClass = Scene.self
+        return configuration
     }
 
     func play(_ mode: String) async {
@@ -72,8 +91,10 @@ final class App: UIResponder, UIApplicationDelegate {
         try? audio.setCategory(.playback, mode: .default); try? audio.setActive(true)
         player = try? AVAudioPlayer(data: tone()); player?.numberOfLoops = -1; player?.volume = 0.2; player?.play()
         for song in 1...4 {
-            say("song \(song), app \(UIApplication.shared.applicationState.rawValue)")
             let id = "\(mode)-\(song)", data = cover(song)
+            say("song \(id), app \(UIApplication.shared.applicationState.rawValue)")
+            // The second has no album: from one kind of content to the other and back.
+            model.album = mode == "music" && song != 2 ? "Album \(song)" : nil
             model.contentID = id; model.title = "Canzone \(song) \(mode)"; model.isPlaying = true; model.elapsed = 0; model.timestamp = .now
             switch mode {
             case "today", "revision":
@@ -84,7 +105,7 @@ final class App: UIResponder, UIApplicationDelegate {
                 model.image = { data }; model.artworkID = mode == "today" ? "\(id):artwork" : "\(id):artwork:2"
                 model.timestamp = .now; model.elapsed = 1.2
                 claim()
-            case "awaited":
+            case "music", "awaited":
                 // The cover is there from the start, and who asks for it waits.
                 model.image = { try await Task.sleep(for: .seconds(1.2)); return data }; model.artworkID = "\(id):artwork"
                 claim()
@@ -95,7 +116,7 @@ final class App: UIResponder, UIApplicationDelegate {
                 try? await Task.sleep(for: .seconds(4))
                 model.image = { data }; model.artworkID = "\(id):artwork:2"
             }
-            try? await Task.sleep(for: .seconds(14))
+            try? await Task.sleep(for: .seconds(8))
             say("end \(song)")
         }
         say("done")

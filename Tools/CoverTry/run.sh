@@ -7,7 +7,7 @@ xcrun swiftc -swift-version 5 -O -sdk "$sdk" -target arm64-apple-ios27.0-simulat
 python3 - <<'PY'
 import plistlib
 plistlib.dump({"CFBundleIdentifier": "com.onda.covertry", "CFBundleExecutable": "CoverTry", "CFBundleName": "CoverTry", "CFBundlePackageType": "APPL",
-  "CFBundleVersion": "1", "CFBundleShortVersionString": "1.0", "UIBackgroundModes": ["audio"], "LSRequiresIPhoneOS": True, "UILaunchScreen": {},
+  "CFBundleVersion": "1", "CFBundleShortVersionString": "1.0", "UIBackgroundModes": ["audio"], "LSRequiresIPhoneOS": True, "UILaunchScreen": {}, "UIApplicationSceneManifest": {"UIApplicationSupportsMultipleScenes": False, "UISceneConfigurations": {}},
   "MinimumOSVersion": "27.0", "UIDeviceFamily": [1], "CFBundleSupportedPlatforms": ["iPhoneSimulator"]}, open("CoverTry.app/Info.plist", "wb"))
 PY
 codesign -s - -f CoverTry.app
@@ -16,22 +16,19 @@ import json, sys
 every = [d for runtime, list_ in sorted(json.load(sys.stdin)["devices"].items()) if "iOS-27" in runtime for d in list_]
 print([d for d in every if d["name"].startswith("iPhone")][0]["udid"])')
 xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" -b > /dev/null; xcrun simctl install "$phone" CoverTry.app
-open -a "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$phone"; sleep 20
-lock() { osascript -e 'tell application "Simulator" to activate' -e 'delay 1' -e 'tell application "System Events" to tell process "Simulator" to click menu item "Lock" of menu 1 of menu bar item "Device" of menu bar 1' 2>&1 | cut -c1-200; }
-photo() { xcrun simctl io "$phone" screenshot "$out/$1.png" > /dev/null 2>&1 && echo "Saved $1"; }
-for mode in today awaited revision failed; do
-  echo "=== $mode"
-  xcrun simctl launch "$phone" $id -mode $mode; begun=$SECONDS
-  sleep 8; photo "$mode-app"; lock; sleep 2; lock; sleep 2; photo "$mode-1"
-  # Each song lasts some 15 seconds (18 when its first cover fails).
-  each=16; [ $mode = failed ] && each=19
+photo() { xcrun simctl io "$phone" screenshot --type=jpeg "$out/$1.jpg" > /dev/null 2>&1; }
+log="$(xcrun simctl get_app_container "$phone" $id data)/Documents/log.txt"
+# How long after the app opens each song is photographed, with the app behind the home screen: its cover is in the island.
+for mode in awaited today revision failed music; do
+  echo "=== $mode $SECONDS"
+  xcrun simctl launch "$phone" $id -mode $mode || { xcrun simctl spawn "$phone" log show --last 2m --predicate 'eventMessage CONTAINS "covertry"' | tail -40; break; }
+  sleep 4; photo "$mode-app"
+  xcrun simctl launch "$phone" com.apple.Preferences > /dev/null; sleep 2; photo "$mode-1"
   for song in 2 3 4; do
-    while [ $((SECONDS - begun)) -lt $(((song - 1) * each + 7)) ]; do sleep 1; done
-    photo "$mode-$song"
+    until grep -q "$mode-$song" "$log"; do sleep 0.5; [ $SECONDS -gt 900 ] && break; done
+    sleep 4; photo "$mode-$song"; sleep 3; photo "$mode-$song-late"
   done
-  sleep 6; xcrun simctl terminate "$phone" $id
-  # Unlocked again: the home screen, for the next one.
-  osascript -e 'tell application "Simulator" to activate' -e 'tell application "System Events" to keystroke "h" using {command down, shift down}'; sleep 3
+  sleep 1; xcrun simctl terminate "$phone" $id; xcrun simctl terminate "$phone" com.apple.Preferences
 done
-cat "$(xcrun simctl get_app_container "$phone" $id data)/Documents/log.txt" | tee "$out/log.txt"
+cat "$log" | tee "$out/log.txt"
 exit 0
