@@ -100,7 +100,10 @@ Out of scope:
   imported playlists in sync, Seaglass loads the same page, unseen, when it comes to the
   foreground (at most every six hours, or on **Sincronizza ora**), reads the linked playlists and
   closes it; it never runs in the background. Which Seaglass playlist is linked to which Spotify
-  playlist is kept in a file on the device (`spotify-links.json`), not synced to the account.
+  playlist, and the songs that one had at the last sync, is kept in a file on the device
+  (`spotify-links.json`) and, with a Seaglass account, in it (`/v1/sync/spotify`: only the playlist's
+  Spotify address, its name, and each song's name with its YouTube video). Nothing of the Spotify
+  sign-in ever goes there: the account's playlists need signing in to Spotify again on a new installation.
   A playlist imported from a public link is kept in sync the same way without an account: Seaglass reads
   Spotify's public page first, and loads the player, signed out, only for a playlist that page doesn't show
   whole (it stops at 100 songs). It is a visitor there, as anyone opening the link in a browser is.

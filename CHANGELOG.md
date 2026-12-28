@@ -6,7 +6,14 @@ TestFlight's version (see 1.54.0) with everything new in 1.53.9.
 
 ## 1.53.9 (2026-12-28)
 
+### Added
+- **The playlists that follow Spotify keep following it when Seaglass is installed again.** Which Spotify playlist each one follows is now kept in your Seaglass account, with the songs it had at the last sync: sign in, and they go on from there, on your other iPhones, iPads and Macs too. The ones imported with a link go on by themselves; the ones from your Spotify account, and Preferiti, ask you to sign in to Spotify again once, because Seaglass never keeps that sign-in in the account. "Scollega da Spotify" on one device unlinks the playlist on all of them. (Not on Android and Windows yet, where imported playlists aren't kept in sync.)
+
+### Changed
+- **New pages on the car's screen** (CarPlay, on TestFlight only: see 1.53.8). Home opens with a grid of covers, Preferiti, your playlists and a radio, then the mixes, Scelti per te, your artists, albums and podcasts in rows of large pictures. Recenti has what you opened and played last, Cerca the genres and moods to choose from, Libreria your playlists, artists, albums and podcasts. While a song plays there are the heart, random order, repeat and the song's radio, and its album opens from there.
+
 ### Fixed
+- **Installed again, Seaglass syncs with your account at once.** The iPhone remembered the sign-in and Seaglass showed the account, but nothing was synced until you signed out and in again.
 - **The cover is back on the iPhone's own player, for every song.** With iOS 27 the lock screen, Control Center, the Dynamic Island and the car's screen showed the first song's cover and then none, or not always: Seaglass told the iPhone the song first and its cover a moment later, when the iPhone had already stopped looking. Now the cover goes with the song, and one that doesn't arrive is asked for again.
 - **Wide covers fill their square on the car's screen**, instead of leaving bands above and below.
 

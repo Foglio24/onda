@@ -78,7 +78,11 @@ final class FakeNetwork: URLProtocol {
     }
 }
 
-func videoID(_ title: String) -> String { "yt-" + title.replacingOccurrences(of: " ", with: "-") }
+/// As YouTube's: 11 characters, always the same for a title.
+func videoID(_ title: String) -> String {
+    let hash = title.utf8.reduce(14_695_981_039_346_656_037 as UInt64) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
+    return String(("00000000000" + String(hash, radix: 36)).suffix(11))
+}
 
 var failures = 0
 func expect(_ condition: Bool, _ what: String) {

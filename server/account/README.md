@@ -50,6 +50,7 @@ A Cloudflare Worker with a D1 database. It gives Seaglass accounts, as Spotify d
 | `src/index.mjs` | Routes, the page's security headers, the daily cleanup |
 | `src/auth.mjs` | Accounts, passwords (PBKDF2), sessions, the app's sign-in (a code exchanged with a verifier, as PKCE) |
 | `src/sync.mjs` | Synced records, with revisions: a stale write gets `409` and the current record |
+| `src/spotify.mjs` | Which playlists follow one on Spotify (`/v1/sync/spotify`), in a record of their own: apps that don't know them rewrite the library's as a whole |
 | `src/patreon.mjs` | Patreon's OAuth link and its signed webhook |
 | `src/events.mjs` | An artist's concerts, from Ticketmaster |
 | `src/translate.mjs` | Lyrics translations for the Windows app (Workers AI) |

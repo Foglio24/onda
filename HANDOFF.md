@@ -68,7 +68,7 @@ no Spotify sync to be seen. Nothing had been removed: TestFlight's app installs 
 the account, and the account carries neither the link (`spotify-links.json`) nor `importReport`; the import told a playlist
 only by that report, so importing again made a second copy, and an unlinked playlist had no button at all. Now its songs
 tell it (`Track.sourceIDs` holds each Spotify song's identity and does go through the account: `SpotifyLink.rows(recognizing:in:)`,
-`isCopy`), and the playlist's menu and Preferiti's have "Collega a Spotify". The link still stays on each device, on purpose.
+`isCopy`), and the playlist's menu and Preferiti's have "Collega a Spotify". Since 1.53.9 the account keeps the link too (below).
 Not tried with a real Spotify account by us. Uploaded to TestFlight on 2026-12-25 for the internal testers ("Carica su
 TestFlight"): once Apple approves 130, the build to add to the "Pubblico" group is the newest of this line
 (141, 1.55.2, which Apple reviews as a new version), not 132.
@@ -220,7 +220,21 @@ without Google's permission): they know. Nothing gets hidden from Apple. AltStor
   forums), not proven, and on iOS 27 that page reads `SystemNowPlaying`, which this simulator doesn't have. **Ask the owner
   what the car shows**: ▶ or pause, the time, the mark on the row. To try again: commit `68345c5` (`Tools/CarTry`,
   `car-try.yml`). The car's window takes no touch until it is closed and opened again (I/O › External Displays).
-  Since 1.53.9 and 1.55.4 wide covers fill their square (`CarMenu.filling`).
+  Since 1.53.9 and 1.55.4 wide covers fill their square (`CarMenu.filling`), and **the pages are laid out as in the owner's pictures
+  of Spotify in their car** (Home with a grid of cards and rows of large pictures, Recenti, Cerca, Libreria; the heart, shuffle, repeat
+  and radio on Now Playing): the design's "The pages since 2026-12-28". **Compiled, never seen on a car's screen, simulated or real:**
+  the owner said they would do the tests themselves ("i test li faccio tutti io sto giro, carica subito l'app"). `Tools/CarTry`
+  photographs the old pages: its tour has to be written again. **Without "Chiedi a Siri"**, which is in their pictures: it needs an
+  `INPlayMediaIntent` and maybe Siri on the App ID; the owner was told.
+- **Spotify's links in the account (2026-12-28).** The owner: "quando si disinstalla l'app e poi si rimetta, rimanga la sincronizzazione
+  automatica tra le playlist spotify … tanto deve essere tutto sincronizzato con l'account". `server/account/src/spotify.mjs`
+  (`/v1/sync/spotify`, migration 0008, one record per account with its own revision, so that Android, Windows and older apps, which
+  rewrite the library's record, can't drop it); `Services/SpotifyLinkSync.swift` merges it (`SpotifyLinkMerge`: a link goes only when
+  its user takes it away; the later sync wins); `AccountService.syncSpotifyLinks`, after the library. The Spotify sign-in lives in the
+  app's web view and goes with the app: playlists of the account and Preferiti say "Accedi di nuovo a Spotify", those imported by link
+  go on alone. Seaglass installed again was still signed in (the Keychain stays) without knowing to which account, and synced nothing
+  until the user signed out and in: `refresh` now says which. Checks: `Tools/SpotifyImportCheck`, `Tools/SpotifySyncCheck`,
+  `server/account/test/run.mjs`. When Android and Windows keep playlists in sync (task 122), they should use the same record.
 - **The cover on the system's player (2026-12-28).** The owner: after the first song, no cover on iOS's player nor in CarPlay. On iOS 27
   (`SystemNowPlaying`) the song went out first and its cover a moment later, under the same content id. Now the cover goes with the
   song: its name at once, and its picture is waited for by whoever draws it (`SystemCover`, `SystemPicture`); one that fails is

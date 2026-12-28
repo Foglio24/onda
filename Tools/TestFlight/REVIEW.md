@@ -17,7 +17,7 @@ App Store Connect → Apps → Seaglass → TestFlight.
 **What to Test**
 
 > Playing music from Home and Search, the transitions between songs (AutoMix), lyrics and karaoke, the "Quick play"
-> widget, and the new CarPlay app: Home, Playlists, Favorites and Now Playing on the car's screen.
+> widget, and the new CarPlay app: Home, Recents, Browse, Library and Now Playing on the car's screen.
 
 **Test Information → Beta App Review Information → Review Notes** (Sign-in required: no)
 
@@ -51,3 +51,6 @@ asked, which is what the app must stay (<https://developer.apple.com/carplay/> �
 > Music: the music is streamed from YouTube Music, and Seaglass is not affiliated with Google or YouTube. In the car we
 > would use only the CarPlay audio templates: a tab bar with Home, Playlists and Favorites, lists to choose what to
 > play, and the Now Playing screen. No video, no lyrics and no text entry while driving. The app is in TestFlight.
+
+Since 1.55.4 the tabs are Home, Recents, Browse and Library: still lists and grids of pictures to choose what to play from, with
+the same templates, no video, no lyrics and nothing to type.

@@ -758,13 +758,15 @@ $("#download-data").addEventListener("click", async (event) => {
   const target = event.currentTarget;
   target.disabled = true;
   try {
-    const [overview, library, activity] = await Promise.all([api("GET", "/v1/account"), api("GET", "/v1/sync/library"), api("GET", "/v1/account/activity")]);
+    const [overview, library, spotify, activity] = await Promise.all([api("GET", "/v1/account"), api("GET", "/v1/sync/library"),
+      api("GET", "/v1/sync/spotify"), api("GET", "/v1/account/activity")]);
     const data = {
       exportedAt: new Date().toISOString(),
       account: { email: overview.email, createdAt: new Date(overview.createdAt * 1000).toISOString(), profile: overview.profile },
       membership: overview.membership,
       activity,
       library: library?.record?.data ?? null,
+      spotifyPlaylists: spotify?.record?.data ?? null,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const anchor = document.createElement("a");
