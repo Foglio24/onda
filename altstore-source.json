@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.53.9",
+          "buildVersion": "144",
+          "date": "2026-12-28T06:57:18Z",
+          "localizedDescription": "1.53.9 (2026-12-28)\n\nAdded\n- The playlists that follow Spotify keep following it when Seaglass is installed again. Which Spotify playlist each one follows is now kept in your Seaglass account, with the songs it had at the last sync: sign in, and they go on from there, on your other iPhones, iPads and Macs too. The ones imported with a link go on by themselves; the ones from your Spotify account, and Preferiti, ask you to sign in to Spotify again once, because Seaglass never keeps that sign-in in the account. \"Scollega da Spotify\" on one device unlinks the playlist on all of them. (Not on Android and Windows yet, where imported playlists aren't kept in sync.)\n\nChanged\n- New pages on the car's screen (CarPlay, on TestFlight only: see 1.53.8). Home opens with a grid of covers, Preferiti, your playlists and a radio, then the mixes, Scelti per te, your artists, albums and podcasts in rows of large pictures. Recenti has what you opened and played last, Cerca the genres and moods to choose from, Libreria your playlists, artists, albums and podcasts. While a song plays there are the heart, random order, repeat and the song's radio, and its album opens from there.\n\nFixed\n- Installed again, Seaglass syncs with your account at once. The iPhone remembered the sign-in and Seaglass showed the account, but nothing was synced until you signed out and in again.\n- The cover is back on the iPhone's own player, for every song. With iOS 27 the lock screen, Control Center, the Dynamic Island and the car's screen showed the first song's cover and then none, or not always: Seaglass told the iPhone the song first and its cover a moment later, when the iPhone had already stopped looking. Now the cover goes with the song, and one that doesn't arrive is asked for again.\n- Wide covers fill their square on the car's screen, instead of leaving bands above and below.\n\n1.53.8 (2026-12-27)\n\nOn TestFlight only: CarPlay works in the versions signed with Seaglass's own Apple account, not in those installed with AltStore or another Apple ID, for which nothing changes from 1.53.7.\n\nAdded\n- Seaglass on the car's screen, with CarPlay. Home has the quick starts (Preferiti in random order, the last playlist, a radio), the day's mixes, Scelti per te and the songs you listened to last; Playlist and Preferiti have your music, and every list can be played in random order. While a song plays you can like it with the heart, and \"Coda\" shows the songs that come next: touch one to go to it. No lyrics and nothing to type while you drive.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.53.9/Seaglass.ipa",
+          "size": 50096137,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.53.7",
           "buildVersion": "140",
           "date": "2026-12-26T23:56:03Z",
@@ -650,6 +659,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.53.9",
+      "identifier": "release-1.53.9",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-28T06:57:18Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.53.9",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.53.7",
       "identifier": "release-1.53.7",
