@@ -78,7 +78,11 @@ struct AccountSettingsView: View {
             } header: {
                 Text("Assistenza")
             } footer: {
-                Text("Per l'account, Premium o un problema con l'app.")
+                if Distribution.current.sellsPremium {
+                    Text("Per l'account, Premium o un problema con l'app.")
+                } else {
+                    Text("Per l'account o un problema con l'app.")
+                }
             }
         }
     }
@@ -89,10 +93,16 @@ struct AccountSettingsView: View {
                 AccountAvatar(name: nil, size: 72)
                 Text("Account Seaglass")
                     .font(.title2.weight(.bold))
-                Text("Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su iPhone, iPad e Mac e usare Premium.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                Group {
+                    if Distribution.current.sellsPremium {
+                        Text("Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su iPhone, iPad e Mac e usare Premium.")
+                    } else {
+                        Text("Accedi per salvare playlist, preferiti, cronologia e preferenze e ritrovarli su tutti i tuoi dispositivi.")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
@@ -150,8 +160,10 @@ struct AccountSettingsView: View {
                         }
                     }
                 }
-                LabeledContent("Piano", value: account.hasPremium
-                               ? String(localized: "Seaglass Premium") : String(localized: "Seaglass Free"))
+                if Distribution.current.sellsPremium {
+                    LabeledContent("Piano", value: account.hasPremium
+                                   ? String(localized: "Seaglass Premium") : String(localized: "Seaglass Free"))
+                }
                 if account.hasPremium, let trial = details.trial, trial.isActive, let end = trial.end {
                     LabeledContent("Prova gratuita fino al", value: end.formatted(date: .long, time: .shortened))
                 }
@@ -230,7 +242,11 @@ struct AccountSettingsView: View {
                 }
             }
         } footer: {
-            Text("Nome, password, abbonamento Premium ed eliminazione dell'account si gestiscono sul sito di Seaglass.")
+            if Distribution.current.sellsPremium {
+                Text("Nome, password, abbonamento Premium ed eliminazione dell'account si gestiscono sul sito di Seaglass.")
+            } else {
+                Text("Nome e password si gestiscono sul sito di Seaglass.")
+            }
         }
         Section {
             Button("Esci", role: .destructive) { confirmSignOut = true }
@@ -239,6 +255,17 @@ struct AccountSettingsView: View {
                 } message: {
                     Text("La libreria resta su questo dispositivo, ma non si sincronizza più.")
                 }
+        }
+        if account.manageURL != nil {
+            Section {
+                Button("Elimina account", role: .destructive) {
+                    Task {
+                        if let url = await account.signedInPage(view: "delete") { openURL(url) }
+                    }
+                }
+            } footer: {
+                Text("Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito.")
+            }
         }
     }
 

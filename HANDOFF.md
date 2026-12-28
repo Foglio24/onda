@@ -240,7 +240,8 @@ without Google's permission): they know. Nothing gets hidden from Apple. AltStor
   song: its name at once, and its picture is waited for by whoever draws it (`SystemCover`, `SystemPicture`); one that fails is
   asked for again and goes out under another name. **Not
   proven:** the reading of Apple's documentation and of our code, and the first version with that framework (1.53.6), all point there;
-  ask the owner whether the covers are back. The try on CI's simulated iPhone with iOS 27 is commit `120634c` (`Tools/CoverTry`).
+  ask the owner whether the covers are back. A simulated iPhone with iOS 27 can't say: there `requestToBecomeSystemPrimary` fails
+  (`internalFailure`) and no cover is ever asked for, not even the first song's (commit `120634c`, `Tools/CoverTry`; don't try it again).
 - **Set-up, done on 2026-12-24** (kept as the record; `APPLE_TEAM_ID` had to be a Secret, not a Variable):
   1. developer.apple.com/account → Certificates, Identifiers & Profiles → Identifiers: the App Group
      `group.com.onda.player`; the App IDs `com.onda.player` and `com.onda.player.widgets`, both with App Groups, set to

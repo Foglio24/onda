@@ -246,7 +246,7 @@ struct RecognitionView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
-            downloadButton(track)
+            if Distribution.current.allowsDownloads { downloadButton(track) }
             Button { playlistTrack = track } label: {
                 Label("Aggiungi a playlist…", systemImage: "text.badge.plus").frame(maxWidth: .infinity)
             }
