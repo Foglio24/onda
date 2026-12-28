@@ -8,6 +8,7 @@ import { HttpError, json, readJson, respond, unix } from "./http.mjs";
 import { artistEvents } from "./events.mjs";
 import { disconnectPatreon, finishPatreon, patreonConfigured, patreonWebhook, premiumOnSale, startPatreon, startTrial, trialOffer, membership } from "./patreon.mjs";
 import { codePattern, joinRoom, lookAtRoom, openRoom } from "./rooms.mjs";
+import { pullSpotifyLinks, writeSpotifyLinks } from "./spotify.mjs";
 import { pullLibrary, pullSync, writeSync } from "./sync.mjs";
 import { translateLyrics } from "./translate.mjs";
 import {
@@ -33,7 +34,7 @@ const authenticated = new Set([
   "GET /v1/account/activity", "POST /v1/developer/unlock", "GET /v1/developer/dashboard",
   "GET /v1/account", "DELETE /v1/account", "POST /v1/account/password", "DELETE /v1/session", "DELETE /v1/sessions",
   "POST /v1/auth/web-link",
-  "GET /v1/sync", "GET /v1/sync/library", "GET /v1/premium", "POST /v1/premium/trial", "POST /v1/patreon/connect", "POST /v1/patreon/disconnect",
+  "GET /v1/sync", "GET /v1/sync/library", "GET /v1/sync/spotify", "PUT /v1/sync/spotify", "GET /v1/premium", "POST /v1/premium/trial", "POST /v1/patreon/connect", "POST /v1/patreon/disconnect",
   "POST /v1/translate",
   "GET /v1/youtube", "POST /v1/youtube/connect", "POST /v1/youtube/disconnect", "GET /v1/youtube/playlists",
 ]);
@@ -174,6 +175,8 @@ async function route(request, env, context) {
   switch (path) {
     case "GET /v1/sync/library": return pullLibrary(env.DB, session.accountId);
     case "GET /v1/sync": return pullSync(url, env.DB, session.accountId);
+    case "GET /v1/sync/spotify": return pullSpotifyLinks(env.DB, session.accountId);
+    case "PUT /v1/sync/spotify": return writeSpotifyLinks(request, env.DB, session.accountId);
     case "GET /v1/account": return accountOverview(env, session);
     case "GET /v1/account/activity": return ownActivity(env, session.accountId);
     case "POST /v1/developer/unlock": return unlockDashboard(request, env, session);

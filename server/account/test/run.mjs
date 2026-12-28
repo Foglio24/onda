@@ -304,6 +304,47 @@ try {
   response = await call("GET", "/v1/sync/library", { bearer: token });
   check(response.data.record?.data?.playlists?.[0]?.title === "Mix" && response.data.record.revision === 2, "library pulled", response.data);
 
+  // The playlists that follow one on Spotify: apart from the library, so that an app that doesn't know them can't drop them.
+  const linkedID = randomUUID(), likedID = "5b07f1d0-5ea6-4a55-9b07-00000000004c";
+  const links = {
+    [linkedID]: { uri: "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M", name: "On the road", byLink: true, lastSync: 1_798_000_000.5,
+      rows: [["song one|artist", "dQw4w9WgXcQ"], ["song two|artist", null]] },
+    [likedID]: { uri: "spotify:collection:tracks", name: "", rows: [] },
+  };
+  const putLinks = (revision, data, operationId = randomUUID(), options = { bearer: token, origin: null }) =>
+    call("PUT", "/v1/sync/spotify", { ...options, body: { revision, operationId, data } });
+  response = await call("GET", "/v1/sync/spotify", { bearer: token });
+  check(response.status === 200 && response.data.record === null, "no Spotify links yet", response.data);
+  const operation = randomUUID();
+  response = await putLinks(0, { links }, operation);
+  check(response.status === 200 && response.data.revision === 1 && response.data.data.links[linkedID].rows.length === 2 &&
+    response.data.data.links[linkedID].rows[1][1] === null, "Spotify links pushed", response.data);
+  response = await putLinks(0, { links }, operation);
+  check(response.status === 200 && response.data.revision === 1, "the same push again changes nothing", response.data);
+  response = await putLinks(0, { links: {} });
+  check(response.status === 409 && response.data.current?.data.links[linkedID].name === "On the road", "stale Spotify links refused", response.data);
+  response = await putLinks(1, { links: { [linkedID]: links[linkedID] } });
+  check(response.status === 200 && response.data.revision === 2, "a link taken away", response.data);
+  response = await call("GET", "/v1/sync/spotify", { bearer: token });
+  check(response.data.record?.revision === 2 && Object.keys(response.data.record.data.links).join() === linkedID, "Spotify links pulled", response.data);
+  const one = links[linkedID];
+  for (const [what, bad] of [
+    ["an address that isn't Spotify's", { [linkedID]: { ...one, uri: "https://example.com" } }],
+    ["a key that isn't a playlist's", { nothing: one }],
+    ["a row that isn't one", { [linkedID]: { ...one, rows: [["song"]] } }],
+    ["a video that isn't one", { [linkedID]: { ...one, rows: [["song", "javascript:"]] } }],
+    ["a name too long", { [linkedID]: { ...one, name: "n".repeat(501) } }],
+    ["too many", Object.fromEntries(Array.from({ length: 1002 }, () => [randomUUID(), { ...one, rows: [] }]))],
+    ["a list", []],
+  ]) {
+    response = await putLinks(2, { links: bad });
+    check(response.status === 400 && response.data.error === "invalid_record", "Spotify links refused: " + what, response.data);
+  }
+  response = await call("GET", "/v1/sync/spotify", {});
+  check(response.status === 401, "Spotify links need an account", response.status);
+  response = await call("GET", "/v1/sync/library", { bearer: token });
+  check(response.data.record?.revision === 2, "the library is as it was", response.data);
+
   // A session in use is renewed past half its life.
   sql(`UPDATE sessions SET expires_at = strftime('%s', 'now') + 3600 WHERE account_id = '${accountId}'`);
   response = await call("GET", "/v1/account", { bearer: token });
@@ -608,8 +649,9 @@ try {
   const left = sql(`SELECT (SELECT COUNT(*) FROM sync_records WHERE account_id = '${accountId}') AS records,
     (SELECT COUNT(*) FROM sessions WHERE account_id = '${accountId}') AS sessions,
     (SELECT COUNT(*) FROM patreon_links WHERE account_id = '${accountId}') AS links,
-    (SELECT COUNT(*) FROM youtube_links WHERE account_id = '${accountId}') AS youtube`)[0];
-  check(left.records === 0 && left.sessions === 0 && left.links === 0 && left.youtube === 0, "nothing left behind", left);
+    (SELECT COUNT(*) FROM youtube_links WHERE account_id = '${accountId}') AS youtube,
+    (SELECT COUNT(*) FROM spotify_links WHERE account_id = '${accountId}') AS spotify`)[0];
+  check(left.records === 0 && left.sessions === 0 && left.links === 0 && left.youtube === 0 && left.spotify === 0, "nothing left behind", left);
   check(google.revoked.filter((revoked) => revoked === "refresh-1").length === 2, "deleting the account revokes YouTube's access", google.revoked);
 } catch (error) {
   crashed(error);
