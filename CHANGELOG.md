@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.55.4 (2026-12-28)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.9.
+
+## 1.53.9 (2026-12-28)
+
+### Fixed
+- **The cover is back on the iPhone's own player, for every song.** With iOS 27 the lock screen, Control Center, the Dynamic Island and the car's screen showed the first song's cover and then none, or not always: Seaglass told the iPhone the song first and its cover a moment later, when the iPhone had already stopped looking. Now the cover goes with the song, and one that doesn't arrive is asked for again.
+- **Wide covers fill their square on the car's screen**, instead of leaving bands above and below.
+
 ## 1.55.3 (2026-12-27)
 
 TestFlight's version (see 1.54.0) with everything new in 1.53.8.

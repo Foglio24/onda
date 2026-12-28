@@ -31,11 +31,11 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-26
+## 2. State on 2026-12-28
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.7 (build 140) for everyone since 2026-12-26 23:56 UTC, on TestFlight for the internal testers too; since 2026-12-27, on TestFlight only, 1.53.8 (142, with CarPlay) and 1.55.3 (143, with CarPlay). The next free build is 144 | `v1.53.7`, the repository's "Latest"; AltStore source at 1.53.7 / 140 | `main` (it holds 1.55.3; 1.53.8 is commit `3f21a69`) |
+| iPhone, iPad, Mac | 1.53.9 (build 144, with CarPlay on TestFlight) for everyone since 2026-12-28, on TestFlight for the internal testers too; 1.55.4 (145), on TestFlight only. The next free build is 146 | `v1.53.9`, the repository's "Latest"; AltStore source at 1.53.9 / 144 | `main` (it holds 1.55.4) |
 | Android | 0.18.3 (versionCode 30). Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.18.3` (not Latest) | `main`, `android/` |
 | Windows | 1.19.2 | `windows-v1.19.2` (not Latest) | branch **`windows`**, `windows/` |
 
@@ -54,7 +54,7 @@ premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se
    new entry), `main` to it, and `testflight.yml` again for 1.55.
 1.53.x doesn't have what 1.54 added: the quick-play widget (its one-touch starts are there since 1.53.8, for CarPlay), "Elimina account" and "Collega a Spotify".
 
-**1.54.0 is on TestFlight only (2026-12-24; now 1.55.3, for which all this holds).** The owner first wrote "non pubblicare nulla su github o altstore", then
+**1.54.0 is on TestFlight only (2026-12-24; now 1.55.4, for which all this holds).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
 la devo testare prima io", then "ok, carica la 1.54 su TestFlight dopo la 1.53.1". So `main` holds that line (TestFlight is
 uploaded from there, and the account page Apple looks at is deployed from there) but **nobody releases it**: no `build.yml`
@@ -220,7 +220,13 @@ without Google's permission): they know. Nothing gets hidden from Apple. AltStor
   forums), not proven, and on iOS 27 that page reads `SystemNowPlaying`, which this simulator doesn't have. **Ask the owner
   what the car shows**: ▶ or pause, the time, the mark on the row. To try again: commit `68345c5` (`Tools/CarTry`,
   `car-try.yml`). The car's window takes no touch until it is closed and opened again (I/O › External Displays).
-  Done after those two builds, for the next ones: wide covers fill their square (`CarMenu.filling`); 1.53.x needs it too.
+  Since 1.53.9 and 1.55.4 wide covers fill their square (`CarMenu.filling`).
+- **The cover on the system's player (2026-12-28).** The owner: after the first song, no cover on iOS's player nor in CarPlay. On iOS 27
+  (`SystemNowPlaying`) the song went out first and its cover a moment later, under the same content id. Now the cover goes with the
+  song: its name at once, and its picture is waited for by whoever draws it (`SystemCover`, `SystemPicture`); one that fails is
+  asked for again and goes out under another name. **Not
+  proven:** the reading of Apple's documentation and of our code, and the first version with that framework (1.53.6), all point there;
+  ask the owner whether the covers are back. The try on CI's simulated iPhone with iOS 27 is commit `120634c` (`Tools/CoverTry`).
 - **Set-up, done on 2026-12-24** (kept as the record; `APPLE_TEAM_ID` had to be a Secret, not a Variable):
   1. developer.apple.com/account → Certificates, Identifiers & Profiles → Identifiers: the App Group
      `group.com.onda.player`; the App IDs `com.onda.player` and `com.onda.player.widgets`, both with App Groups, set to
