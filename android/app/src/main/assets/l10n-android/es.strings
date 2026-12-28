@@ -108,3 +108,8 @@
 "Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "¿Entras en Spotify con Google, Apple o Facebook? Crea una contraseña en spotify.com con «¿Olvidaste tu contraseña?», usando el correo de esa cuenta, y vuelve aquí.";
 "Transizione saltata (%@)" = "Transición perdida (%@)";
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "La página de Spotify no se abre (%@). Comprueba la conexión e inténtalo de nuevo.";
+
+/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
+"Avvio rapido" = "Inicio rápido";
+"Radio" = "Radio";
+"Ultima playlist" = "Última playlist";

@@ -287,7 +287,7 @@ struct AutoMixDemoView: View {
 
     private var footnotes: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia.",
+            Label("I brani demo sono creati sul dispositivo: la prova funziona senza account, senza Premium e offline, e non entra nella cronologia.",
                   systemImage: "checkmark.seal")
             if model.player.resumesQueue {
                 Label("Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi.", systemImage: "pause.circle")
