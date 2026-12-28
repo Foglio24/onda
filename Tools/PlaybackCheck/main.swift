@@ -28,8 +28,43 @@ private struct PlaybackCheck {
         checks += 1
     }
 
+    /// The cover on the lock screen and in the car: each song goes out with its own from the start.
+    @MainActor
+    private static func checkCovers() {
+        var cover = SystemCover()
+        expect(cover.id == nil, "no song has no cover")
+        expect(cover.show("a.jpg"), "a new song's cover takes the place of the last one")
+        let first = cover.id
+        expect(first != nil, "the cover is announced with the song, before its picture is here")
+        expect(!cover.came() && cover.id == first, "the picture that comes answers what was announced")
+        expect(!cover.show("a.jpg") && cover.id == first, "the same picture stays, for the next song of the album too")
+
+        expect(cover.show("b.jpg"), "the next song's cover takes its place")
+        let second = cover.id
+        expect(second != nil && second != first, "another picture has another name")
+        cover.failed()
+        expect(cover.id == second, "a cover that failed isn't announced anew until its picture is here")
+        expect(cover.came(), "a picture that comes after a failure goes out again")
+        let retried = cover.id
+        expect(retried != nil && retried != second, "under another name: the system may keep the failure under the first")
+        expect(!cover.came() && cover.id == retried, "once")
+        cover.failed()
+        expect(!cover.show("b.jpg") && cover.id != retried && cover.id != second, "asked for again, it's announced under a new name")
+        expect(!cover.came(), "which the picture answers")
+
+        expect(cover.show(nil) && cover.id == nil, "a song without a cover has none, not the last one's")
+        expect(cover.show("a.jpg") && cover.id == first, "a picture seen before has the name the system knows it by")
+
+        var waits: [Double] = []
+        while let wait = SystemCover.wait(after: waits.count + 1) { waits.append(wait) }
+        expect(waits.count >= 3 && waits.count <= 6, "a cover is tried again a few times, not for ever")
+        expect(waits == waits.sorted() && waits[0] <= 3 && waits.reduce(0, +) >= 45,
+               "soon at first, then slower, for longer than a tunnel")
+    }
+
     @MainActor
     static func main() async {
+        checkCovers()
         let original = ["B", "B", "C"]
         expect(PlaybackQueueOrder.restoring(original: original, upcoming: ["C", "B", "B"], id: { $0 })
                == original, "shuffle must retain repeated queue entries")

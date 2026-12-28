@@ -3,6 +3,7 @@ import Foundation
 #if canImport(NowPlaying) && !targetEnvironment(macCatalyst)
 import NowPlaying
 import Observation
+import UIKit
 
 /// What iOS 27's NowPlaying framework reads to draw the lock screen and Dynamic Island player.
 /// On iOS 27 this replaces MPNowPlayingInfoCenter / MPRemoteCommandCenter entirely: Apple documents
@@ -39,16 +40,17 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
     var isEpisode = false
     var elapsed: TimeInterval = 0
     var timestamp = Date()
-    /// Encoded cover of the current song.
-    var artworkData: Data?
+    /// The current song's cover, given with the song: the system waits for its picture. One added to a song already
+    /// shown isn't looked at.
+    var cover: SystemPicture?
     var handlers: Handlers?
 
     var content: (any MediaContentRepresentable)? {
         guard !title.isEmpty else { return nil }
         var artwork: Artwork?
-        if let data = artworkData {
-            // The system caches artwork by id, so the id changes with the song.
-            artwork = Artwork(id: "\(contentID):artwork") { _ in try ArtworkRepresentation(data: data) }
+        if let cover {
+            // The system keeps pictures by this id (see `SystemCover`).
+            artwork = Artwork(id: cover.id) { _ in try ArtworkRepresentation(data: try await cover.data()) }
         }
         let length: MediaDuration = duration > 0 ? .finite(duration) : .continuous
         return GenericContent(id: contentID, title: title, subtitle: artist, type: .audio,
@@ -75,6 +77,17 @@ final class SeaglassMediaSessionModel: @MainActor MediaSessionRepresentable {
             .previous { handlers.previous() },
             .seekToPosition { handlers.seek($0) },
         ]
+    }
+}
+
+/// A cover on its way: whoever asks for it waits.
+struct SystemPicture: Sendable {
+    let id: String
+    let picture: Task<UIImage?, Never>
+
+    func data() async throws -> Data {
+        guard let data = await picture.value?.jpegData(compressionQuality: 0.85) else { throw URLError(.resourceUnavailable) }
+        return data
     }
 }
 

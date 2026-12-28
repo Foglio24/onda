@@ -13,23 +13,32 @@ struct LoadedArtwork {
 actor ArtworkLoader {
     static let shared = ArtworkLoader()
 
-    private let context = CIContext(options: [.workingColorSpace: NSNull()])
+    /// Drawn by the processor: songs change in the background too, where iOS doesn't let an app use the graphics chip.
+    private let context = CIContext(options: [.workingColorSpace: NSNull(), .useSoftwareRenderer: true])
+
+    /// Where a song's cover is: its file on the device, or YouTube's at full size.
+    nonisolated static func source(of track: Track) -> URL? { Storage.localArtwork(for: track) ?? track.largeArtworkURL }
+
+    /// A cover as it is, asked for once. Nil: no network, or not a picture.
+    nonisolated static func picture(at url: URL) async -> UIImage? {
+        if url.isFileURL { return (try? Data(contentsOf: url)).flatMap { UIImage(data: $0) } }
+        guard let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 20)) else { return nil }
+        return UIImage(data: data)
+    }
 
     func artwork(for track: Track) async -> LoadedArtwork? {
-        var data: Data?
-        if let local = Storage.localArtwork(for: track) {
-            data = try? Data(contentsOf: local)
-        } else if let remote = track.largeArtworkURL {
-            data = try? await URLSession.shared.data(from: remote).0
-        }
-        guard let data, let image = UIImage(data: data) else { return nil }
-        return LoadedArtwork(image: image, tint: tint(of: image), backdrop: backdrop(of: image))
+        guard let url = Self.source(of: track), let image = await Self.picture(at: url) else { return nil }
+        return look(of: image)
+    }
+
+    func look(of image: UIImage) -> LoadedArtwork {
+        LoadedArtwork(image: image, tint: tint(of: image), backdrop: backdrop(of: image))
     }
 
     /// The colour and the blurred copy of any cover (a page's), from a small copy of it.
     func look(of url: URL) async -> LoadedArtwork? {
         guard let image = await ImageCache.shared.image(for: url, pixels: 192) else { return nil }
-        return LoadedArtwork(image: image, tint: tint(of: image), backdrop: backdrop(of: image))
+        return look(of: image)
     }
 
     private func backdrop(of image: UIImage) -> UIImage? {

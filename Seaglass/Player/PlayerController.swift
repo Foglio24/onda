@@ -259,8 +259,11 @@ final class PlayerController: ObservableObject {
     /// (MPNowPlayingSession is not used: removing the player it was created with at the end of a
     /// crossfade crashed the app, and it didn't change which app owned the system player anyway.)
     private var systemNowPlayingBox: AnyObject?
-    /// Cover of the current song, encoded for the iOS 27 player.
-    private var currentArtworkData: Data?
+    /// The current song's cover as the iOS 27 player knows it: its name, given with the song, and its picture once here.
+    private var systemCover = SystemCover()
+    private var coverPicture: Task<UIImage?, Never>?
+    /// The song `systemCover` is of.
+    private var coverTrackID: String?
     private var playerCancellables = Set<AnyCancellable>()
     private var cancellables = Set<AnyCancellable>()
     private var itemStatus: AnyCancellable?
@@ -4291,27 +4294,46 @@ final class PlayerController: ObservableObject {
         }
     }
 
+    /// The system's player is told of the song before its cover is here (see `updateNowPlayingInfo`): on iOS 27 with the
+    /// cover's name already, as its picture is waited for (`SystemCover`); before that it's told again once it comes.
     private func loadArtwork(for track: Track) {
         artworkTask?.cancel()
-        nowPlayingArtwork = nil
-        currentArtworkData = nil
+        coverTrackID = track.id
+        let source = ArtworkLoader.source(of: track)
+        if systemCover.show(source?.absoluteString) { nowPlayingArtwork = nil }
+        guard let source else {
+            coverPicture = nil
+            return
+        }
+        var asked = Task { await ArtworkLoader.picture(at: source) }
+        coverPicture = asked
         artworkTask = Task {
-            guard let artwork = await ArtworkLoader.shared.artwork(for: track),
-                  !Task.isCancelled, self.current?.id == track.id else { return }
-            self.nowPlayingArtwork = Self.makeArtwork(artwork.image)
-            // The widgets' cover too (written with the next update below).
-            WidgetFeed.shared.artwork(artwork.image, for: track.id)
-            // Only the iOS 27 player takes the cover as data: don't re-encode it for nothing.
-            if self.systemNowPlayingBox != nil {
-                self.currentArtworkData = artwork.image.jpegData(compressionQuality: 0.85)
+            var picture = await asked.value
+            var failures = 0
+            while picture == nil {
+                guard !Task.isCancelled else { return }
+                systemCover.failed()
+                failures += 1
+                guard let wait = SystemCover.wait(after: failures) else { return }
+                try? await Task.sleep(for: .seconds(wait))
+                guard !Task.isCancelled else { return }
+                asked = Task { await ArtworkLoader.picture(at: source) }
+                picture = await asked.value
             }
-            self.backdrop = artwork.backdrop
+            guard !Task.isCancelled, let picture else { return }
+            if systemCover.came() { coverPicture = asked }
+            nowPlayingArtwork = Self.makeArtwork(picture)
+            // The widgets' cover too (written with the update below).
+            WidgetFeed.shared.artwork(picture, for: track.id)
+            updateNowPlayingInfo()
+            let artwork = await ArtworkLoader.shared.look(of: picture)
+            guard !Task.isCancelled else { return }
+            backdrop = artwork.backdrop
             if Preferences.dynamicColorsEnabled, let tint = artwork.tint {
-                self.artworkColor = Color(uiColor: tint)
+                artworkColor = Color(uiColor: tint)
             } else {
-                self.artworkColor = Self.defaultTint
+                artworkColor = Self.defaultTint
             }
-            self.updateNowPlayingInfo()
         }
     }
 
@@ -4770,6 +4792,8 @@ final class PlayerController: ObservableObject {
     }
 
     private func updateNowPlayingInfo() {
+        // Whatever changed the song: it isn't shown without its cover, nor with the last one's.
+        if let track = current, track.id != coverTrackID { loadArtwork(for: track) }
         // The widgets follow the same changes; they write only when what they show changes.
         WidgetFeed.shared.update(track: current, isPlaying: isPlaying)
         #if canImport(NowPlaying) && !targetEnvironment(macCatalyst)
@@ -4778,6 +4802,11 @@ final class PlayerController: ObservableObject {
             guard let track = current else {
                 model.title = ""
                 return
+            }
+            if let id = systemCover.id, let picture = coverPicture {
+                if model.cover?.id != id { model.cover = SystemPicture(id: id, picture: picture) }
+            } else if model.cover != nil {
+                model.cover = nil
             }
             model.contentID = track.id
             model.title = track.title
@@ -4788,7 +4817,6 @@ final class PlayerController: ObservableObject {
             model.isEpisode = track.isPodcastEpisode
             model.elapsed = progress.currentTime
             model.timestamp = .now
-            model.artworkData = currentArtworkData
             reportedPosition = (progress.currentTime, ProcessInfo.processInfo.systemUptime, model.isPlaying, Double(playbackRate))
             return
         }
