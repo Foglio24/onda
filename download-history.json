@@ -268,21 +268,33 @@
   },
   {
    "day": "2026-12-28",
-   "total": 1300,
+   "total": 1338,
    "platforms": {
-    "iphone": 789,
-    "mac": 142,
-    "android": 122,
-    "windows": 77
+    "iphone": 821,
+    "mac": 144,
+    "android": 125,
+    "windows": 78
    }
   }
  ],
  "releases": [
   {
+   "platform": "mac",
+   "version": "1.53.9",
+   "day": "2026-12-28",
+   "downloads": 2
+  },
+  {
+   "platform": "iphone",
+   "version": "1.53.9",
+   "day": "2026-12-28",
+   "downloads": 9
+  },
+  {
    "platform": "android",
    "version": "0.18.3",
    "day": "2026-12-27",
-   "downloads": 8
+   "downloads": 11
   },
   {
    "platform": "mac",
@@ -294,7 +306,7 @@
    "platform": "iphone",
    "version": "1.53.7",
    "day": "2026-12-26",
-   "downloads": 30
+   "downloads": 35
   },
   {
    "platform": "mac",
@@ -306,7 +318,7 @@
    "platform": "iphone",
    "version": "1.53.6",
    "day": "2026-12-26",
-   "downloads": 14
+   "downloads": 15
   },
   {
    "platform": "mac",
@@ -318,13 +330,13 @@
    "platform": "iphone",
    "version": "1.53.5",
    "day": "2026-12-26",
-   "downloads": 18
+   "downloads": 19
   },
   {
    "platform": "windows",
    "version": "1.19.2",
    "day": "2026-12-26",
-   "downloads": 1
+   "downloads": 2
   },
   {
    "platform": "windows",
@@ -384,7 +396,7 @@
    "platform": "iphone",
    "version": "1.53.4",
    "day": "2026-12-25",
-   "downloads": 20
+   "downloads": 21
   },
   {
    "platform": "mac",
@@ -396,7 +408,7 @@
    "platform": "iphone",
    "version": "1.53.3",
    "day": "2026-12-25",
-   "downloads": 10
+   "downloads": 11
   },
   {
    "platform": "windows",
@@ -438,25 +450,13 @@
    "platform": "iphone",
    "version": "1.53.2",
    "day": "2026-12-24",
-   "downloads": 28
+   "downloads": 29
   },
   {
    "platform": "mac",
    "version": "1.53.1",
    "day": "2026-12-24",
    "downloads": 1
-  },
-  {
-   "platform": "iphone",
-   "version": "1.53.1",
-   "day": "2026-12-24",
-   "downloads": 3
-  },
-  {
-   "platform": "mac",
-   "version": "1.53.0",
-   "day": "2026-12-23",
-   "downloads": 6
   }
  ]
 }
