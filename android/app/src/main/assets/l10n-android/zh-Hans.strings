@@ -108,8 +108,3 @@
 "Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "你用 Google、Apple 或 Facebook 登录 Spotify 吗？请在 spotify.com 上通过“忘记密码”创建密码（使用该帐户的邮箱），然后回到这里。";
 "Transizione saltata (%@)" = "错过过渡（%@）";
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "Spotify 页面打不开（%@）。请检查你的网络连接，然后重试。";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "快速播放";
-"Radio" = "电台";
-"Ultima playlist" = "上次的播放列表";

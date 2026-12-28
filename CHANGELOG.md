@@ -1,10 +1,18 @@
 # Changelog
 
+## 1.55.4 (2026-12-28)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.9.
+
 ## 1.53.9 (2026-12-28)
 
 ### Fixed
 - **The cover is back on the iPhone's own player, for every song.** With iOS 27 the lock screen, Control Center, the Dynamic Island and the car's screen showed the first song's cover and then none, or not always: Seaglass told the iPhone the song first and its cover a moment later, when the iPhone had already stopped looking. Now the cover goes with the song, and one that doesn't arrive is asked for again.
 - **Wide covers fill their square on the car's screen**, instead of leaving bands above and below.
+
+## 1.55.3 (2026-12-27)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.8.
 
 ## 1.53.8 (2026-12-27)
 
@@ -12,6 +20,34 @@ On TestFlight only: CarPlay works in the versions signed with Seaglass's own App
 
 ### Added
 - **Seaglass on the car's screen, with CarPlay.** Home has the quick starts (Preferiti in random order, the last playlist, a radio), the day's mixes, Scelti per te and the songs you listened to last; Playlist and Preferiti have your music, and every list can be played in random order. While a song plays you can like it with the heart, and "Coda" shows the songs that come next: touch one to go to it. No lyrics and nothing to type while you drive.
+
+## 1.55.2 (2026-12-26)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.7.
+
+## 1.55.1 (2026-12-26)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.6.
+
+## 1.55.0 (2026-12-26)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.5.
+
+- **Mac:** with Seaglass dark and the Mac light, the title and the buttons at the top of a sheet can be read: they stayed
+  as on a light one.
+
+## 1.54.0 (2026-12-24)
+
+### Added
+- **"Avvio rapido", a widget that starts the music with one tap**: Preferiti (in random order), Ultima playlist (the one you opened last) and Radio (from one of the last songs you listened to). It works with Seaglass closed, on the iPhone's and iPad's Home Screen. On an iPhone, iOS 26 shows it in the car too, among CarPlay's widgets, in cars with a touchscreen: add it in the iPhone's Impostazioni › Generali › CarPlay › your car.
+- **"Elimina account" in the app** (Impostazioni › Account): it opens the account's page where the deletion is confirmed.
+- **"Collega a Spotify"**, in the menu of a playlist that isn't linked and of Preferiti: choose the Spotify playlist it should follow, and it is kept in sync from then on. The songs already in it stay.
+
+### Fixed
+- **Playlists brought over by the account can be kept in sync with Spotify.** The link to Spotify stays on the device that imported the playlist, so on another device, or in TestFlight's app beside AltStore's, "Sincronizzata con Spotify" was missing and there was no way to turn it on. Now importing the playlist again links the one already there, told by its songs, instead of making a second copy.
+
+### Changed
+- **A version for TestFlight's public link**, made for Apple's review: it streams only, without saving music for offline listening, and has nothing to buy, with every feature open to everyone. The version on GitHub and AltStore stays complete, downloads and Premium included.
 
 ## 1.53.7 (2026-12-26)
 

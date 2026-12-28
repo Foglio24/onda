@@ -156,7 +156,7 @@ struct PlaylistMixView: View {
                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
             }
 
-            if !downloaded {
+            if !downloaded, Distribution.current.allowsDownloads {
                 Section {
                     VStack(spacing: 12) {
                         Text("Per modificare una transizione servono i due brani scaricati: vengono analizzati dai loro file, senza usare dati. Gli altri brani sono mixati mentre li ascolti, come fa AutoMix.")

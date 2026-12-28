@@ -108,8 +108,3 @@
 "Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "Google、Apple、Facebook で Spotify にログインしていますか？ spotify.com の「パスワードを忘れた」から、そのアカウントのメールアドレスでパスワードを作成し、ここに戻ってください。";
 "Transizione saltata (%@)" = "トランジションを逃しました（%@）";
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "Spotifyのページが開きません（%@）。接続を確認して、もう一度お試しください。";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "クイック再生";
-"Radio" = "ラジオ";
-"Ultima playlist" = "最後のプレイリスト";

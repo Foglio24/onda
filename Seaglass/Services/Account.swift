@@ -68,7 +68,8 @@ final class AccountService: ObservableObject {
     @Published private(set) var lastSync: Date?
     /// Shown under the sign-in button when signing in didn't work.
     @Published var signInError: String?
-    /// Whether Premium can be bought (the service says so): only then are its features locked.
+    /// Whether Premium can be bought (the service says so): only then are its features locked. Never in
+    /// TestFlight's version (`Distribution.sellsPremium`).
     @Published private(set) var premiumEnabled: Bool
     /// The free trial's days, for who has no account yet (0: none offered, or not known yet).
     @Published private(set) var trialDays = 0
@@ -91,25 +92,34 @@ final class AccountService: ObservableObject {
     /// The account page in the browser, already signed in: a link the service makes for this
     /// app's session, which works once within a minute. The plain page when it can't be had.
     func signedInPage(premium: Bool) async -> URL? {
-        await signedInPage(view: premium ? "premium" : "account", fallback: premium ? premiumURL : manageURL)
+        await signedInPage(view: premium ? "premium" : nil)
     }
 
-    /// The same for another part of the page ("youtube": linking a YouTube account).
-    func signedInPage(view: String) async -> URL? {
-        var components = manageURL.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
-        components?.queryItems = [URLQueryItem(name: "view", value: view)]
-        return await signedInPage(view: view, fallback: components?.url)
-    }
-
-    private func signedInPage(view: String, fallback page: URL?) async -> URL? {
+    /// The same for another part of the page ("youtube": linking a YouTube account, "delete": deleting
+    /// this one).
+    func signedInPage(view: String?) async -> URL? {
+        let page = page(view: view)
         guard isSignedIn, let token, let origin else { return page }
         struct Link: Decodable { var url: URL }
-        guard let body = try? JSONSerialization.data(withJSONObject: ["view": view]),
+        var request = Self.edition
+        request["view"] = view
+        guard let body = try? JSONSerialization.data(withJSONObject: request),
               let data = try? await send("v1/auth/web-link", method: "POST", body: body, token: token),
               let link = try? JSONDecoder().decode(Link.self, from: data),
               link.url.scheme == "https", link.url.host() == origin.host() else { return page }
         return link.url
     }
+
+    /// The page's address for one of its parts.
+    private func page(view: String?) -> URL? {
+        var items = Self.edition
+        items["view"] = view
+        guard let manageURL else { return nil }
+        return items.isEmpty ? manageURL : manageURL.appending(queryItems: items.map { URLQueryItem(name: $0.key, value: $0.value) })
+    }
+
+    /// What tells the page that this is TestFlight's version: it leaves Premium and Patreon out.
+    private static let edition: [String: String] = Distribution.current.sellsPremium ? [:] : ["edition": "testflight"]
 
     /// A new email to the support address.
     var supportURL: URL? {
@@ -119,17 +129,12 @@ final class AccountService: ObservableObject {
     }
 
     /// The account page's Premium section (after signing in there).
-    var premiumURL: URL? {
-        guard let manageURL else { return nil }
-        var components = URLComponents(url: manageURL, resolvingAgainstBaseURL: false)
-        components?.queryItems = [URLQueryItem(name: "view", value: "premium")]
-        return components?.url
-    }
+    var premiumURL: URL? { page(view: "premium") }
 
     /// Premium, as last confirmed by the service within the last 30 days (it works offline; a free
     /// trial's ends at its time).
     var hasPremium: Bool {
-        guard isSignedIn, details?.isPremium == true, let refreshedAt = state.refreshedAt else { return false }
+        guard Distribution.current.sellsPremium, isSignedIn, details?.isPremium == true, let refreshedAt = state.refreshedAt else { return false }
         return Date.now.timeIntervalSince(refreshedAt) < 30 * 86_400
     }
 
@@ -163,7 +168,7 @@ final class AccountService: ObservableObject {
         self.origin = origin
         state = stored
         isSignedIn = origin != nil && Keychain.get(Keys.token) != nil
-        premiumEnabled = origin != nil && stored.premiumEnabled == true
+        premiumEnabled = Distribution.current.sellsPremium && origin != nil && stored.premiumEnabled == true
         details = stored.details
         supportEmail = stored.supportEmail
         youtubeEnabled = origin != nil && stored.youtubeEnabled == true
@@ -195,6 +200,7 @@ final class AccountService: ObservableObject {
         var components = URLComponents(url: origin.appending(path: "v1/auth/start"), resolvingAgainstBaseURL: false)
         components?.queryItems = [URLQueryItem(name: "challenge", value: challenge), URLQueryItem(name: "state", value: requestState)]
         if newAccount { components?.queryItems?.append(URLQueryItem(name: "view", value: "register")) }
+        components?.queryItems?.append(contentsOf: Self.edition.map { URLQueryItem(name: $0.key, value: $0.value) })
         guard let url = components?.url else { return }
         do {
             let callback = try await session.authenticate(using: url, callbackURLScheme: Self.callbackScheme,
@@ -317,8 +323,8 @@ final class AccountService: ObservableObject {
         state.supportEmail = status.supportEmail
         state.youtubeEnabled = status.youtubeEnabled == true
         state.save()
-        premiumEnabled = status.premiumEnabled == true
-        trialDays = status.trialDays ?? 0
+        premiumEnabled = Distribution.current.sellsPremium && status.premiumEnabled == true
+        trialDays = premiumEnabled ? status.trialDays ?? 0 : 0
         supportEmail = status.supportEmail
         youtubeEnabled = status.youtubeEnabled == true
         enforcePremium()
