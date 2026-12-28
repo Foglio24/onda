@@ -503,6 +503,24 @@ let cutShort = long.prefix(131).enumerated().map { index, item in
 }
 expect(SpotifyLink.isCopy(cutShort, of: long), "a copy that an import left half empty is still a copy")
 
+// Albums, artists and podcasts are found on YouTube Music by name, and only when the names agree.
+expect(SpotifyMatch.baseTitle("Abbey Road (Remastered 2019)") == "Abbey Road" && SpotifyMatch.baseTitle("Abbey Road - Deluxe") == "Abbey Road",
+       "an album's edition is left out of its title")
+let albumCandidates = [(title: "Abbey Road", subtitle: "Album • Tribute Band • 2020"),
+                       (title: "Abbey Road (Super Deluxe Edition)", subtitle: "Album • The Beatles • 2019"),
+                       (title: "Abbey Road", subtitle: "Album • The Beatles • 1969")]
+expect(SpotifyMatch.album(title: "Abbey Road (Remastered 2019)", artists: ["The Beatles"], candidates: albumCandidates) == 1,
+       "the album by the same artist is found, edition aside, before another artist's")
+expect(SpotifyMatch.album(title: "Abbey Road", artists: ["Nobody Else"], candidates: albumCandidates) == nil,
+       "an album by another artist isn't taken")
+expect(SpotifyMatch.album(title: "Il disco", artists: [], candidates: [(title: "Il Disco", subtitle: "Album • 2001")]) == 0,
+       "without artists, the same title is enough")
+expect(SpotifyMatch.name("AC/DC", candidates: ["ACDC Tribute", "AC DC"]) == 1, "an artist is found by name, punctuation aside")
+expect(SpotifyMatch.name("Måneskin", candidates: ["Maneskin Cover Band"]) == nil, "a different artist isn't taken")
+expect(SpotifyMatch.name("Il podcast di Luca", candidates: ["Altro", "Il podcast di Luca - Radio"], allowContaining: true) == 1,
+       "a podcast is found when one name contains the other")
+expect(SpotifyMatch.name("Tg", candidates: ["Tg1 Mattina"], allowContaining: true) == nil, "a short podcast name doesn't match by containing")
+
 // The links kept in the account: they come back after a new installation, and only their user takes them away.
 let road = UUID(), party = UUID(), gone = UUID()
 func linkTo(_ uri: String, _ songs: [String], at time: Double?, byLink: Bool? = nil, error: String? = nil) -> SpotifyLink {
@@ -552,24 +570,6 @@ expect(strange.uploadable() == sent, "an address that isn't a playlist's isn't s
 var withoutSongs = later
 withoutSongs.rows = []
 expect(merged([road: roadLink], [road: roadLink], [road: withoutSongs]).local[road]?.rows == roadLink.rows, "and the ones known here stay")
-
-// Albums, artists and podcasts are found on YouTube Music by name, and only when the names agree.
-expect(SpotifyMatch.baseTitle("Abbey Road (Remastered 2019)") == "Abbey Road" && SpotifyMatch.baseTitle("Abbey Road - Deluxe") == "Abbey Road",
-       "an album's edition is left out of its title")
-let albumCandidates = [(title: "Abbey Road", subtitle: "Album • Tribute Band • 2020"),
-                       (title: "Abbey Road (Super Deluxe Edition)", subtitle: "Album • The Beatles • 2019"),
-                       (title: "Abbey Road", subtitle: "Album • The Beatles • 1969")]
-expect(SpotifyMatch.album(title: "Abbey Road (Remastered 2019)", artists: ["The Beatles"], candidates: albumCandidates) == 1,
-       "the album by the same artist is found, edition aside, before another artist's")
-expect(SpotifyMatch.album(title: "Abbey Road", artists: ["Nobody Else"], candidates: albumCandidates) == nil,
-       "an album by another artist isn't taken")
-expect(SpotifyMatch.album(title: "Il disco", artists: [], candidates: [(title: "Il Disco", subtitle: "Album • 2001")]) == 0,
-       "without artists, the same title is enough")
-expect(SpotifyMatch.name("AC/DC", candidates: ["ACDC Tribute", "AC DC"]) == 1, "an artist is found by name, punctuation aside")
-expect(SpotifyMatch.name("Måneskin", candidates: ["Maneskin Cover Band"]) == nil, "a different artist isn't taken")
-expect(SpotifyMatch.name("Il podcast di Luca", candidates: ["Altro", "Il podcast di Luca - Radio"], allowContaining: true) == 1,
-       "a podcast is found when one name contains the other")
-expect(SpotifyMatch.name("Tg", candidates: ["Tg1 Mattina"], allowContaining: true) == nil, "a short podcast name doesn't match by containing")
 
 if failures > 0 { print("\(failures) check(s) failed"); exit(1) }
 print("All Spotify import checks passed")
