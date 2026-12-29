@@ -278,9 +278,9 @@
   },
   {
    "day": "2026-12-29",
-   "total": 1364,
+   "total": 1389,
    "platforms": {
-    "iphone": 847,
+    "iphone": 872,
     "mac": 144,
     "android": 125,
     "windows": 78
@@ -298,7 +298,7 @@
    "platform": "iphone",
    "version": "1.53.9",
    "day": "2026-12-28",
-   "downloads": 15
+   "downloads": 20
   },
   {
    "platform": "android",
@@ -316,7 +316,7 @@
    "platform": "iphone",
    "version": "1.53.7",
    "day": "2026-12-26",
-   "downloads": 36
+   "downloads": 38
   },
   {
    "platform": "mac",
@@ -328,7 +328,7 @@
    "platform": "iphone",
    "version": "1.53.6",
    "day": "2026-12-26",
-   "downloads": 16
+   "downloads": 17
   },
   {
    "platform": "mac",
@@ -340,7 +340,7 @@
    "platform": "iphone",
    "version": "1.53.5",
    "day": "2026-12-26",
-   "downloads": 20
+   "downloads": 21
   },
   {
    "platform": "windows",
@@ -406,7 +406,7 @@
    "platform": "iphone",
    "version": "1.53.4",
    "day": "2026-12-25",
-   "downloads": 22
+   "downloads": 23
   },
   {
    "platform": "mac",
@@ -418,7 +418,7 @@
    "platform": "iphone",
    "version": "1.53.3",
    "day": "2026-12-25",
-   "downloads": 12
+   "downloads": 13
   },
   {
    "platform": "windows",
@@ -460,7 +460,7 @@
    "platform": "iphone",
    "version": "1.53.2",
    "day": "2026-12-24",
-   "downloads": 31
+   "downloads": 32
   },
   {
    "platform": "mac",
