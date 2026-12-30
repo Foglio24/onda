@@ -88,6 +88,7 @@ import com.onda.seaglass.ui.SolidCapsule
 import com.onda.seaglass.ui.Style
 import com.onda.seaglass.ui.coverShape
 import com.onda.seaglass.ui.styleShape
+import com.onda.seaglass.ui.titleWeight
 import com.onda.seaglass.ui.typing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
