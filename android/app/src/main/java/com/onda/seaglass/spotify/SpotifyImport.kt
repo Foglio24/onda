@@ -64,7 +64,7 @@ object SpotifyImport {
         if (job?.isActive == true || selected.isEmpty()) return
         val app = context.applicationContext
         run(Step.Importing(tr("Lettura delle playlist da Spotify…"), 0)) {
-            importAll(selected, Prefs.spotifyKeepInSync.value) { SpotifySession.connect(app, it) }
+            importAll(selected, Prefs.spotifyKeepInSync.value) { SpotifySession.connect(app, status = it) }
         }
     }
 
