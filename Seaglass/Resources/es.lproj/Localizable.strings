@@ -1378,3 +1378,5 @@
 "Eliminare il testo che hai scritto?" = "¿Eliminar la letra que has escrito?";
 "Cerca nelle impostazioni" = "Buscar en los ajustes";
 "Nessuna impostazione trovata" = "No se ha encontrado ningún ajuste";
+"Apri una stanza all'avvio" = "Abrir una sala al iniciar";
+"Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza." = "Cada vez que abres Seaglass se abre una sala: envía el enlace a quien quieras desde el reproductor. Mientras esté abierta, las canciones se suceden sin AutoMix ni fundido.";

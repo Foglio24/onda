@@ -34,6 +34,8 @@ class MainActivity : ComponentActivity() {
         ListenTogether.startNearby(this)
         askedFor = open(intent)
         allowScreenshots(launch.value)
+        // (Not when the system only makes the activity again.)
+        if (savedInstanceState == null) ListenTogether.appOpened()
         setContent { AppRoot(launch) }
         updateRequest(intent)
         // Once, so a new version can be announced (never in CI's screenshot scenes).

@@ -1378,3 +1378,5 @@
 "Eliminare il testo che hai scritto?" = "自分で書いた歌詞を削除しますか？";
 "Cerca nelle impostazioni" = "設定を検索";
 "Nessuna impostazione trovata" = "設定が見つかりません";
+"Apri una stanza all'avvio" = "起動時にルームを開く";
+"Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza." = "Seaglass を開くたびにルームが開きます。プレーヤーから好きな人にリンクを送れます。ルームが開いている間、曲は AutoMix もクロスフェードもなしで続きます。";

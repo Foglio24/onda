@@ -8,6 +8,7 @@
 - **The songs you recognized, in a list**, under the button of "Riconosci un brano": open one again, take it out, or clear them all. The list stays on your phone.
 - **Write or correct a song's lyrics**, from "Fonte del testo". Change the words and the timing stays; or paste lyrics with their own timing (.lrc). Your version stays on this phone, and you can go back to another at any time.
 - **Search in the settings.** Type "bassi" or "AutoMix", and go straight to that setting.
+- **A room at every launch, if you like.** Impostazioni › Riproduzione › "Apri una stanza all'avvio" (off until you turn it on) opens a room of Ascolta insieme each time you open Seaglass, ready for the link to be sent. While a room is open the songs follow one another without AutoMix or a crossfade, as in any room.
 
 ## 0.19.0 (2026-12-30)
 

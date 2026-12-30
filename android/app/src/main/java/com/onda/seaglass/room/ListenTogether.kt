@@ -6,12 +6,14 @@ import com.onda.seaglass.account.Account
 import com.onda.seaglass.cast.GoogleCast
 import com.onda.seaglass.core.Http
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.Network
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlayerController
 import com.onda.seaglass.playback.RoomDeck
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -53,6 +55,7 @@ object ListenTogether {
 
     /** The player ends, and with it the room: nobody would hear it. */
     fun detach() {
+        atLaunch.playerEnded()
         leave()
         deck = null
     }
@@ -114,7 +117,51 @@ object ListenTogether {
     fun appInFront(inFront: Boolean) {
         if (inFront) nearby?.glance() else nearby?.away()
         room.appInFront(inFront)
+        this.inFront = inFront
+        if (inFront) openAtLaunch()
     }
+
+    // MARK: At launch
+
+    /** "Apri una stanza all'avvio". */
+    private val atLaunch = RoomAtLaunch()
+    private var inFront = false
+    private var watching: Job? = null
+
+    /** The app was opened, not only brought back to the screen. */
+    fun appOpened() = atLaunch.appOpened()
+
+    /** The end of a room nobody asked for isn't said, and another takes its place. */
+    private fun watch() {
+        if (watching != null) return
+        watching = scope.launch {
+            var last: RoomInfo? = null
+            state.collect { now ->
+                val before = last
+                last = now.info
+                val why = now.end ?: return@collect
+                val alone = before?.people?.none { it.here && it.id != before.me } ?: true
+                if (!atLaunch.ended(why, alone)) return@collect
+                room.forget()
+                // (Without a connection the next one waits for the app to come back to the screen.)
+                if (why != RoomEnd.OFFLINE && inFront) openAtLaunch()
+            }
+        }
+    }
+
+    private fun openAtLaunch() {
+        if (!atLaunch.isDue) return
+        watch()
+        scope.launch {
+            PlayerController.connected()
+            val busy = inRoom || state.value.entering || invitation.value != null
+            val cast = GoogleCast.inUse || GoogleCast.state.value.connecting != null
+            if (atLaunch.opens(Prefs.roomAtLaunch.value, busy, canOpen = Network.isOnline && !cast)) room.open(name.ifBlank { UNNAMED })
+        }
+    }
+
+    /** Who the others see when no name was ever typed. */
+    const val UNNAMED = "Android"
 
     /** The page with the list is open; also once a permission has been answered. */
     fun watchNearby(open: Boolean) {
@@ -143,6 +190,7 @@ object ListenTogether {
     /** A room moves the player, which starts with its service. */
     private fun withPlayer(name: String, enter: () -> Unit) {
         Prefs.roomName.set(name.trim())
+        atLaunch.choseRoom()
         scope.launch {
             PlayerController.connected()
             // From a Google Cast device the music comes back to the phone: the room moves the phone's own player.

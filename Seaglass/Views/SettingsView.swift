@@ -200,7 +200,7 @@ private enum SettingsPlace: CaseIterable {
     }
 
     /// Its settings, but for those this device or this version of the app doesn't have.
-    var settings: [String] {
+    @MainActor var settings: [String] {
         let isMac = ProcessInfo.processInfo.isMacCatalystApp
         let downloads = Distribution.current.allowsDownloads
         switch self {
@@ -222,7 +222,7 @@ private enum SettingsPlace: CaseIterable {
                 String(localized: "Mix armonico"), String(localized: "Tieni l'album intero"), String(localized: "Avanti"),
                 String(localized: "Segna il mix sulla barra"), String(localized: "Radio automatica"), String(localized: "Salta le compilation lunghe"),
                 String(localized: "Pausa quando il volume è a zero"), String(localized: "Nuove uscite"),
-            ]
+            ] + (isMac || !AccountService.shared.isAvailable ? [] : [String(localized: "Apri una stanza all'avvio")])
         case .mixLab:
             return [
                 String(localized: "Passaggio dei bassi"), String(localized: "Voci pulite"), String(localized: "Coda d'eco"),
@@ -898,6 +898,8 @@ private struct PlaybackSettingsView: View {
                 }
             }
 
+            if account.isAvailable, ListenTogether.canOpenAtLaunch { RoomAtLaunchSection() }
+
             Section {
                 Toggle(isOn: $player.autoRadio) {
                     Label("Radio automatica", systemImage: "infinity")
@@ -954,6 +956,37 @@ private struct PlaybackSettingsView: View {
         }
         .settingsPage("Riproduzione")
         .premiumPaywall($paywall)
+    }
+}
+
+/// "Apri una stanza all'avvio", and the name the others see in it.
+private struct RoomAtLaunchSection: View {
+    @AppStorage(Preferences.roomAtLaunch) private var isOn = false
+    @State private var name = ListenTogether.shared.name
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $isOn) {
+                Label("Apri una stanza all'avvio", systemImage: "person.2")
+            }
+            if isOn {
+                LabeledContent("Il tuo nome") {
+                    TextField(ListenTogether.shared.unnamed, text: $name)
+                        .multilineTextAlignment(.trailing)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .onChange(of: name) { _, text in
+                            if text.count > RoomMessages.nameLimit { name = String(text.prefix(RoomMessages.nameLimit)) }
+                            ListenTogether.shared.keep(name)
+                        }
+                }
+            }
+        } header: {
+            Text("Ascolta insieme")
+        } footer: {
+            Text("Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza.")
+        }
     }
 }
 

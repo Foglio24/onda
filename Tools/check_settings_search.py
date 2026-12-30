@@ -41,7 +41,7 @@ shown = set(re.findall(r'(?:Label|Toggle|Picker|LabeledContent)\("([^"\\]+)"', p
 compare("iPhone", listed, shown, rest, {
     # Not settings: what is connected, an account's state, a slider's own name.
     "Auto collegata", "Dispositivo collegato", "È un'auto", "Cuffie collegate", "Ampiezza", "Account", "Scrobble in attesa", "Ascolti in attesa",
-    "Mix Lab",
+    "Mix Lab", "Il tuo nome",
 })
 
 # Android.

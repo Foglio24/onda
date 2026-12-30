@@ -219,6 +219,7 @@ private fun settingsPlaces(): List<Triple<String, String, List<String>>> = listO
             tr("Transizioni"), tr("AutoMix"), tr("Dissolvenza incrociata"), tr("Durata della dissolvenza"), tr("Variazione di tempo"), tr("Durata del mix"),
             tr("Passaggio dei bassi"), tr("Segna il mix sulla barra"), tr("Radio automatica"), tr("Mischia persistente"), tr("Salta le compilation lunghe"),
             tr("Pausa quando il volume è a zero"), tr("Ferma la musica quando chiudi l'app"), tr("Vibrazione a tempo"), tr("Nuove uscite"),
+            tr("Apri una stanza all'avvio"),
         ),
     ),
     Triple("settings/hidden-artists", tr("Artisti nascosti"), emptyList()),
@@ -246,7 +247,7 @@ private fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         query, onChange, Modifier.fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text(tr("Cerca nelle impostazioni"), maxLines = 1) },
         leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true, shape = CircleShape,
-        trailingIcon = if (query.isEmpty()) null else ({ IconButton({ onChange("") }) { Icon(Icons.Rounded.Close, tr("Cancella")) } }),
+        trailingIcon = if (query.isEmpty()) null else ({ IconButton({ onChange("") }) { Icon(Icons.Rounded.Close, tr("Svuota")) } }),
     )
 }
 
@@ -632,6 +633,22 @@ private fun PlaybackSettings() {
         val mark by Prefs.transitionMark.flow.collectAsStateWithLifecycle()
         Group(footer = tr("Quando si avvicina, la barra di avanzamento del player mostra dove avverrà il mix.")) {
             ToggleRow(tr("Segna il mix sulla barra"), mark) { Prefs.transitionMark.set(it) }
+        }
+    }
+    val roomAtLaunch by Prefs.roomAtLaunch.flow.collectAsStateWithLifecycle()
+    Group(
+        tr("Ascolta insieme"),
+        footer = tr("Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza."),
+    ) {
+        ToggleRow(tr("Apri una stanza all'avvio"), roomAtLaunch) { Prefs.roomAtLaunch.set(it) }
+        if (roomAtLaunch) {
+            var name by rememberSaveable { mutableStateOf(ListenTogether.name) }
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                NameField(name) {
+                    name = it
+                    Prefs.roomName.set(it.trim())
+                }
+            }
         }
     }
     Group(footer = tr("Quando la coda finisce, continua con brani simili.")) {

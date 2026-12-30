@@ -58,6 +58,11 @@ the choice's id is `own`); search in Settings (`SettingsSearch`): **a new settin
 `Tools/check_settings_search.py` and Windows' SettingsSearchTest fail when one is missing. The Kotlin files of the same name are the same on
 Android and Windows.
 
+**A room at launch (2026-12-30, in round two's versions).** The owner: "l'impostazione che la jam si possa attivare in automatico
+all'avvio dell'app … solo android e ios": not on Windows, and hidden on the Mac. `RoomAtLaunch` (Swift and Kotlin, same cases in
+`Tools/RoomCheck/AtLaunch.swift` and `RoomAtLaunchTest.kt`) decides; `ListenTogether.openAtLaunch` opens. In a room there is no AutoMix
+or crossfade, also with nobody else in it: whoever turns this on never hears them, and the setting says so. Not tried on a device.
+
 **"On Android AutoMix always crossfades" (2026-12-30).** Premium is on sale (`/v1/status`: `premiumEnabled`), and without it
 `Transitions.mode()` makes AutoMix a crossfade, for every song; the settings page showed AutoMix chosen all the same. CI never saw it:
 its scenes set `Account.screenshots`, which unlocks everything. `SongTransition.playing()` is now the one rule for the player and

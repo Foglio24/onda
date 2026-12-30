@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import UIKit
 
 /// "Ascolta insieme" in this app: the room, joined to the player. In a room the player's buttons go through here
 /// (`takes`), the app's as the lock screen's and the headphones': on a guest's device they ask the holder's app,
@@ -31,6 +32,9 @@ final class ListenTogether: ObservableObject {
     }
 
     private var justOpened = false
+    /// "Apri una stanza all'avvio".
+    private var atLaunch = RoomAtLaunch()
+    private var isInFront = false
     private let nearby: Nearby
     private var noticeTask: Task<Void, Never>?
     private var watching: Set<AnyCancellable> = []
@@ -51,9 +55,18 @@ final class ListenTogether: ObservableObject {
     /// The room as it is now; why it ended is said once, wherever the user is.
     private func tell(_ new: RoomState) {
         let ended = new.end != nil && new.end != state.end
+        let alone = state.info.map { info in !info.people.contains { $0.here && $0.id != info.me } } ?? true
         state = new
         updateNearby()
-        guard ended else { return }
+        guard ended, let why = new.end else { return }
+        if atLaunch.ended(why, alone: alone) {
+            // (Once the room has finished telling its end. Without a connection the next one waits for the app to come back.)
+            Task {
+                self.forget()
+                if why != .offline { self.openAtLaunch() }
+            }
+            return
+        }
         Task {
             guard self.pagesOpen == 0, let message = self.state.end?.message else { return }
             self.say(message)
@@ -85,7 +98,30 @@ final class ListenTogether: ObservableObject {
     func appIsInFront(_ inFront: Bool) {
         if inFront { nearby.glance() } else { nearby.away() }
         room.appIsInFront(inFront)
+        isInFront = inFront
+        if inFront { openAtLaunch() }
     }
+
+    // MARK: At launch
+
+    /// "Apri una stanza all'avvio", on iPhone and iPad: a Mac's app stays open for days.
+    static let canOpenAtLaunch = !ProcessInfo.processInfo.isMacCatalystApp
+
+    private func openAtLaunch() {
+        guard atLaunch.isDue else { return }
+        Task {
+            // A room's link that opened the app is given to it a moment later: the question it asks comes first.
+            try? await Task.sleep(for: .seconds(1))
+            guard self.isInFront else { return }
+            let isOn = Self.canOpenAtLaunch && UserDefaults.standard.bool(forKey: Preferences.roomAtLaunch) && AccountService.shared.origin != nil
+            let isBusy = self.inRoom || self.state.entering || self.invitation != nil
+            guard self.atLaunch.opens(isOn: isOn, isBusy: isBusy, canOpen: !NetworkMonitor.shared.isOffline) else { return }
+            self.room.open(name: self.name.isEmpty ? self.unnamed : self.name)
+        }
+    }
+
+    /// Who the others see when no name was ever typed: "iPhone" or "iPad".
+    var unnamed: String { UIDevice.current.model }
 
     /// A room next door, chosen or come up by itself (once: it's not offered again): as with a link, the question comes first.
     func enter(_ room: NearbyRoom) {
@@ -103,6 +139,7 @@ final class ListenTogether: ObservableObject {
 
     func open(name: String) {
         keep(name)
+        atLaunch.choseRoom()
         justOpened = true
         room.open(name: name)
     }
@@ -116,13 +153,14 @@ final class ListenTogether: ObservableObject {
     /// `listens`: the music is heard here too; otherwise only on the device of who holds the room.
     func join(_ code: String, name: String, listens: Bool = true) {
         keep(name)
+        atLaunch.choseRoom()
         justOpened = false
         room.join(code, name: name, listens: listens)
     }
 
     func setListens(_ listens: Bool) { room.setListens(listens) }
 
-    private func keep(_ name: String) {
+    func keep(_ name: String) {
         UserDefaults.standard.set(name.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Preferences.roomName)
     }
 

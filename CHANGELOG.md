@@ -12,6 +12,7 @@ TestFlight's version (see 1.54.0) with everything new in 1.53.11, but for the do
 - **The songs you recognized, in a list**, under the button of "Riconosci un brano": open one again, take it out, or clear them all. The list stays on your device.
 - **Write or correct a song's lyrics**, from "Fonte del testo". Change the words and the timing stays; or paste lyrics with their own timing (.lrc). Your version stays on this device, and you can go back to another at any time.
 - **Search in the settings.** Type "bassi" or "AutoMix", and go straight to that setting.
+- **A room at every launch, if you like.** Impostazioni › Riproduzione › "Apri una stanza all'avvio" (off until you turn it on) opens a room of Ascolta insieme each time you open Seaglass, ready for the link to be sent (iPhone and iPad). While a room is open the songs follow one another without AutoMix or a crossfade, as in any room.
 
 ## 1.55.5 (2026-12-30)
 

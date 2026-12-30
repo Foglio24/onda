@@ -282,6 +282,8 @@ enum Preferences {
     static let pauseAtZeroVolume = "playback.pauseAtZeroVolume"
     /// The name typed last for a room (see `ListenTogether`).
     static let roomName = "room.name"
+    /// "Apri una stanza all'avvio" (see `RoomAtLaunch`): off until the user turns it on.
+    static let roomAtLaunch = "room.atLaunch"
     /// "Dispositivi vicini" (see `Nearby`): off until the user turns it on.
     static let roomNearby = "room.nearby"
     /// "Salva i brani che ascolti": downloaded once really listened to (see `HeardSongs`).

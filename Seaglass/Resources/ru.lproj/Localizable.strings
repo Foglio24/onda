@@ -1378,3 +1378,5 @@
 "Eliminare il testo che hai scritto?" = "Удалить написанный вами текст?";
 "Cerca nelle impostazioni" = "Поиск в настройках";
 "Nessuna impostazione trovata" = "Настройки не найдены";
+"Apri una stanza all'avvio" = "Открывать комнату при запуске";
+"Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza." = "При каждом открытии Seaglass открывается комната: отправьте ссылку из плеера кому хотите. Пока она открыта, песни идут одна за другой без AutoMix и плавного перехода.";

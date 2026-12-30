@@ -1378,3 +1378,5 @@
 "Eliminare il testo che hai scritto?" = "Den Songtext löschen, den du geschrieben hast?";
 "Cerca nelle impostazioni" = "Einstellungen durchsuchen";
 "Nessuna impostazione trovata" = "Keine Einstellungen gefunden";
+"Apri una stanza all'avvio" = "Raum beim Start öffnen";
+"Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza." = "Jedes Mal, wenn du Seaglass öffnest, öffnet sich ein Raum: Schick den Link aus dem Player, an wen du willst. Solange er offen ist, folgen die Titel ohne AutoMix und ohne Überblenden aufeinander.";
