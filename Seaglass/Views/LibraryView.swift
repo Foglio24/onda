@@ -691,8 +691,9 @@ struct LibraryView: View {
                         PlaylistArtwork(playlist: playlist, cornerRadius: 4)
                     }
                 }
+                // Recent order can differ from storage order. Confirm the very playlist shown in this row.
+                .swipeActions { deleteButton(playlist) }
             }
-            .onDelete { library.deletePlaylists(atOffsets: $0) }
         }
     }
 

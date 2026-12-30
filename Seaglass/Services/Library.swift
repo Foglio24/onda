@@ -180,12 +180,6 @@ final class Library: ObservableObject {
         savePlaylists()
     }
 
-    func deletePlaylists(atOffsets offsets: IndexSet) {
-        for position in offsets { Self.deleteFile(playlists[position].customCoverURL) }
-        playlists.remove(atOffsets: offsets)
-        savePlaylists()
-    }
-
     /// Saves a photo as the playlist cover, resized to at most 1200 px.
     func setCover(_ imageData: Data, for id: UUID) {
         guard let image = UIImage(data: imageData) else { return }

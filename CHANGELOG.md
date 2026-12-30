@@ -6,6 +6,9 @@ TestFlight's version (see 1.54.0) with everything new in 1.53.11, but for the do
 
 ## 1.53.11 (2026-12-30)
 
+### Fixed
+- **Deleting a playlist from Recents** now asks for confirmation by name and removes the selected playlist even when its position in the library has changed.
+
 ### Added
 - **New songs download by themselves.** A song added to a playlist that is all on your device (by you, from another device, or by Spotify's sync) downloads on its own, on a connection that isn't metered and while there is room. The playlist's menu, or Preferiti's, has the switch, "Scarica i nuovi brani"; a song you delete isn't downloaded again.
 - **Listening statistics.** From the recap of your month: how much you listened each day, at what times, and on which days of the week. Touch a day to see its songs. All worked out on your device.
