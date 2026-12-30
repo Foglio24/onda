@@ -98,6 +98,8 @@ object Lyrics {
     private const val SAME_LENGTH = 4.0
 
     suspend fun lyrics(track: Track): LyricsState {
+        // Talk has none: a search by its title could only find some song's.
+        if (track.isPodcastEpisode) return LyricsState.Unavailable
         // The user's own come first, unless another version was picked after them.
         if ((Prefs.lyricsChoice(track.videoId) ?: LyricsVersion.OWN) == LyricsVersion.OWN) withContext(Dispatchers.IO) { own(track) }?.let { return it.state }
         val kept = withContext(Dispatchers.IO) { saved?.load(track.videoId) }

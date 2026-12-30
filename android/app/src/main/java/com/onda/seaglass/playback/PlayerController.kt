@@ -12,6 +12,8 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.PodcastEpisode
+import com.onda.seaglass.data.PodcastLibrary
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.Recommendations
 import com.onda.seaglass.model.Track
@@ -276,7 +278,7 @@ object PlayerController {
         // In someone else's room theirs goes on from it.
         if (ListenTogether.follows) return
         // The phone's own songs aren't on YouTube: no radio after them.
-        if (com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)) return
+        if (com.onda.seaglass.data.LocalMusic.isLocal(track.videoId) || track.isPodcastEpisode) return
         PlaybackEvents.radioLoading.value = true
         scope.launch {
             val radio = runCatching { InnerTube.radio(track.videoId) }.getOrDefault(emptyList())
@@ -373,6 +375,26 @@ object PlayerController {
     fun previous() = withController { if (!ListenTogether.takes(RoomAsk.Previous)) it.seekToPrevious() }
 
     fun seek(positionMs: Long) = withController { if (!ListenTogether.takes(RoomAsk.Seek(positionMs / 1000.0))) it.seekTo(positionMs) }
+
+    /** Plays an episode from where it was left (see [EpisodePlayback]), without a radio after. */
+    fun playEpisode(episode: PodcastEpisode) {
+        // The exact length, once known: the lists round it to the minute.
+        val length = PodcastLibrary.state.value.progress[episode.videoId]?.length
+        PodcastLibrary.played(episode)
+        play(listOf(episode.track.copy(duration = length)), source = episode.showTitle)
+    }
+
+    /** Back or forward within the episode. */
+    fun skipBack() = seek((positionMs - EpisodePlayback.BACK_MS).coerceAtLeast(0))
+    fun skipForward() {
+        val end = state.value.durationMs
+        val to = positionMs + EpisodePlayback.FORWARD_MS
+        seek(if (end > 1_000) to.coerceAtMost(end - 1_000) else to)
+    }
+
+    fun setEpisodeSpeed(speed: Float) {
+        if (!ListenTogether.forbids(always = true)) Prefs.episodeSpeed.set(speed)
+    }
 
     fun skipTo(index: Int) = withController { player ->
         if (!taken(player, index) { RoomAsk.Jump(index, it) }) skip(player, index)

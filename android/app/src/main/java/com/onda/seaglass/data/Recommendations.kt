@@ -54,6 +54,8 @@ object Recommendations {
             val playlists = Library.playlists.value
             val downloads = Downloads.items.value.values.filter { it.isComplete }.sortedByDescending { it.started }.map { it.track }
             val hidden = HiddenArtists.names.value
+            // (A podcast's episodes say nothing of the music one likes.)
+            fun songs(tracks: List<com.onda.seaglass.model.Track>) = HiddenArtists.keep(tracks.filterNot { it.isPodcastEpisode })
             val key = listOf(
                 today, events.size, events.lastOrNull()?.let { "${it.videoId}${it.skipped}" }, history.firstOrNull()?.videoId, history.size,
                 liked.firstOrNull()?.videoId, liked.size, downloads.size, playlists.sumOf { it.tracks.size },
@@ -62,8 +64,7 @@ object Recommendations {
             cachedProfile?.let { (cachedKey, profile) -> if (cachedKey == key) return profile }
             // Artists the user doesn't want suggested count for nothing: no mixes, seeds or favourites of theirs.
             val profile = TasteProfile(
-                events.filterNot { HiddenArtists.isHidden(it.artist) }, HiddenArtists.keep(history), HiddenArtists.keep(liked),
-                playlists.map { HiddenArtists.keep(it.tracks) }, HiddenArtists.keep(downloads),
+                events.filterNot { HiddenArtists.isHidden(it.artist) }, songs(history), songs(liked), playlists.map { songs(it.tracks) }, songs(downloads),
             )
             cachedProfile = key to profile
             return profile

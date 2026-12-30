@@ -76,7 +76,7 @@ fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
             .setArtworkUri(largeArtwork?.let(Uri::parse))
             .setIsPlayable(true)
             .setIsBrowsable(false)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+            .setMediaType(if (isPodcastEpisode) MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE else MediaMetadata.MEDIA_TYPE_MUSIC)
             .setExtras(Bundle().apply { putString(TRACK_KEY, toJson().toString()) })
             .build(),
     )
@@ -118,6 +118,7 @@ class PlaybackService : MediaLibraryService() {
     private var own: ExoPlayer? = null
     private var castAwake: CastAwake? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val episodes = EpisodePlayback(scope) { player }
     private var extending = false
     private var retried: String? = null
     /** Songs that failed in a row: after a few, playback stops instead of running through the queue. */
@@ -143,6 +144,8 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             // The phone's volume, for "Pausa quando il volume è a zero".
             .setDeviceVolumeControlEnabled(true)
+            .setSeekBackIncrementMs(EpisodePlayback.BACK_MS)
+            .setSeekForwardIncrementMs(EpisodePlayback.FORWARD_MS)
             .build()
         this.player = player
         own = player
@@ -167,6 +170,7 @@ class PlaybackService : MediaLibraryService() {
             this, player, mainFilter, scope, gainOf = ::gainOf,
             allowed = {
                 this@PlaybackService.player !is CastDeck && !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF && PlaybackTempo.effective() == 0.0 && !ListenTogether.inRoom &&
+                    !player.involvesEpisode() &&
                     !SleepTimer.atSongEnd.value && transitions?.volumes?.quiet == 1f
             },
         ).also { it.start() }
@@ -186,9 +190,13 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             val premium = combine(Account.signedIn, Account.details, Account.premiumEnabled) { _, _, _ -> Account.unlocks() }
             val together = ListenTogether.state.map { it.info != null }.distinctUntilChanged()
+            // An episode's speed is its own, and the voice keeps its pitch.
+            val talk = combine(episodes.playing, Prefs.episodeSpeed.flow, BitPerfect.status, together) { isEpisode, speed, bitPerfect, inRoom ->
+                if (!isEpisode) null else if (inRoom || bitPerfect is BitPerfect.Status.Active) 0.0 else speed - 1.0
+            }
             combine(Prefs.tempo, Prefs.keyLock.flow, BitPerfect.status, premium, together) { tempo, keyLock, bitPerfect, unlocked, inRoom ->
                 (if (unlocked && !inRoom && bitPerfect !is BitPerfect.Status.Active) tempo else 0.0) to keyLock
-            }.distinctUntilChanged().collect { (tempo, keyLock) ->
+            }.combine(talk) { song, episode -> if (episode != null) episode to true else song }.distinctUntilChanged().collect { (tempo, keyLock) ->
                 if (tempo != 0.0) transitions?.stop()
                 val speed = (1 + tempo).toFloat()
                 player.playbackParameters = PlaybackParameters(speed, if (keyLock) 1f else speed)
@@ -235,6 +243,9 @@ class PlaybackService : MediaLibraryService() {
         session = MediaLibrarySession.Builder(this, RoomPlayer(player), LibraryCallback(scope, CarLibrary.app))
             .setSessionActivity(open)
             .build()
+        scope.launch {
+            episodes.playing.collect { session?.setMediaButtonPreferences(if (it) EpisodePlayback.buttons() else emptyList()) }
+        }
         // The car's pages follow the library (nobody is told when no car is looking).
         scope.launch {
             val downloaded = com.onda.seaglass.data.Downloads.items.map { items -> items.values.count { it.isComplete } }.distinctUntilChanged()
@@ -288,11 +299,13 @@ class PlaybackService : MediaLibraryService() {
         private fun hand(to: Player, moving: () -> Unit) {
             player?.removeListener(listener)
             ListeningLog.playing(false)
+            episodes.playing(false)
             moving()
             player = to
             to.addListener(listener)
             session?.player = RoomPlayer(to)
             ListeningLog.playing(to.isPlaying)
+            episodes.playing(to.isPlaying)
             noteMusic()
             saveResumeState()
             // (A song that can't be played there is refused at once, before anyone listens.)
@@ -369,6 +382,7 @@ class PlaybackService : MediaLibraryService() {
         castAwake = null
         ListeningLog.close()
         ListeningLog.save()
+        episodes.playing(false)
         Streams.onLoudness = null
         transitions?.release()
         Karaoke.detach()
@@ -396,19 +410,29 @@ class PlaybackService : MediaLibraryService() {
             // A room's song that isn't heard here isn't one of this phone's listens.
             if (ListenTogether.silent) {
                 ListeningLog.close()
+                episodes.began(null)
                 return saveResumeState()
             }
-            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) mediaItem?.toTrack()?.let(Library::recordPlay)
+            episodes.began(mediaItem)
+            // An episode isn't music: not in the history, the statistics, the recommendations or on Last.fm.
+            val song = mediaItem?.toTrack()?.takeUnless { it.isPodcastEpisode }
+            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) song?.let(Library::recordPlay)
             // A queue set to start inside a song ("Riprendi", a session restored) takes up its last play.
             val resuming = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && (player?.currentPosition ?: 0) > 3_000
-            mediaItem?.toTrack()?.let { ListeningLog.start(it, resuming) } ?: ListeningLog.close()
+            song?.let { ListeningLog.start(it, resuming) } ?: ListeningLog.close()
             applyVolume()
             extendIfNeeded()
             saveResumeState()
         }
 
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) =
+            episodes.moved(oldPosition, newPosition, reason)
+
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED) extendIfNeeded(resume = true)
+            if (playbackState == Player.STATE_ENDED) {
+                episodes.ended()
+                extendIfNeeded(resume = true)
+            }
             noteMusic()
             stopWhenSilent()
         }
@@ -425,6 +449,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             noteMusic()
             ListeningLog.playing(isPlaying)
+            episodes.playing(isPlaying)
             if (isPlaying) failures = 0 else {
                 saveResumeState()
                 ListeningLog.save()
@@ -481,6 +506,8 @@ class PlaybackService : MediaLibraryService() {
         val player = player ?: return
         // (In a room only its holder's queue grows: the others get it from there.)
         if (ListenTogether.follows) return
+        // After an episode the queue simply ends: no radio of songs.
+        if (player.currentMediaItem?.isEpisode == true) return
         if (shuffleAgain(player, resume)) return
         if (extending || !Prefs.autoRadio.value || player.repeatMode != Player.REPEAT_MODE_OFF) return
         val remaining = if (player.shuffleModeEnabled) {
@@ -491,7 +518,7 @@ class PlaybackService : MediaLibraryService() {
         if (remaining >= 2) return
         // The radio follows the last YouTube song of the queue (the phone's own songs aren't on YouTube).
         val seed = (player.currentMediaItemIndex downTo 0).asSequence()
-            .map { player.getMediaItemAt(it).mediaId }
+            .map(player::getMediaItemAt).filterNot { it.isEpisode }.map { it.mediaId }
             .firstOrNull { !com.onda.seaglass.data.LocalMusic.isLocal(it) } ?: return
         extending = true
         PlaybackEvents.radioLoading.value = true

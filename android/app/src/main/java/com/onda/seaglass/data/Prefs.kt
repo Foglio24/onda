@@ -181,6 +181,9 @@ enum class SongTransition(val key: String) {
     }
 }
 
+/** The speeds a podcast's episodes can play at, as on the iPhone. */
+val EPISODE_SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+
 /** The app's settings, kept in SharedPreferences and observable from Compose. */
 object Prefs {
     /** Null only in the JVM checks, which run without Android. */
@@ -294,6 +297,9 @@ object Prefs {
     val saveWhatPlays = Flag("downloads.saveWhatPlays", false)
     /** "Nuove uscite": a notification when an artist the user listens to has a new record out. */
     val newReleases = Flag("notifications.newReleases", false)
+    /** The speed podcast episodes play at, from half to twice (the songs have their own, [tempo]). */
+    val episodeSpeed = Choice("podcasts.speed", 1f, { saved -> saved?.toFloatOrNull()?.takeIf { it in EPISODE_SPEEDS } ?: 1f }, { it.toString() })
+
     /** "Vibrazione a tempo": the phone's own vibration that follows the music (Android 12 and later, some phones). */
     val musicHaptics = Flag("playback.musicHaptics", false)
     /** "Effetti audio del telefono": the phone's equalizer and effects may work on Seaglass's sound. */
@@ -341,7 +347,7 @@ object Prefs {
         this.prefs = prefs
         listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, spotifyKeepInSync, saveLyrics, latinLyrics, autoMixBass,
             pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects, roomNearby, roomAtLaunch).forEach { it.load(prefs) }
-        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown, lastPlaylist, roomName).forEach { it.load(prefs) }
+        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown, lastPlaylist, roomName, episodeSpeed).forEach { it.load(prefs) }
         loadLyricsChoices(prefs.getString("lyrics.choices", null))
         LyricsDelays.load(prefs.getString("lyrics.delays", null)) { prefs.edit().putString("lyrics.delays", it).apply() }
         HiddenArtists.load(prefs.getString("recommendations.hiddenArtists", null)) { prefs.edit().putString("recommendations.hiddenArtists", it).apply() }

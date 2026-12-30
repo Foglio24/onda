@@ -110,3 +110,5 @@
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "Spotify’ın sayfası açılmıyor (%@). Bağlantını kontrol edip yeniden dene.";
 "File salvato." = "Dosya kaydedildi.";
 "Impossibile salvare il file." = "Dosya kaydedilemedi.";
+"Indietro di 15 secondi" = "15 saniye geri";
+"Avanti di 30 secondi" = "30 saniye ileri";

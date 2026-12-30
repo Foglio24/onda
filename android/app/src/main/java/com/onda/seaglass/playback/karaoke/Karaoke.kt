@@ -12,6 +12,7 @@ import com.onda.seaglass.core.tr
 import com.onda.seaglass.playback.BitPerfect
 import com.onda.seaglass.playback.automix.AutoMixLibrary
 import com.onda.seaglass.playback.automix.PcmDecoder
+import com.onda.seaglass.playback.isEpisode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -164,7 +165,8 @@ object Karaoke {
             scope.launch(work) { runCatching { old?.close() } }
             return
         }
-        val videoId = player.currentMediaItem?.mediaId
+        // (Talk has no music to take away.)
+        val videoId = player.currentMediaItem?.takeUnless { it.isEpisode }?.mediaId
         if (videoId == null) {
             _status.value = KaraokeStatus.Idle
             return
@@ -240,7 +242,7 @@ object Karaoke {
     private suspend fun prepareNext(separator: MdxSeparator) {
         val player = player ?: return
         if (!player.hasNextMediaItem()) return
-        val videoId = player.getMediaItemAt(player.nextMediaItemIndex).mediaId
+        val videoId = player.getMediaItemAt(player.nextMediaItemIndex).takeUnless { it.isEpisode }?.mediaId ?: return
         runCatching {
             val file = AutoMixLibrary.songAudio(videoId) ?: return
             withContext(work) {

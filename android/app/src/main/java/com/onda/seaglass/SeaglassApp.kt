@@ -32,6 +32,7 @@ class SeaglassApp : Application(), SingletonImageLoader.Factory {
         com.onda.seaglass.data.Network.init(this)
         Library.init(this)
         com.onda.seaglass.data.ListeningLog.init(this)
+        com.onda.seaglass.data.PodcastLibrary.init(File(filesDir, "library/podcasts.json"))
         // Before the account, which keeps the playlists' links to Spotify too.
         com.onda.seaglass.spotify.SpotifySync.init(File(filesDir, "library/spotify-links.json"), com.onda.seaglass.spotify.SpotifyPageReader(this))
         com.onda.seaglass.account.Account.init(this)
