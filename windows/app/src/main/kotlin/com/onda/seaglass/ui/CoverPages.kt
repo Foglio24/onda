@@ -295,7 +295,7 @@ fun downloadAction(all: List<Track>): PageAction? {
         active -> {
             val share = tracks.sumOf { track -> items[track.videoId]?.let { if (it.isComplete) 1.0 else it.progress.toDouble() } ?: 0.0 } / tracks.size
             PageAction(tr("Annulla"), Icons.Rounded.Close, progress = share.toFloat().coerceIn(0f, 1f)) {
-                Downloads.cancel(tracks.filter { items[it.videoId]?.isActive == true })
+                Downloads.cancel(tracks)
             }
         }
         done == tracks.size -> PageAction(tr("Playlist scaricata"), Icons.Rounded.Check, enabled = false, on = true) {}

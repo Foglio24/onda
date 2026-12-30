@@ -84,6 +84,7 @@ fun main(args: Array<String>) {
     com.onda.seaglass.data.RecentSearches.init()
     Downloads.init()
     LocalMusic.init()
+    com.onda.seaglass.data.NewSongDownloads.init(File(Paths.data, "library/kept-playlists.json"), Downloads.forNewSongs)
     Recommendations.init()
     Equalizer.load()
     com.onda.seaglass.audio.SoundSettings.start()

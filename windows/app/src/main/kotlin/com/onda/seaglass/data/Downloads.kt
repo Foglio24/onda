@@ -13,6 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -90,11 +91,26 @@ object Downloads {
 
     /** Downloads [track], which was listened to, while the disk has room ("Salva i brani che ascolti"). */
     fun keepHeard(track: Track) {
-        if (track.isLocal || Paths.downloads.usableSpace < ROOM_FOR_HEARD) return
-        download(listOf(track))
+        if (!track.isLocal && hasRoom) queue(listOf(track))
     }
 
+    private val hasRoom get() = Paths.downloads.usableSpace >= ROOM_FOR_HEARD
+
+    /** What [NewSongDownloads] needs of the downloads here. */
+    val forNewSongs = object : NewSongDownloads.Store {
+        override val downloaded = _items.map { items -> items.values.filter { it.isComplete }.mapTo(HashSet()) { it.track.videoId } }
+        override val mayDownload get() = hasRoom
+        override fun isLocal(track: Track) = track.isLocal
+        override fun queue(tracks: List<Track>) = Downloads.queue(tracks)
+    }
+
+    /** Downloads [tracks] as the user asked: a whole playlist then gets its new songs too. */
     fun download(tracks: List<Track>) {
+        NewSongDownloads.asked(tracks)
+        queue(tracks)
+    }
+
+    private fun queue(tracks: List<Track>) {
         for (track in tracks) {
             if (!Paths.isVideoId(track.videoId)) continue
             val existing = _items.value[track.videoId]
@@ -152,14 +168,20 @@ object Downloads {
 
     /** Stops the downloads of [tracks] that haven't finished. */
     fun cancel(tracks: List<Track>) {
+        NewSongDownloads.left(tracks)
         for (track in tracks) {
             val item = _items.value[track.videoId] ?: continue
-            if (item.isActive) remove(track)
+            if (item.isActive) delete(track)
         }
     }
 
     /** Deletes the song's file: only ever asked by the user. */
     fun remove(track: Track) {
+        NewSongDownloads.left(listOf(track))
+        delete(track)
+    }
+
+    private fun delete(track: Track) {
         jobs.remove(track.videoId)?.cancel()
         val item = _items.value[track.videoId] ?: return
         item.file?.let { File(Paths.downloads, it).delete() }

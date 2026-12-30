@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Favorite
@@ -115,6 +116,8 @@ fun PlaylistPageView(id: String) {
     var deleting by remember { mutableStateOf(false) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val link = com.onda.seaglass.spotify.SpotifySync.links.collectAsState().value[id]
+    val keeps = com.onda.seaglass.data.NewSongDownloads.kept.collectAsState().value.keeps(id)
+    val downloads by Downloads.items.collectAsState()
     if (playlist == null) {
         Page { EmptyState(Icons.AutoMirrored.Rounded.QueueMusic, tr("Playlist non trovata")) }
         return
@@ -132,6 +135,9 @@ fun PlaylistPageView(id: String) {
                     PageAction(tr("Esporta in un file"), Icons.Rounded.SaveAlt) {
                         exportFile(com.onda.seaglass.data.PlaylistExport.fileName(playlist.name) + ".csv") { com.onda.seaglass.data.PlaylistExport.csv(playlist.tracks) }
                     }.takeIf { playlist.tracks.isNotEmpty() },
+                    PageAction(tr("Scarica i nuovi brani"), Icons.Rounded.DownloadForOffline, on = keeps) {
+                        com.onda.seaglass.data.NewSongDownloads.setKept(id, !keeps)
+                    }.takeIf { keeps || playlist.tracks.any { downloads[it.videoId]?.isComplete == true } },
                     PageAction(tr("Scollega da Spotify"), Icons.Rounded.LinkOff) { com.onda.seaglass.spotify.SpotifySync.unlink(id) }.takeIf { link != null },
                     PageAction(tr("Rinomina"), Icons.Rounded.Edit) { renaming = true },
                     PageAction(tr("Elimina"), Icons.Rounded.Delete) { deleting = true },
