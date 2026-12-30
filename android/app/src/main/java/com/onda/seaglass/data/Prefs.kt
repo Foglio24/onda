@@ -170,6 +170,15 @@ enum class SongTransition(val key: String) {
             CROSSFADE -> tr("Dissolvenza incrociata")
             OFF -> tr("Nessuna")
         }
+
+    companion object {
+        /**
+         * The transitions that play: AutoMix is Premium, as on the iPhone (`TransitionRules.playing`), and without it the
+         * same songs crossfade. The player and the settings both read it, so that they can't say two different things.
+         */
+        fun playing(chosen: SongTransition, autoMixUnlocked: Boolean): SongTransition =
+            if (chosen == AUTOMIX && !autoMixUnlocked) CROSSFADE else chosen
+    }
 }
 
 /** The app's settings, kept in SharedPreferences and observable from Compose. */

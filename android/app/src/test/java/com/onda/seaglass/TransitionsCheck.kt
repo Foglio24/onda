@@ -522,6 +522,18 @@ class TransitionsCheck {
         assertEquals(emptyList<String>(), jumps())
     }
 
+    /** AutoMix without the songs' analyses crossfades, and says that this is why. */
+    @Test
+    fun autoMixWithoutAnAnalysisSaysSo() {
+        stage(SongTransition.AUTOMIX)
+        run(45.0)
+        println("AutoMix, no analysis: ${report()}")
+        assertEquals(1, main.currentMediaItemIndex)
+        assertTrue(report(), TransitionInfo.last.value.orEmpty().contains("Analisi non riuscita"))
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps())
+    }
+
     /** Not only the first: until 0.18.2 the hidden player, once used, started by itself the next time, seconds ahead. */
     @Test
     fun theCrossfadesAfterTheFirst() {

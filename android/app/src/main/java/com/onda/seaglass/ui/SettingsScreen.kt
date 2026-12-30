@@ -136,7 +136,7 @@ fun SettingsScreen() {
     val listenBrainz by ListenBrainz.username.collectAsStateWithLifecycle()
     val room by ListenTogether.state.collectAsStateWithLifecycle()
     // AutoMix without Premium plays as crossfade, and says so.
-    val shownTransition = if (transition == SongTransition.AUTOMIX && !unlocked) SongTransition.CROSSFADE else transition
+    val shownTransition = SongTransition.playing(transition, unlocked)
     // In the flat styles the settings open from the profile menu, over a tab, with a way back.
     val pushed = style.isFlat
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -463,7 +463,13 @@ private fun CarModeSettings() {
 
 @Composable
 private fun PlaybackSettings() {
-    val transition by Prefs.transition.flow.collectAsStateWithLifecycle()
+    val chosen by Prefs.transition.flow.collectAsStateWithLifecycle()
+    val premiumEnabled by com.onda.seaglass.account.Account.premiumEnabled.collectAsStateWithLifecycle()
+    val signedIn by com.onda.seaglass.account.Account.signedIn.collectAsStateWithLifecycle()
+    val details by com.onda.seaglass.account.Account.details.collectAsStateWithLifecycle()
+    val unlocked = remember(premiumEnabled, signedIn, details) { com.onda.seaglass.account.Account.unlocks() }
+    // What plays, as on the iPhone: until 0.18.3 AutoMix looked chosen here while, without Premium, every song crossfaded.
+    val transition = SongTransition.playing(chosen, unlocked)
     val seconds by Prefs.crossfadeSeconds.collectAsStateWithLifecycle()
     val autoRadio by Prefs.autoRadio.collectAsStateWithLifecycle()
     val skipLongMixes by Prefs.skipLongMixes.collectAsStateWithLifecycle()
@@ -471,11 +477,12 @@ private fun PlaybackSettings() {
     val last by com.onda.seaglass.playback.TransitionInfo.last.collectAsStateWithLifecycle()
     Group(
         tr("Transizioni"),
-        footer = tr("AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette.").takeIf { transition == SongTransition.AUTOMIX },
+        footer = tr("AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette.").takeIf { transition == SongTransition.AUTOMIX }
+            ?: tr("%@ fa parte di Premium.", com.onda.seaglass.account.PremiumFeature.AUTOMIX.title).takeIf { !unlocked },
     ) {
         SongTransition.entries.forEachIndexed { index, option ->
             if (index > 0) Divider()
-            ChoiceRow(option.title, transition == option) {
+            ChoiceRow(if (option == SongTransition.AUTOMIX && !unlocked) "${option.title} · Premium" else option.title, transition == option) {
                 if (option == SongTransition.AUTOMIX) {
                     com.onda.seaglass.account.Account.withPremium(com.onda.seaglass.account.PremiumFeature.AUTOMIX) { Prefs.transition.set(option) }
                 } else {

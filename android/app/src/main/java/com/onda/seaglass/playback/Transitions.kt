@@ -300,9 +300,7 @@ class Transitions(
 
     private fun mode(): SongTransition {
         if (!allowed()) return SongTransition.OFF
-        val setting = Prefs.transition.value
-        // AutoMix is Premium, as on the iPhone: without it, the same songs crossfade.
-        return if (setting == SongTransition.AUTOMIX && !com.onda.seaglass.account.Account.unlocks()) SongTransition.CROSSFADE else setting
+        return SongTransition.playing(Prefs.transition.value, com.onda.seaglass.account.Account.unlocks())
     }
 
     private fun createFader(): ExoPlayer = fader ?: hiddenPlayer(faderFilter).also {
@@ -526,7 +524,11 @@ class Transitions(
         volumes.main = gain * 0.5f
         val automix = mode() == SongTransition.AUTOMIX
         val fallback = automix && this.plan?.rendered == true && rendered == null
+        // No plan at all: a crossfade too, but not one AutoMix chose for these songs.
+        val unplanned = automix && this.plan == null
+        if (unplanned) Log.w(TAG, "No plan for $outgoing: ${if (analysing?.isActive == true) "the analysis is still going" else "the analysis failed"}")
         TransitionInfo.last.value = when {
+            unplanned -> "${tr("AutoMix")} · ${tr("Analisi non riuscita: dissolvenza semplice")}"
             fallback -> "${tr("AutoMix")} · ${tr("Mix non riuscito: dissolvenza semplice")}"
             automix -> "${tr("AutoMix")} · ${plan.description}"
             else -> plan.description

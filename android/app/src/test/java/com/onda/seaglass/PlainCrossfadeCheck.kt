@@ -45,6 +45,16 @@ class PlainCrossfadeCheck {
         assertFalse("none chosen", PlainCrossfade.keeps(crossfade, crossfade.copy(mode = SongTransition.OFF)))
     }
 
+    /** What the settings show is what plays: AutoMix without Premium is a crossfade, and nothing else changes. */
+    @Test
+    fun autoMixWithoutPremiumIsACrossfade() {
+        assertEquals(SongTransition.CROSSFADE, SongTransition.playing(SongTransition.AUTOMIX, autoMixUnlocked = false))
+        assertEquals(SongTransition.AUTOMIX, SongTransition.playing(SongTransition.AUTOMIX, autoMixUnlocked = true))
+        for (unlocked in listOf(true, false)) for (chosen in listOf(SongTransition.CROSSFADE, SongTransition.OFF)) {
+            assertEquals(chosen, SongTransition.playing(chosen, unlocked))
+        }
+    }
+
     @Test
     fun anAlbumsSongsCrossfadeToo() {
         assertFalse("a crossfade plays between any two songs, as on the iPhone", PlainCrossfade.keepsAlbum(SongTransition.CROSSFADE, sameAlbum = true))
