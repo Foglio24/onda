@@ -161,9 +161,11 @@ targets:
     sources:
       - path: Widgets
       - path: Shared
-      # The app's translations, for the widgets' text.
+      # The app's translations, for the widgets' text (Siri's phrases are the app's alone).
       - path: Seaglass/Resources
         buildPhase: resources
+        excludes:
+          - "*.lproj/AppShortcuts.strings"
     info:
       path: Support/Widgets-Info.plist
       properties:

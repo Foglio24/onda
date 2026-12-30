@@ -9,3 +9,6 @@
 
 /* Bluetooth permission, asked only when "Dispositivi vicini" is turned on. */
 "NSBluetoothAlwaysUsageDescription" = "Seaglass использует Bluetooth, только если вы включите «Устройства рядом» в разделе «Слушать вместе»: он находит открытые рядом комнаты и позволяет тем, кто рядом, найти вашу.";
+
+/* Siri permission, only in the version Apple signs (Tools/TestFlight/carplay.py). */
+"NSSiriUsageDescription" = "Seaglass получает от Siri только то, что вы просите включить, чтобы найти и воспроизвести это.";

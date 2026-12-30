@@ -11,6 +11,7 @@ struct SeaglassApp: App {
     private var updater: AppUpdater { .shared }
     private var account: AccountService { .shared }
     @Environment(\.scenePhase) private var scenePhase
+    @UIApplicationDelegateAdaptor(SeaglassDelegate.self) private var delegate
 
     init() {
         // A bigger shared cache keeps cover art loaded by AsyncImage between screens.
@@ -48,6 +49,8 @@ struct SeaglassApp: App {
                     _ = LocalMusic.shared
                     // Warms YouTube's player script up front, so the first tapped song starts quickly too.
                     if let recent = library.history.first { StreamPrewarmer.shared.request(recent) }
+                    // The playlists Siri can be asked for by name.
+                    SeaglassShortcuts.updateAppShortcutParameters()
                     await lastfm.flushPending()
                     await ListenBrainz.shared.flush()
                 }
@@ -70,6 +73,7 @@ struct SeaglassApp: App {
                         Task { await NewReleases.shared.checkIfDue() }
                     case .background:
                         account.appEnteredBackground()
+                        SeaglassShortcuts.updateAppShortcutParameters()
                         ListenTogether.shared.appIsInFront(false)
                         ImportResume.shared.appIsInFront(false)
                         NewReleases.shared.schedule()

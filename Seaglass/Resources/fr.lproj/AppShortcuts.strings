@@ -1,0 +1,9 @@
+/* What can be said to Siri (SiriShortcuts.swift): the app's name is in every phrase, as Apple asks. */
+"Riproduci musica su ${applicationName}" = "Lis de la musique sur ${applicationName}";
+"Riproduci un brano su ${applicationName}" = "Lis un morceau sur ${applicationName}";
+"Riproduci la playlist ${playlist} su ${applicationName}" = "Lis la playlist ${playlist} sur ${applicationName}";
+"Riproduci ${playlist} su ${applicationName}" = "Lis ${playlist} sur ${applicationName}";
+"Riproduci una playlist su ${applicationName}" = "Lis une playlist sur ${applicationName}";
+"Riproduci i miei preferiti su ${applicationName}" = "Lis mes favoris sur ${applicationName}";
+"Avvia la mia radio su ${applicationName}" = "Lance ma radio sur ${applicationName}";
+"Riconosci un brano con ${applicationName}" = "Reconnais un morceau avec ${applicationName}";

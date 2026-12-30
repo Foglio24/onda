@@ -1346,3 +1346,9 @@
 "Non riesco a leggere il brano di questo link." = "Не удаётся прочитать песню по этой ссылке.";
 "Esporta in un file" = "Экспортировать в файл";
 "Esporta la libreria in un file" = "Экспортировать медиатеку в файл";
+"Riproduci musica" = "Включить музыку";
+"Riproduci una playlist" = "Включить плейлист";
+"Riproduce un brano, un artista o una playlist su Seaglass." = "Включает песню, исполнителя или плейлист в Seaglass.";
+"Quale playlist?" = "Какой плейлист?";
+"Riproduci ${playlist}" = "Включить ${playlist}";
+"Riproduci ${words}" = "Включить ${words}";

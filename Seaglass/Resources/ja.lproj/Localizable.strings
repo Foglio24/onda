@@ -1346,3 +1346,9 @@
 "Non riesco a leggere il brano di questo link." = "このリンクの曲を読み込めません。";
 "Esporta in un file" = "ファイルに書き出す";
 "Esporta la libreria in un file" = "ライブラリをファイルに書き出す";
+"Riproduci musica" = "音楽を再生";
+"Riproduci una playlist" = "プレイリストを再生";
+"Riproduce un brano, un artista o una playlist su Seaglass." = "Seaglass で曲、アーティスト、プレイリストを再生します。";
+"Quale playlist?" = "どのプレイリストですか？";
+"Riproduci ${playlist}" = "${playlist}を再生";
+"Riproduci ${words}" = "${words}を再生";

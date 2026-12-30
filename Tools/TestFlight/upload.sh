@@ -71,9 +71,11 @@ done
 # Apple grants it to this account: it's in the profile once "CarPlay Audio App" is on in the App ID's Capabilities.
 codesign --display --entitlements - --xml "$app" 2>/dev/null | grep -q "com.apple.developer.carplay-audio" \
   || fail "The app was signed without CarPlay's entitlement: is CarPlay Audio App on for com.onda.player (Identifiers)?"
+codesign --display --entitlements - --xml "$app" 2>/dev/null | grep -q "com.apple.developer.siri" \
+  || fail "The app was signed without Siri's entitlement: is Siri on for com.onda.player (Identifiers)?"
 python3 Tools/check_privacy.py "$app"
 python3 Tools/TestFlight/carplay.py --check "$app/Info.plist"
-echo "Signed by Apple, with its App Group and CarPlay."
+echo "Signed by Apple, with its App Group, CarPlay and Siri."
 
 export_archive upload "App Store Connect refused the upload: see above"
 echo "Uploaded. Apple takes a few minutes to process it, then it's in TestFlight."

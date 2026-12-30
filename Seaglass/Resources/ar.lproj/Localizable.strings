@@ -1346,3 +1346,9 @@
 "Non riesco a leggere il brano di questo link." = "تعذّرت قراءة أغنية هذا الرابط.";
 "Esporta in un file" = "تصدير إلى ملف";
 "Esporta la libreria in un file" = "تصدير المكتبة إلى ملف";
+"Riproduci musica" = "تشغيل الموسيقى";
+"Riproduci una playlist" = "تشغيل قائمة تشغيل";
+"Riproduce un brano, un artista o una playlist su Seaglass." = "يشغّل أغنية أو فنانًا أو قائمة تشغيل على Seaglass.";
+"Quale playlist?" = "أي قائمة تشغيل؟";
+"Riproduci ${playlist}" = "تشغيل ${playlist}";
+"Riproduci ${words}" = "تشغيل ${words}";

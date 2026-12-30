@@ -1346,3 +1346,9 @@
 "Non riesco a leggere il brano di questo link." = "No se puede leer la canción de este enlace.";
 "Esporta in un file" = "Exportar a un archivo";
 "Esporta la libreria in un file" = "Exportar la biblioteca a un archivo";
+"Riproduci musica" = "Reproducir música";
+"Riproduci una playlist" = "Reproducir una playlist";
+"Riproduce un brano, un artista o una playlist su Seaglass." = "Reproduce una canción, un artista o una playlist en Seaglass.";
+"Quale playlist?" = "¿Qué playlist?";
+"Riproduci ${playlist}" = "Reproducir ${playlist}";
+"Riproduci ${words}" = "Reproducir ${words}";

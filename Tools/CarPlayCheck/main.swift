@@ -116,4 +116,22 @@ expect(CarMenu.kept(of: 1, adding: 2) == 1 && CarMenu.kept(of: 3, adding: 2) == 
 expect(CarMenu.kept(of: 4, adding: 2) == 3 && CarMenu.kept(of: 5, adding: 1) == 4, "the last ones go")
 expect(CarMenu.kept(of: 5, adding: 9) == 1, "never the first")
 
+// What Siri was asked for (`SiriRequest`).
+let summer = UUID(), trip = UUID(), one = UUID()
+let own = [(id: trip, name: "Estate in viaggio 2026 🚗"), (id: summer, name: "Estate 2026"), (id: one, name: "Così così")]
+func asked(_ kind: SiriRequest.Kind = .any, _ name: String = "", artist: String = "", album: String = "", mine: Bool = false) -> SiriRequest.Choice {
+    SiriRequest(kind: kind, name: name, artist: artist, album: album, isMine: mine).choice(playlists: own, favourites: "Favoritos")
+}
+expect(asked() == .resume && asked(mine: true) == .favourites, "nothing said goes on with the music, one's own music is the liked songs")
+expect(asked(.any, "cosi cosi") == .playlist(one) && asked(.song, "Così così") == .playlist(one), "a playlist of one's own, however it is written")
+expect(asked(.playlist, "estate") == .playlist(summer), "part of its name is enough when a playlist was asked for: the shortest one")
+expect(asked(.any, "Estate") == .named("Estate"), "but not otherwise")
+expect(asked(.playlist, "in") == .list("in") && asked(.playlist, "Jazz") == .list("Jazz"), "one that isn't here is looked for on YouTube Music")
+expect(asked(.any, "I miei preferiti") == .favourites && asked(.playlist, "Liked Songs") == .favourites && asked(.any, "favoritos") == .favourites, "the liked songs")
+expect(asked(.song, "Yellow", artist: "Coldplay") == .song(title: "Yellow", artist: "Coldplay") && asked(.any, " Yellow ", artist: "Coldplay") == .song(title: "Yellow", artist: "Coldplay"), "a song by someone")
+expect(asked(.song, "Preferiti", artist: "Tizio") == .song(title: "Preferiti", artist: "Tizio"), "an artist said makes it a song")
+expect(asked(.artist, "Coldplay") == .artist("Coldplay") && asked(artist: "Coldplay") == .artist("Coldplay"), "an artist")
+expect(asked(.album, "Parachutes", artist: "Coldplay") == .album("Parachutes Coldplay") && asked(album: "Parachutes") == .album("Parachutes"), "an album")
+expect(asked(.genre, "jazz") == .genre("jazz") && asked(.genre) == .resume, "a genre")
+
 print("CarPlayCheck: \(checks) checks passed")

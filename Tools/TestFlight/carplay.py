@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Declares Seaglass's CarPlay scene (Seaglass/Car) in the app's Info.plist, after `xcodegen generate`:
+"""Declares Seaglass's CarPlay scene (Seaglass/Car) and SiriKit's request to play something
+(Seaglass/Services/SiriMedia.swift), which the car's "Ask Siri" row needs, in the app's Info.plist, after
+`xcodegen generate`:
 
     python3 Tools/TestFlight/carplay.py Support/Info.plist
 
-Only for the version Apple signs with the CarPlay entitlement (Entitlements/SeaglassTestFlight.entitlements):
-in the others the scene would never be used, and project.yml stays as it is for them.
+Only for the version Apple signs with the CarPlay and Siri entitlements (Entitlements/SeaglassTestFlight.entitlements):
+in the others they would never be used, and project.yml stays as it is for them.
 
 CarPlay asks for an app that supports several scenes, the iPhone's window and the car's screen. On an iPad that
 would also open Seaglass in more than one window, which it isn't made for: an iPad, which has no CarPlay, keeps
@@ -24,9 +26,17 @@ SCENE = {
 }
 
 
+SIRI = {
+    "INIntentsSupported": ["INPlayMediaIntent"],
+    "INSupportedMediaCategories": ["INMediaCategoryMusic", "INMediaCategoryGeneral"],
+    "NSSiriUsageDescription": "Seaglass riceve da Siri solo quello che chiedi di ascoltare, per trovarlo e riprodurlo.",
+}
+
+
 def declare(info):
-    """The Info.plist with the car's scene, once however many times it's asked for."""
+    """The Info.plist with the car's scene and Siri, once however many times it's asked for."""
     info = copy.deepcopy(info)
+    info.update(copy.deepcopy(SIRI))
     manifest = info.setdefault(MANIFEST, {})
     if ROLE in manifest.get("UISceneConfigurations", {}):
         return info
@@ -47,6 +57,8 @@ def problems(info):
         found.append("CarPlay asks for an app that supports several scenes")
     if info.get(MANIFEST + "~ipad", {}).get("UIApplicationSupportsMultipleScenes") is not False:
         found.append("An iPad would open Seaglass in several windows")
+    if info.get("INIntentsSupported") != SIRI["INIntentsSupported"] or not info.get("NSSiriUsageDescription"):
+        found.append("The app doesn't declare what Siri can ask it: the car's Siri row would stop it")
     if "audio" not in info.get("UIBackgroundModes", []):
         found.append("The app doesn't play in the background")
     return found

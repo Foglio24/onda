@@ -35,4 +35,5 @@ for bundle in "$app" "$widgets"; do
   grep -q "group.com.onda.player" <<< "$signed" || fail "$(basename "$bundle") has no App Group"
 done
 codesign --display --entitlements - --xml "$app" 2>/dev/null | grep -q "com.apple.developer.carplay-audio" || fail "The app has no CarPlay entitlement"
+codesign --display --entitlements - --xml "$app" 2>/dev/null | grep -q "com.apple.developer.siri" || fail "The app has no Siri entitlement"
 echo "Seaglass $(value "$app" CFBundleShortVersionString) ($(value "$app" CFBundleVersion)) is ready to be signed."

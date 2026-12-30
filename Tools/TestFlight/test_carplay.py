@@ -22,6 +22,9 @@ assert problems(declared), "the module's name wasn't written"
 wide = copy.deepcopy(built)
 del wide["UIApplicationSceneManifest~ipad"]
 assert problems(wide) == ["An iPad would open Seaglass in several windows"]
+mute = copy.deepcopy(built)
+del mute["INIntentsSupported"]
+assert problems(mute) == ["The app doesn't declare what Siri can ask it: the car's Siri row would stop it"]
 silent = copy.deepcopy(built)
 silent["UIBackgroundModes"] = ["fetch"]
 assert problems(silent) == ["The app doesn't play in the background"]

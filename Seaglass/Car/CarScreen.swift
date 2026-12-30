@@ -50,6 +50,10 @@ final class CarScreen: NSObject {
             page.tabTitle = title
             page.tabImage = UIImage(systemName: symbol)
         }
+        // "Chiedi a Siri", as the system writes it: nothing can be typed while driving.
+        if SeaglassDelegate.hasSiri {
+            home.assistantCellConfiguration = CPAssistantCellConfiguration(position: .top, visibility: .always, assistantAction: .playMedia)
+        }
         recents.emptyViewTitleVariants = [String(localized: "Cronologia vuota")]
         recents.emptyViewSubtitleVariants = [String(localized: "I brani che ascolti appariranno qui.")]
         queue.emptyViewTitleVariants = [String(localized: "La coda è vuota")]

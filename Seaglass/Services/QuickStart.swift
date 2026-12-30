@@ -55,8 +55,8 @@ enum QuickStart {
     }
 
     /// Until the music is heard, or it can't be: at most twenty seconds, of the thirty an intent has.
-    static func started() async {
-        for _ in 0..<80 {
+    static func started(within seconds: TimeInterval = 20) async {
+        for _ in 0..<Int(seconds * 4) {
             if player.isPlaying, !player.isLoading { return }
             if player.errorMessage != nil, !player.isLoading { return }
             try? await Task.sleep(for: .milliseconds(250))

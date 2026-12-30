@@ -1346,3 +1346,9 @@
 "Non riesco a leggere il brano di questo link." = "Bu bağlantının şarkısı okunamıyor.";
 "Esporta in un file" = "Dosyaya aktar";
 "Esporta la libreria in un file" = "Kitaplığı dosyaya aktar";
+"Riproduci musica" = "Müzik çal";
+"Riproduci una playlist" = "Bir çalma listesi çal";
+"Riproduce un brano, un artista o una playlist su Seaglass." = "Seaglass’ta bir şarkı, sanatçı veya çalma listesi çalar.";
+"Quale playlist?" = "Hangi çalma listesi?";
+"Riproduci ${playlist}" = "${playlist} çal";
+"Riproduci ${words}" = "${words} çal";

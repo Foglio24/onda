@@ -1346,3 +1346,9 @@
 "Non riesco a leggere il brano di questo link." = "Der Song dieses Links kann nicht gelesen werden.";
 "Esporta in un file" = "In eine Datei exportieren";
 "Esporta la libreria in un file" = "Bibliothek in eine Datei exportieren";
+"Riproduci musica" = "Musik abspielen";
+"Riproduci una playlist" = "Eine Playlist abspielen";
+"Riproduce un brano, un artista o una playlist su Seaglass." = "Spielt einen Song, einen Künstler oder eine Playlist in Seaglass ab.";
+"Quale playlist?" = "Welche Playlist?";
+"Riproduci ${playlist}" = "${playlist} abspielen";
+"Riproduci ${words}" = "${words} abspielen";

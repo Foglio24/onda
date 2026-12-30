@@ -1346,3 +1346,9 @@
 "Non riesco a leggere il brano di questo link." = "无法读取此链接的歌曲。";
 "Esporta in un file" = "导出到文件";
 "Esporta la libreria in un file" = "将资料库导出到文件";
+"Riproduci musica" = "播放音乐";
+"Riproduci una playlist" = "播放一个播放列表";
+"Riproduce un brano, un artista o una playlist su Seaglass." = "在 Seaglass 中播放歌曲、艺人或播放列表。";
+"Quale playlist?" = "哪个播放列表？";
+"Riproduci ${playlist}" = "播放${playlist}";
+"Riproduci ${words}" = "播放${words}";
