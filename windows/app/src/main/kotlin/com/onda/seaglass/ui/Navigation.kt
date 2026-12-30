@@ -23,6 +23,9 @@ sealed interface Route {
     data class Recap(val year: Boolean = false) : Route
     /** When the music plays: hours, days, the month's calendar. */
     data object ListeningStats : Route
+    data object Podcasts : Route
+    /** A podcast's page ("MPSP…"). */
+    data class Podcast(val id: String) : Route
     data class Artist(val id: String?, val name: String) : Route
     data class Album(val id: String) : Route
     data class RemotePlaylist(val id: String, val title: String) : Route
@@ -75,8 +78,18 @@ object Nav {
             MusicItem.Kind.ARTIST -> open(Route.Artist(item.id, item.title))
             MusicItem.Kind.ALBUM -> open(Route.Album(item.id))
             MusicItem.Kind.PLAYLIST -> open(Route.RemotePlaylist(item.id, item.title))
+            MusicItem.Kind.PODCAST -> open(Route.Podcast(item.id))
             else -> Unit
         }
+    }
+
+    /** Whether the line under a song's title leads somewhere: its artist's page, or the podcast an episode is from. */
+    fun hasArtist(track: Track): Boolean =
+        if (track.isPodcastEpisode) !track.podcastId.isNullOrEmpty() else !track.isLocal && track.primaryArtist.isNotEmpty()
+
+    fun openArtist(track: Track) {
+        if (!hasArtist(track)) return
+        open(if (track.isPodcastEpisode) Route.Podcast(track.podcastId.orEmpty()) else Route.Artist(track.artistId, track.primaryArtist))
     }
 
     /**

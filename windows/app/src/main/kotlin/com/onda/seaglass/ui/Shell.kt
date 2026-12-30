@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Search
@@ -105,6 +106,8 @@ import com.onda.seaglass.ui.pages.SmartCollectionPage
 import com.onda.seaglass.ui.pages.LibraryAddButton
 import com.onda.seaglass.ui.pages.PlaylistPageView
 import com.onda.seaglass.ui.pages.PlaylistsPage
+import com.onda.seaglass.ui.pages.PodcastPageView
+import com.onda.seaglass.ui.pages.PodcastsPage
 import com.onda.seaglass.ui.pages.RemotePlaylistPageView
 import com.onda.seaglass.ui.pages.SearchPage
 import com.onda.seaglass.ui.pages.SettingsPage
@@ -392,6 +395,8 @@ private fun MainPanel() {
                 is Route.Smart -> SmartCollectionPage(route.key)
                 is Route.Recap -> RecapPage(route.year)
                 Route.ListeningStats -> ListeningStatsPage()
+                Route.Podcasts -> PodcastsPage()
+                is Route.Podcast -> PodcastPageView(route.id)
                 is Route.Artist -> ArtistPageView(route)
                 is Route.Album -> AlbumPageView(route.id)
                 is Route.RemotePlaylist -> RemotePlaylistPageView(route)
@@ -427,6 +432,7 @@ private fun LibraryPanel(collapsed: Boolean) {
     val downloads by Downloads.items.collectAsState()
     val local by LocalMusic.songs.collectAsState()
     val events by com.onda.seaglass.data.ListeningLog.events.collectAsState()
+    val podcasts by com.onda.seaglass.data.PodcastLibrary.state.collectAsState()
     val state by Player.state.collectAsState()
     // Seaglass names the library's parts as the iPhone's Seaglass style does ("Libreria", "Preferiti").
     val seaglass = palette.style == Style.SEAGLASS
@@ -437,6 +443,8 @@ private fun LibraryPanel(collapsed: Boolean) {
             tile = Brush.linearGradient(listOf(Color(0xFF0D7A4E), Color(0xFF2BD47F)))))
         add(LibraryEntry("history", tr("Cronologia"), tr("%lld brani", history.size), Route.History, icon = Icons.Rounded.History,
             tile = Brush.linearGradient(listOf(Color(0xFF7A3B0D), Color(0xFFE8A04B)))))
+        add(LibraryEntry("podcasts", tr("Podcast"), tr("%lld seguiti", podcasts.followed.size), Route.Podcasts, icon = Icons.Rounded.Mic,
+            tile = Brush.linearGradient(listOf(Color(0xFF4A148C), Color(0xFFBF5AF2)))))
         if (local.isNotEmpty() || LocalMusic.folders.isNotEmpty()) {
             add(LibraryEntry("local", tr("I tuoi brani"), tr("%lld brani", local.size), Route.LocalSongs, icon = Icons.Rounded.Folder,
                 tile = Brush.linearGradient(listOf(Color(0xFF3A3A44), Color(0xFF6B6B78)))))
@@ -561,7 +569,7 @@ private fun RightPanel() {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val title = when (Nav.panel) {
                 Nav.Panel.QUEUE -> if (ListenTogether.state.collectAsState().value.info != null) tr("Ascolta insieme") else tr("Coda")
-                Nav.Panel.LYRICS -> tr("Testo")
+                Nav.Panel.LYRICS -> tr(if (state.current?.isPodcastEpisode == true) "Capitoli" else "Testo")
                 else -> state.source?.takeIf { it.isNotBlank() } ?: tr("In riproduzione")
             }
             Text(title, color = palette.text, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

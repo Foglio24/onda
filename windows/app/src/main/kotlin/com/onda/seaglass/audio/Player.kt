@@ -13,6 +13,8 @@ import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.LocalMusic
+import com.onda.seaglass.data.PodcastEpisode
+import com.onda.seaglass.data.PodcastLibrary
 import com.onda.seaglass.data.Recommendations
 import com.onda.seaglass.data.SongCache
 import com.onda.seaglass.data.Streams
@@ -154,6 +156,9 @@ object Player {
         scope.launch {
             Prefs.crossfadeSeconds.state.collect { applyCrossfade() }
         }
+        scope.launch {
+            Prefs.episodeSpeed.state.drop(1).collect { withContext(Dispatchers.Main) { applyTempo() } }
+        }
         // A change of AutoMix's options plans the queued next mix again, so it lands on this song, not the one after.
         scope.launch {
             combine<Any, List<Any>>(
@@ -201,7 +206,15 @@ object Player {
     /** The next song follows this one as their album has them (AutoMix's "Tieni l'album intero"): no crossfade. */
     @Volatile private var albumRun = false
 
-    private fun crossfadeSeconds(): Double = if (inRoom) 0.0 else when (Prefs.transition.value) {
+    /** An episode of a podcast playing or next: no crossfade, no AutoMix (talk isn't mixed into music). */
+    private val involvesEpisode: Boolean
+        get() {
+            val current = _state.value
+            val next = current.queue.getOrNull(current.index + 1) ?: current.queue.firstOrNull().takeIf { repeat == Repeat.ALL }
+            return current.current?.isPodcastEpisode == true || next?.track?.isPodcastEpisode == true
+        }
+
+    private fun crossfadeSeconds(): Double = if (inRoom || involvesEpisode) 0.0 else when (Prefs.transition.value) {
         "crossfade" -> Prefs.crossfadeSeconds.value.coerceIn(1.0, 12.0)
         // AutoMix without a plan (a song it couldn't analyse): a plain crossfade. Without Premium it is a crossfade, of the
         // seconds the settings show.
@@ -216,7 +229,7 @@ object Player {
     }
 
     /** AutoMix is on (and unlocked: a Premium feature, as on the iPhone). */
-    private val autoMix: Boolean get() = !inRoom && !casting && Prefs.transition.value == "automix" && com.onda.seaglass.account.Account.unlocks()
+    private val autoMix: Boolean get() = !inRoom && !casting && !involvesEpisode && Prefs.transition.value == "automix" && com.onda.seaglass.account.Account.unlocks()
 
     // MARK: Playing
 
@@ -264,6 +277,8 @@ object Player {
     private fun pausePlayer() {
         remote?.pause() ?: engine.pause()
         com.onda.seaglass.data.ListeningLog.paused()
+        EpisodePlace.keep()
+        PodcastLibrary.flush()
         _state.value = _state.value.copy(isPlaying = false)
         _position.value = heard
         stopTicker()
@@ -291,6 +306,82 @@ object Player {
         if (ListenTogether.takes(RoomAsk.Seek(seconds))) return
         remote?.seek(seconds) ?: engine.seek(seconds)
         _position.value = seconds
+        if (!_state.value.isLoading) EpisodePlace.moved(seconds)
+    }
+
+    // MARK: Podcasts
+
+    /** Plays an episode from where it was left, without a radio after. */
+    fun playEpisode(episode: PodcastEpisode) {
+        // The exact length, once known: the lists round it to the minute.
+        val length = PodcastLibrary.state.value.progress[episode.videoId]?.length
+        PodcastLibrary.played(episode)
+        play(listOf(episode.track.copy(duration = length)), source = episode.showTitle)
+    }
+
+    /** Back or forward within the episode. */
+    fun skipBack() = seek((heard - 15).coerceAtLeast(0.0))
+    fun skipForward() {
+        val end = _state.value.duration
+        val to = heard + 30
+        seek(if (end > 1) to.coerceAtMost(end - 1) else to)
+    }
+
+    fun setEpisodeSpeed(speed: Double) {
+        if (ListenTogether.forbids(always = true) || forbidsThere()) return
+        Prefs.episodeSpeed.value = speed
+    }
+
+    /**
+     * Where the episode playing is, kept as on the iPhone: every few seconds, on a pause or a move, and when something
+     * else starts. Told by the ticker's thread and the main one.
+     */
+    private object EpisodePlace {
+        private const val EVERY = 5_000_000_000L
+        private var playing: String? = null
+        private var position = 0.0
+        private var length = 0.0
+        private var kept = 0L
+
+        @Synchronized fun at(track: Track, seconds: Double, duration: Double) {
+            val id = track.videoId.takeIf { track.isPodcastEpisode }
+            if (id != playing) {
+                keep()
+                playing = id
+                if (id != null) (PodcastLibrary.state.value.episode(id) ?: PodcastEpisode.of(track))?.let(PodcastLibrary::played)
+            }
+            if (id == null) return
+            position = seconds
+            length = duration
+            if (System.nanoTime() - kept >= EVERY) keep()
+        }
+
+        @Synchronized fun moved(seconds: Double) {
+            if (playing == null || playing != _state.value.current?.videoId) return
+            position = seconds
+            keep()
+        }
+
+        @Synchronized fun keep() {
+            kept = System.nanoTime()
+            playing?.let { PodcastLibrary.note(it, position, length) }
+        }
+
+        /** [track] played to its end. */
+        @Synchronized fun ended(track: Track?) {
+            if (track?.isPodcastEpisode != true) return
+            playing = null
+            PodcastLibrary.setFinished(track.videoId, true)
+        }
+    }
+
+    /** Where [track] starts: an episode from where it was left; in a room, where everyone's does. */
+    private fun startOf(track: Track): Double =
+        if (track.isPodcastEpisode && !inRoom) PodcastLibrary.state.value.startTime(track.videoId) ?: 0.0 else 0.0
+
+    /** Its play goes in the history; an episode isn't music, nor are the computer's own songs YouTube's. */
+    private fun record(track: Track) {
+        if (!track.isLocal && !track.isPodcastEpisode) Library.recordPlay(track)
     }
 
     /** Next: the following song now (cutting a crossfade short). */
@@ -492,12 +583,19 @@ object Player {
         val change = Math.round((value - 1).coerceIn(-range, range) * 1000) / 1000.0
         val snapped = if (Math.abs(change) < 0.003) 1.0 else 1 + change
         _tempo.value = snapped
-        engine.tempo = snapped
+        applyTempo()
+    }
+
+    /** The songs' tempo, or the episodes' own speed: the voice always keeps its pitch. */
+    private fun applyTempo() {
+        val talk = _state.value.current?.isPodcastEpisode == true
+        engine.keyLock = talk || Prefs.tempoKeyLock.value
+        engine.tempo = if (!talk) _tempo.value else if (inRoom || casting) 1.0 else Prefs.episodeSpeed.value
     }
 
     fun setKeyLock(on: Boolean) {
         Prefs.tempoKeyLock.value = on
-        engine.keyLock = on
+        applyTempo()
     }
 
     /** A narrower range brings the tempo inside it. */
@@ -672,8 +770,8 @@ object Player {
         }
 
         override fun entered() {
-            setTempo(1.0)
             inRoom = true
+            setTempo(1.0)
             transitionChosen()
         }
 
@@ -685,6 +783,7 @@ object Player {
                 _state.value = _state.value.copy(isPlaying = false)
             }
             engine.trim = 1.0
+            applyTempo()
             _state.value = _state.value.copy(shuffle = Prefs.shuffle.value)
             transitionChosen()
         }
@@ -774,7 +873,7 @@ object Player {
             if (brain.loading) return
             if (recorded != brain.key) {
                 recorded = brain.key
-                current.current?.let { if (!it.isLocal) Library.recordPlay(it) }
+                current.current?.let(::record)
             }
             if (brain.playing) startTicker() else if (current.isPlaying) {
                 stopTicker()
@@ -800,22 +899,24 @@ object Player {
         _mixMark.value = null
         val track = entry.track
         _state.value = _state.value.copy(isLoading = true, isPlaying = playing, error = null, duration = track.duration ?: 0.0, format = null)
-        _position.value = startAt
-        loadingAt = startAt
-        remote?.let { return loadThere(it, entry, startAt, playing) }
+        val from = if (startAt > 0) startAt else startOf(track)
+        _position.value = from
+        loadingAt = from
+        remote?.let { return loadThere(it, entry, from, playing) }
         loadJob = scope.launch {
             try {
-                val (deck, format) = withContext(Dispatchers.IO) { open(entry, startAt) }
+                val (deck, format) = withContext(Dispatchers.IO) { open(entry, from) }
                 if (!isActive) {
                     deck.close()
                     return@launch
                 }
                 withContext(Dispatchers.Main) {
                     // (Paused while it was loading: it stays paused.)
+                    applyTempo()
                     engine.play(deck, _state.value.isPlaying)
                     _state.value = _state.value.copy(isLoading = false, duration = deck.duration.takeIf { it > 0 } ?: (track.duration ?: 0.0), format = format)
                     if (_state.value.isPlaying) startTicker()
-                    if (counts && !track.isLocal) Library.recordPlay(track)
+                    if (counts) record(track)
                     prepareNext()
                 }
             } catch (e: Exception) {
@@ -897,7 +998,7 @@ object Player {
         val left = _state.value.run { queue.size - 1 - index }
         val shuffles = Prefs.persistentShuffle.value && _state.value.shuffle
         // (In a room only its holder's queue grows: the others get it from there.)
-        if (!ListenTogether.follows) when (QueueOrder.more(left, repeat, shuffles, Prefs.autoRadio.value)) {
+        if (!ListenTogether.follows && _state.value.current?.isPodcastEpisode != true) when (QueueOrder.more(left, repeat, shuffles, Prefs.autoRadio.value)) {
             QueueOrder.More.NOTHING -> Unit
             // A single song can't be shuffled: the radio follows it.
             QueueOrder.More.SHUFFLE -> if (!shuffleAgain() && Prefs.autoRadio.value && repeat == Repeat.OFF) extendWithRadio(andPlay = false)
@@ -909,8 +1010,10 @@ object Player {
             // The device is given the next song's address, and goes on to it by itself.
             return brain.next(entry?.takeIf { !_state.value.sleepAtEnd }?.let { CastEntry(if (repeat == Repeat.ONE) AGAIN else it.id, it.track) })
         }
-        // The karaoke separates the playing song and the next one.
-        Karaoke.songs(current.current, entry?.track)
+        // The karaoke separates the playing song and the next one. (Talk has no music to take away.)
+        Karaoke.songs(current.current?.takeUnless { it.isPodcastEpisode }, entry?.track?.takeUnless { it.isPodcastEpisode })
+        // Between songs and talk there is no crossfade: said now, the last seconds may be near.
+        applyCrossfade()
         if (entry == null || _state.value.sleepAtEnd) {
             preparedFor = -1
             _mixMark.value = null
@@ -928,7 +1031,8 @@ object Player {
                 delay(1_000)
             }
             var transition: com.onda.seaglass.audio.automix.Transition? = null
-            var startAt = 0.0
+            // (Repeated, an episode starts over.)
+            var startAt = if (entry.track.videoId == playing?.track?.videoId) 0.0 else startOf(entry.track)
             // An album's songs played in order run into each other as the album has them, not mixed.
             albumRun = autoMix && Prefs.liveMix.value && Prefs.keepAlbum.value && !_state.value.shuffle && playing != null && sameAlbum(playing.track, entry.track)
             if (albumRun) Log.info("AutoMix: an album's songs in order: no mix")
@@ -1000,7 +1104,7 @@ object Player {
     /** "Mischia persistente": a shuffled queue about to end goes on with all its songs in a new order. True when it did. */
     private fun shuffleAgain(): Boolean {
         val current = _state.value
-        if (!Prefs.persistentShuffle.value || !current.shuffle) return false
+        if (!Prefs.persistentShuffle.value || !current.shuffle || current.current?.isPodcastEpisode == true) return false
         val round = QueueOrder.anotherRound(current.queue, current.queue.lastOrNull()?.track?.videoId) { it.track.videoId }
         if (round.isEmpty()) return false
         _state.value = current.copy(queue = current.queue + round.map { QueueEntry(it.track) })
@@ -1011,7 +1115,9 @@ object Player {
 
     private fun extendWithRadio(andPlay: Boolean) {
         if (radioJob?.isActive == true) return
-        val seed = _state.value.queue.lastOrNull()?.track ?: return
+        // After an episode the queue simply ends: no radio of songs.
+        if (_state.value.current?.isPodcastEpisode == true) return
+        val seed = _state.value.queue.lastOrNull { !it.track.isPodcastEpisode }?.track ?: return
         if (seed.isLocal) return
         radioJob = scope.launch {
             val radio = runCatching { InnerTube.radio(seed.videoId) }.getOrDefault(emptyList())
@@ -1044,12 +1150,13 @@ object Player {
             else -> current.queue.indexOfFirst { it.id == entry.id }.takeIf { it >= 0 } ?: (current.index + 1)
         }
         wentOn(index, next.duration, preparedFormat)
-        _state.value.current?.let { if (!it.isLocal) Library.recordPlay(it) }
+        _state.value.current?.let(::record)
     }
 
     /** The song at [index] plays now, by itself after the one before. */
     private fun wentOn(index: Int, duration: Double, format: String?) {
         val current = _state.value
+        EpisodePlace.ended(current.current)
         albumRun = false
         _state.value = current.copy(
             index = index.coerceAtMost(current.queue.lastIndex),
@@ -1058,6 +1165,7 @@ object Player {
             isLoading = false,
             nextMix = null,
         )
+        applyTempo()
         preparedFor = -1
         _mixMark.value = null
         if (_state.value.sleepAtEnd) {
@@ -1069,6 +1177,7 @@ object Player {
 
     private fun onEnded() {
         stopTicker()
+        EpisodePlace.ended(_state.value.current)
         com.onda.seaglass.data.ListeningLog.paused()
         _state.value = _state.value.copy(isPlaying = false)
         _position.value = _state.value.duration
@@ -1104,6 +1213,15 @@ object Player {
 
     private fun listening(position: Double) {
         val track = _state.value.current ?: return
+        // (While another one loads the place is still the last one's.)
+        val heardHere = (engine.current?.tag as? QueueEntry)?.track?.videoId == track.videoId
+        if (!_state.value.isLoading && (casting || heardHere)) EpisodePlace.at(track, position, _state.value.duration)
+        // An episode isn't music: not in the statistics nor on Last.fm.
+        if (track.isPodcastEpisode) {
+            if (track.videoId != listeningTo) com.onda.seaglass.data.ListeningLog.close()
+            listeningTo = track.videoId
+            return
+        }
         if (track.videoId != listeningTo) {
             // The first song since launch is the restored queue's: its play goes on in the log.
             com.onda.seaglass.data.ListeningLog.start(track, resuming = listeningTo == null)
@@ -1166,6 +1284,8 @@ object Player {
         runCatching {
             com.onda.seaglass.data.ListeningLog.close()
             com.onda.seaglass.data.ListeningLog.save()
+            EpisodePlace.keep()
+            PodcastLibrary.flush()
         }
         engine.close()
     }

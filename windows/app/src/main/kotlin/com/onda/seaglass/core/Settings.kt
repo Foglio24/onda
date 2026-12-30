@@ -140,6 +140,9 @@ object Prefs {
     val tempoKeyLock = bool("tempo.keyLock", true)
     /** How far Tempo's fader goes either way: 0.08, 0.15, 0.25 or 0.5 (as the iPhone's). */
     val tempoRange = double("tempo.range", 0.15)
+    /** The speeds a podcast's episodes can play at, as on the iPhone, and the one chosen (the songs' tempo is apart). */
+    val episodeSpeeds = listOf(0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
+    val episodeSpeed = Setting("podcasts.speed", 1.0) { s, k, d -> s.double(k, d).takeIf { it in episodeSpeeds } ?: d }
     /** Panel widths, as the user dragged them (the library on the left, the panel on the right). */
     val leftPanelWidth = double("ui.leftWidth", 300.0)
     val rightPanelWidth = double("ui.rightWidth", 340.0)

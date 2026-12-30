@@ -124,9 +124,10 @@ fun NowPlayingPanel() {
                 Text(track.title, color = palette.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable(enabled = track.albumId != null) { track.albumId?.let { Nav.open(Route.Album(it)) } })
                 Text(track.artist, color = palette.secondary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable(enabled = !track.isLocal && track.primaryArtist.isNotEmpty()) { Nav.open(Route.Artist(track.artistId, track.primaryArtist)) })
+                    modifier = Modifier.clickable(enabled = Nav.hasArtist(track)) { Nav.openArtist(track) })
             }
-            if (!track.isLocal) {
+            // (An episode is kept by following its podcast.)
+            if (!track.isLocal && !track.isPodcastEpisode) {
                 val isLiked = liked.any { it.videoId == track.videoId }
                 IconButton(onClick = { Library.toggleLike(track) }) {
                     Icon(if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, tr(if (isLiked) "Rimuovi dai preferiti" else "Aggiungi ai preferiti"),
@@ -134,8 +135,8 @@ fun NowPlayingPanel() {
                 }
             }
         }
-        LyricsPreviewCard(track)
-        if (!track.isLocal) {
+        if (track.isPodcastEpisode) EpisodeCard(track) else LyricsPreviewCard(track)
+        if (!track.isLocal && !track.isPodcastEpisode) {
             PanelCard(Modifier.padding(top = 16.dp), onClick = { Nav.open(Route.SongInfo(track)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Info, null, Modifier.size(20.dp), tint = palette.secondary)
@@ -172,10 +173,23 @@ fun NowPlayingPanel() {
                 }
             }
         }
-        if (!track.isLocal) {
+        if (!track.isLocal && !track.isPodcastEpisode) {
             ArtistCard(track)
             CreditsCard(track)
         }
+    }
+}
+
+/** The first lines of the episode's description: a click opens it whole, with the chapters. */
+@Composable
+private fun EpisodeCard(track: Track) {
+    val palette = LocalPalette.current
+    val episode = rememberEpisode(track)
+    val notes = remember(episode) { episode?.notes.orEmpty().lines().filter { it.isNotBlank() }.joinToString("\n") }
+    if (notes.isEmpty()) return
+    PanelCard(Modifier.padding(top = 16.dp), onClick = { Nav.panel = Nav.Panel.LYRICS }) {
+        Text(tr(if (episode?.chapters.isNullOrEmpty()) "Descrizione" else "Capitoli"), color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(notes, color = palette.secondary, fontSize = 13.sp, lineHeight = 19.sp, maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -442,6 +456,7 @@ private fun rememberTranslation(id: String?, lines: List<String>?): Translation 
  */
 @Composable
 fun TranslateButton(light: Boolean = false, disc: Boolean = false) {
+    if (playsEpisode()) return
     val palette = LocalPalette.current
     val on by Prefs.lyricsTranslate.state.collectAsState()
     val target by Prefs.translationTarget.state.collectAsState()
@@ -652,6 +667,7 @@ private fun sungWords(line: LyricLine, playing: Boolean, waiting: Color): Annota
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LyricsPanel(compact: Boolean, light: Boolean = false) {
+    Player.state.collectAsState().value.current?.takeIf { it.isPodcastEpisode }?.let { return EpisodeNotes(it, compact, light) }
     val palette = LocalPalette.current
     val lyrics by NowPlayingLyrics.state.collectAsState()
     val position by Player.position.collectAsState()
@@ -842,11 +858,9 @@ fun FullPlayer() {
                             Column(Modifier.weight(1f)) {
                                 Text(track?.title.orEmpty(), color = ink, fontSize = 26.sp, fontWeight = palette.titleWeight, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(track?.artist.orEmpty(), color = ink.copy(alpha = 0.75f), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.clickable(enabled = track != null && !track.isLocal && track.primaryArtist.isNotEmpty()) {
-                                        track?.let { Nav.open(Route.Artist(it.artistId, it.primaryArtist)) }
-                                    })
+                                    modifier = Modifier.clickable(enabled = track != null && Nav.hasArtist(track)) { track?.let(Nav::openArtist) })
                             }
-                            track?.takeIf { !it.isLocal }?.let { song ->
+                            track?.takeIf { !it.isLocal && !it.isPodcastEpisode }?.let { song ->
                                 val liked by Library.liked.collectAsState()
                                 val isLiked = liked.any { it.videoId == song.videoId }
                                 if (palette.style == Style.CLASSIC) {
@@ -923,7 +937,7 @@ private fun NextMix(mix: String?, ink: Color, modifier: Modifier) {
 @Composable
 private fun SideButtons(light: Boolean, disc: Boolean) {
     val side = Nav.fullPlayerSide
-    BarButton(Icons.Rounded.SpeakerNotes, tr("Testo"), active = side == Nav.FullSide.LYRICS, size = if (disc) 20 else 22, light = light, disc = disc) {
+    BarButton(Icons.Rounded.SpeakerNotes, tr(if (playsEpisode()) "Capitoli" else "Testo"), active = side == Nav.FullSide.LYRICS, size = if (disc) 20 else 22, light = light, disc = disc) {
         Nav.fullPlayerSide = if (side == Nav.FullSide.LYRICS) Nav.FullSide.NONE else Nav.FullSide.LYRICS
     }
     TranslateButton(light = light, disc = disc)
@@ -945,12 +959,12 @@ internal fun SeaglassControls(mix: String?) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             SideButtons(light = true, disc = true)
-            BarButton(Icons.Rounded.Shuffle, tr("Casuale"), active = state.shuffle, size = 20, light = true, disc = true) { Player.setShuffle(!state.shuffle) }
+            if (!playsEpisode()) BarButton(Icons.Rounded.Shuffle, tr("Casuale"), active = state.shuffle, size = 20, light = true, disc = true) { Player.setShuffle(!state.shuffle) }
             KaraokeButton(light = true, disc = true)
             TempoButton(light = true, disc = true)
             RoomButton(light = true, disc = true)
             FullPlayerSleepTimer(light = true, disc = true)
-            RepeatButton(20, light = true, disc = true)
+            if (!playsEpisode()) RepeatButton(20, light = true, disc = true)
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {

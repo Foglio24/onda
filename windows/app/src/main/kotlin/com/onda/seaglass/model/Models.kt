@@ -18,8 +18,13 @@ data class Track(
     /** YouTube Music pages of the first artist and of the album, when known. */
     val artistId: String? = null,
     val albumId: String? = null,
+    /** The podcast an episode is from: empty when it isn't known which, null for a song. */
+    val podcastId: String? = null,
 ) {
     val id: String get() = videoId
+
+    /** An episode of a podcast: no lyrics, radio, mixes or taste, and its own speed (see [com.onda.seaglass.data.PodcastLibrary]). */
+    val isPodcastEpisode: Boolean get() = podcastId != null
 
     val artist: String
         get() = artists.filter { it.isNotBlank() }.joinToString(", ").ifEmpty { tr("Artista sconosciuto") }
@@ -34,10 +39,7 @@ data class Track(
     val shareUrl: String get() = "https://music.youtube.com/watch?v=$videoId"
 
     /** YouTube Music artwork URLs carry their size as a `=wNNN-hNNN` suffix. */
-    fun resized(size: Int): String? {
-        val url = artworkUrl ?: return null
-        return sizeSuffix.find(url)?.let { url.replaceRange(it.range, "=w$size-h$size") } ?: url
-    }
+    fun resized(size: Int): String? = resizedArtwork(artworkUrl, size)
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("videoId", videoId)
@@ -48,11 +50,10 @@ data class Track(
         artworkUrl?.let { put("artwork", it) }
         artistId?.let { put("artistId", it) }
         albumId?.let { put("albumId", it) }
+        podcastId?.let { put("podcastId", it) }
     }
 
     companion object {
-        private val sizeSuffix = Regex("""=w\d+-h\d+""")
-
         fun fromJson(json: JSONObject?): Track? {
             json ?: return null
             val videoId = json.optString("videoId").takeIf { it.isNotEmpty() } ?: return null
@@ -67,6 +68,7 @@ data class Track(
                 artworkUrl = json.optString("artwork").takeIf { it.isNotEmpty() },
                 artistId = json.optString("artistId").takeIf { it.isNotEmpty() },
                 albumId = json.optString("albumId").takeIf { it.isNotEmpty() },
+                podcastId = json.opt("podcastId") as? String,
             )
         }
 
@@ -75,6 +77,14 @@ data class Track(
 
         fun listToJson(tracks: List<Track>): JSONArray = JSONArray().apply { tracks.forEach { put(it.toJson()) } }
     }
+}
+
+private val artworkSize = Regex("""=w\d+-h\d+""")
+
+/** A YouTube Music picture at [size]: their addresses carry it as "=wNNN-hNNN". */
+fun resizedArtwork(url: String?, size: Int): String? {
+    url ?: return null
+    return artworkSize.find(url)?.let { url.replaceRange(it.range, "=w$size-h$size") } ?: url
 }
 
 fun List<Track>.uniqued(): List<Track> {

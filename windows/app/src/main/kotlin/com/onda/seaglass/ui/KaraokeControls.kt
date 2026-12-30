@@ -51,6 +51,8 @@ private val KaraokeMode.icon: ImageVector
 /** The player's karaoke button: the voice taken away or kept alone, at three strengths (as on the iPhone). */
 @Composable
 fun KaraokeButton(light: Boolean = false, size: Int = 20, disc: Boolean = false) {
+    // (Talk has no music to take away.)
+    if (playsEpisode()) return
     val palette = LocalPalette.current
     val mode by Karaoke.mode.collectAsState()
     val amount by Karaoke.amount.collectAsState()

@@ -302,3 +302,6 @@
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "公開されている Spotify、Apple Music、YouTube、YouTube Music のプレイリストまたはアルバムのリンクを貼り付けてください。Spotify が最初の100曲しか表示しない場合は、ファイルから完全なリストを読み込めます。";
 "File salvato." = "ファイルを保存しました。";
 "Impossibile salvare il file." = "ファイルを保存できませんでした。";
+"Mostra altre puntate" = "エピソードをさらに表示";
+"Indietro di 15 secondi" = "15秒戻る";
+"Avanti di 30 secondi" = "30秒進む";

@@ -54,6 +54,7 @@ data class LibrarySnapshot(
             track.artworkUrl?.let { put("artworkURL", it) }
             track.artistId?.let { put("artistID", it) }
             track.albumId?.let { put("albumID", it) }
+            track.podcastId?.let { put("podcastID", it) }
         }
 
         fun trackFrom(json: JSONObject?): Track? {
@@ -77,6 +78,7 @@ data class LibrarySnapshot(
                 artworkUrl = json.optString("artworkURL").takeIf { it.startsWith("https://") },
                 artistId = json.optString("artistID").takeIf { it.isNotEmpty() },
                 albumId = json.optString("albumID").takeIf { it.isNotEmpty() },
+                podcastId = json.opt("podcastID") as? String,
             )
         }
     }
@@ -106,6 +108,9 @@ object LibraryMerge {
     private fun key(track: Track) = track.videoId
 
     fun mergeTracks(local: List<Track>, base: List<Track>?, remote: List<Track>, addedFirst: Boolean): List<Track> {
+        // Versions without podcasts kept an episode as a song: the account's copy still says what it is.
+        val episodes = remote.filter { it.isPodcastEpisode }.associate { key(it) to it.podcastId }
+        val local = if (episodes.isEmpty()) local else local.map { if (it.isPodcastEpisode) it else it.copy(podcastId = episodes[key(it)]) }
         if (base == null) {
             // Never synced with this account: everything from both.
             val seen = local.map(::key).toMutableSet()
@@ -185,6 +190,7 @@ object LibraryMerge {
             artworkUrl = track.artworkUrl?.takeIf { it.startsWith("https://") && it.length <= 2048 },
             artistId = track.artistId?.takeIf { it.length <= 255 },
             albumId = track.albumId?.takeIf { it.length <= 255 },
+            podcastId = track.podcastId?.takeIf { it.length <= 255 },
         )
         return LibrarySnapshot(
             liked = snapshot.liked.filter(::ok).map(::clean).take(10_000),

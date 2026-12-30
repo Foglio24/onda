@@ -79,6 +79,7 @@ fun main(args: Array<String>) {
     Prefs.loadLists()
     Library.init()
     com.onda.seaglass.data.ListeningLog.init()
+    com.onda.seaglass.data.PodcastLibrary.init(File(Paths.data, "library/podcasts.json"))
     // Before the account, which keeps the playlists' links to Spotify too.
     com.onda.seaglass.spotify.SpotifySync.init(File(Paths.data, "library/spotify-links.json"), com.onda.seaglass.spotify.SpotifyEdgeReader)
     com.onda.seaglass.data.RecentSearches.init()

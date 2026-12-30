@@ -91,6 +91,8 @@ import com.onda.seaglass.audio.isLocal
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.PodcastEpisode
+import com.onda.seaglass.data.PodcastLibrary
 import com.onda.seaglass.model.MusicItem
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.formatDuration
@@ -246,12 +248,12 @@ fun TrackRow(
             Column(Modifier.weight(1.4f)) {
                 Text(track.title, color = if (isCurrent) palette.accent else palette.text, fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(track.artist, color = palette.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable(enabled = !track.isLocal && track.primaryArtist.isNotEmpty()) { Nav.open(Route.Artist(track.artistId, track.primaryArtist)) })
+                    modifier = Modifier.clickable(enabled = Nav.hasArtist(track)) { Nav.openArtist(track) })
             }
             if (showAlbum) Text(track.album.orEmpty(), color = palette.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp).clickable(enabled = track.albumId != null) { track.albumId?.let { Nav.open(Route.Album(it)) } })
             val isLiked = liked.any { it.videoId == track.videoId }
-            if (!track.isLocal && (hovered || isLiked)) {
+            if (!track.isLocal && !track.isPodcastEpisode && (hovered || isLiked)) {
                 Icon(
                     if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     tr(if (isLiked) "Rimuovi dai preferiti" else "Aggiungi ai preferiti"),
@@ -275,6 +277,8 @@ fun TrackRow(
 /** A song's actions, as the iPhone app's ··· menu. */
 @Composable
 fun TrackMenu(track: Track, expanded: Boolean, onDismiss: () -> Unit, extra: (@Composable (close: () -> Unit) -> Unit)? = null) {
+    val known by PodcastLibrary.state.collectAsState()
+    (known.episode(track.videoId) ?: PodcastEpisode.of(track))?.takeIf { track.isPodcastEpisode }?.let { return EpisodeMenu(it, expanded, onDismiss, extra = extra) }
     val clipboard = LocalClipboardManager.current
     val downloads by Downloads.items.collectAsState()
     val liked by Library.liked.collectAsState()

@@ -60,10 +60,12 @@ object Recommendations {
                 liked.firstOrNull()?.videoId, liked.size, downloads.size, playlists.sumOf { it.tracks.size },
             ).joinToString("|")
             cachedProfile?.let { (cachedKey, profile) -> if (cachedKey == key) return profile }
+            // (A podcast's episodes say nothing of the music one likes.)
+            fun songs(tracks: List<com.onda.seaglass.model.Track>) = HiddenArtists.keep(tracks.filterNot { it.isPodcastEpisode })
             // Artists the user doesn't want suggested count for nothing: no mixes, seeds or favourites of theirs.
             val profile = TasteProfile(
-                events.filterNot { HiddenArtists.isHidden(it.artist) }, HiddenArtists.keep(history), HiddenArtists.keep(liked),
-                playlists.map { HiddenArtists.keep(it.tracks) }, HiddenArtists.keep(downloads),
+                events.filterNot { HiddenArtists.isHidden(it.artist) }, songs(history), songs(liked),
+                playlists.map { songs(it.tracks) }, songs(downloads),
             )
             cachedProfile = key to profile
             return profile

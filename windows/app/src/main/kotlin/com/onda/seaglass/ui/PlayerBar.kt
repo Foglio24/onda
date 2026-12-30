@@ -134,7 +134,7 @@ private fun SeaglassPlayerBar() {
                 Column(Modifier.widthIn(max = 380.dp)) {
                     Text(track?.title ?: tr("Niente in riproduzione"), color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val subtitle = state.error ?: track?.let { song -> song.album?.takeIf { it.isNotBlank() }?.let { "${song.artist} — $it" } ?: song.artist }
+                    val subtitle = state.error ?: track?.let { song -> song.album?.takeIf { it.isNotBlank() && !song.isPodcastEpisode }?.let { "${song.artist} — $it" } ?: song.artist }
                     if (subtitle != null) {
                         Text(subtitle, color = if (state.error != null) Color(0xFFFF7A7A) else palette.secondary, fontSize = 13.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -143,7 +143,7 @@ private fun SeaglassPlayerBar() {
                 }
             }
             Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                BarButton(Icons.Rounded.SpeakerNotes, tr("Testo"), active = Nav.panel == Nav.Panel.LYRICS, size = icon) { Nav.togglePanel(Nav.Panel.LYRICS) }
+                BarButton(Icons.Rounded.SpeakerNotes, tr(if (track?.isPodcastEpisode == true) "Capitoli" else "Testo"), active = Nav.panel == Nav.Panel.LYRICS, size = icon) { Nav.togglePanel(Nav.Panel.LYRICS) }
                 BarButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), active = Nav.panel == Nav.Panel.QUEUE, size = icon) { Nav.togglePanel(Nav.Panel.QUEUE) }
                 BarButton(Icons.Rounded.ViewSidebar, tr("In riproduzione"), active = Nav.panel == Nav.Panel.NOW_PLAYING, size = icon) { Nav.togglePanel(Nav.Panel.NOW_PLAYING) }
                 BarDivider()
@@ -219,12 +219,13 @@ private fun FlatPlayerBar() {
                     )
                     Text(
                         track.artist, color = palette.secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable(enabled = !track.isLocal && track.primaryArtist.isNotEmpty()) { Nav.open(Route.Artist(track.artistId, track.primaryArtist)) },
+                        modifier = Modifier.clickable(enabled = Nav.hasArtist(track)) { Nav.openArtist(track) },
                     )
                     val note = state.error ?: state.format
                     if (note != null) Text(note, color = if (state.error != null) Color(0xFFFF7A7A) else palette.tertiary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (!track.isLocal) {
+                // (An episode is kept by following its podcast.)
+                if (!track.isLocal && !track.isPodcastEpisode) {
                     val isLiked = liked.any { it.videoId == track.videoId }
                     Spacer(Modifier.width(6.dp))
                     BarButton(
@@ -246,7 +247,7 @@ private fun FlatPlayerBar() {
         Row(Modifier.widthIn(min = sides), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             // Three groups, apart: what the right side shows, the sound's tools, the volume.
             BarButton(Icons.Rounded.ViewSidebar, tr("In riproduzione"), active = Nav.panel == Nav.Panel.NOW_PLAYING, size = icon) { Nav.togglePanel(Nav.Panel.NOW_PLAYING) }
-            BarButton(Icons.Rounded.SpeakerNotes, tr("Testo"), active = Nav.panel == Nav.Panel.LYRICS, size = icon) { Nav.togglePanel(Nav.Panel.LYRICS) }
+            BarButton(Icons.Rounded.SpeakerNotes, tr(if (track?.isPodcastEpisode == true) "Capitoli" else "Testo"), active = Nav.panel == Nav.Panel.LYRICS, size = icon) { Nav.togglePanel(Nav.Panel.LYRICS) }
             BarButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), active = Nav.panel == Nav.Panel.QUEUE, size = icon) { Nav.togglePanel(Nav.Panel.QUEUE) }
             BarDivider()
             KaraokeButton(size = icon)
@@ -265,18 +266,21 @@ private fun FlatPlayerBar() {
 /**
  * Shuffle, previous, play or pause, next and repeat. [small] is the bar's; otherwise the full
  * player's, larger and white on the cover's colour. [only] leaves shuffle and repeat out (Seaglass's
- * full player has them in its capsule).
+ * full player has them in its capsule). An episode has back 15 seconds and forward 30 around play instead.
  */
 @Composable
 fun Controls(small: Boolean, light: Boolean = false, only: Boolean = false) {
     val palette = LocalPalette.current
     val state by Player.state.collectAsState()
     val hasSong = state.current != null
+    val episode = state.current?.isPodcastEpisode == true
+    val aside = if (small) 20 else if (only) 34 else 28
     val play = if (small) 34.dp else if (only) 76.dp else 64.dp
     val skip = if (small) 26 else if (only) 44 else 38
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (small) 10.dp else 22.dp)) {
-        if (!only) BarButton(Icons.Rounded.Shuffle, tr("Casuale"), active = state.shuffle, light = light, size = if (small) 20 else 26) { Player.setShuffle(!state.shuffle) }
+        if (!only && !episode) BarButton(Icons.Rounded.Shuffle, tr("Casuale"), active = state.shuffle, light = light, size = if (small) 20 else 26) { Player.setShuffle(!state.shuffle) }
         BarButton(Icons.Rounded.SkipPrevious, tr("Precedente"), light = light, size = skip, enabled = hasSong, emphasised = true) { Player.previous() }
+        if (episode) EpisodeSkip(forward = false, aside, light)
         Hoverable { hovered ->
             val scale = if (hovered && hasSong) 1.05f else 1f
             // The bar's play: a plain symbol in Seaglass (as the Mac's), a disc of the text's colour in the flat
@@ -309,8 +313,9 @@ fun Controls(small: Boolean, light: Boolean = false, only: Boolean = false) {
                 }
             }
         }
+        if (episode) EpisodeSkip(forward = true, aside, light)
         BarButton(Icons.Rounded.SkipNext, tr("Successivo"), light = light, size = skip, enabled = hasSong, emphasised = true) { Player.next() }
-        if (!only) RepeatButton(if (small) 20 else 26, light)
+        if (!only && !episode) RepeatButton(if (small) 20 else 26, light)
     }
 }
 
@@ -524,6 +529,8 @@ fun CurrentTrackMenuButton(tint: Color) {
  */
 @Composable
 fun TempoButton(light: Boolean = false, size: Int = 20, disc: Boolean = false) {
+    // (An episode has its own speeds.)
+    if (playsEpisode()) return SpeedButton(light)
     val tempo by Player.tempo.collectAsState()
     var open by remember { mutableStateOf(false) }
     Box {

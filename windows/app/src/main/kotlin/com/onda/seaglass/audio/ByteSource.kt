@@ -38,7 +38,8 @@ class FileSource(file: File) : ByteSource {
  * A song streamed from YouTube's servers, as the iPhone and Android apps fetch it: in pieces of
  * [CHUNK] bytes with the `range` parameter (whole-file requests are throttled to real time), a few
  * at once ahead of where it is read, kept in memory once fetched so seeking back costs nothing.
- * When every piece is there, [onComplete] gets the whole file (the cache keeps it).
+ * When every piece is there, [onComplete] gets the whole file (the cache keeps it). A long file (a
+ * podcast's episode, a mix of hours) isn't kept whole in memory: only the pieces around where it is read.
  */
 class StreamSource(
     private val url: String,
@@ -48,6 +49,9 @@ class StreamSource(
     companion object {
         const val CHUNK = 512 * 1024
         private const val AHEAD = 4
+        /** Files longer than this keep [BEHIND] pieces already read, and go to no cache (the better part of an hour of music). */
+        const val LONG = 48L * 1024 * 1024
+        private const val BEHIND = 16
         private val pool = Executors.newFixedThreadPool(6) { runnable ->
             Thread(runnable, "seaglass-stream").apply { isDaemon = true }
         }
@@ -64,6 +68,9 @@ class StreamSource(
         for (index in 0 until minOf(AHEAD, chunkCount)) fetch(index)
     }
 
+    /** The pieces in memory. */
+    internal val held: Int get() = chunks.size
+
     /** Fraction of the file fetched, for the scrubber's buffered part. */
     val fetched: Double get() = chunks.size.toDouble() / chunkCount
 
@@ -71,6 +78,7 @@ class StreamSource(
         if (position >= size) return -1
         val index = (position / CHUNK).toInt()
         val chunk = chunk(index)
+        if (size > LONG) chunks.keys.removeIf { it < index - BEHIND || it > index + AHEAD }
         for (ahead in 1..AHEAD) if (index + ahead < chunkCount) fetch(index + ahead)
         val start = (position - index.toLong() * CHUNK).toInt()
         val count = minOf(length, chunk.size - start)
@@ -110,7 +118,7 @@ class StreamSource(
                 if (bytes.size.toLong() != to - from + 1) throw IOException("Short piece: ${bytes.size}")
                 chunks[index] = bytes
                 pending.remove(index)
-                if (chunks.size == chunkCount) finish()
+                if (size <= LONG && chunks.size == chunkCount) finish()
                 bytes
             }
         }

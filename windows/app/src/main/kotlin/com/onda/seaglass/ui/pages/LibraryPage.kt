@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
@@ -245,11 +246,12 @@ private fun WithMenu(entry: Entry, onDelete: (Playlist) -> Unit, content: @Compo
     }
 }
 
-/** The four tiles at the top of Seaglass's library, one's own songs; two rows of two in a narrow page. */
+/** The tiles at the top of Seaglass's library, one's own songs and podcasts; two on a row in a narrow page, the last one alone. */
 @Composable
 private fun Tiles(liked: Int, history: Int) {
     val downloads by Downloads.items.collectAsState()
     val local by LocalMusic.songs.collectAsState()
+    val podcasts by com.onda.seaglass.data.PodcastLibrary.state.collectAsState()
     val active = downloads.values.filter { it.isActive }
     fun count(songs: Int) = tr("%lld brani", songs)
     val tiles = listOf<@Composable (Modifier) -> Unit>(
@@ -262,9 +264,10 @@ private fun Tiles(liked: Int, history: Int) {
         },
         { Tile(tr("Cronologia"), count(history), Icons.Rounded.Schedule, Color(0xFFFF9F0A), it) { Nav.open(Route.History) } },
         { Tile(tr("I tuoi brani"), count(local.size), Icons.Rounded.Folder, Color(0xFF40C8E0), it) { Nav.open(Route.LocalSongs) } },
+        { Tile(tr("Podcast"), tr("%lld seguiti", podcasts.followed.size), Icons.Rounded.Mic, Color(0xFFBF5AF2), it) { Nav.open(Route.Podcasts) } },
     )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val across = if (maxWidth >= 640.dp) 4 else 2
+        val across = if (maxWidth >= 760.dp) tiles.size else 2
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             tiles.chunked(across).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { row.forEach { it(Modifier.weight(1f)) } }

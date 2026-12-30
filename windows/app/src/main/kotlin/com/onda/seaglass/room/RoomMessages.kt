@@ -243,6 +243,8 @@ object RoomMessages {
         artists = track.artists.take(6).map { line(it, 80) },
         album = track.album?.let { line(it, 120) },
         artworkUrl = track.artworkUrl?.takeIf { it.length <= 300 },
+        // (A room doesn't say what an episode is, as on the iPhone.)
+        podcastId = null,
     ).toJson()
 }
 
