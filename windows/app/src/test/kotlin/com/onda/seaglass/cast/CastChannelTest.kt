@@ -83,12 +83,15 @@ class CastChannelTest {
         until("d in place of c") { "remove Song c" in device.told && "next Song d" in device.told && device.inQueue == 2 }
         onMain { brain.play(song("e", 0.6), 0.0, true) }
         until("the end") { "ended" in happened }
-        assertEquals(
-            listOf(
-                "launch CC1AD845", "load Song a 0", "next Song b", "remove Song a", "pause", "seek 20", "play", "next Song c",
-                "remove Song c", "next Song d", "load Song e 0",
-            ), device.told.toList(),
+        val beforeReplacement = listOf(
+            "launch CC1AD845", "load Song a 0", "next Song b", "remove Song a", "pause", "seek 20", "play", "next Song c",
         )
+        val commands = device.told.toList()
+        assertEquals(beforeReplacement, commands.take(beforeReplacement.size))
+        // The channel removes c once it knows c's item ID. The status with that ID can arrive after inserting d.
+        val replacement = commands.drop(beforeReplacement.size).dropLast(1)
+        assertEquals(listOf("next Song d", "remove Song c"), replacement.sorted())
+        assertEquals("load Song e 0", commands.last())
         assertEquals(listOf("advanced b", "ended"), happened.toList())
         onMain { channel.close(stopping = true) }
         until("stopped") { !device.hasApp }
