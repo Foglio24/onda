@@ -124,10 +124,13 @@ private val LocalSettingsQuery = compositionLocalOf { "" }
  * The topics of the page and what is in each, for the search. The equalizer and the pages that connect an account are shown whole.
  * A test (SettingsSearchTest) sees that no setting is missing.
  */
-internal fun settingsTopics(): List<Pair<String, List<String>>> = listOf(
+internal fun settingsTopics(style: Style = Style.of(Prefs.style.value)): List<Pair<String, List<String>>> = listOf(
     tr("Account") to listOf(tr("Account Seaglass")),
     tr("Ascolta insieme") to listOf(tr("Apri una stanza o entra con un codice")),
-    tr("Aspetto") to listOf(tr("Lingua"), tr("Stile dell'interfaccia"), tr("Modalità"), tr("Colori dalla copertina"), tr("Colore del tema")),
+    tr("Aspetto") to listOfNotNull(
+        // (Onda's colours are its own.)
+        tr("Lingua"), tr("Stile dell'interfaccia"), tr("Modalità"), tr("Colori dalla copertina").takeIf { style != Style.ONDA }, tr("Colore del tema"),
+    ),
     tr("Audio") to listOf(
         tr("Qualità"), tr("Volume uniforme"), tr("Livello del volume"), tr("Passaggio tra i brani"), tr("AutoMix"), tr("Dissolvenza incrociata"), tr("Mix dal vivo"),
         tr("Stile"), tr("Durata del mix"), tr("Variazione di tempo"), tr("Equalizzazione automatica"), tr("Tieni l'album intero"), tr("Mix Lab"),
@@ -155,7 +158,8 @@ private fun isWhole(topic: String) = topic in listOf(tr("Account"), tr("Equalizz
 private fun Topic(title: String, content: @Composable ColumnScope.() -> Unit) {
     val query = LocalSettingsQuery.current
     val named = query.isEmpty() || SettingsSearch.matches(query, listOf(title))
-    val settings = remember(title) { settingsTopics().firstOrNull { it.first == title }?.second.orEmpty() }
+    val style = LocalPalette.current.style
+    val settings = remember(title, style) { settingsTopics(style).firstOrNull { it.first == title }?.second.orEmpty() }
     // (Each setting by itself, as its row is.)
     val found = settings.filter { SettingsSearch.matches(query, listOf(it)) }
     if (!named && found.isEmpty()) return
@@ -516,7 +520,7 @@ fun SettingsPage() {
                 }
             }
         }
-        if (query.isNotBlank() && settingsTopics().none { (title, settings) -> SettingsSearch.matches(query, listOf(title) + settings) }) {
+        if (query.isNotBlank() && settingsTopics().none { (title, settings) -> (listOf(title) + settings).any { SettingsSearch.matches(query, listOf(it)) } }) {
             Text(tr("Nessuna impostazione trovata"), color = palette.secondary, fontSize = 15.sp, modifier = Modifier.padding(top = 18.dp))
         }
         }

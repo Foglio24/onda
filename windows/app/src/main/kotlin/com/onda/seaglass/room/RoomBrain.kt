@@ -160,6 +160,8 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
     private var hushedUntil = 0.0
     private var lastAsk: RoomAsk? = null
     private var pausedForMe = false
+    /** Where the room was when the music stopped only here. */
+    private var leftAt: RoomNow? = null
     /** The music is heard here too, and not only from the holder's device. */
     private var listens = true
 
@@ -474,9 +476,17 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         lastHere = here
         pausedForMe = paused
         info = room.copy(pausedForMe = paused)
+        val alone = room.holds && room.people.none { it.here && it.id != room.me }
         if (paused) {
+            leftAt = now
             output.setRate(1.0)
             output.setPlaying(false)
+        } else if (alone && now?.playing == true && now == leftAt) {
+            // Nobody went on meanwhile: the music starts again from where it was, not from where it would be by now.
+            given = null
+            returning = false
+            output.setPlaying(true)
+            act(here)
         } else {
             given = null
             returning = room.holds && now?.playing == true

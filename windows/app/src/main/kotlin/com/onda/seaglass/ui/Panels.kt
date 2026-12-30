@@ -495,10 +495,10 @@ private fun rememberLatin(lines: List<String>?): List<String>? {
 
 /** Under the lyrics: a verse to share as an image, and where the lyrics come from ([sources]: its menu is open). */
 @Composable
-private fun LyricsFooter(lines: List<String>, light: Boolean, sources: Boolean, onSources: (Boolean) -> Unit, onShare: () -> Unit) {
+private fun LyricsFooter(lines: List<String>, light: Boolean, sources: Boolean, onSources: (Boolean) -> Unit, onEdit: () -> Unit, onShare: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (lines.any { it.isNotBlank() }) FooterChip(tr("Condividi una strofa"), light, onShare)
-        LyricsSourceButton(light, sources, onSources)
+        LyricsSourceButton(light, sources, onSources, onEdit)
     }
 }
 
@@ -532,12 +532,10 @@ internal fun LyricsDelayRow(delay: Double, onChange: (Double) -> Unit) {
 
 /** "Fonte del testo": every version of the song's lyrics that was found, and the one shown; and their time. The choices are remembered for the song. */
 @Composable
-private fun LyricsSourceButton(light: Boolean, menu: Boolean, onMenu: (Boolean) -> Unit) {
+private fun LyricsSourceButton(light: Boolean, menu: Boolean, onMenu: (Boolean) -> Unit, onEdit: () -> Unit) {
     val palette = LocalPalette.current
     val versions by NowPlayingLyrics.versions.collectAsState()
     val chosen by NowPlayingLyrics.chosen.collectAsState()
-    var editing by remember { mutableStateOf(false) }
-    if (editing) LyricsEditor { editing = false }
     Box {
         FooterChip(tr("Fonte del testo"), light) { NowPlayingLyrics.findVersions(); onMenu(true) }
         DropdownMenu(menu, { onMenu(false) }) {
@@ -577,7 +575,7 @@ private fun LyricsSourceButton(light: Boolean, menu: Boolean, onMenu: (Boolean) 
             }
             DropdownMenuItem(
                 text = { Text(tr("Scrivi o correggi il testo"), color = palette.text) },
-                onClick = { onMenu(false); editing = true },
+                onClick = { onMenu(false); onEdit() },
             )
         }
     }
@@ -672,8 +670,11 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
     // stays that song's; the menu is of the song playing, and closes with it.
     var sharing by remember { mutableStateOf<Pair<Track, List<String>>?>(null) }
     var sources by remember(state.current?.videoId) { mutableStateOf(false) }
+    // What is being written isn't lost when the song ends either.
+    var editing by remember { mutableStateOf(false) }
+    if (editing) LyricsEditor { editing = false }
     val footer = @Composable {
-        LyricsFooter(lines.orEmpty(), light, sources, { sources = it }) { state.current?.let { sharing = it to lines.orEmpty() } }
+        LyricsFooter(lines.orEmpty(), light, sources, { sources = it }, { editing = true }) { state.current?.let { sharing = it to lines.orEmpty() } }
     }
     sharing?.let { (track, verses) -> VerseDialog(track, verses) { sharing = null } }
     Column(Modifier.fillMaxSize().padding(horizontal = if (compact) 16.dp else 8.dp)) {
@@ -710,12 +711,10 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
                 LyricsState.Unavailable -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Rounded.Lyrics, null, Modifier.size(40.dp), tint = dim)
                     Text(tr("Testo non disponibile"), color = dim, modifier = Modifier.padding(top = 10.dp))
-                    var editing by remember { mutableStateOf(false) }
                     if (Player.state.collectAsState().value.current != null) {
                         Spacer(Modifier.height(12.dp))
                         FooterChip(tr("Aggiungi il testo"), light) { editing = true }
                     }
-                    if (editing) LyricsEditor { editing = false }
                 }
                 is LyricsState.Plain -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 20.dp)) {
                     current.text.lines().forEachIndexed { index, line ->

@@ -129,6 +129,12 @@ class LyricsTest {
         assertEquals(state, saved.load("abc_-123"))
         saved.remove("abc_-123")
         assertNull(saved.load("abc_-123"))
+        // The device's own songs too.
+        saved.save("local:12-ab", state)
+        assertEquals(state, saved.load("local:12-ab"))
+        assertTrue(folder.list().orEmpty().none { ':' in it })
+        saved.remove("local:12-ab")
+        assertNull(saved.load("local:12-ab"))
         // An ID can't lead out of the folder.
         saved.save("../../escape", state)
         assertTrue(folder.parentFile.resolve("../escape.lrc").exists().not())

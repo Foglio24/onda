@@ -23,7 +23,7 @@ class SettingsSearchTest {
     @Test
     fun noSettingIsMissing() {
         val source = File("src/main/kotlin/com/onda/seaglass/ui/pages/SettingsPages.kt").readText()
-        val list = source.substringAfter("internal fun settingsTopics()").substringBefore("\n)\n")
+        val list = source.substringAfter("internal fun settingsTopics(").substringBefore("\n)\n")
         fun titles(pattern: String, text: String) = Regex(pattern).findAll(text).map { it.groupValues[1] }.toSet()
         val listed = titles("tr\\(\"([^\"]+)\"\\)", list)
         val page = source.replace(list, "").substringBefore("fun AccountPage()")

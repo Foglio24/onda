@@ -87,9 +87,19 @@ private fun Title(text: String) {
 @Composable
 fun LikedPage() {
     val liked by Library.liked.collectAsState()
+    val keeps = com.onda.seaglass.data.NewSongDownloads.kept.collectAsState().value.keeps(com.onda.seaglass.data.KeptPlaylists.LIKED)
+    val downloads by Downloads.items.collectAsState()
     Page(liked.firstOrNull()?.artworkUrl) {
         PageHeader(tr("Brani preferiti"), null, tr("%lld brani", liked.size), liked.firstOrNull()?.largeArtwork) {
-            if (liked.isNotEmpty()) PlayShuffleButtons(liked, tr("Brani preferiti"), more = listOfNotNull(downloadAction(liked)))
+            if (liked.isNotEmpty()) PlayShuffleButtons(
+                liked, tr("Brani preferiti"),
+                more = listOfNotNull(
+                    downloadAction(liked),
+                    PageAction(tr("Scarica i nuovi brani"), Icons.Rounded.DownloadForOffline, on = keeps) {
+                        com.onda.seaglass.data.NewSongDownloads.setKept(com.onda.seaglass.data.KeptPlaylists.LIKED, !keeps)
+                    }.takeIf { keeps || liked.any { downloads[it.videoId]?.isComplete == true } },
+                ),
+            )
         }
         if (liked.isEmpty()) EmptyState(Icons.Rounded.Favorite, tr("Nessun brano preferito"), tr("Fai clic sul cuore di un brano per salvarlo qui."))
         else TrackList(liked, tr("Brani preferiti"))

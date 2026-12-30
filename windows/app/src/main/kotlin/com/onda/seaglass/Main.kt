@@ -195,6 +195,8 @@ fun main(args: Array<String>) {
             // The playlists linked to Spotify, when they are due: at launch and when the user comes back to the window.
             // Edge reads them out of sight, so a window left behind stops nothing.
             LaunchedEffect(focused, visible) { if (visible) com.onda.seaglass.spotify.SpotifySync.appInFront(true) }
+            // New songs that found no room on the disk when they were added.
+            LaunchedEffect(focused, visible) { if (visible && focused) com.onda.seaglass.data.NewSongDownloads.appInFront() }
             SeaglassTheme { Shell() }
         }
     }

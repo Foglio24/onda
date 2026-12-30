@@ -100,6 +100,7 @@ object Downloads {
     /** What [NewSongDownloads] needs of the downloads here. */
     val forNewSongs = object : NewSongDownloads.Store {
         override val downloaded = _items.map { items -> items.values.filter { it.isComplete }.mapTo(HashSet()) { it.track.videoId } }
+        override val busy = _items.map { items -> items.values.any { it.isActive } }
         override val mayDownload get() = hasRoom
         override fun isLocal(track: Track) = track.isLocal
         override fun queue(tracks: List<Track>) = Downloads.queue(tracks)
