@@ -59,13 +59,25 @@ enum LyricsSource: String, CaseIterable, Identifiable {
 
 /// One of the lyrics found for a song, to pick from in "Fonte del testo".
 struct LyricsVersion: Identifiable, Equatable {
-    /// "lrclib:<record>" or "youtube": what is remembered when the user picks it.
+    /// The id of the user's own (see `LyricsEditing`).
+    static let own = "own"
+
+    /// "lrclib:<record>", "youtube" or `own`: what is remembered when the user picks it.
     let id: String
     let source: LyricsSource
     let timing: LyricsTiming
     let state: LyricsState
     /// The length of the recording they were written for, in seconds.
     var duration: TimeInterval?
+
+    var title: String { id == Self.own ? String(localized: "Il tuo testo") : source.title }
+
+    /// The user's own words.
+    static func written(_ state: LyricsState) -> LyricsVersion {
+        var timing = LyricsTiming.none
+        if case .synced(let lines) = state { timing = lines.contains { !$0.words.isEmpty } ? .words : .lines }
+        return LyricsVersion(id: own, source: .auto, timing: timing, state: state)
+    }
 }
 
 /// Reads lyrics and picks the best of several, as the Android and Windows apps do: the ones timed word by

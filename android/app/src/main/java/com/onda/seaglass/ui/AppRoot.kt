@@ -267,6 +267,7 @@ fun AppRoot(launch: State<Launch?>) {
                         composable("device-music") { LocalFilesScreen() }
                         composable("recap") { MonthlyRecapScreen() }
                         composable("recap-year") { MonthlyRecapScreen(year = true) }
+                        composable("listening-stats") { ListeningStatsScreen() }
                         composable("recognize") { RecognitionScreen() }
                         composable("smart/{kind}", listOf(navArgument("kind") { type = NavType.StringType })) {
                             SmartCollectionScreen(it.arguments?.getString("kind").orEmpty())
@@ -407,7 +408,7 @@ private suspend fun handleLaunch(
             request.query?.let(SearchModel::search)
         }
         "library", "home" -> tab(scene)
-        "recap", "recap-year", "recognize" -> {
+        "recap", "recap-year", "listening-stats", "recognize" -> {
             tab("library")
             nav.navigate(scene)
         }

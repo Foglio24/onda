@@ -26,8 +26,15 @@ struct LyricsView: View {
         case .plain(let text):
             PlainLyrics(text: text, textScale: textScale)
         case .unavailable:
-            ContentUnavailableView("Testo non disponibile", systemImage: "quote.bubble",
-                                   description: Text("Nessuna fonte ha il testo di questo brano."))
+            ContentUnavailableView {
+                Label("Testo non disponibile", systemImage: "quote.bubble")
+            } description: {
+                Text("Nessuna fonte ha il testo di questo brano.")
+            } actions: {
+                if let track = player.current, track.videoId != nil, !track.isPodcastEpisode {
+                    Button("Aggiungi il testo") { chooser.open(for: track, editing: true) }.buttonStyle(.bordered)
+                }
+            }
         }
     }
 

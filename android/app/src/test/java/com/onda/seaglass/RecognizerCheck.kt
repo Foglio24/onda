@@ -4,6 +4,7 @@ import com.onda.seaglass.recognition.AudioFingerprint
 import com.onda.seaglass.recognition.MusicRecognizer
 import com.onda.seaglass.recognition.MusicRecognizer.Phase
 import com.onda.seaglass.recognition.RecognitionApi
+import com.onda.seaglass.recognition.RecognizedList
 import com.onda.seaglass.recognition.RecognizedSong
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,17 @@ class RecognizerCheck {
     private val song = RecognizedSong("Titolo", "Artista")
 
     private suspend fun MusicRecognizer.ends(): Phase = withTimeout(20_000) { phase.first { it != Phase.Listening && it != Phase.Matching } }
+
+    @Test
+    fun theSongsRecognisedBefore() {
+        var list = RecognizedList().add(RecognizedSong("Uno", "Artista", artwork = "https://example.com/a"), 1).add(RecognizedSong("Due", "Artista"), 2)
+        list = list.add(RecognizedSong("uno", "Artista"), 3)
+        assertEquals("each song once, the last heard first", listOf("uno" to 3L, "Due" to 2L), list.entries.map { it.song.title to it.date })
+        assertEquals("read back as it was written", list, RecognizedList.of(org.json.JSONArray(list.toJson().toString())))
+        assertEquals(listOf("Due"), list.remove(list.entries[0].id).entries.map { it.song.title })
+        repeat(RecognizedList.LIMIT + 5) { list = list.add(RecognizedSong("Brano $it", "Artista"), it.toLong()) }
+        assertEquals("the oldest go", RecognizedList.LIMIT, list.entries.size)
+    }
 
     @Test
     fun aSongIsFound() = runBlocking {

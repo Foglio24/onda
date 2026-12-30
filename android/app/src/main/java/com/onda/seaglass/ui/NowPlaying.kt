@@ -535,6 +535,7 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
     if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
     if (karaokeDialog) KaraokeDialog { karaokeDialog = false }
     if (lyrics.choosing) LyricsSourceSheet(lyrics)
+    if (lyrics.editing) LyricsEditor(lyrics)
     VerseSharing(track, lyrics)
 }
 
@@ -974,7 +975,10 @@ internal fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
                 }
                 LyricsFooter(holder)
             }
-            else -> Message(tr("Testo non disponibile"), tr("Nessuna fonte ha il testo di questo brano."), Modifier.align(Alignment.Center))
+            else -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                Message(tr("Testo non disponibile"), tr("Nessuna fonte ha il testo di questo brano."))
+                TextButton({ holder.editing = true }) { Text(tr("Aggiungi il testo"), color = Ink) }
+            }
         }
         if (LocalStyle.current == InterfaceStyle.SEAGLASS) {
             // The translation's button is in the header (see [TitleButton]); here only how it's going, and the

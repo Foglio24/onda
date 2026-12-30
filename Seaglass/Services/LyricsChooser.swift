@@ -11,6 +11,8 @@ final class LyricsChooser: ObservableObject {
 
     /// The sheet with the versions is open.
     @Published var isOpen = false
+    /// The page where the user writes the lyrics is open, in the sheet.
+    @Published var isEditing = false
     /// Every version found of `track`'s lyrics; nil while they are looked for.
     @Published private(set) var versions: [LyricsVersion]?
     /// The version picked for `track`; nil when Seaglass chooses.
@@ -56,8 +58,9 @@ final class LyricsChooser: ObservableObject {
 
     /// Opens the sheet for `track`, looking for its versions unless they're known already. None found is
     /// looked for again: the connection may have been missing.
-    func open(for track: Track) {
+    func open(for track: Track, editing: Bool = false) {
         isOpen = true
+        isEditing = editing
         guard self.track?.id != track.id || (versions?.isEmpty != false && search == nil) else { return }
         self.track = track
         versions = nil
@@ -85,6 +88,25 @@ final class LyricsChooser: ObservableObject {
                 if self.track?.id != track.id || chosen == nil { show(found, for: track) }
             }
         }
+    }
+
+    /// Keeps `text`, typed over the lyrics `state`, as the user's own, and shows it.
+    func write(_ text: String, over state: LyricsState, for track: Track) {
+        guard let written = LyricsEditing.corrected(state, text) else { return }
+        LyricsService.shared.write(written, for: track)
+        if self.track?.id == track.id {
+            chosen = LyricsVersion.own
+            versions = [.written(written)] + (versions ?? []).filter { $0.id != LyricsVersion.own }
+        }
+        show(written, for: track)
+    }
+
+    /// Deletes the lyrics the user wrote: Seaglass chooses again.
+    func removeOwn(of track: Track) {
+        LyricsService.shared.write(nil, for: track)
+        guard self.track?.id == track.id else { return }
+        versions?.removeAll { $0.id == LyricsVersion.own }
+        choose(nil)
     }
 
     /// The version shown, given the lyrics on screen as they were written.

@@ -43,6 +43,25 @@ import androidx.compose.ui.unit.sp
 import com.onda.seaglass.model.formatDuration
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.onda.seaglass.data.LyricsEditing
 import com.onda.seaglass.data.LyricsDelays
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsTiming
@@ -65,7 +84,7 @@ internal fun LyricsSourceSheet(lyrics: PlayerLyrics) {
         Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars).verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
             Column(Modifier.padding(20.dp)) {
                 Text(tr("Fonte del testo"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                if (current != null) Text(tr("Attuale: %@", current.source.title), color = Secondary, fontSize = 14.sp)
+                if (current != null) Text(tr("Attuale: %@", current.title), color = Secondary, fontSize = 14.sp)
             }
             HorizontalDivider(color = LocalPalette.current.separator)
             if (lyrics.lyrics is LyricsState.Synced) {
@@ -94,10 +113,59 @@ internal fun LyricsSourceSheet(lyrics: PlayerLyrics) {
                     tr("Nessuna fonte ha il testo di questo brano."), Modifier.padding(horizontal = 20.dp, vertical = 14.dp), color = Secondary, fontSize = 15.sp,
                 )
                 else -> versions.forEach { version ->
-                    SourceRow(version.source.title, version.duration?.let(::formatDuration), version.timing, lyrics.chosen == version.id) { lyrics.choose(version) }
+                    SourceRow(version.title, version.duration?.let(::formatDuration), version.timing, lyrics.chosen == version.id) { lyrics.choose(version) }
                 }
             }
+            HorizontalDivider(color = LocalPalette.current.separator)
+            Row(
+                Modifier.fillMaxWidth().clickable { lyrics.choosing = false; lyrics.editing = true }.padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Edit, null, Modifier.size(24.dp), tint = Ink.copy(alpha = 0.9f))
+                Text(tr("Scrivi o correggi il testo"), Modifier.padding(start = 18.dp), fontSize = 16.sp)
+            }
         }
+    }
+}
+
+/**
+ * "Scrivi o correggi il testo": the user's own words for the song, kept on the phone (see [com.onda.seaglass.data.LyricsEditing]
+ * for how they keep following the voice).
+ */
+@Composable
+internal fun LyricsEditor(lyrics: PlayerLyrics) {
+    val before = remember { LyricsEditing.text(lyrics.found) }
+    var text by rememberSaveable { mutableStateOf(before) }
+    var removing by remember { mutableStateOf(false) }
+    val hasOwn = remember { lyrics.hasOwn }
+    // (A tap outside doesn't throw away what was typed.)
+    Dialog({ lyrics.editing = false }, DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Column(
+            Modifier.safeDrawingPadding().imePadding().padding(12.dp).widthIn(max = 640.dp).fillMaxSize()
+                .clip(RoundedCornerShape(24.dp)).background(DialogColor).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(tr("Scrivi o correggi il testo"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(
+                tr("Una riga per verso: se cambi le parole, i tempi restano. Puoi anche incollare un testo con i suoi tempi (.lrc)."),
+                color = Secondary, fontSize = 13.sp, lineHeight = 17.sp,
+            )
+            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().weight(1f), label = { Text(tr("Testo del brano")) })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (hasOwn) TextButton({ removing = true }) { Text(tr("Elimina il tuo testo"), color = Color(0xFFFF453A)) }
+                Spacer(Modifier.weight(1f))
+                TextButton({ lyrics.editing = false }) { Text(tr("Annulla")) }
+                TextButton({ lyrics.write(text); lyrics.editing = false }, enabled = text.isNotBlank() && text != before) { Text(tr("Salva")) }
+            }
+        }
+    }
+    if (removing) {
+        AlertDialog(
+            onDismissRequest = { removing = false },
+            title = { Text(tr("Eliminare il testo che hai scritto?")) },
+            confirmButton = { TextButton({ removing = false; lyrics.editing = false; lyrics.removeOwn() }) { Text(tr("Elimina il tuo testo")) } },
+            dismissButton = { TextButton({ removing = false }) { Text(tr("Annulla")) } },
+        )
     }
 }
 

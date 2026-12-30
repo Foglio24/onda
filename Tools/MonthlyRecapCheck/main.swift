@@ -166,5 +166,25 @@ expect(ListeningArchive.overflow(plays, limit: 10, margin: 10).isEmpty, "the log
 expect(ListeningArchive.overflow(plays, limit: 10, margin: 9) == Array(plays[0..<10]), "then its oldest plays go, down to the limit")
 expect(ListeningArchive.joined(plays, Array(plays[15...]) + [last]) == plays + [last], "a play in both is one")
 
+// The listening statistics: hours, days of the week, a month's days, and days in a row.
+let heard = [play("s1", "A", day(11, 2, 8), 600, length: 600, title: "One"), play("s1", "A", day(11, 2, 23, 50), 600, length: 600, title: "One"),
+             play("s2", "B", day(11, 3, 8), 300, length: 300, title: "Two"), play("s3", "B", day(11, 4, 8), 10, length: 300, title: "Three"),
+             play("s2", "B", day(10, 31, 12), 120, length: 300, title: "Two"), play("s4", "C", day(11, 1, 12), 120, length: 300)]
+let stats = ListeningStats.make(events: heard.shuffled(), month: day(11, 15), now: day(11, 4, 20), calendar: calendar)
+expect(stats.minutes == 27 && stats.listens == 4 && stats.activeDays == 3 && stats.minutesADay == 9, "a month's minutes, listens and days")
+expect(stats.minutesByHour.count == 24 && stats.minutesByHour[8] == 15 && stats.minutesByHour[23] == 10, "a play belongs to the hour it started in")
+expect(stats.minutesByDay.count == 30 && Array(stats.minutesByDay[0..<4]) == [2, 20, 5, 0], "and to its day")
+let monday = calendar.component(.weekday, from: day(11, 2)) - 1
+expect(stats.minutesByWeekday.count == 7 && stats.minutesByWeekday[monday] == 20, "and to its day of the week")
+expect(stats.streak == 4 && stats.bestStreak == 4, "days in a row go over the month's end; today isn't over")
+let whole = ListeningStats.make(events: heard, month: nil, now: day(11, 9), calendar: calendar)
+expect(whole.minutes == 29 && whole.minutesByDay.isEmpty && whole.streak == 0 && whole.bestStreak == 4, "everything; a streak that ended is only the best one")
+let silence = ListeningStats.make(events: [], month: day(2, 1), now: day(2, 1), calendar: calendar)
+expect(silence.minutes == 0 && silence.minutesADay == 0 && silence.streak == 0 && silence.minutesByDay.count == 28, "no listening")
+let onTheDay = ListeningStats.songs(events: heard, on: day(11, 2, 3), calendar: calendar)
+expect(onTheDay.map(\.id) == ["s1"] && onTheDay.first?.listens == 2, "a day's songs, each once")
+expect(ListeningStats.songs(events: heard, on: day(11, 1), calendar: calendar).isEmpty, "a song without a title is left out")
+expect(ListeningStats.songs(events: heard, on: day(11, 1), calendar: calendar) { _ in "Four" }.map(\.title) == ["Four"], "unless the library knows it")
+
 print(failures == 0 ? "MonthlyRecapCheck: all passed" : "MonthlyRecapCheck: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

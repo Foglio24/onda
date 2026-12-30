@@ -92,6 +92,7 @@ object Downloads {
             })
         }
         Lyrics.saved = SavedLyrics(File(appContext.filesDir, "lyrics"))
+        Lyrics.written = SavedLyrics(File(appContext.filesDir, "own-lyrics"))
         loudnessFile = File(appContext.filesDir, "download-loudness.json")
         runCatching {
             val json = JSONObject(loudnessFile.readText())

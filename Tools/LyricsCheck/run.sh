@@ -6,6 +6,6 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 binary="$(mktemp "${TMPDIR:-/tmp}/seaglass-lyrics-check.XXXXXX")"
 trap 'rm -f "$binary"' EXIT
-swiftc -O Seaglass/Services/JSON.swift Seaglass/Services/LyricsText.swift \
+swiftc -O Seaglass/Services/JSON.swift Seaglass/Services/LyricsText.swift Seaglass/Services/LyricsEditing.swift \
   Seaglass/Services/LyricsTools.swift Seaglass/Services/LyricsRomanizer.swift Tools/LyricsCheck/main.swift -o "$binary"
 "$binary"

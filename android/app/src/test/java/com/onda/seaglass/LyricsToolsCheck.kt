@@ -1,5 +1,6 @@
 package com.onda.seaglass
 
+import com.onda.seaglass.data.LyricsEditing
 import com.onda.seaglass.data.LyricLine
 import com.onda.seaglass.data.LyricWord
 import com.onda.seaglass.data.LyricsDelays
@@ -75,5 +76,27 @@ class LyricsToolsCheck {
         assertEquals("an empty line can't be picked", 1..1, Verse.toggled(1..1, 2, lines))
         assertEquals(listOf("a", "b", "c"), Verse.text(0..3, lines))
         assertEquals(emptyList<String>(), Verse.text(6..12, listOf("a")))
+    }
+
+    /** The user's own words, on the times the lyrics had: the iPhone's cases (Tools/LyricsCheck). */
+    @Test
+    fun correctedLyricsKeepTheirTimes() {
+        val verse = LyricsState.Synced(listOf(1.0 to "uno", 2.0 to "due", 3.0 to "", 4.0 to "tre", 8.0 to "quattro").mapIndexed { index, (time, text) -> LyricLine(index, time, text) })
+        fun edited(text: String) = when (val state = LyricsEditing.corrected(verse, text)) {
+            is LyricsState.Synced -> state.lines.map { "${it.time} ${it.text}" }
+            is LyricsState.Plain -> listOf("plain " + state.text)
+            else -> emptyList()
+        }
+        assertEquals(listOf("1.0 uno", "2.0 due!", "3.0 ", "4.0 tre", "8.0 quattro"), edited("uno\ndue!\n\ntre\nquattro"))
+        assertEquals(listOf("1.0 uno", "2.0 due", "3.0 ", "4.0 tre", "6.0 tre e mezzo", "8.0 quattro"), edited("uno\ndue\n\ntre\ntre e mezzo\nquattro"))
+        assertEquals(listOf("1.0 uno", "3.0 ", "4.0 tre", "8.0 quattro", "11.0 cinque"), edited("uno\n\ntre\nquattro\ncinque"))
+        assertEquals(listOf("1.0 a", "2.0 b", "4.0 c", "8.0 d"), edited("a\nb\nc\nd"))
+        assertEquals(listOf("plain altre\nparole"), edited("altre\nparole"))
+        assertEquals(listOf("5.0 ciao"), edited("[00:05.00]ciao"))
+        assertEquals(emptyList<String>(), edited(" \n "))
+        val sung = LyricsState.Synced(listOf(LyricLine(0, 1.0, "ciao mare", listOf(LyricWord(1.0, "ciao "), LyricWord(1.5, "mare")))))
+        val kept = LyricsEditing.corrected(sung, "caro mare") as LyricsState.Synced
+        assertEquals(listOf(LyricWord(1.0, "caro "), LyricWord(1.5, "mare")), kept.lines[0].words)
+        assertEquals(LyricsState.Plain("ciao\nmare"), LyricsEditing.corrected(LyricsState.Unavailable, "ciao\nmare\n"))
     }
 }

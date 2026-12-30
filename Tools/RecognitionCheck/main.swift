@@ -72,4 +72,17 @@ for duration in [0.0, -1.0, .infinity, .nan, 12.1] {
 }
 rejects(.invalidSample, "rejects empty fingerprint") { _ = try RecognitionAPI.request(signature: Data(), sampleDuration: 12) }
 rejects(.invalidSample, "bounds fingerprint bytes") { _ = try RecognitionAPI.request(signature: Data(repeating: 1, count: RecognitionAPI.maximumSignatureBytes + 1), sampleDuration: 12) }
+// The songs recognised before.
+func recognized(_ title: String) -> RecognizedSong {
+    RecognizedSong(track: Track(videoId: nil, title: title, artists: ["Artista"]), releaseDate: "2026", label: nil, genre: nil, composer: nil,
+                   isrc: nil, songURL: URL(string: "https://example.com/a"), appleMusicURL: nil, spotifyURL: nil)
+}
+var list = RecognizedList()
+for (title, seconds) in [("Uno", 1.0), ("Due", 2), ("uno", 3)] { list.add(recognized(title), on: Date(timeIntervalSince1970: seconds)) }
+expect(list.entries.map(\.song.title) == ["uno", "Due"] && list.entries.first?.date.timeIntervalSince1970 == 3, "each song once, the last heard first")
+expect((try? JSONDecoder().decode(RecognizedList.self, from: JSONEncoder().encode(list))) == list, "the list is read back as it was written")
+list.remove(list.entries[0].id)
+expect(list.entries.map(\.song.title) == ["Due"], "one is taken out")
+for index in 0..<(RecognizedList.limit + 5) { list.add(recognized("Brano \(index)")) }
+expect(list.entries.count == RecognizedList.limit && list.entries.first?.song.title == "Brano \(RecognizedList.limit + 4)", "the oldest go")
 print("RecognitionCheck: \(checks) checks passed")

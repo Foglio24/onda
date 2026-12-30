@@ -8,7 +8,12 @@ struct LyricsService {
     /// The lyrics kept with the downloads.
     let saved = SavedLyrics(folder: Storage.support.appending(path: "Lyrics", directoryHint: .isDirectory))
 
+    /// The lyrics the user wrote or corrected: kept until the user deletes them, whatever happens to the downloads.
+    private let written = SavedLyrics(folder: Storage.support.appending(path: "OwnLyrics", directoryHint: .isDirectory))
+
     func lyrics(for track: Track) async -> LyricsState {
+        // The user's own come first, unless another version was picked after them.
+        if (Preferences.lyricsChoice(for: track.id) ?? LyricsVersion.own) == LyricsVersion.own, let own = own(track) { return own.state }
         let kept = track.videoId.flatMap(saved.load)
         // Kept plain text can still find timed lyrics added later; the timed ones play from the device.
         if let kept, case .synced = kept { return kept }
@@ -40,7 +45,19 @@ struct LyricsService {
     /// Every version of the song's lyrics, the best first.
     func versions(of track: Track) async -> [LyricsVersion] {
         let found = LyricsText.ranked(await records(track, all: true), duration: track.duration)
-        return found + [await youTube(track)].compactMap { $0 }
+        return [own(track)].compactMap { $0 } + found + [await youTube(track)].compactMap { $0 }
+    }
+
+    /// The version the user wrote.
+    func own(_ track: Track) -> LyricsVersion? {
+        track.videoId.flatMap(written.load).map(LyricsVersion.written)
+    }
+
+    /// Keeps `state` as the user's own lyrics of the song, and uses them; nil: deletes them, and Seaglass chooses again.
+    func write(_ state: LyricsState?, for track: Track) {
+        guard let videoId = track.videoId else { return }
+        if let state { written.save(state, for: videoId) } else { written.remove(videoId) }
+        choose(state.map(LyricsVersion.written), for: track)
     }
 
     /// Uses `version` for this song from now on (nil: Seaglass chooses again).

@@ -66,6 +66,7 @@ shot 06-lyrics 25 --es scene lyrics --es query "'Daft Punk Get Lucky'"
 shot 07-library 10 --es scene library
 shot 07b-recap 12 --es scene recap
 shot 07c-recap-year 12 --es scene recap-year
+shot 07d-listening-stats 12 --es scene listening-stats
 shot 07d-recognize 10 --es scene recognize
 shot 08a-settings-lyrics 8 --es scene settings/lyrics
 shot 08a2-settings-listenbrainz 8 --es scene settings/listenbrainz

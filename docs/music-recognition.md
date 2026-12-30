@@ -25,6 +25,9 @@ an audio interruption or quitting stops capture. Music is paused while listening
 paused afterward, so playback does not unexpectedly restart. You can change microphone access
 in the system privacy settings.
 
+The songs found are listed under the button ("Brani riconosciuti"), the last one first, up to 200. The
+list stays on the device; tap a song to open it again, take one out, or clear them all.
+
 ## On Android
 
 The same button is beside the titles of Home and Search, and the same rules hold. It is part of

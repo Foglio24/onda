@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,15 +40,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -66,7 +70,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -76,6 +82,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.BuildConfig
 import com.onda.seaglass.account.Account
 import com.onda.seaglass.account.PremiumFeature
+import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.PlaylistImport
 import com.onda.seaglass.model.Track
@@ -84,15 +91,21 @@ import com.onda.seaglass.recognition.Microphone
 import com.onda.seaglass.recognition.MusicRecognizer
 import com.onda.seaglass.recognition.MusicRecognizer.Phase
 import com.onda.seaglass.recognition.RecognitionApi
+import com.onda.seaglass.recognition.RecognizedList
 import com.onda.seaglass.recognition.RecognizedSong
+import com.onda.seaglass.recognition.RecognizedSongs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** The app's one recogniser: turning the phone doesn't lose what it is doing. */
 private val recognizer = MusicRecognizer(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), Microphone::record) { fingerprint, milliseconds ->
-    RecognitionApi.recognize(fingerprint, milliseconds, BuildConfig.VERSION_NAME)
+    RecognitionApi.recognize(fingerprint, milliseconds, BuildConfig.VERSION_NAME)?.also(RecognizedSongs::add)
 }
 
 private fun mayListen(context: Context) = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -124,6 +137,7 @@ fun RecognitionScreen() {
     var refused by remember { mutableStateOf(false) }
     fun listen() {
         refused = false
+        fromList = false
         PlayerController.pause()
         recognizer.listen()
     }
@@ -151,6 +165,10 @@ fun RecognitionScreen() {
             }
         }
     }
+    // From a song of the list, back is the list.
+    val recognized by RecognizedSongs.list.collectAsStateWithLifecycle()
+    var fromList by remember { mutableStateOf(false) }
+    BackHandler(fromList && song != null) { recognizer.reset() }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -168,6 +186,9 @@ fun RecognitionScreen() {
                 onPlay = { PlayerController.playRadio(it); app.openPlayer() },
                 onMore = { app.showMenu(it) },
             )
+            if (phase == Phase.Idle && recognized.entries.isNotEmpty()) {
+                RecognizedSongsList(recognized, { fromList = true; recognizer.show(it) }, RecognizedSongs::remove, RecognizedSongs::clear)
+            }
         }
         GlassBackButton(Modifier.padding(top = top + 8.dp, start = 12.dp))
     }
@@ -216,6 +237,48 @@ internal fun ColumnScope.RecognitionPage(
             }
             is Phase.Found -> Found(phase.song, found, onListen, onPlay, onMore)
         }
+    }
+}
+
+/** "Brani riconosciuti": a tap opens the song's page again. */
+@Composable
+internal fun RecognizedSongsList(list: RecognizedList, onOpen: (RecognizedSong) -> Unit, onRemove: (String) -> Unit, onClear: () -> Unit) {
+    var clearing by remember { mutableStateOf(false) }
+    val dates = remember { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(L10n.locale).withZone(ZoneId.systemDefault()) }
+    Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Brani riconosciuti"), Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            TextButton({ clearing = true }) { Text(tr("Cancella l'elenco"), color = LocalAccent.current) }
+        }
+        list.entries.forEach { entry ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onOpen(entry.song) }.padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Artwork(entry.song.artwork, Modifier.size(48.dp), RoundedCornerShape(8.dp))
+                    Column {
+                        Text(entry.song.title, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(entry.song.artist, fontSize = 14.sp, color = Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(dates.format(Instant.ofEpochMilli(entry.date)), fontSize = 12.sp, color = Secondary, maxLines = 1)
+                    }
+                }
+                val description = tr("Rimuovi")
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).clickable { onRemove(entry.id) }.semantics { contentDescription = description },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Close, null, Modifier.size(18.dp), tint = Secondary) }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+    if (clearing) {
+        AlertDialog(
+            onDismissRequest = { clearing = false },
+            title = { Text(tr("Cancellare l'elenco dei brani riconosciuti?")) },
+            confirmButton = { TextButton({ clearing = false; onClear() }) { Text(tr("Cancella l'elenco")) } },
+            dismissButton = { TextButton({ clearing = false }) { Text(tr("Annulla")) } },
+        )
     }
 }
 

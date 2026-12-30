@@ -212,6 +212,28 @@ expect(japanese.count == 5 && japanese[2].contains(" o ") && japanese[3].hasSuff
 expect(LyricsRomanizer.romanizeWithSystem(["你好"])?.first?.hasPrefix("n") == true, "Chinese in pinyin")
 #endif
 
+// The user's own words, on the times the lyrics had.
+func edited(_ lines: [(Double, String)], _ text: String) -> [String] {
+    let state = LyricsState.synced(lines.enumerated().map { LyricLine(id: $0.offset, time: $0.element.0, text: $0.element.1) })
+    switch LyricsEditing.corrected(state, text) {
+    case .synced(let result): return result.map { "\($0.time) \($0.text)" }
+    case .plain(let text): return ["plain " + text]
+    default: return []
+    }
+}
+let verse = [(1.0, "uno"), (2.0, "due"), (3.0, ""), (4.0, "tre"), (8.0, "quattro")]
+expect(edited(verse, "uno\ndue!\n\ntre\nquattro") == ["1.0 uno", "2.0 due!", "3.0 ", "4.0 tre", "8.0 quattro"], "a corrected line keeps its time")
+expect(edited(verse, "uno\ndue\n\ntre\ntre e mezzo\nquattro") == ["1.0 uno", "2.0 due", "3.0 ", "4.0 tre", "6.0 tre e mezzo", "8.0 quattro"], "an added line comes between its neighbours")
+expect(edited(verse, "uno\n\ntre\nquattro\ncinque") == ["1.0 uno", "3.0 ", "4.0 tre", "8.0 quattro", "11.0 cinque"], "one taken away, and one after the last")
+expect(edited(verse, "a\nb\nc\nd") == ["1.0 a", "2.0 b", "4.0 c", "8.0 d"], "every line written again, as many as before")
+expect(edited(verse, "altre\nparole") == ["plain altre\nparole"], "other words altogether have no times")
+expect(edited(verse, "[00:05.00]ciao") == ["5.0 ciao"] && edited(verse, " \n ").isEmpty, "text with times of its own keeps them; nothing isn't lyrics")
+let sungLine = LyricLine(id: 0, time: 1, text: "ciao mare", words: [LyricWord(time: 1, text: "ciao "), LyricWord(time: 1.5, text: "mare")])
+if case .synced(let kept) = LyricsEditing.corrected(.synced([sungLine]), "caro mare") {
+    expect(kept.first?.words == [LyricWord(time: 1, text: "caro "), LyricWord(time: 1.5, text: "mare")] && kept.first?.sungLength(at: 1.2) == 5, "a word corrected is still sung in its time")
+} else { expect(false, "a line timed by words stays timed") }
+expect(LyricsEditing.corrected(.unavailable, "ciao\nmare\n") == .plain("ciao\nmare") && LyricsEditing.text(of: .plain("a\nb")) == "a\nb", "a song that had no lyrics")
+
 if failures > 0 {
     print("\(failures) checks failed")
     exit(1)

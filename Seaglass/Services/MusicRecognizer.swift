@@ -86,6 +86,12 @@ final class MusicRecognizer: NSObject, ObservableObject, AVAudioRecorderDelegate
         operation.start()
     }
 
+    /// A song recognised before, from the list, with everything that can be done with it.
+    func show(_ song: RecognizedSong) {
+        guard !operation.isRunning else { return }
+        phase = .found(song)
+    }
+
     /// Synchronous microphone/session cleanup lets playback controls safely reclaim the session.
     func stop() { operation.cancel() }
 
@@ -95,7 +101,9 @@ final class MusicRecognizer: NSObject, ObservableObject, AVAudioRecorderDelegate
         case .requestingPermission: phase = .requestingPermission
         case .listening: phase = .listening
         case .matching: phase = .matching
-        case .found(let song): phase = .found(song)
+        case .found(let song):
+            phase = .found(song)
+            RecognizedSongs.shared.add(song)
         case .noMatch: phase = .noMatch
         case .failed(let error):
             if let error = error as? RecordingError { phase = .failed(error.message) }

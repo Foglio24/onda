@@ -328,6 +328,17 @@ struct MonthlyRecapView: View {
                     StoryImageActions(image: image, name: fileName, title: title)
                         .frame(maxWidth: 340)
 
+                    NavigationLink {
+                        ListeningStatsView(events: events, months: months, month: isYear ? months.first ?? .now : month,
+                                           titles: Self.titles(), tint: tint)
+                    } label: {
+                        Label("Statistiche di ascolto", systemImage: "chart.bar.xaxis")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .frame(maxWidth: 340)
+
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano.")
                         Text("L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla.")

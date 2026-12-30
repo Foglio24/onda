@@ -52,6 +52,8 @@ struct RecognitionView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
+    @ObservedObject private var recognized = RecognizedSongs.shared
+    @State private var confirmsClearing = false
     @State private var playlistTrack: Track?
     @State private var hasAppeared = false
 
@@ -147,8 +149,54 @@ struct RecognitionView: View {
             }
             .buttonStyle(.plain)
             disclosure
+            if !recognized.list.entries.isEmpty { recognizedSongs }
         }
         .padding(.vertical, 28)
+    }
+
+    /// "Brani riconosciuti": a tap opens the song's page again.
+    private var recognizedSongs: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Brani riconosciuti").font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Cancella l'elenco", role: .destructive) { confirmsClearing = true }
+                    .font(.subheadline)
+                    .confirmationDialog("Cancellare l'elenco dei brani riconosciuti?", isPresented: $confirmsClearing, titleVisibility: .visible) {
+                        Button("Cancella l'elenco", role: .destructive) { recognized.removeAll() }
+                        Button("Annulla", role: .cancel) {}
+                    }
+            }
+            .padding(.bottom, 6)
+            LazyVStack(spacing: 0) {
+                ForEach(recognized.list.entries) { entry in
+                    HStack(spacing: 12) {
+                        Button { recognizer.show(entry.song) } label: {
+                            HStack(spacing: 12) {
+                                ArtworkView(track: entry.song.track, size: 48, cornerRadius: 8)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(entry.song.title).lineLimit(1)
+                                    Text(entry.song.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                    Text(entry.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        Button { recognized.remove(entry.id) } label: {
+                            Image(systemName: "xmark").font(.footnote.weight(.semibold)).frame(width: 36, height: 44).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(Text("Rimuovi"))
+                    }
+                    .padding(.vertical, 6)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var disclosure: some View {

@@ -75,6 +75,11 @@ class MusicRecognizer(
         _phase.value = Phase.Idle
     }
 
+    /** A song recognised before, from the list. */
+    fun show(song: RecognizedSong) {
+        if (job?.isActive != true) _phase.value = Phase.Found(song)
+    }
+
     /** Back to the beginning, for another song. */
     fun reset() {
         job?.cancel()

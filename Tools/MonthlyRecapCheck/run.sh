@@ -6,6 +6,6 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 binary="$(mktemp "${TMPDIR:-/tmp}/seaglass-monthly-recap-check.XXXXXX")"
 trap 'rm -f "$binary"' EXIT
-swiftc -O Seaglass/Models/Track.swift Seaglass/Services/Recommender.swift Seaglass/Services/MonthlyRecap.swift Seaglass/Services/ListeningArchive.swift \
+swiftc -O Seaglass/Models/Track.swift Seaglass/Services/Recommender.swift Seaglass/Services/MonthlyRecap.swift Seaglass/Services/ListeningStats.swift Seaglass/Services/ListeningArchive.swift \
   Tools/MonthlyRecapCheck/main.swift -o "$binary"
 "$binary"

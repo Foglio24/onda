@@ -65,6 +65,7 @@ import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.LocalMusic
 import com.onda.seaglass.data.Lyrics
 import com.onda.seaglass.data.LyricsDelays
+import com.onda.seaglass.data.LyricsEditing
 import com.onda.seaglass.data.LyricsRomanizer
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsVersion
@@ -108,6 +109,8 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
 
     /** "Fonte del testo" is open. */
     var choosing by mutableStateOf(false)
+    /** "Scrivi o correggi il testo" is open. */
+    var editing by mutableStateOf(false)
     /** "Condividi una strofa" was asked for (see [VerseSharing]). */
     var sharing by mutableStateOf(false)
     /** Every version of the lyrics found for the song; null until they've been looked for. */
@@ -133,14 +136,38 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
     fun choose(version: LyricsVersion?) {
         Lyrics.choose(track, version)
         chosen = version?.id
-        // The translation was of the other lines.
-        translation = null
-        showTranslation = false
-        status = null
+        forgetTranslation()
         // The delay was the other version's too.
         moveTo(0.0)
         found = version?.state
         if (version == null) scope.launch { found = attempt { Lyrics.lyrics(track) } ?: LyricsState.Unavailable }
+    }
+
+    /** The translation was of the other lines. */
+    private fun forgetTranslation() {
+        translation = null
+        showTranslation = false
+        status = null
+    }
+
+    /** Whether the user wrote this song's lyrics. */
+    val hasOwn: Boolean get() = Lyrics.own(track) != null
+
+    /** Keeps [text], typed over the lyrics on screen, as the user's own, and shows it. */
+    fun write(text: String) {
+        val written = LyricsEditing.corrected(found, text) ?: return
+        Lyrics.write(track, written)
+        chosen = LyricsVersion.OWN
+        versions = versions?.let { all -> listOf(LyricsVersion.written(written)) + all.filterNot { it.id == LyricsVersion.OWN } }
+        forgetTranslation()
+        found = written
+    }
+
+    /** Deletes the lyrics the user wrote: Seaglass chooses again. */
+    fun removeOwn() {
+        Lyrics.write(track, null)
+        versions = versions?.filterNot { it.id == LyricsVersion.OWN }
+        choose(null)
     }
 
     /** Has the lyrics come [seconds] later than written, now and whenever the song plays. */

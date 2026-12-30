@@ -30,7 +30,7 @@ struct LyricsSourceView: View {
                         }
                     }
                 } header: {
-                    if let current { Text("Attuale: \(current.source.title)") }
+                    if let current { Text("Attuale: \(current.title)") }
                 }
             }
             if let track = chooser.track, case .synced = shown { timing(of: track) }
@@ -38,7 +38,7 @@ struct LyricsSourceView: View {
                 row(String(localized: "Automatica"), String(localized: "La migliore trovata"), picked: chooser.chosen == nil) { chooser.choose(nil) }
                 if let versions = chooser.versions {
                     ForEach(versions) { version in
-                        row(version.source.title, detail(version), picked: chooser.chosen == version.id, shown: version == current) {
+                        row(version.title, detail(version), picked: chooser.chosen == version.id, shown: version == current) {
                             chooser.choose(version)
                         }
                     }
@@ -48,6 +48,20 @@ struct LyricsSourceView: View {
             } footer: {
                 if chooser.versions?.isEmpty == true { Text("Nessuna fonte ha il testo di questo brano.") }
             }
+            if chooser.track?.videoId != nil {
+                Section {
+                    Button { chooser.isEditing = true } label: {
+                        Label {
+                            Text("Scrivi o correggi il testo").foregroundStyle(Color.primary)
+                        } icon: {
+                            Image(systemName: "square.and.pencil").foregroundStyle(tint)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationDestination(isPresented: $chooser.isEditing) {
+            if let track = chooser.track { LyricsEditorView(track: track, state: shown) }
         }
         .navigationTitle(Text("Fonte del testo"))
         .navigationBarTitleDisplayMode(.inline)

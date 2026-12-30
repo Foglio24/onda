@@ -146,12 +146,17 @@ Out of scope:
   service, and nobody else learns who the artists are.
 - **Lyrics kept with downloads** are one `.lrc` file per song in the app's own folder, named by the
   video ID, which is checked (`[A-Za-z0-9_-]`) before it becomes a file name.
+- **Lyrics the user writes or corrects** are kept the same way, in a folder of their own. They stay on the
+  device: nothing is sent to LRCLIB or to the account.
+- **Listening statistics** are worked out on the device from the history already there; nothing is sent.
 - **Song recognition.** The microphone is requested only after a tap on the recognition control.
   A short recording stays in the app's private temporary folder and is deleted after generating
   its fingerprint, on cancellation and on errors; on Android it is only ever in memory. Capturing stops on dismissal, backgrounding,
   interruption or app termination. There is no continuous or background listening, account,
   shared API credential or paid provider. The community Shazam endpoint is unofficial; refusals
-  and rate limits stop the request, without client rotation or automatic retries.
+  and rate limits stop the request, without client rotation or automatic retries. The songs recognized
+  (title, artist, cover and links; never the sound) are listed in a file on the device, at most 200, until
+  the user removes them; the list isn't synced.
 
 ## Security review guidelines
 
