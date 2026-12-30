@@ -38,7 +38,17 @@ jobs:
           build-root-directory: windows
       - name: Unit tests (engine, decoding, sync merge, updater)
         working-directory: windows
+        # The screens' tests also save their pictures there, to be looked at before a release.
+        env:
+          SEAGLASS_RENDERS: ${{ runner.temp }}/screens
         run: ./gradlew :app:test --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screens
+          path: ${{ runner.temp }}/screens
+          if-no-files-found: ignore
+          retention-days: 7
 
       # Talks to the real YouTube Music: a failure means YouTube changed something (or refused the
       # runner), so it is reported without blocking the build.

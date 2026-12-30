@@ -104,6 +104,8 @@ sourceSets.main {
 }
 
 tasks.test {
+    // The reason of a failure in the log, not only its line.
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     // Tests that talk to the real YouTube Music skip themselves when it refuses this machine.
     systemProperty("seaglass.live", findProperty("live") ?: "false")
     // Tests never touch a real profile (settings, library, caches): they get their own folder.
