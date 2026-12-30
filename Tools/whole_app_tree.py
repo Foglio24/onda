@@ -3,40 +3,51 @@
 Usage: python3 Tools/whole_app_tree.py <worktree> <source commit> <version> <build>
 The worktree is reset to the source commit, and what comes out is staged there, not committed.
 """
-import re, subprocess, sys
+import os, re, subprocess, sys
 tree, source, version, build = sys.argv[1:]
 def git(*a, check=True): return subprocess.run(["git", "-C", tree, *a], check=check, capture_output=True, text=True).stdout
+# The last whole app (1.53.10) and the commit that went back from it to TestFlight's version. After each release of the whole
+# app, put its two commits here: the nearer they are, the less there is to settle below.
+WHOLE, BACK = "732b47d", "6bf1fb3"
 git("reset", "-q", "--hard", source)
-git("cherry-pick", "-n", "3bbe006", check=False)
+git("revert", "-n", BACK, check=False)
+CONFLICT = re.compile(r"<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n", re.S)
 for path in git("diff", "--name-only", "--diff-filter=U").split():
-    if path == "Seaglass/Services/WidgetPlayback.swift":
-        # Away with the quick-play widget, whatever was written in it since.
-        git("rm", "-qf", path)
-        continue
-    if path in ("Seaglass/Services/QuickPlay.swift", "Tools/TestFlight/REVIEW.md"):
-        git("checkout", source, "--", path)
-        continue
     s = open(f"{tree}/{path}").read()
     if path.endswith(".strings"):
-        s = re.sub(r"<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n", r"\1\2", s, flags=re.S)
+        s = CONFLICT.sub(r"\1\2", s)
     elif path == "project.yml":
         # Only the version's lines differ: they are written below.
-        s = re.sub(r"<<<<<<< [^\n]*\n.*?=======\n(.*?)>>>>>>> [^\n]*\n", r"\1", s, flags=re.S)
+        s = CONFLICT.sub(r"\2", s)
         assert "SEAGLASS_CONDITION" not in s
     elif path == "CHANGELOG.md":
         s = git("show", f"{source}:CHANGELOG.md")
+    elif path == "Seaglass/Services/DownloadManager.swift":
+        # The source's, with what TestFlight's version leaves out and without what it has in its place.
+        s = git("show", f"{source}:{path}")
+        s, n = re.subn(r"    #if TESTFLIGHT\n.*?    #else\n(.*)    #endif\n", r"\1", s, flags=re.S)
+        assert n == 1 and "#if" not in s, path
+    elif path == "Seaglass/Views/SettingsView.swift":
+        s = CONFLICT.sub(r"\1", s)
     else:
         sys.exit(f"conflict in {path}")
     assert "<<<<<<<" not in s and ">>>>>>>" not in s
     open(f"{tree}/{path}", "w").write(s)
-# What went away with the widget and CarPlay uses: the one-touch Radio, with its checks, and their texts.
-git("checkout", source, "--", "Seaglass/Services/QuickPlay.swift", "Tools/LibraryCheck")
-code = "".join(open(f"{tree}/{f}").read() for f in git("ls-files", "Seaglass", "Shared", "Widgets").split("\n") if f.endswith(".swift"))
+# This version always downloads: the code written since asks, and has one answer.
+p = f"{tree}/Seaglass/Services/Distribution.swift"; s = open(p).read()
+assert "allowsDownloads" not in s and s.endswith("}\n")
+open(p, "w").write(s[:-2] + "\n    /// Whether songs can be downloaded: always, but in TestFlight's version, whose tree is another.\n    var allowsDownloads: Bool { true }\n}\n")
+for path in git("ls-files", "Seaglass").split("\n"):
+    if not path.endswith(".swift") or not os.path.exists(f"{tree}/{path}"): continue
+    s = before = open(f"{tree}/{path}").read()
+    s = re.sub(r"library\.showsDownloads\s*\? (.*) : nil", r"\1", s)
+    if s != before: open(f"{tree}/{path}", "w").write(s)
+code = "".join(open(f"{tree}/{f}").read() for f in git("ls-files", "Seaglass", "Shared", "Widgets").split("\n") if f.endswith(".swift") and os.path.exists(f"{tree}/{f}"))
 entry = re.compile(r'(?m)^"((?:[^"\\]|\\.)*)" = ')
 for path in git("ls-files", "Seaglass/Resources").split("\n"):
     if not path.endswith("Localizable.strings"): continue
     s = open(f"{tree}/{path}").read()
-    away = set(entry.findall(git("show", f"3bbe006^:{path}"))) - set(entry.findall(git("show", f"3bbe006:{path}")))
+    away = set(entry.findall(git("show", f"{BACK}:{path}"))) - set(entry.findall(git("show", f"{WHOLE}:{path}")))
     # Those only 1.54 has, which a conflict kept, go; those CarPlay uses come back.
     s = "".join(line for line in s.splitlines(True) if not (m := entry.match(line)) or m[1] not in away or f'"{m[1]}"' in code)
     kept = set(entry.findall(s))
