@@ -43,6 +43,15 @@ for path in git("ls-files", "Seaglass/Resources").split("\n"):
     back = [line for line in git("show", f"{source}:{path}").splitlines()
             if (m := entry.match(line)) and m[1] in away and m[1] not in kept and f'"{m[1]}"' in code]
     open(f"{tree}/{path}", "w").write(s + "".join(line + "\n" for line in back))
+# Android reads the same files: a text of its own that went away with 1.54 goes into its folder.
+kotlin = "".join(open(f"{tree}/{f}").read() for f in git("ls-files", "android/app/src/main/java").split("\n") if f.endswith(".kt"))
+for path in git("ls-files", "Seaglass/Resources").split("\n"):
+    if not path.endswith("Localizable.strings") or "/it.lproj/" in path: continue
+    own = f"{tree}/android/app/src/main/assets/l10n-android/{path.split('/')[-2].removesuffix('.lproj')}.strings"
+    has = set(entry.findall(open(f"{tree}/{path}").read())) | set(entry.findall(open(own).read()))
+    moved = [line for line in git("show", f"{source}:{path}").splitlines()
+             if (m := entry.match(line)) and m[1] not in has and f'"{m[1]}"' in kotlin]
+    if moved: open(own, "a").write("".join(line + "\n" for line in moved))
 s = git("show", f"{source}:CHANGELOG.md")
 head, *entries = re.split(r"(?m)^(?=## )", s)
 entries = [e for e in entries if not re.match(r"## 1\.5[45]\.", e)]
