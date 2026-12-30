@@ -18,8 +18,13 @@ data class Track(
     /** YouTube Music pages of the first artist and of the album, when known. */
     val artistId: String? = null,
     val albumId: String? = null,
+    /** The podcast an episode is from: empty when it isn't known which, null for a song. */
+    val podcastId: String? = null,
 ) {
     val id: String get() = videoId
+
+    /** An episode of a podcast: no lyrics, radio, mixes or taste, and its own speed (see [com.onda.seaglass.data.PodcastLibrary]). */
+    val isPodcastEpisode: Boolean get() = podcastId != null
 
     val artist: String
         get() = artists.filter { it.isNotBlank() }.joinToString(", ").ifEmpty { tr("Artista sconosciuto") }
@@ -45,6 +50,7 @@ data class Track(
         artworkUrl?.let { put("artwork", it) }
         artistId?.let { put("artistId", it) }
         albumId?.let { put("albumId", it) }
+        podcastId?.let { put("podcastId", it) }
     }
 
     companion object {
@@ -62,6 +68,7 @@ data class Track(
                 artworkUrl = json.optString("artwork").takeIf { it.isNotEmpty() },
                 artistId = json.optString("artistId").takeIf { it.isNotEmpty() },
                 albumId = json.optString("albumId").takeIf { it.isNotEmpty() },
+                podcastId = json.opt("podcastId") as? String,
             )
         }
 
