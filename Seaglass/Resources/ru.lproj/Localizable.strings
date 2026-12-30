@@ -1369,3 +1369,5 @@
 "Una riga per verso: se cambi le parole, i tempi restano. Puoi anche incollare un testo con i suoi tempi (.lrc)." = "Одна строка — один стих: если изменить слова, время сохранится. Можно также вставить текст со своим временем (.lrc).";
 "Elimina il tuo testo" = "Удалить ваш текст";
 "Eliminare il testo che hai scritto?" = "Удалить написанный вами текст?";
+"Cerca nelle impostazioni" = "Поиск в настройках";
+"Nessuna impostazione trovata" = "Настройки не найдены";

@@ -1369,3 +1369,5 @@
 "Una riga per verso: se cambi le parole, i tempi restano. Puoi anche incollare un testo con i suoi tempi (.lrc)." = "Une ligne par vers : si tu changes les mots, la synchronisation reste. Tu peux aussi coller des paroles déjà synchronisées (.lrc).";
 "Elimina il tuo testo" = "Supprimer tes paroles";
 "Eliminare il testo che hai scritto?" = "Supprimer les paroles que tu as écrites ?";
+"Cerca nelle impostazioni" = "Rechercher dans les réglages";
+"Nessuna impostazione trovata" = "Aucun réglage trouvé";

@@ -1369,3 +1369,5 @@
 "Una riga per verso: se cambi le parole, i tempi restano. Puoi anche incollare un testo con i suoi tempi (.lrc)." = "1行に1フレーズ。言葉を変えてもタイミングはそのままです。タイミング付きの歌詞（.lrc）を貼り付けることもできます。";
 "Elimina il tuo testo" = "自分の歌詞を削除";
 "Eliminare il testo che hai scritto?" = "自分で書いた歌詞を削除しますか？";
+"Cerca nelle impostazioni" = "設定を検索";
+"Nessuna impostazione trovata" = "設定が見つかりません";

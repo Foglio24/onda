@@ -290,4 +290,18 @@ class ScreensTest {
         waitUntil(timeoutMillis = 5_000) { runCatching { onNodeWithText("Token non valido: copialo di nuovo dalla pagina di ListenBrainz.").assertExists() }.isSuccess }
         picture("listenbrainz")
     }
+
+    /** "Cerca nelle impostazioni": only the settings looked for, under their topic. */
+    @Test
+    fun theSettingsAreSearched() = runDesktopComposeUiTest(width = 900, height = 700) {
+        setContent { SeaglassTheme { Box(Modifier.background(Color(0xFF101014))) { SettingsPage() } } }
+        val field = onNodeWithText("Cerca nelle impostazioni")
+        field.performTextInput("mischia")
+        onNodeWithText("Mischia persistente").assertIsDisplayed()
+        onNodeWithText("Radio automatica").assertDoesNotExist()
+        onNodeWithText("Uscita audio").assertDoesNotExist()
+        picture("settings-search")
+        onNodeWithText("mischia").performTextInput("zzz")
+        onNodeWithText("Nessuna impostazione trovata").assertIsDisplayed()
+    }
 }

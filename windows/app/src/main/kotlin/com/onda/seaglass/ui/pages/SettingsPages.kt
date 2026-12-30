@@ -1,7 +1,12 @@
 package com.onda.seaglass.ui.pages
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -88,6 +93,7 @@ import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.ListenBrainz
 import com.onda.seaglass.data.LyricsSource
 import com.onda.seaglass.data.NewReleases
+import com.onda.seaglass.data.SettingsSearch
 import com.onda.seaglass.data.SongCache
 import com.onda.seaglass.ui.Accent
 import com.onda.seaglass.ui.LocalPalette
@@ -111,9 +117,76 @@ private fun Group(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(palette.style.corner(10.dp, 18.dp))).background(palette.card).padding(horizontal = 16.dp, vertical = 6.dp), content = content)
 }
 
+/** What is typed in "Cerca nelle impostazioni"; within a topic, empty when all of it is shown. */
+private val LocalSettingsQuery = compositionLocalOf { "" }
+
+/**
+ * The topics of the page and what is in each, for the search. The equalizer and the pages that connect an account are shown whole.
+ * A test (SettingsSearchTest) sees that no setting is missing.
+ */
+internal fun settingsTopics(): List<Pair<String, List<String>>> = listOf(
+    tr("Account") to listOf(tr("Account Seaglass")),
+    tr("Ascolta insieme") to listOf(tr("Apri una stanza o entra con un codice")),
+    tr("Aspetto") to listOf(tr("Lingua"), tr("Stile dell'interfaccia"), tr("Modalità"), tr("Colori dalla copertina"), tr("Colore del tema")),
+    tr("Audio") to listOf(
+        tr("Qualità"), tr("Volume uniforme"), tr("Livello del volume"), tr("Passaggio tra i brani"), tr("AutoMix"), tr("Dissolvenza incrociata"), tr("Mix dal vivo"),
+        tr("Stile"), tr("Durata del mix"), tr("Variazione di tempo"), tr("Equalizzazione automatica"), tr("Tieni l'album intero"), tr("Mix Lab"),
+        tr("Passaggio dei bassi"), tr("Dissolvenza sul beat"), tr("Stile per energia"), tr("Avanti"), tr("Segna il mix sulla barra"), tr("Radio automatica"),
+        tr("Mischia persistente"), tr("Pausa quando il volume è a zero"), tr("Uscita audio"),
+    ),
+    tr("Equalizzatore") to listOf(tr("I tuoi preset"), tr("Preimpostazioni")),
+    tr("Suono") to listOf(tr("Crossfeed per cuffie"), tr("Correzione cuffie"), tr("Modello cuffie"), tr("Restauro alti"), tr("Modalità notte")),
+    tr("Testi") to listOf(tr("Fonte dei testi"), tr("Scarica anche i testi"), tr("Testo in lettere latine")),
+    tr("Last.fm") to listOf(tr("Scrobbling")),
+    "ListenBrainz" to listOf(tr("Invia gli ascolti")),
+    tr("Catalogo") to listOf(tr("Escludi i mix lunghi")),
+    tr("Artisti nascosti") to emptyList(),
+    tr("Windows") to listOf(tr("Continua nell'area di notifica"), tr("Nuove uscite"), tr("Avvia con Windows")),
+    tr("Spazio") to listOf(tr("Salva i brani che ascolti"), tr("Brani in cache")),
+    tr("Aggiornamenti") to listOf(tr("Installa in automatico"), tr("Cerca aggiornamenti")),
+    tr("Informazioni") to listOf(tr("Consiglia Seaglass"), tr("Registro dell'app")),
+)
+
+/** Topics made of more than rows, or whose rows say something only together. */
+private fun isWhole(topic: String) = topic in listOf(tr("Account"), tr("Equalizzatore"), "ListenBrainz", tr("Last.fm"), tr("Artisti nascosti"), tr("Aggiornamenti"))
+
+/** A topic with its title: while searching, only when its name or one of its settings is looked for, and then only those settings. */
+@Composable
+private fun Topic(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val query = LocalSettingsQuery.current
+    val named = query.isEmpty() || SettingsSearch.matches(query, listOf(title))
+    val settings = remember(title) { settingsTopics().firstOrNull { it.first == title }?.second.orEmpty() }
+    // (Each setting by itself, as its row is.)
+    val found = settings.filter { SettingsSearch.matches(query, listOf(it)) }
+    if (!named && found.isEmpty()) return
+    SectionHeader(title)
+    // A setting under a closed option (AutoMix's, say) has no row: the topic is shown whole.
+    CompositionLocalProvider(LocalSettingsQuery provides if (named || isWhole(title) || hidesRows(title, found)) "" else query) { Group(content) }
+}
+
+/** Whether some of the settings [found] show only once another one is on. */
+private fun hidesRows(topic: String, found: List<String>) = topic in listOf(tr("Audio"), tr("Suono")) && found.any { it in optionalSettings() }
+
+private fun optionalSettings() = listOf(
+    tr("Livello del volume"), tr("AutoMix"), tr("Dissolvenza incrociata"), tr("Mix dal vivo"), tr("Stile"), tr("Durata del mix"), tr("Variazione di tempo"),
+    tr("Equalizzazione automatica"), tr("Tieni l'album intero"), tr("Mix Lab"), tr("Passaggio dei bassi"), tr("Dissolvenza sul beat"), tr("Stile per energia"),
+    tr("Avanti"), tr("Segna il mix sulla barra"), tr("Modello cuffie"),
+)
+
+@Composable
+private fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        query, onChange, Modifier.padding(top = 14.dp).widthIn(max = 440.dp).fillMaxWidth().typing(), placeholder = { Text(tr("Cerca nelle impostazioni"), maxLines = 1) },
+        leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true, shape = RoundedCornerShape(50),
+        trailingIcon = if (query.isEmpty()) null else ({ Icon(Icons.Rounded.Close, tr("Cancella"), Modifier.clip(CircleShape).clickable { onChange("") }.padding(8.dp)) }),
+    )
+}
+
 @Composable
 private fun SettingRow(title: String, detail: String? = null, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     val palette = LocalPalette.current
+    val query = LocalSettingsQuery.current
+    if (query.isNotEmpty() && !SettingsSearch.matches(query, listOf(title))) return
     Row(
         Modifier.fillMaxWidth().clickable(enabled = onClick != null) { onClick?.invoke() }.padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -230,11 +303,13 @@ fun SettingsPage() {
     val update by AppUpdater.state.collectAsState()
     var notesFor by remember { mutableStateOf<AppUpdater.State.Ready?>(null) }
     var languageChanged by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
     Page {
         Text(tr("Impostazioni"), fontSize = 34.sp, fontWeight = palette.titleWeight, color = palette.text)
+        SettingsSearchField(query) { query = it }
+        CompositionLocalProvider(LocalSettingsQuery provides query.trim()) {
 
-        SectionHeader(tr("Account"))
-        Group {
+        Topic(tr("Account")) {
             SettingRow(
                 if (signedIn) details?.name ?: details?.email ?: tr("Account Seaglass") else tr("Account Seaglass"),
                 if (signedIn) details?.email else tr("Accedi per sincronizzare la libreria con iPhone, iPad e Mac."),
@@ -242,15 +317,13 @@ fun SettingsPage() {
             ) { Icon(Icons.Rounded.AccountCircle, null, tint = palette.accent) }
         }
 
-        SectionHeader(tr("Ascolta insieme"))
-        Group {
+        Topic(tr("Ascolta insieme")) {
             SettingRow(tr("Apri una stanza o entra con un codice"), tr("Una stanza con un link: lo stesso brano nello stesso momento, ognuno sul suo dispositivo."), onClick = { Nav.openRoom() }) {
                 Icon(Icons.Rounded.Group, null, tint = palette.accent)
             }
         }
 
-        SectionHeader(tr("Aspetto"))
-        Group {
+        Topic(tr("Aspetto")) {
             Choice(tr("Lingua"), language, listOf<Pair<String?, String>>(null to tr("Sistema")) + L10n.supported.map { it to languageName(it) }) {
                 Prefs.language.value = it
                 languageChanged = true
@@ -292,8 +365,7 @@ fun SettingsPage() {
             }
         }
 
-        SectionHeader(tr("Audio"))
-        Group {
+        Topic(tr("Audio")) {
             Choice(
                 tr("Qualità"), quality,
                 listOf("max" to tr("Massima"), "high" to tr("Alta"), "medium" to tr("Media"), "low" to tr("Risparmio dati")),
@@ -341,14 +413,11 @@ fun SettingsPage() {
             }
         }
 
-        SectionHeader(tr("Equalizzatore"))
-        Group { EqualizerSection() }
+        Topic(tr("Equalizzatore")) { EqualizerSection() }
 
-        SectionHeader(tr("Suono"))
-        Group { SoundSection() }
+        Topic(tr("Suono")) { SoundSection() }
 
-        SectionHeader(tr("Testi"))
-        Group {
+        Topic(tr("Testi")) {
             val source by Prefs.lyricsSource.state.collectAsState()
             val saveLyrics by Prefs.saveLyrics.state.collectAsState()
             Choice(
@@ -360,22 +429,17 @@ fun SettingsPage() {
             Toggle(tr("Testo in lettere latine"), tr("Sotto le righe in cirillico, greco e coreano, come si leggono."), latin) { Prefs.latinLyrics.value = it }
         }
 
-        SectionHeader(tr("Last.fm"))
-        Group { LastFMSettings() }
+        Topic(tr("Last.fm")) { LastFMSettings() }
 
-        SectionHeader("ListenBrainz")
-        Group { ListenBrainzSettings() }
+        Topic("ListenBrainz") { ListenBrainzSettings() }
 
-        SectionHeader(tr("Catalogo"))
-        Group {
+        Topic(tr("Catalogo")) {
             Toggle(tr("Escludi i mix lunghi"), tr("Le compilation di oltre 20 minuti caricate come brani restano fuori da ricerche e consigli."), skipMixes) { Prefs.skipLongMixes.value = it }
         }
 
-        SectionHeader(tr("Artisti nascosti"))
-        Group { HiddenArtistsSettings() }
+        Topic(tr("Artisti nascosti")) { HiddenArtistsSettings() }
 
-        SectionHeader(tr("Windows"))
-        Group {
+        Topic(tr("Windows")) {
             Toggle(tr("Continua nell'area di notifica"), tr("Chiudendo la finestra la musica continua: Seaglass resta accanto all'orologio."), tray) { Prefs.keepPlayingInTray.value = it }
             val releases by Prefs.newReleases.state.collectAsState()
             Toggle(
@@ -391,8 +455,7 @@ fun SettingsPage() {
             }
         }
 
-        SectionHeader(tr("Spazio"))
-        Group {
+        Topic(tr("Spazio")) {
             val heard by Prefs.saveWhatPlays.state.collectAsState()
             Toggle(
                 tr("Salva i brani che ascolti"),
@@ -407,8 +470,7 @@ fun SettingsPage() {
             }
         }
 
-        SectionHeader(tr("Aggiornamenti"))
-        Group {
+        Topic(tr("Aggiornamenti")) {
             Toggle(tr("Installa in automatico"), tr("Seaglass cerca una nuova versione ogni ora e la installa da sola quando la finestra è chiusa e non c'è musica, oppure quando esci."), autoUpdate) { Prefs.autoUpdate.value = it }
             SettingRow(
                 tr("Versione %@", BuildConfig.VERSION),
@@ -438,9 +500,8 @@ fun SettingsPage() {
         }
         notesFor?.let { ready -> ReleaseNotesDialog(ready.version, ready.notes) { notesFor = null } }
 
-        SectionHeader(tr("Informazioni"))
         val invitation = androidx.compose.ui.platform.LocalClipboardManager.current
-        Group {
+        Topic(tr("Informazioni")) {
             SettingRow("Seaglass ${BuildConfig.VERSION}", tr("Seaglass non è un'app ufficiale e non è affiliata a YouTube o Google."))
             SettingRow(tr("Consiglia Seaglass"), com.onda.seaglass.core.Sharing.HOST) {
                 PillButton(tr("Copia messaggio")) {
@@ -454,6 +515,10 @@ fun SettingsPage() {
                     runCatching { java.awt.Desktop.getDesktop().open(com.onda.seaglass.core.Log.file.parentFile) }
                 }
             }
+        }
+        if (query.isNotBlank() && settingsTopics().none { (title, settings) -> SettingsSearch.matches(query, listOf(title) + settings) }) {
+            Text(tr("Nessuna impostazione trovata"), color = palette.secondary, fontSize = 15.sp, modifier = Modifier.padding(top = 18.dp))
+        }
         }
     }
 }
