@@ -5,7 +5,7 @@
 TestFlight's version (see 1.54.0) with everything new in 1.53.9.
 
 ### Added
-- **A room at every launch, if you like** (build 150). Impostazioni › Riproduzione › "Apri una stanza all'avvio" (off until you turn it on) opens a room of Ascolta insieme each time you open Seaglass, ready for the link to be sent (iPhone and iPad). While a room is open the songs follow one another without AutoMix or a crossfade, as in any room. While you are alone in it, music stopped by a phone call or by headphones pulled out starts again from where it was.
+- **A room at every launch, if you like** (build 151). Impostazioni › Riproduzione › "Apri una stanza all'avvio" (off until you turn it on) opens a room of Ascolta insieme each time you open Seaglass, ready for the link to be sent (iPhone and iPad). While a room is open the songs follow one another without AutoMix or a crossfade, as in any room. While you are alone in it, music stopped by a phone call or by headphones pulled out starts again from where it was.
 
 ## 1.53.9 (2026-12-28)
 
