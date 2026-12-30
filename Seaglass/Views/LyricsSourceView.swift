@@ -10,7 +10,7 @@ struct LyricsSourceView: View {
 
     private var tint: Color { style.isFlat ? ClassicPalette.accent : accent.color }
     /// As they were written: the versions are told apart by their times too.
-    private var shown: LyricsState { chooser.asWritten(for: chooser.track, player.lyrics) }
+    private var shown: LyricsState { chooser.shown(playing: player.current, player.lyrics) }
 
     var body: some View {
         List {

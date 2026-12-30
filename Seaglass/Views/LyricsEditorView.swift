@@ -4,7 +4,8 @@ import SwiftUI
 /// `LyricsEditing` for how they keep following the voice).
 struct LyricsEditorView: View {
     let track: Track
-    let state: LyricsState
+    /// The lyrics as they were when the page opened: the player goes on to other songs meanwhile.
+    @State private var state: LyricsState
     @Environment(\.dismiss) private var dismiss
     @State private var text: String
     @State private var confirmsRemoval = false
@@ -12,7 +13,7 @@ struct LyricsEditorView: View {
 
     init(track: Track, state: LyricsState) {
         self.track = track
-        self.state = state
+        _state = State(initialValue: state)
         _text = State(initialValue: LyricsEditing.text(of: state))
     }
 

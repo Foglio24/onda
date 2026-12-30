@@ -18,6 +18,8 @@ final class NewSongDownloads: ObservableObject {
     /// When each song was last tried: one that fails isn't asked for again and again.
     private var tried: [String: Date] = [:]
     private static let pause: TimeInterval = 6 * 3600
+    /// Songs at a time: the connection and the room are looked at again before the next ones.
+    private static let few = 3
     private var changes: AnyCancellable?
 
     private init() {
@@ -52,9 +54,11 @@ final class NewSongDownloads: ObservableObject {
         let now = Date()
         let due = kept.due(songs, isDownloaded: isDownloaded).filter { tried[$0].map { now.timeIntervalSince($0) > Self.pause } ?? true }
         self.kept = kept
-        guard !due.isEmpty, downloads.canDownloadUnasked else { return }
-        for id in due { tried[id] = now }
-        downloads.queue(due.compactMap { tracks[$0] })
+        // (When the downloads under way end, well or not, it looks again.)
+        guard !due.isEmpty, !downloads.isBusy, downloads.canDownloadUnasked else { return }
+        let next = due.prefix(Self.few)
+        for id in next { tried[id] = now }
+        downloads.queue(next.compactMap { tracks[$0] }, isAsked: false)
     }
 
     private var songs: [String: [String]] {

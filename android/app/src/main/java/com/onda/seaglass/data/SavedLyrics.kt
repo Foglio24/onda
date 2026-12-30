@@ -34,11 +34,11 @@ class SavedLyrics(private val folder: File) {
         folder.listFiles()?.filter { it.name.endsWith(".lrc") }?.forEach { it.delete() }
     }
 
-    /** Only names made of an ID's characters: nothing outside the folder. */
-    private fun file(videoId: String): File? = if (ID.matches(videoId)) File(folder, "$videoId.lrc") else null
+    /** Only names made of an ID's characters: nothing outside the folder. The colon of the device's own songs isn't allowed in a name on Windows. */
+    private fun file(videoId: String): File? = if (ID.matches(videoId)) File(folder, videoId.replace(':', '.') + ".lrc") else null
 
     companion object {
-        private val ID = Regex("[A-Za-z0-9_-]{1,64}")
+        private val ID = Regex("(local:)?[A-Za-z0-9_-]{1,64}")
 
         fun encode(state: LyricsState): String = when (state) {
             is LyricsState.Synced -> state.lines.joinToString("\n") { line ->

@@ -1019,6 +1019,7 @@ struct TrackCollectionView: View {
     @EnvironmentObject private var downloads: DownloadManager
     @State private var editMode: EditMode = .inactive
     @ObservedObject private var spotifySync = SpotifySync.shared
+    @ObservedObject private var newSongs = NewSongDownloads.shared
     /// "Collega a Spotify" (see `SpotifyImportSheet.linking`).
     @State private var showSpotifyLink = false
     @State private var paywall: PremiumFeature?
@@ -1159,8 +1160,14 @@ struct TrackCollectionView: View {
                             Label("Collega a Spotify", systemImage: "arrow.triangle.2.circlepath")
                         }
                     }
+                    if Distribution.current.allowsDownloads,
+                       newSongs.kept.keeps(KeptPlaylists.liked) || tracks.contains(where: { downloads.isDownloaded($0) }) {
+                        Toggle(isOn: Binding { newSongs.kept.keeps(KeptPlaylists.liked) } set: { newSongs.setKept(KeptPlaylists.liked, $0) }) {
+                            Label("Scarica i nuovi brani", systemImage: "arrow.down.to.line")
+                        }
+                    }
                 } label: {
-                    Label { Text(verbatim: "Spotify") } icon: { Image(systemName: "ellipsis.circle") }
+                    Label("Opzioni", systemImage: "ellipsis.circle")
                 }
             }
         }

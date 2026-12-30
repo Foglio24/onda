@@ -97,6 +97,7 @@ import com.onda.seaglass.core.Sharing
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.Downloads
+import com.onda.seaglass.data.KeptPlaylists
 import com.onda.seaglass.data.NewSongDownloads
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
@@ -670,8 +671,35 @@ fun TrackListPage(
 @Composable
 fun LikedScreen() {
     val liked by Library.liked.collectAsStateWithLifecycle()
-    TrackListPage(tr("Preferiti"), liked, tr("Nessun preferito"), tr("Aggiungi brani dal menu ··· di ogni canzone."))
+    val keeps = NewSongDownloads.kept.collectAsStateWithLifecycle().value.keeps(KeptPlaylists.LIKED)
+    val downloads by Downloads.items.collectAsStateWithLifecycle()
+    var menu by remember { mutableStateOf(false) }
+    TrackListPage(tr("Preferiti"), liked, tr("Nessun preferito"), tr("Aggiungi brani dal menu ··· di ogni canzone.")) {
+        if (keeps || liked.any { downloads[it.videoId]?.isComplete == true }) Box {
+            OptionsButton { menu = true }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = DialogColor) {
+                NewSongsItem(KeptPlaylists.LIKED, keeps) { menu = false }
+            }
+        }
+    }
 }
+
+/** What opens a playlist's menu, each style its own. */
+@Composable
+private fun OptionsButton(onClick: () -> Unit) = when (LocalStyle.current) {
+    InterfaceStyle.SEAGLASS -> BarButton(Icons.Rounded.MoreHoriz, tr("Opzioni"), onClick = onClick)
+    InterfaceStyle.CLASSIC -> ClassicRowIcon(Icons.Rounded.MoreHoriz, tr("Opzioni"), onClick = onClick)
+    InterfaceStyle.ONDA -> IconButton(onClick = onClick) { Icon(Icons.Rounded.MoreVert, tr("Opzioni")) }
+}
+
+/** "Scarica i nuovi brani", in the menu of [playlist]. */
+@Composable
+private fun NewSongsItem(playlist: String, keeps: Boolean, onDone: () -> Unit) = DropdownMenuItem(
+    text = { Text(tr("Scarica i nuovi brani")) },
+    leadingIcon = { Icon(if (keeps) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank, null) },
+    modifier = Modifier.semantics { toggleableState = ToggleableState(keeps) },
+    onClick = { onDone(); NewSongDownloads.setKept(playlist, !keeps) },
+)
 
 @Composable
 fun HistoryScreen() {
@@ -713,11 +741,7 @@ fun LocalPlaylistScreen(id: String) {
     val style = LocalStyle.current
     val options: @Composable () -> Unit = {
         Box {
-            when (style) {
-                InterfaceStyle.SEAGLASS -> BarButton(Icons.Rounded.MoreHoriz, tr("Opzioni")) { menu = true }
-                InterfaceStyle.CLASSIC -> ClassicRowIcon(Icons.Rounded.MoreHoriz, tr("Opzioni")) { menu = true }
-                InterfaceStyle.ONDA -> IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, tr("Opzioni")) }
-            }
+            OptionsButton { menu = true }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = DialogColor) {
                 DropdownMenuItem(
                     text = { Text(tr("Rinomina")) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) },
@@ -737,12 +761,7 @@ fun LocalPlaylistScreen(id: String) {
                     )
                 }
                 if (keeps || playlist.tracks.any { downloads[it.videoId]?.isComplete == true }) {
-                    DropdownMenuItem(
-                        text = { Text(tr("Scarica i nuovi brani")) },
-                        leadingIcon = { Icon(if (keeps) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank, null) },
-                        modifier = Modifier.semantics { toggleableState = ToggleableState(keeps) },
-                        onClick = { menu = false; NewSongDownloads.setKept(id, !keeps) },
-                    )
+                    NewSongsItem(id, keeps) { menu = false }
                 }
                 if (link != null) {
                     DropdownMenuItem(

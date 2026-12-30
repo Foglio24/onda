@@ -155,6 +155,8 @@ struct ListeningStatsView: View {
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
+                        // (The days have the same numbers: two cells with one identity, and the grid leaves the second out.)
+                        .id("weekday\(index)")
                 }
                 ForEach(0..<blanks, id: \.self) { index in Color.clear.id("blank\(index)") }
                 ForEach(stats.minutesByDay.indices, id: \.self) { index in
@@ -175,6 +177,7 @@ struct ListeningStatsView: View {
                     .accessibilityLabel(Text(date(of: index + 1)?.formatted(date: .long, time: .omitted) ?? ""))
                     .accessibilityValue(Text("\(minutes) minuti"))
                     .accessibilityAddTraits(day == index + 1 ? .isSelected : [])
+                    .id("day\(index)")
                 }
             }
             if let day, stats.minutesByDay.indices.contains(day - 1), let date = date(of: day) {

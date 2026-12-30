@@ -26,6 +26,8 @@ object NewSongDownloads {
     interface Store {
         /** The IDs of the songs on the device; null until they are known. */
         val downloaded: Flow<Set<String>?>
+        /** Some songs are downloading, or wait to. */
+        val busy: Flow<Boolean>
         /** A song nobody asked for now may download. */
         val mayDownload: Boolean
         fun isLocal(track: Track): Boolean
@@ -34,10 +36,13 @@ object NewSongDownloads {
     }
 
     private const val PAUSE = 6 * 3600_000L
+    /** Songs at a time: the connection and the room are looked at again before the next ones. */
+    private const val FEW = 3
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var store: Store? = null
     private var file: File? = null
     private var here: Set<String>? = null
+    private var busy = false
     /** When each song was last tried: one that fails isn't asked for again and again. */
     private val tried = HashMap<String, Long>()
 
@@ -49,9 +54,12 @@ object NewSongDownloads {
         this.store = store
         runCatching { _kept.value = KeptPlaylists.of(JSONObject(file.readText())) }
         scope.launch {
-            combine(Library.playlists, Library.liked, store.downloaded.distinctUntilChanged()) { _, _, downloaded -> downloaded }.collectLatest { downloaded ->
+            combine(
+                Library.playlists, Library.liked, store.downloaded.distinctUntilChanged(), store.busy.distinctUntilChanged(),
+            ) { _, _, downloaded, busy -> downloaded to busy }.collectLatest { (downloaded, busy) ->
                 delay(3_000)
                 here = downloaded
+                this@NewSongDownloads.busy = busy
                 look()
             }
         }
@@ -97,9 +105,10 @@ object NewSongDownloads {
             due = wanted
             now
         }
-        if (due.isEmpty() || !store.mayDownload) return
+        // (When the downloads under way end, well or not, it looks again.)
+        if (due.isEmpty() || busy || !store.mayDownload) return
         val now = System.currentTimeMillis()
-        val next = synchronized(tried) { due.filter { now - (tried[it] ?: 0) > PAUSE }.onEach { tried[it] = now } }.toSet()
+        val next = synchronized(tried) { due.filter { now - (tried[it] ?: 0) > PAUSE }.take(FEW).onEach { tried[it] = now } }.toSet()
         if (next.isEmpty()) return
         val tracks = (Library.liked.value + Library.playlists.value.flatMap { it.tracks }).filter { it.videoId in next }.distinctBy { it.videoId }
         withContext(Dispatchers.Main) { store.queue(tracks) }

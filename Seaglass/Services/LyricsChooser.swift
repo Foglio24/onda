@@ -25,6 +25,8 @@ final class LyricsChooser: ObservableObject {
     @Published var sharing: VerseSource?
 
     private(set) var track: Track?
+    /// The lyrics the player had for `track`: it goes on to other songs while the sheet is open.
+    private var loaded: LyricsState = .loading
     private var search: Task<Void, Never>?
 
     /// How much later each song's lyrics come, as read or set since launch.
@@ -41,6 +43,12 @@ final class LyricsChooser: ObservableObject {
     /// The same, with the times they were written with.
     func asWritten(for track: Track?, _ loaded: LyricsState) -> LyricsState {
         track.flatMap { picked[$0.id] } ?? loaded
+    }
+
+    /// The lyrics of `track`, the sheet's song, as they were written, while the player plays `playing` and has `lyrics`.
+    func shown(playing: Track?, _ lyrics: LyricsState) -> LyricsState {
+        if playing?.id == track?.id { loaded = lyrics }
+        return asWritten(for: track, loaded)
     }
 
     func delay(of track: Track) -> TimeInterval {
@@ -63,6 +71,7 @@ final class LyricsChooser: ObservableObject {
         isEditing = editing
         guard self.track?.id != track.id || (versions?.isEmpty != false && search == nil) else { return }
         self.track = track
+        loaded = .loading
         versions = nil
         chosen = Preferences.lyricsChoice(for: track.id)
         search?.cancel()

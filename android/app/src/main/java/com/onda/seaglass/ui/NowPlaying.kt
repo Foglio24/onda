@@ -535,7 +535,7 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
     if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
     if (karaokeDialog) KaraokeDialog { karaokeDialog = false }
     if (lyrics.choosing) LyricsSourceSheet(lyrics)
-    if (lyrics.editing) LyricsEditor(lyrics)
+    LyricsDraft.open?.let { LyricsEditor(it, lyrics) }
     VerseSharing(track, lyrics)
 }
 
@@ -977,7 +977,7 @@ internal fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
             }
             else -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Message(tr("Testo non disponibile"), tr("Nessuna fonte ha il testo di questo brano."))
-                TextButton({ holder.editing = true }) { Text(tr("Aggiungi il testo"), color = Ink) }
+                TextButton({ holder.edit() }) { Text(tr("Aggiungi il testo"), color = Ink) }
             }
         }
         if (LocalStyle.current == InterfaceStyle.SEAGLASS) {
