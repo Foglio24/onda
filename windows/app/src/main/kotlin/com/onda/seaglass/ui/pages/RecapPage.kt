@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.DropdownMenu
@@ -55,7 +56,12 @@ import com.onda.seaglass.data.ListeningLog
 import com.onda.seaglass.data.MonthlyRecap
 import com.onda.seaglass.data.RecapPeriod
 import com.onda.seaglass.ui.GlassChip
+import com.onda.seaglass.ui.ListeningStatsBody
 import com.onda.seaglass.ui.LocalPalette
+import com.onda.seaglass.ui.Nav
+import com.onda.seaglass.ui.PillButton
+import com.onda.seaglass.ui.Route
+import com.onda.seaglass.ui.StatsColors
 import com.onda.seaglass.ui.mixBlack
 import com.onda.seaglass.ui.title
 import com.onda.seaglass.ui.titleWeight
@@ -285,11 +291,63 @@ fun RecapPage(year: Boolean = false) {
                 }
                 SharedStoryButtons(card, "Seaglass $name.png")
             }
+            PillButton(tr("Statistiche di ascolto"), Icons.Rounded.BarChart) { Nav.open(Route.ListeningStats) }
             Text(
                 tr("Solo dati registrati su questo dispositivo: un ascolto conta da 30 secondi in su (metà di un brano più breve di un minuto), un brano ripreso dove era rimasto conta una volta, pause e salti nel brano non aggiungono ascolti. Le demo non contano."),
                 fontSize = 13.sp, color = palette.secondary,
             )
             Text(tr("L'immagine resta sul dispositivo finché non scegli tu di condividerla o salvarla."), fontSize = 13.sp, color = palette.secondary)
         }
+    }
+}
+
+/** "Statistiche di ascolto", opened from the recap: when the music plays, in a month or in everything the log holds. */
+@Composable
+fun ListeningStatsPage() {
+    val palette = LocalPalette.current
+    val recent by ListeningLog.events.collectAsState()
+    val events by produceState(recent, recent.size) { value = ListeningLog.everything() }
+    val months = remember(events) { MonthlyRecap.months(events) }
+    val titles = libraryTitles()
+    var everything by remember { mutableStateOf(false) }
+    var chosen by remember { mutableStateOf<YearMonth?>(null) }
+    val month = chosen?.takeIf { it in months } ?: months.first()
+    var picking by remember { mutableStateOf(false) }
+    Page {
+        Text(tr("Statistiche di ascolto"), fontSize = 34.sp, fontWeight = palette.titleWeight, color = palette.text, modifier = Modifier.padding(bottom = 14.dp))
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassChip(tr("Mese"), chosen = !everything) { everything = false }
+                GlassChip(tr("Sempre"), chosen = everything) { everything = true }
+                if (!everything && months.size > 1) {
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        Row(
+                            Modifier.clip(CircleShape).background(palette.cardHover).clickable { picking = true }.padding(horizontal = 16.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(monthName(month), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = palette.text)
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Rounded.ExpandMore, tr("Mese"), Modifier.size(20.dp), tint = palette.text)
+                        }
+                        DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
+                            months.forEach { option -> DropdownMenuItem(text = { Text(monthName(option)) }, onClick = { chosen = option; picking = false }) }
+                        }
+                    }
+                }
+            }
+            ListeningStatsBody(events, month.takeIf { !everything }, titles::get, StatsColors(palette.text, palette.secondary, palette.accent))
+        }
+    }
+}
+
+/** The titles the library knows, for plays recorded without one. */
+@Composable
+private fun libraryTitles(): Map<String, String> {
+    val history by Library.history.collectAsState()
+    val liked by Library.liked.collectAsState()
+    val playlists by Library.playlists.collectAsState()
+    return remember(history, liked, playlists) {
+        HashMap<String, String>().apply { (history + liked + playlists.flatMap { it.tracks }).forEach { putIfAbsent(it.videoId, it.title) } }
     }
 }

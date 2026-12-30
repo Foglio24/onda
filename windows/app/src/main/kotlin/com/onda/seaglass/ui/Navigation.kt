@@ -21,6 +21,8 @@ sealed interface Route {
     data class Smart(val key: String) : Route
     /** The recap of a month, or of the year. */
     data class Recap(val year: Boolean = false) : Route
+    /** When the music plays: hours, days, the month's calendar. */
+    data object ListeningStats : Route
     data class Artist(val id: String?, val name: String) : Route
     data class Album(val id: String) : Route
     data class RemotePlaylist(val id: String, val title: String) : Route

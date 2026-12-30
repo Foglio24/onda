@@ -63,14 +63,28 @@ enum class LyricsSource(val key: String) {
 
 /** One of the lyrics found for a song, to pick from in "Fonte del testo". */
 data class LyricsVersion(
-    /** "lrclib:<record>" or "youtube": what is remembered when the user picks it. */
+    /** "lrclib:<record>", "youtube" or [OWN]: what is remembered when the user picks it. */
     val id: String,
     val source: LyricsSource,
     val timing: LyricsTiming,
     val state: LyricsState,
     /** The length of the recording they were written for, in seconds. */
     val duration: Double? = null,
-)
+) {
+    val title: String get() = if (id == OWN) tr("Il tuo testo") else source.title
+
+    companion object {
+        /** The id of the user's own (see [LyricsEditing]). */
+        const val OWN = "own"
+
+        /** The user's own words. */
+        fun written(state: LyricsState): LyricsVersion {
+            val lines = (state as? LyricsState.Synced)?.lines
+            val timing = if (lines == null) LyricsTiming.NONE else if (lines.any { it.words.isNotEmpty() }) LyricsTiming.WORDS else LyricsTiming.LINES
+            return LyricsVersion(OWN, LyricsSource.AUTO, timing, state)
+        }
+    }
+}
 
 /**
  * Lyrics from LRCLIB (https://lrclib.net), a free and open lyrics database, and from the song's own
@@ -81,12 +95,17 @@ object Lyrics {
     /** The lyrics kept with the downloads; null in the tests. */
     var saved: SavedLyrics? = null
 
+    /** The lyrics the user wrote or corrected: kept until the user deletes them, whatever happens to the downloads. */
+    var written: SavedLyrics? = null
+
     /** The most versions "Fonte del testo" offers from LRCLIB. */
     private const val MOST_VERSIONS = 8
     /** Lyrics written for a recording this much longer or shorter (seconds) are another edit's. */
     private const val SAME_LENGTH = 4.0
 
     suspend fun lyrics(track: Track): LyricsState {
+        // The user's own come first, unless another version was picked after them.
+        if ((Prefs.lyricsChoice(track.videoId) ?: LyricsVersion.OWN) == LyricsVersion.OWN) withContext(Dispatchers.IO) { own(track) }?.let { return it.state }
         val kept = withContext(Dispatchers.IO) { saved?.load(track.videoId) }
         // Kept plain text can still find timed lyrics added later; the timed ones play from this computer.
         if (kept is LyricsState.Synced) return kept
@@ -115,7 +134,16 @@ object Lyrics {
 
     /** Every version of the song's lyrics, the best first. */
     suspend fun versions(track: Track): List<LyricsVersion> =
-        ranked(records(track, all = true), track.duration) + listOfNotNull(youTube(track))
+        listOfNotNull(withContext(Dispatchers.IO) { own(track) }) + ranked(records(track, all = true), track.duration) + listOfNotNull(youTube(track))
+
+    /** The version the user wrote. */
+    fun own(track: Track): LyricsVersion? = written?.load(track.videoId)?.let(LyricsVersion::written)
+
+    /** Keeps [state] as the user's own lyrics of the song, and uses them; null: deletes them, and Seaglass chooses again. */
+    fun write(track: Track, state: LyricsState?) {
+        if (state != null) written?.save(track.videoId, state) else written?.remove(track.videoId)
+        choose(track, state?.let(LyricsVersion::written))
+    }
 
     /** The version picked for this song, when there is one and it still exists. */
     private suspend fun chosen(track: Track): LyricsVersion? {

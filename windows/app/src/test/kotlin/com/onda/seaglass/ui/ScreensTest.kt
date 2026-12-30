@@ -18,6 +18,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -230,6 +231,31 @@ class ScreensTest {
         setContent { SeaglassTheme { SharedStory(rememberGraphicsLayer(), Modifier.width(360.dp)) { RecapStoryCard(recap(RecapPeriod.Month(java.time.YearMonth.of(2026, 8)), 900), Color(0xFF2E7D8C)) } } }
         picture("recap-month")
         onNodeWithText("Agosto 2026").assertIsDisplayed()
+    }
+
+    @Test
+    fun theStatistics() = runDesktopComposeUiTest(width = 760, height = 1250) {
+        val zone = ZoneId.systemDefault()
+        val events = List(120) { index ->
+            val date = LocalDateTime.of(2026, 11, 1 + index * 5 % 23, (7 + index * index) % 24, 10).atZone(zone).toInstant().toEpochMilli()
+            ListenEvent("s${index % 9}", "Le Onde", date, 200.0, 220.0, false, "Canzone numero ${index % 9}")
+        }
+        val dark = mutableStateOf(true)
+        setContent {
+            SeaglassTheme {
+                val ink = if (dark.value) Color.White else Color.Black
+                Box(Modifier.size(760.dp, 1250.dp).background(if (dark.value) Color(0xFF101014) else Color.White)) {
+                    ListeningStatsBody(events, java.time.YearMonth.of(2026, 11), { null }, StatsColors(ink, ink.copy(alpha = 0.6f), Color(0xFFE5487A)), Modifier.width(560.dp))
+                }
+            }
+        }
+        waitUntil(10_000) { onAllNodesWithText("Giorno per giorno").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Scegli un giorno per vedere i brani ascoltati.").assertExists()
+        onNodeWithContentDescription("1 novembre 2026, 20 minuti").performClick()
+        waitUntil(10_000) { onAllNodesWithText("Le Onde").fetchSemanticsNodes().isNotEmpty() }
+        picture("statistics")
+        dark.value = false
+        picture("statistics-light")
     }
 
     @Test

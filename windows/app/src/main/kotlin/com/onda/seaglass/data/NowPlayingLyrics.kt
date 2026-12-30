@@ -84,6 +84,32 @@ object NowPlayingLyrics {
         }
     }
 
+    /** Keeps [text], typed over the lyrics of [track], as the user's own, and shows it if the song still plays. */
+    fun write(track: Track, over: LyricsState, text: String) {
+        val written = LyricsEditing.corrected(over, text) ?: return
+        val shown = Player.state.value.current?.videoId == track.videoId
+        if (shown) {
+            job?.cancel()
+            _chosen.value = LyricsVersion.OWN
+            _versions.value = _versions.value?.let { all -> listOf(LyricsVersion.written(written)) + all.filterNot { it.id == LyricsVersion.OWN } }
+            show(written)
+        }
+        scope.launch { Lyrics.write(track, written) }
+    }
+
+    /** Deletes the lyrics the user wrote for [track]: Seaglass chooses again. */
+    fun removeOwn(track: Track) {
+        scope.launch {
+            Lyrics.write(track, null)
+            if (Player.state.value.current?.videoId != track.videoId) return@launch
+            _versions.value = _versions.value?.filterNot { it.id == LyricsVersion.OWN }
+            choose(null)
+        }
+    }
+
+    /** The lyrics as their source has them, for the editor. */
+    val asWritten: LyricsState get() = found
+
     /** "Prova un'altra fonte": the version after the one shown, round and round. */
     fun tryAnother() {
         val all = _versions.value?.takeIf { it.isNotEmpty() } ?: return

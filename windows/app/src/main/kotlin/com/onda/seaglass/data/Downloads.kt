@@ -72,6 +72,7 @@ object Downloads {
         }
         _items.value = map
         Lyrics.saved = SavedLyrics(File(Paths.downloads, "Lyrics"))
+        Lyrics.written = SavedLyrics(File(Paths.data, "own-lyrics"))
         map.values.filter { it.state == State.QUEUED }.forEach { start(it.track) }
     }
 

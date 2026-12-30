@@ -97,6 +97,7 @@ import com.onda.seaglass.ui.pages.DownloadsPage
 import com.onda.seaglass.ui.pages.HistoryPage
 import com.onda.seaglass.ui.pages.HomePage
 import com.onda.seaglass.ui.pages.LikedPage
+import com.onda.seaglass.ui.pages.ListeningStatsPage
 import com.onda.seaglass.ui.pages.LocalSongsPage
 import com.onda.seaglass.ui.pages.RecapPage
 import com.onda.seaglass.ui.pages.SmartCollection
@@ -390,6 +391,7 @@ private fun MainPanel() {
                 Route.LocalSongs -> LocalSongsPage()
                 is Route.Smart -> SmartCollectionPage(route.key)
                 is Route.Recap -> RecapPage(route.year)
+                Route.ListeningStats -> ListeningStatsPage()
                 is Route.Artist -> ArtistPageView(route)
                 is Route.Album -> AlbumPageView(route.id)
                 is Route.RemotePlaylist -> RemotePlaylistPageView(route)

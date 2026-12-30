@@ -2,6 +2,9 @@ package com.onda.seaglass.ui
 
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.IntSize
@@ -83,7 +86,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import com.onda.seaglass.data.LyricLine
+import com.onda.seaglass.data.Lyrics
 import com.onda.seaglass.data.LyricsDelays
+import com.onda.seaglass.data.LyricsEditing
 import com.onda.seaglass.data.LyricsRomanizer
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.formatDuration
@@ -531,6 +536,8 @@ private fun LyricsSourceButton(light: Boolean, menu: Boolean, onMenu: (Boolean) 
     val palette = LocalPalette.current
     val versions by NowPlayingLyrics.versions.collectAsState()
     val chosen by NowPlayingLyrics.chosen.collectAsState()
+    var editing by remember { mutableStateOf(false) }
+    if (editing) LyricsEditor { editing = false }
     Box {
         FooterChip(tr("Fonte del testo"), light) { NowPlayingLyrics.findVersions(); onMenu(true) }
         DropdownMenu(menu, { onMenu(false) }) {
@@ -539,7 +546,7 @@ private fun LyricsSourceButton(light: Boolean, menu: Boolean, onMenu: (Boolean) 
             val delay by NowPlayingLyrics.delay.collectAsState()
             if (shown is LyricsState.Synced) LyricsDelayRow(delay, NowPlayingLyrics::moveTo)
             val current = NowPlayingLyrics.current(all)
-            if (current != null) Text(tr("Attuale: %@", current.source.title), color = palette.secondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            if (current != null) Text(tr("Attuale: %@", current.title), color = palette.secondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
             if (all != null && all.size > 1) DropdownMenuItem(
                 text = {
                     Column {
@@ -560,7 +567,7 @@ private fun LyricsSourceButton(light: Boolean, menu: Boolean, onMenu: (Boolean) 
                     DropdownMenuItem(
                         text = {
                             Text(
-                                listOfNotNull(version.source.title, version.duration?.let(::formatDuration), version.timing.title).joinToString(" · "),
+                                listOfNotNull(version.title, version.duration?.let(::formatDuration), version.timing.title).joinToString(" · "),
                                 color = if (chosen == version.id) palette.accent else palette.text,
                             )
                         },
@@ -568,8 +575,55 @@ private fun LyricsSourceButton(light: Boolean, menu: Boolean, onMenu: (Boolean) 
                     )
                 }
             }
+            DropdownMenuItem(
+                text = { Text(tr("Scrivi o correggi il testo"), color = palette.text) },
+                onClick = { onMenu(false); editing = true },
+            )
         }
     }
+}
+
+/**
+ * "Scrivi o correggi il testo": the user's own words for the song playing when it opened, kept on this computer (see
+ * [LyricsEditing] for how they keep following the voice).
+ */
+@Composable
+internal fun LyricsEditor(onDismiss: () -> Unit) {
+    val palette = LocalPalette.current
+    val track = remember { Player.state.value.current } ?: return onDismiss()
+    val over = remember { NowPlayingLyrics.asWritten }
+    val before = remember { LyricsEditing.text(over) }
+    val hasOwn = remember { Lyrics.own(track) != null }
+    var text by remember { mutableStateOf(before) }
+    var removing by remember { mutableStateOf(false) }
+    if (removing) {
+        AlertDialog(
+            onDismissRequest = { removing = false },
+            title = { Text(tr("Eliminare il testo che hai scritto?")) },
+            confirmButton = { TextButton({ NowPlayingLyrics.removeOwn(track); onDismiss() }) { Text(tr("Elimina il tuo testo")) } },
+            dismissButton = { TextButton({ removing = false }) { Text(tr("Annulla")) } },
+        )
+        return
+    }
+    AlertDialog(
+        // (A click outside doesn't throw away what was typed.)
+        onDismissRequest = { if (text == before) onDismiss() },
+        title = { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    tr("Una riga per verso: se cambi le parole, i tempi restano. Puoi anche incollare un testo con i suoi tempi (.lrc)."),
+                    color = palette.secondary, fontSize = 13.sp,
+                )
+                OutlinedTextField(text, { text = it }, label = { Text(tr("Testo del brano")) }, modifier = Modifier.fillMaxWidth().height(360.dp).typing())
+                if (hasOwn) TextButton({ removing = true }) { Text(tr("Elimina il tuo testo")) }
+            }
+        },
+        confirmButton = {
+            TextButton({ NowPlayingLyrics.write(track, over, text); onDismiss() }, enabled = text.isNotBlank() && text != before) { Text(tr("Salva")) }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(tr("Annulla")) } },
+    )
 }
 
 /**
@@ -656,6 +710,12 @@ fun LyricsPanel(compact: Boolean, light: Boolean = false) {
                 LyricsState.Unavailable -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Rounded.Lyrics, null, Modifier.size(40.dp), tint = dim)
                     Text(tr("Testo non disponibile"), color = dim, modifier = Modifier.padding(top = 10.dp))
+                    var editing by remember { mutableStateOf(false) }
+                    if (Player.state.collectAsState().value.current != null) {
+                        Spacer(Modifier.height(12.dp))
+                        FooterChip(tr("Aggiungi il testo"), light) { editing = true }
+                    }
+                    if (editing) LyricsEditor { editing = false }
                 }
                 is LyricsState.Plain -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 20.dp)) {
                     current.text.lines().forEachIndexed { index, line ->
