@@ -1342,3 +1342,5 @@
 "La musica si sente qui, insieme agli altri." = "音乐会在这里播放，与其他人同步。";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "这台设备保持静音：你可以查看队列并选歌。";
 "Ascolta dal dispositivo di %@" = "正在 %@ 的设备上听";
+"Apri una stanza all'avvio" = "启动时创建房间";
+"Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza." = "每次打开 Seaglass 时都会创建一个房间：可在播放器中把链接发给任何人。房间开着时，歌曲之间不使用 AutoMix 或交叉淡入淡出。";

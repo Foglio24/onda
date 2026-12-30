@@ -1342,3 +1342,5 @@
 "La musica si sente qui, insieme agli altri." = "La musique joue ici aussi, en même temps que chez les autres.";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "Celui-ci reste silencieux : vous voyez la file d'attente et choisissez les titres.";
 "Ascolta dal dispositivo di %@" = "Écoute sur l'appareil de %@";
+"Apri una stanza all'avvio" = "Ouvrir un salon au lancement";
+"Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza." = "À chaque ouverture de Seaglass, un salon s’ouvre : envoyez le lien à qui vous voulez depuis le lecteur. Tant qu’il est ouvert, les titres s’enchaînent sans AutoMix ni fondu.";

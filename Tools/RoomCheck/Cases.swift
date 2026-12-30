@@ -381,6 +381,28 @@ func roomCases() {
         check(drift(anna, bruno) <= together, "\(drift(anna, bruno))")
     }
 
+    section("a phone call alone in the room loses nothing") {
+        let world = World()
+        let anna = world.device("Anna", delay: 0.03, offset: 100)
+        anna.player.tracks = songs(5)
+        anna.player.index = 2
+        anna.player.position = 20
+        anna.player.playing = true
+        anna.enter(key: "key0")
+        world.run(3)
+        let left = anna.player.position
+        anna.pauseForMe(true)
+        world.run(300)
+        anna.pauseForMe(false)
+        world.run(2)
+        check(anna.player.playing && anna.player.index == 2 && (left...left + 3).contains(anna.player.position), "from \(left) to \(anna.player.position)")
+        // Who comes in then hears what plays.
+        let bruno = world.device("Bruno", delay: 0.08, offset: 9000)
+        bruno.enter()
+        world.run(12)
+        check(bruno.player.playing && drift(anna, bruno) <= together, "\(drift(anna, bruno))")
+    }
+
     section("a room paused meanwhile stays paused for who comes back") {
         let (world, anna, bruno) = aRoom()
         anna.pauseForMe(true)

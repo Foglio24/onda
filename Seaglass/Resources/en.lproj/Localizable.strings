@@ -1421,3 +1421,5 @@
 "La musica si sente qui, insieme agli altri." = "The music plays here too, together with the others.";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "This one stays silent: you see the queue and choose the songs.";
 "Ascolta dal dispositivo di %@" = "Listening on %@'s device";
+"Apri una stanza all'avvio" = "Open a room at launch";
+"Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza." = "Every time you open Seaglass a room opens: send the link to anyone you like from the player. While it's open, songs follow one another without AutoMix or a crossfade.";

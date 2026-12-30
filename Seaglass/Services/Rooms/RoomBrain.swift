@@ -160,6 +160,8 @@ final class RoomBrain {
     private var hushedUntil = 0.0
     private var lastAsk: RoomAsk?
     private var pausedForMe = false
+    /// Where the room was when the music stopped only here.
+    private var leftAt: RoomNow?
     /// The music is heard here too, and not only from the holder's device.
     private var listens = true
 
@@ -483,8 +485,16 @@ final class RoomBrain {
         lastHere = here
         pausedForMe = paused
         info?.pausedForMe = paused
+        let alone = room.holds && !room.people.contains { $0.here && $0.id != room.me }
         if paused {
+            leftAt = now
             output.roomSetPlaying(false)
+        } else if alone, let now, now.playing, now == leftAt {
+            // Nobody went on meanwhile: the music starts again from where it was, not from where it would be by now.
+            given = nil
+            returning = false
+            output.roomSetPlaying(true)
+            act(here)
         } else {
             given = nil
             returning = room.holds && now?.playing == true
