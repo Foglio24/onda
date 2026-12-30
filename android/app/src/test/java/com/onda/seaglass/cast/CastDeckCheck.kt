@@ -135,6 +135,7 @@ class CastDeckCheck {
         passes(2)
         assertEquals(32_000, deck.currentPosition)
         assertEquals(60_000, deck.duration)
+        assertEquals("an episode's buttons, as on the phone", listOf(15_000L, 30_000L), listOf(deck.seekBackIncrement, deck.seekForwardIncrement))
         assertEquals(DeviceInfo.PLAYBACK_TYPE_REMOTE, deck.deviceInfo.playbackType)
         // Nothing new is played: the song was already counted.
         assertFalse(events.any { it.startsWith("song") && "AUTO" in it })

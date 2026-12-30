@@ -14,6 +14,7 @@ import androidx.media3.common.util.Util
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.onda.seaglass.model.Track
+import com.onda.seaglass.playback.EpisodePlayback
 import com.onda.seaglass.playback.toTrack
 import kotlinx.coroutines.CoroutineScope
 import kotlin.math.roundToInt
@@ -346,6 +347,7 @@ class CastDeck(
                     .addIf(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, index > 0 || repeat == REPEAT_MODE_ALL && !isEmpty)
                     .apply { if (!volume.isFixed) addAll(*VOLUME) }.build(),
             )
+            .setSeekBackIncrementMs(EpisodePlayback.BACK_MS).setSeekForwardIncrementMs(EpisodePlayback.FORWARD_MS)
             .setPlaylist(shownAs)
             .setCurrentMediaItemIndex(if (isEmpty) C.INDEX_UNSET else index)
             .setPlayWhenReady(plays, why)

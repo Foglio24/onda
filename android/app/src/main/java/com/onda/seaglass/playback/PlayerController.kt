@@ -10,6 +10,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.onda.seaglass.cast.GoogleCast
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.PartyOrder
@@ -98,6 +99,9 @@ object PlayerController {
     private var playlistId: String? = null
     /** The songs of this queue that have played (or started): turning shuffle on brings back the others. */
     private val played = HashSet<String>()
+
+    /** The service's own player, for what happens with no screen connected (a queue started from the car). */
+    internal var service: (() -> Player?)? = null
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -237,7 +241,7 @@ object PlayerController {
      * ("Riproduci dopo", "Aggiungi in coda"), which stay where the listener put them; null when there are fewer than two.
      */
     fun partyStretch(limit: Int): PartyStretch? {
-        val player = controller ?: return null
+        val player = controller ?: service?.invoke() ?: return null
         val current = player.currentMediaItemIndex
         if (player.mediaItemCount == 0 || ListenTogether.inRoom) return null
         val start = partyStart(player)
@@ -253,12 +257,15 @@ object PlayerController {
 
     /** Puts the [stretch]'s songs in [order] (their places in it); false, with nothing moved, when the queue changed meanwhile. */
     fun reorderUpcoming(stretch: PartyStretch, order: List<Int>): Boolean {
-        val player = controller ?: return false
+        val player = controller ?: service?.invoke() ?: return false
         val end = stretch.start + stretch.tracks.size
         if (ListenTogether.inRoom || stretch.start < partyStart(player) || end > player.mediaItemCount) return false
         val items = (stretch.start until end).map { player.getMediaItemAt(it) }
         if (items.map { it.mediaId } != stretch.tracks.map { it.videoId } || order.sorted() != items.indices.toList()) return false
-        if (order != items.indices.toList()) player.replaceMediaItems(stretch.start, end, order.map { items[it] })
+        if (order != items.indices.toList()) {
+            PartySession.reordered = true
+            player.replaceMediaItems(stretch.start, end, order.map { items[it] })
+        }
         return true
     }
 
@@ -430,7 +437,7 @@ object PlayerController {
     }
 
     fun setEpisodeSpeed(speed: Float) {
-        if (!ListenTogether.forbids(always = true)) Prefs.episodeSpeed.set(speed)
+        if (!ListenTogether.forbids(always = true) && !GoogleCast.forbids()) Prefs.episodeSpeed.set(speed)
     }
 
     fun skipTo(index: Int) = withController { player ->
@@ -515,8 +522,11 @@ object PlayerController {
         val tracks = Track.listFromJson(json.optJSONArray("tracks"))
         val index = json.optInt("index")
         if (index !in tracks.indices) return null
+        // An episode's own place is written more often than the queue's: the newer one.
+        val episode = tracks[index].takeIf { it.isPodcastEpisode && PodcastLibrary.state.value.progress[it.videoId] != null }
+        val position = if (episode == null) json.optLong("position") else ((PodcastLibrary.state.value.startTime(episode.videoId) ?: 0.0) * 1000).toLong()
         return ResumePoint(
-            tracks, index, json.optLong("position"), json.optString("source"),
+            tracks, index, position, json.optString("source"),
             json.optString("playlistId").takeIf { it.isNotEmpty() },
         )
     }

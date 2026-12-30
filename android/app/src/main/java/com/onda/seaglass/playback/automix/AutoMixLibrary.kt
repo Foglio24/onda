@@ -63,6 +63,8 @@ data class SongAnalysis(val videoId: String, val duration: Double, val head: Win
 object AutoMixLibrary {
     private const val WINDOW = 60.0
     private const val TAG = "AutoMix"
+    /** How many songs' analyses stay, a few kilobytes each. */
+    private const val KEPT = 5_000
     /** Hour-long mixes aren't analysed. */
     private const val LENGTH_LIMIT = 15 * 60.0
 
@@ -80,7 +82,11 @@ object AutoMixLibrary {
         if (!isVideoId(videoId)) null else memory[videoId] ?: load(videoId)?.also { memory[videoId] = it }
 
     private fun load(videoId: String): SongAnalysis? =
-        runCatching { SongAnalysis.fromJson(JSONObject(File(folder, "$videoId.json").readText())) }.getOrNull()
+        runCatching {
+            val file = File(folder, "$videoId.json")
+            // (Used again: see `prune`.)
+            SongAnalysis.fromJson(JSONObject(file.readText()))?.also { file.setLastModified(System.currentTimeMillis()) }
+        }.getOrNull()
 
     /** The song's analysis, made now unless it was before; null when it can't be. */
     suspend fun analysis(videoId: String): SongAnalysis? {
@@ -255,11 +261,12 @@ object AutoMixLibrary {
         return out.samples()
     }
 
-    /** Keeps the newest 500 analyses. */
+    /** Keeps the analyses used last: many more than a playlist put in order has songs, or each visit would make them again. */
     private fun prune() {
         val files = folder.listFiles { f -> f.name.endsWith(".json") } ?: return
-        if (files.size <= 500) return
-        files.sortedBy { it.lastModified() }.take(files.size - 500).forEach { it.delete() }
+        if (files.size <= KEPT) return
+        // (The dates read once: they change while others are read.)
+        files.map { it to it.lastModified() }.sortedBy { it.second }.take(files.size - KEPT).forEach { it.first.delete() }
     }
 
     /** Averages samples down to the analyser's rate (a box filter is enough for finding beats). */

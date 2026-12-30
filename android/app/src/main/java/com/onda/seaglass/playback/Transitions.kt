@@ -335,7 +335,7 @@ class Transitions(
         if (duration == C.TIME_UNSET || duration < 45_000) return clearMark()
         val nextIndex = main.nextMediaItemIndex
         val next = main.getMediaItemAt(nextIndex)
-        if (PlainCrossfade.keepsAlbum(mode, sameAlbum(current, next))) {
+        if (PlainCrossfade.keepsAlbum(mode, sameAlbum(current, next)) && PartySession.leavesAlbums()) {
             TransitionInfo.next.value = tr("come nell'album")
             return clearMark()
         }

@@ -59,6 +59,12 @@ object PartyMode {
         val length: Double get() = hours * 3600.0
     }
 
+    /**
+     * Whether two songs of one album, one after the other, follow it as it is (and then run into each other, unmixed): not
+     * in a playlist or shuffled, nor once the evening has put the coming songs in its own order ([reordered]).
+     */
+    fun playsAlbum(inPlaylist: Boolean, shuffled: Boolean, reordered: Boolean): Boolean = !inPlaylist && !shuffled && !reordered
+
     /** Where the evening is: 0 at its start, 1 at the end of the hours chosen (and after it). */
     fun progress(settings: Settings, now: Long): Double =
         if (settings.start <= 0 || settings.hours <= 0) 0.0 else ((now - settings.start) / 1000.0 / settings.length).coerceIn(0.0, 1.0)

@@ -148,6 +148,7 @@ class PlaybackService : MediaLibraryService() {
             .setSeekForwardIncrementMs(EpisodePlayback.FORWARD_MS)
             .build()
         this.player = player
+        PlayerController.service = { this.player }
         own = player
         player.addListener(listener)
         GoogleCast.attach(casting)
@@ -394,6 +395,7 @@ class PlaybackService : MediaLibraryService() {
         session = null
         player = null
         own = null
+        PlayerController.service = null
         super.onDestroy()
     }
 

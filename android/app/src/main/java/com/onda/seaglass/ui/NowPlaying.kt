@@ -733,6 +733,11 @@ private fun Controls(
                 if (episode) {
                     FlatBarButton(Icons.AutoMirrored.Rounded.ListAlt, tr("Capitoli"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
                     SpeedButton()
+                    // (Only while it is on: a repeat left on by the songs before starts the episode over.)
+                    if (state.repeatMode != Player.REPEAT_MODE_OFF) FlatBarButton(
+                        if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, tr("Ripeti"),
+                        true, PlayerController::cycleRepeat,
+                    )
                 } else {
                     if (wide) FlatBarButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
                     TempoButton(track)
@@ -758,7 +763,8 @@ private fun Controls(
                     TempoButton(track)
                 }
                 OutputButton(showName = false)
-                if (!episode) PanelButton(
+                // (An episode's shows only while it is on: a repeat left on by the songs before starts it over.)
+                if (!episode || state.repeatMode != Player.REPEAT_MODE_OFF) PanelButton(
                     if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, tr("Ripeti"),
                     state.repeatMode != Player.REPEAT_MODE_OFF, PlayerController::cycleRepeat,
                 )

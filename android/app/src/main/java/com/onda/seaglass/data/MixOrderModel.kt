@@ -40,7 +40,10 @@ class MixOrderModel(
         for ((position, track) in tracks.withIndex()) {
             val found = features(track)
             val here = onDevice(track)
-            if (found != null) refresh(_state.value.features + (position to found))
+            if (found != null) {
+                known = known + (position to found)
+                order()
+            }
             if (here) _state.value = _state.value.let { it.copy(looked = minOf(it.toLook, it.looked + 1)) }
         }
         _state.value = _state.value.copy(running = false)
@@ -48,15 +51,22 @@ class MixOrderModel(
 
     suspend fun choose(mode: MixOrderMode) {
         _state.value = _state.value.copy(mode = mode)
-        refresh(_state.value.features)
+        order()
     }
 
-    private suspend fun refresh(features: Map<Int, MixFeatures>) {
-        val mode = _state.value.mode
-        val result = withContext(Dispatchers.Default) { MixOrder.suggest(tracks.indices.map { MixOrder.Item(it, features[it]) }, mode) }
-        // (Another way of ordering may have been chosen meanwhile: that one's own order comes.)
-        if (_state.value.mode == mode) _state.value = _state.value.copy(features = features, result = result)
-        else refresh(features)
+    /** All that was found so far; in [State] once the order takes it in. */
+    private var known = emptyMap<Int, MixFeatures>()
+
+    private suspend fun order() {
+        while (true) {
+            val mode = _state.value.mode
+            val features = known
+            val result = withContext(Dispatchers.Default) { MixOrder.suggest(tracks.indices.map { MixOrder.Item(it, features[it]) }, mode) }
+            // (Another song may have been looked at meanwhile, or another way chosen: worked out again, with that.)
+            if (_state.value.mode != mode || known !== features) continue
+            _state.value = _state.value.copy(features = features, result = result)
+            return
+        }
     }
 
     /** Every song of the playlist, in the order suggested. */

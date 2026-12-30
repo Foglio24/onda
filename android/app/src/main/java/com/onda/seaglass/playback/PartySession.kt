@@ -40,6 +40,14 @@ object PartySession {
     var settingsVersion = 0
         private set
 
+    /** Whether the queue playing was put in the evening's order: an album's songs in it don't follow the album any more. */
+    @Volatile
+    var reordered = false
+
+    /** Whether an album's songs one after the other stay as the album has them: always while Modalità serata is off. */
+    fun leavesAlbums(): Boolean =
+        !active || PlayerController.state.value.let { PartyMode.playsAlbum(it.playlistId != null, it.shuffle, reordered) }
+
     val active: Boolean get() = Prefs.partyOn.value && Account.unlocks()
 
     /** The moment to plan a mix for; null while Modalità serata is off. */
@@ -78,6 +86,7 @@ object PartySession {
 
     /** A new queue plays: its songs are put in order too, when that is on. */
     fun queueStarted() {
+        reordered = false
         // (Whatever was being looked at was the queue before.)
         job?.cancel()
         _status.value = PartyStatus.Idle

@@ -322,6 +322,7 @@ class LibraryCallback(private val scope: CoroutineScope, private val library: Ca
 
     private fun start(queue: CarLibrary.Queue, adopt: Boolean = true): MediaItemsWithStartPosition {
         val (items, index) = PlayerController.arranged(queue.tracks, queue.start, queue.shuffle, queue.source, queue.playlistId, adopt)
+        if (adopt) PartySession.queueStarted()
         return MediaItemsWithStartPosition(items, index, if (queue.positionMs > 0) queue.positionMs else C.TIME_UNSET)
     }
 

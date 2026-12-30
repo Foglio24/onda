@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.onda.seaglass.cast.GoogleCast
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.EPISODE_SPEEDS
@@ -62,6 +63,7 @@ import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.formatDuration
 import com.onda.seaglass.playback.PlayerController
+import com.onda.seaglass.room.ListenTogether
 import java.text.NumberFormat
 import kotlin.math.roundToLong
 
@@ -103,7 +105,11 @@ private fun speedLabel(speed: Float): String =
 /** The episodes' speed, from half to twice as fast, in the place of the songs' tempo. */
 @Composable
 internal fun SpeedButton() {
-    val speed by Prefs.episodeSpeed.flow.collectAsStateWithLifecycle()
+    val chosen by Prefs.episodeSpeed.flow.collectAsStateWithLifecycle()
+    // In a room, and on a Google Cast device, it plays at its own.
+    val inRoom = ListenTogether.state.collectAsStateWithLifecycle().value.info != null
+    val there = GoogleCast.state.collectAsStateWithLifecycle().value.place != null
+    val speed = if (inRoom || there) 1f else chosen
     var open by remember { mutableStateOf(false) }
     val title = tr("Velocità")
     Box {
@@ -112,7 +118,7 @@ internal fun SpeedButton() {
                 .size(44.dp)
                 .clip(CircleShape)
                 .background(Ink.copy(alpha = if (speed == 1f) 0f else 0.2f))
-                .clickable { open = true }
+                .clickable { if (!ListenTogether.forbids(always = true) && !GoogleCast.forbids()) open = true }
                 .semantics {
                     contentDescription = title
                     stateDescription = speedLabel(speed)

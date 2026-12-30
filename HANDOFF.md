@@ -68,6 +68,9 @@ starts, never the next one nor those added by hand, and only songs whose audio i
 comes from `chroma`, an optional field of the stored analysis (still version 3): older analyses are read, and the key is added when the
 song's audio is at hand. Against the iPhone: no preview of the passages and no echo. Modalità serata forces AutoMix, so it needs Premium.
 Nobody has listened to an evening on a real phone or PC yet.
+A review found two things that the iPhone still has and Android and Windows don't: a "Ripeti" left on by the songs repeats an episode
+with no button to see it (there the button shows while it is on), and an album put in the evening's order still counts as played in
+order (`isPlayingAlbumInOrder`), so its songs aren't mixed (there `PartyMode.playsAlbum` asks). For the next iPhone version.
 
 **A room at launch (2026-12-30, in round two's versions).** The owner: "l'impostazione che la jam si possa attivare in automatico
 all'avvio dell'app … solo android e ios": not on Windows, and hidden on the Mac. `RoomAtLaunch` (Swift and Kotlin, same cases in
