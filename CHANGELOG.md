@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.55.6 (2026-12-30)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.11, but for the downloads.
+
+## 1.53.11 (2026-12-30)
+
+### Added
+- **New songs download by themselves.** A song added to a playlist that is all on your device (by you, from another device, or by Spotify's sync) downloads on its own, on a connection that isn't metered and while there is room. The playlist's menu has the switch, "Scarica i nuovi brani"; a song you delete isn't downloaded again.
+- **Listening statistics.** From the recap of your month: how much you listened each day, at what times, and on which days of the week. Touch a day to see its songs. All worked out on your device.
+- **The songs you recognized, in a list**, under the button of "Riconosci un brano": open one again, take it out, or clear them all. The list stays on your device.
+- **Write or correct a song's lyrics**, from "Fonte del testo". Change the words and the timing stays; or paste lyrics with their own timing (.lrc). Your version stays on this device, and you can go back to another at any time.
+- **Search in the settings.** Type "bassi" or "AutoMix", and go straight to that setting.
+
 ## 1.55.5 (2026-12-30)
 
 TestFlight's version (see 1.54.0) with everything new in 1.53.10.

@@ -48,6 +48,16 @@ podcasts on Android and Windows, then Modalità serata and "Ordina per il mix" t
 a filter for AI music, video, Sonos. **Neither is on TestFlight yet: the App ID `com.onda.player` needs Siri turned on first** (the
 owner's developer account, Identifiers); `upload.sh` stops if it isn't. Nobody has tried Siri by voice, nor its row in a car.
 
+**Round two (2026-12-30): iPhone, iPad and Mac 1.53.11 (build 148) and 1.55.6 (149), Android 0.20.0, Windows 1.21.0.**
+Written on `feature/round-two` and `feature/round-two-windows`; released after round one. New songs of a playlist that is on the device
+(`KeptPlaylists`, `NewSongDownloads`: only IDs, no timer, a song the user deletes doesn't come back); listening statistics
+(`ListeningStats`, opened from the recap); the recognized songs (`RecognizedList`; Windows has no recognition); the user's own lyrics
+(`LyricsEditing` puts the corrected words back on the old times, a second `SavedLyrics` keeps them in a folder that no download touches,
+the choice's id is `own`); search in Settings (`SettingsSearch`): **a new setting goes in the search's list too**
+(`SettingsPlace` in SettingsView.swift, `settingsPlaces()` in SettingsScreen.kt, `settingsTopics()` on Windows), and
+`Tools/check_settings_search.py` and Windows' SettingsSearchTest fail when one is missing. The Kotlin files of the same name are the same on
+Android and Windows.
+
 **"On Android AutoMix always crossfades" (2026-12-30).** Premium is on sale (`/v1/status`: `premiumEnabled`), and without it
 `Transitions.mode()` makes AutoMix a crossfade, for every song; the settings page showed AutoMix chosen all the same. CI never saw it:
 its scenes set `Account.screenshots`, which unlocks everything. `SongTransition.playing()` is now the one rule for the player and

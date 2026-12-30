@@ -74,7 +74,7 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 
 ### Follow along and sing
 
-- **Synced lyrics** from LRCLIB, word by word when it has them, with automatic scrolling and tap-to-seek; from YouTube Music when it has none. Choose another version for any song, and keep the lyrics of your downloads offline.
+- **Synced lyrics** from LRCLIB, word by word when it has them, with automatic scrolling and tap-to-seek; from YouTube Music when it has none. Choose another version for any song, write or correct your own, and keep the lyrics of your downloads offline.
 - **Lyrics translation**, on iPhone, iPad and Mac with Apple's tools when the language is available on your device.
 - **AI karaoke** to adjust vocals and accompaniment. Processing takes place on your device and may take time.
 - **Song recognition** on iPhone, iPad, Mac and Android: tap the button in Home or Search, grant microphone access and identify nearby music. An animated panel shows listening, then song details and actions for favorites, downloads and playlists. It uses a community Shazam endpoint without an API key; see [how recognition works](docs/music-recognition.md).
@@ -179,7 +179,7 @@ Closing the window keeps the music playing, as with Apple Music: Seaglass's note
 - **AI karaoke**: the song without its voice, or the voice alone, separated on the phone by the same AI model as on the iPhone (downloaded once, the first time).
 - Synced lyrics with **on-device translation**, in **Latin letters** when they're in another alphabet, moved earlier or later when they're off, and a verse to share as an image.
 - **Home Screen widgets** (what's playing, quick play) and **Android Auto**: your playlists, downloads and mixes on the car's screen.
-- **Song recognition**, and the **recap of your month and your year** as a picture to share.
+- **Song recognition**, with the list of the songs found, the **recap of your month and your year** as a picture to share, and your **listening statistics** day by day.
 - **Listen together** with friends on any of Seaglass's apps: a link, a QR code or Bluetooth from next door, one queue for everyone, and the same song at the same moment.
 - **Google Cast**: the music on a Chromecast, a television or a speaker of your home, with the phone (or the computer) as the remote. Songs follow one another plainly there, without AutoMix or the equaliser, and your own files stay on the device.
 - Favourites, playlists, history, artists to leave out of the suggestions, and a sleep timer that fades out.
@@ -203,7 +203,7 @@ Podcasts are coming next.
 - **AutoMix (beta)** on the beat, crossfade or gapless playback, with a banner that shows the mix coming.
 - **Tempo** with key lock, as on the iPhone, and the **equaliser** with Spotify's presets.
 - Synced **lyrics with translation**, in **Latin letters** when they're in another alphabet, moved earlier or later when they're off, and a verse to share as an image.
-- **Downloads**, your own music files, history, radios, artists to leave out of the suggestions and a sleep timer that fades out; the **recap of your month and your year** as a picture.
+- **Downloads**, your own music files, history, radios, artists to leave out of the suggestions and a sleep timer that fades out; the **recap of your month and your year** as a picture, and your **listening statistics** day by day.
 - **Listen together** with friends on any of Seaglass's apps: a link, a QR code or Bluetooth from next door, one queue for everyone, and the same song at the same moment.
 - **Google Cast**: the music on a Chromecast, a television or a speaker of your home, with the phone (or the computer) as the remote. Songs follow one another plainly there, without AutoMix or the equaliser, and your own files stay on the device.
 - **Playlists from Spotify, Apple Music and YouTube**: from a link, from your Spotify or YouTube account, or from a file for the longest ones.
