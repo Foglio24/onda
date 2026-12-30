@@ -273,8 +273,10 @@ private fun MoreEpisodes(page: PodcastPage, onMore: (PodcastPage) -> Unit) {
 @Composable
 private fun About(about: String) {
     var whole by rememberSaveable(about) { mutableStateOf(false) }
+    // (Closed, its empty lines would take the room of the words.)
+    val short = remember(about) { about.lines().filter { it.isNotBlank() }.joinToString("\n") }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(about, color = Secondary, fontSize = 15.sp, lineHeight = 20.sp, maxLines = if (whole) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
+        Text(if (whole) about else short, color = Secondary, fontSize = 15.sp, lineHeight = 20.sp, maxLines = if (whole) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
         Text(
             tr(if (whole) "Mostra meno" else "Mostra tutto"), Modifier.clip(CircleShape).clickable { whole = !whole }.padding(vertical = 6.dp),
             color = LocalAccent.current, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,

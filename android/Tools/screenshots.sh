@@ -106,16 +106,17 @@ adb logcat -d -s AutoMix:* Transitions:* > "$out/automix-log.txt" || true
 shot 16-karaoke 90 --es scene karaoke
 adb logcat -d -s Karaoke:* > "$out/karaoke-log.txt" || true
 
-# Downloads: an album's first songs downloaded (the download service in the foreground), then the
-# Downloads page with their progress. A crash here shows in crash.txt at the end.
-shot 17-downloads 45 --es scene download
-adb logcat -d -s Downloads:* DownloadService:* DownloadManager:* AndroidRuntime:* > "$out/downloads-log.txt" || true
-
 # Podcasts: the library's page, a show's, and an episode in the player with its description.
+# (Before the downloads: YouTube may refuse searches for a couple of minutes after them.)
 shot 18-podcasts 20 --es scene podcasts
 shot 18b-podcast 20 --es scene podcast --es query "'BBC Global News Podcast'"
 shot 18c-episode 25 --es scene episode --es query "'BBC Global News Podcast'"
 shot 18d-episode-notes 25 --es scene episode-notes --es query "'BBC Global News Podcast'"
+
+# Downloads: an album's first songs downloaded (the download service in the foreground), then the
+# Downloads page with their progress. A crash here shows in crash.txt at the end.
+shot 17-downloads 45 --es scene download
+adb logcat -d -s Downloads:* DownloadService:* DownloadManager:* AndroidRuntime:* > "$out/downloads-log.txt" || true
 
 # Right to left, and another script.
 adb shell cmd locale set-app-locales "$pkg" --locales ar

@@ -104,7 +104,7 @@ data class PodcastShelfState(
     }
 }
 
-/** [PodcastShelfState], kept on this device. Used from the main thread. */
+/** [PodcastShelfState], kept on this device. */
 object PodcastLibrary {
     /** The position is noted every few seconds while playing; the file is written at most this often, and on pause. */
     private const val SAVE_INTERVAL = 30_000L
@@ -117,14 +117,16 @@ object PodcastLibrary {
 
     fun init(file: File) {
         this.file = file
+        file.parentFile?.mkdirs()
         runCatching { _state.value = PodcastShelfState.of(JSONObject(file.readText())) }
     }
 
-    fun toggleFollow(show: PodcastShow) = change(_state.value.toggleFollow(show))
-    fun played(episode: PodcastEpisode) = change(_state.value.played(episode))
-    fun setFinished(videoId: String, finished: Boolean) = change(_state.value.finished(videoId, finished))
+    // (The player notes the place from its own thread on Windows: one change at a time.)
+    @Synchronized fun toggleFollow(show: PodcastShow) = change(_state.value.toggleFollow(show))
+    @Synchronized fun played(episode: PodcastEpisode) = change(_state.value.played(episode))
+    @Synchronized fun setFinished(videoId: String, finished: Boolean) = change(_state.value.finished(videoId, finished))
 
-    fun note(videoId: String, position: Double, length: Double?) {
+    @Synchronized fun note(videoId: String, position: Double, length: Double?) {
         val now = _state.value.note(videoId, position, length)
         if (now == _state.value) return
         _state.value = now
@@ -133,7 +135,7 @@ object PodcastLibrary {
     }
 
     /** On pause, and when the app leaves the screen or ends. */
-    fun flush() {
+    @Synchronized fun flush() {
         if (unsaved) save()
     }
 
