@@ -31,22 +31,95 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-25
+## 2. State on 2026-12-30
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.4 (build 133); 1.54.0 (132) goes to TestFlight only, see below | `v1.53.4`, the repository's "Latest"; AltStore source at 1.53.4 / 133 | `main` (it holds 1.54.0) |
-| Android | 0.15.0 (versionCode 24), signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.15.0` (not Latest) | `main`, `android/` |
-| Windows | 1.16.0 | `windows-v1.16.0` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.53.10 (build 146) for everyone since 2026-12-30, not on TestFlight; on TestFlight 1.53.9 (144, internal testers) and 1.55.4 (145). 1.55.5 (147) is ready on `main` and waits for Siri on the App ID. The next free build is 148 | `v1.53.10`, the repository's "Latest"; AltStore source at 1.53.10 / 146 | `main` (it holds 1.55.5) |
+| Android | 0.19.0 (versionCode 31). Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.19.0` (not Latest) | `main`, `android/` |
+| Windows | 1.20.0 | `windows-v1.20.0` (not Latest) | branch **`windows`**, `windows/` |
 
-**1.54.0 is on TestFlight only (2026-12-24).** The owner first wrote "non pubblicare nulla su github o altstore", then
+**Round one of the twelve proposals (2026-12-30): Android 0.19.0, Windows 1.20.0, iPhone, iPad and Mac 1.53.10 and 1.55.5.**
+The owner chose "Tutte e 12", one round at a time. Round one: Siri and CarPlay's Siri row (iPhone, only in what Apple signs), Spotify's
+playlists kept in step on Android and Windows (`spotify/SpotifySync.kt`, `SpotifyLink.kt`, the same files on both), Windows' media
+panel, exporting to a file (`PlaylistExport`), a pasted song link (`SongLink`). Round two: automatic downloads of new songs in downloaded
+playlists, listening statistics, the list of recognized songs, a song's lyrics added or corrected, search in Settings. Round three:
+podcasts on Android and Windows, then Modalità serata and "Ordina per il mix" there. Left out on purpose: animated covers, SponsorBlock,
+a filter for AI music, video, Sonos. **Neither is on TestFlight yet: the App ID `com.onda.player` needs Siri turned on first** (the
+owner's developer account, Identifiers); `upload.sh` stops if it isn't. Nobody has tried Siri by voice, nor its row in a car.
+
+**Round two (2026-12-30): iPhone, iPad and Mac 1.53.11 (build 148) and 1.55.6 (149), Android 0.20.0, Windows 1.21.0.**
+Written on `feature/round-two` and `feature/round-two-windows`; released after round one. New songs of a playlist that is on the device
+(`KeptPlaylists`, `NewSongDownloads`: only IDs, no timer, a song the user deletes doesn't come back); listening statistics
+(`ListeningStats`, opened from the recap); the recognized songs (`RecognizedList`; Windows has no recognition); the user's own lyrics
+(`LyricsEditing` puts the corrected words back on the old times, a second `SavedLyrics` keeps them in a folder that no download touches,
+the choice's id is `own`); search in Settings (`SettingsSearch`): **a new setting goes in the search's list too**
+(`SettingsPlace` in SettingsView.swift, `settingsPlaces()` in SettingsScreen.kt, `settingsTopics()` on Windows), and
+`Tools/check_settings_search.py` and Windows' SettingsSearchTest fail when one is missing. The Kotlin files of the same name are the same on
+Android and Windows.
+
+**Round three (2026-12-30): Android 0.21.0, Windows 1.22.0; nothing on iPhone, which had it all.**
+Written on `feature/round-three` and `feature/round-three-windows`; released after round two. **Podcasts**: `Podcasts` (reading YouTube
+Music's pages), `PodcastLibrary` (what is followed, each episode's place, kept on the device), `Track.podcastId` marks an episode, which
+stays out of history, statistics, radio, lyrics and AutoMix. **Modalità serata and "Ordina per il mix"**: `MixOrder` (tempo, key and
+energy of each song, and the order), `PartyMode` (the evening's arc and its order), `MixOrderModel`, `ui/MixOrderRows`: the same files on
+Android and Windows. `playback/PartySession` (Android) and `audio/PartySession` (Windows) put the coming songs in order when the queue
+starts, never the next one nor those added by hand, and only songs whose audio is on the device or already analysed: no network. The key
+comes from `chroma`, an optional field of the stored analysis (still version 3): older analyses are read, and the key is added when the
+song's audio is at hand. Against the iPhone: no preview of the passages and no echo. Modalità serata forces AutoMix, so it needs Premium.
+Nobody has listened to an evening on a real phone or PC yet.
+
+**A room at launch (2026-12-30, in round two's versions).** The owner: "l'impostazione che la jam si possa attivare in automatico
+all'avvio dell'app … solo android e ios": not on Windows, and hidden on the Mac. `RoomAtLaunch` (Swift and Kotlin, same cases in
+`Tools/RoomCheck/AtLaunch.swift` and `RoomAtLaunchTest.kt`) decides; `ListenTogether.openAtLaunch` opens. In a room there is no AutoMix
+or crossfade, also with nobody else in it: whoever turns this on never hears them, and the setting says so. Seen working
+in the iPhone simulator with the real service (30 December); not on a real phone, and not on Android.
+
+**"On Android AutoMix always crossfades" (2026-12-30).** Premium is on sale (`/v1/status`: `premiumEnabled`), and without it
+`Transitions.mode()` makes AutoMix a crossfade, for every song; the settings page showed AutoMix chosen all the same. CI never saw it:
+its scenes set `Account.screenshots`, which unlocks everything. `SongTransition.playing()` is now the one rule for the player and
+the settings. It isn't confirmed that this was the owner's case: ask whether that phone is signed in with Premium, and for
+"Ultimo passaggio AutoMix". **The planner wasn't the cause**: on the 132 passages between 12 well-known songs Android plans 24 on the
+beat, 54 cuts on a downbeat and 54 fades into a song's own fade-out; Windows, with its default options, 25 on the beat.
+
+**Windows' media panel (1.20.0).** `windows/media/media.cpp` (`seaglass-media.exe`, beside the app as `seaglass-nearby.exe` is) has the
+hidden window Windows asks for; `MediaPanel.kt` tells it the song and the position, line by line. With the panel Windows hands it the
+media keys too, which the keyboard hook has taken already: `hookTookAMediaKey()` keeps a press from counting twice. The name shown
+comes from `AppUserModelId\Seaglass.MediaPanel` in the registry (the installer writes it); nobody has looked at it on a real PC yet.
+
+**Two lines of the iPhone and Mac app (2026-12-26).** The owner: "pubblicale come versione 1.53.5 (versione con download e
+premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se è la versione legittima con la base della
+1.54". So **1.53.x** is the whole app, for GitHub, AltStore and TestFlight's internal testers, and **1.54/1.55** is Apple's version
+(no downloads, nothing to buy), on TestFlight only. `main` holds the second. To release the first:
+1. `python3 Tools/whole_app_tree.py <a git worktree> <commit> 1.53.11 148` makes the whole app's tree from TestFlight's (`main` or the
+   working branch) and leaves it staged: commit it there, with the changelog of 1.53.x; the build numbers only grow, across both lines.
+   It undoes the commit that last went back to TestFlight's version (`WHOLE, BACK` at its top: **after each whole-app release, put that
+   release's two commits there**). **Android reads the same `Localizable.strings`**: a text that goes away with 1.54 and that Android
+   uses goes into `l10n-android`; run Android's `L10nCheck` in that tree.
+2. `build.yml` there without a release; then `main` to it, the releases of the iPhone, of Android if any, and `testflight.yml`
+   (that commit's `upload.sh` marks the build for internal testers only: never add it to the "Pubblico" group).
+3. Once every run started from `main` is over, revert that commit (keeping `altstore-source.json` and the changelog's
+   new entry), `main` to it, and `testflight.yml` again for 1.55.
+1.53.x doesn't have what 1.54 added: the quick-play widget (its one-touch starts are there since 1.53.8, for CarPlay), "Elimina account" and "Collega a Spotify".
+
+**1.54.0 is on TestFlight only (2026-12-24; now 1.55.4, for which all this holds).** The owner first wrote "non pubblicare nulla su github o altstore", then
 that 1.53.1 goes out everywhere, the current TestFlight included, while "la versione 1.54 invece deve essere a parte perché
-la devo testare prima io", then "ok, carica la 1.54 su TestFlight dopo la 1.53.1". So `main` holds 1.54.0 (TestFlight is
+la devo testare prima io", then "ok, carica la 1.54 su TestFlight dopo la 1.53.1". So `main` holds that line (TestFlight is
 uploaded from there, and the account page Apple looks at is deployed from there) but **nobody releases it**: no `build.yml`
 with `release=true`, no AltStore, until the owner says that 1.54.0 can go out to everyone. This wins over `AGENTS.md`
 ("Publishing"). The owner says that build 130 is in Apple's review for the public link since 2026-12-24 (external group
 "Pubblico"). Next: if approved, Create Public Link in that group; if rejected, start from Apple's message. The quick-play
 widget hasn't been tried on a real iPhone or in a car yet, as far as we know.
+
+**1.54.0, build 134 (2026-12-25): "Collega a Spotify".** The owner, on TestFlight: "non mi appare niente nelle playlist",
+no Spotify sync to be seen. Nothing had been removed: TestFlight's app installs beside AltStore's, its playlists come with
+the account, and the account carries neither the link (`spotify-links.json`) nor `importReport`; the import told a playlist
+only by that report, so importing again made a second copy, and an unlinked playlist had no button at all. Now its songs
+tell it (`Track.sourceIDs` holds each Spotify song's identity and does go through the account: `SpotifyLink.rows(recognizing:in:)`,
+`isCopy`), and the playlist's menu and Preferiti's have "Collega a Spotify". Since 1.53.9 the account keeps the link too (below).
+Not tried with a real Spotify account by us. Uploaded to TestFlight on 2026-12-25 for the internal testers ("Carica su
+TestFlight"): once Apple approves 130, the build to add to the "Pubblico" group is the newest of this line
+(141, 1.55.2, which Apple reviews as a new version), not 132.
 
 **Android 0.15.0 and Windows 1.16.0 (2026-12-25): playlists from the Spotify account.** The owner: "su android e windows
 manca l'importazione delle playlist tramite account spotify". Android had none; on Windows it was hidden inside the links'
@@ -55,10 +128,34 @@ in it, the player's queries sent from inside it; `spotify/SpotifyImport.kt`: the
 rotation doesn't stop them; `ui/SpotifyImportScreen.kt`). `spotify/SpotifyWeb.kt`, `spotify/SpotifyPlaylists.kt`,
 `data/ImportPace.kt` and `data/PlaylistImport.kt` are the **same files on Android and Windows**: change both. Checked with
 the real Spotify without an account: the script, a public playlist read and imported (CI's `08f` to `08h` pictures);
-`Tools/SpotifyImportCheck/hook.mjs` runs the iPhone's and Android's scripts. **Never tried with a real account**: the
-sign-in page's end and the account's list of playlists (`libraryV3`, the same query as on the iPhone). An error names the
-query that failed: ask the owner for a screenshot. Playlists only: liked songs, Home's playlists, albums, artists,
+`Tools/SpotifyImportCheck/hook.mjs` runs the iPhone's and Android's scripts. **With a real account** (the owner's, 0.18.1) the
+sign-in works and the account's list didn't come: "libraryV3: not sent by the player". Two states end so, and the photo didn't
+say which: a player opened **as for nobody** (it goes to its Home, asks `home` and never `libraryV3`: measured with an anonymous
+token) or one **still loading** after 30 s. 0.18.2 lets Spotify's page land after the sign-in, opens a player for nobody once
+more (`awaitLibrary`), waits up to 60 s for one that has asked nothing, and its error says which it was (`PlayerTraffic.summary`,
+place, progress, seconds). On CI's emulator, with made-up answers, all three work (a first token that is nobody's, a script held for
+40 s, tokens that stay nobody's: run 52017265477, its files removed since); **the owner's cause is not proven**: ask
+whether it reads the playlists now, or for the new screenshot. What was ruled out there: the page's width, the change of user
+agent after the sign-in, web views 124 and 133. **The owner's third photo (0.18.2)** said "nothing asked; /collection/playlists
+10% 60s", with the "!" of a Wi-Fi without internet: the page was asked for and nothing of it ever came. 0.18.3 asks for it
+three times, 20 s each (`awaitLibrary`'s `arrived`), and says that the page doesn't open, the web view's reason if it gave one,
+and the kind of network ("Wi-Fi, without internet, private DNS": `SpotifySession.network`). Playlists only: liked songs, Home's playlists, albums, artists,
 podcasts and sync are still iPhone and Mac only.
+
+**Android 0.18.3 (2026-12-27): mixes that cut the music and started the next song over.** The owner: "l'AutoMix e dissolvenza …
+staccano l'audio e fanno ripartire la canzone all'inizio". `TransitionsCheck` runs two real ExoPlayers with a modelled
+loudspeaker, songs whose samples say which song and where, and a network that can be slow, stop or refuse; it writes what
+is **heard** (silences, songs together, jumps). On 0.18.2's code it showed two faults, neither recent: `ExoPlayer.stop()` leaves
+`playWhenReady` on, so from the second transition the hidden player started as soon as it was loaded, about 14 s early; and
+nothing looked whether the songs were there before beginning, nor whether the main player could go on when a mix ended (it
+sought backwards, without a back buffer, so from the network). What holds now: a transition begins only when `missing()` says
+nothing is; the main player moves to the next song as the file reaches it, never before; both players keep the last 15 s
+(`songBuffer()`); a next song that stops coming waits where the file ends, and one that breaks off is asked for again in place
+(`recover()`, from the service's `onPlayerError`) instead of being skipped; a call (the main player suppressed, not paused) ends the
+mix. How far apart the players are is the middle of five measures (`Drift`), and the tolerance widens from 25 to 100 ms as the
+time runs out: with a strict one, a phone whose sound output tells its place badly skipped most of them (seen on CI's emulator). A transition that can't be played leaves its reason in
+`TransitionInfo.last` ("Transizione saltata (…)"), which Impostazioni › Riproduzione shows: ask for that screenshot. Run
+`TransitionsCheck` after any change to `Transitions.kt`.
 
 **1.53.3 (2026-12-25): the crossfade that didn't play.** The owner: "quando metto la dissolvenza incrociata … continua a
 essere usato l'automix". Only Modalità serata (on until turned off, and it forces AutoMix) or a playlist's own Mix can do
@@ -69,8 +166,73 @@ the next song took to load: it is downloaded in the last minute now. `Tools/Cros
 the Mac app with a slow server. Android and Windows dropped nothing already prepared when the transition was changed: they
 do now. 1.53.3 was released from `main` with 1.53.2's files, then `main` went back to 1.54.0, build 132, with the same
 fix. **Build 130, in Apple's review, still has the bug**: 132 was uploaded to TestFlight on 2026-12-25 for the internal testers
-("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add 132 to the "Pubblico" group (one build of a
+("carica la 1.54 corretta su TestFlight"); once Apple approves 130, add the newest of its line (137) to the "Pubblico" group (one build of a
 version in review at a time).
+
+**"Ascolta insieme" (2026-12-26): Android 0.17.0, Windows 1.18.0, iPhone, iPad and Mac 1.53.5 and 1.55.0.** Item 9 of the
+Metrolist list. Design and decisions: `docs/superpowers/specs/2026-12-26-listen-together-design.md`; rules in `SECURITY.md`.
+- **Service**: `server/account/src/rooms.mjs`, a Durable Object per room, and the link's page (`public/room.*`), which names
+  the versions that have rooms: keep them true. `node test/rooms.mjs` runs it; `node test/serve.mjs` serves a local copy.
+- **The same logic three times**: `room/*.kt` on Android and Windows (the same files but the package), `Services/Rooms/*.swift`
+  on the iPhone. The brain (`RoomBrain`) is a pure state machine: same cases in `RoomCheck.kt` and `Tools/RoomCheck`.
+  Change the three together, and never the messages in a way an older app wouldn't understand (4010 tells it to update).
+- **The player.** Every button that moves the music asks the room first (`ListenTogether.takes` / `forbids` on the iPhone);
+  what the app does on its own (sleep timer, headphones, volume at zero, a call) stops only this device (`pauseHere`).
+  A new command or a new automatism must choose one of the two. In a room: no AutoMix, crossfade, repeat or other tempo.
+- **Keeping together**: Android and Windows also nudge the speed for small differences; the iPhone only jumps, because changing
+  AVPlayer's rate while it plays was heard as a 20-40 ms jump. So iPhones may stay up to about 6 hundredths apart.
+- `Tools/RoomScene` plays with a made-up room (`DemoRoom`) in the Mac app on both engines and measures the distance: 0.12 s at most
+  by the app's own idea of the room's time, and that idea 0.08 s from the real one (so up to 0.2 s in all, on a busy runner).
+- **Never tried on real devices together.** Known limits: Android may not let a phone whose app has long been in the
+  background with the music paused start by itself; a paused iPhone app in the background is suspended, and reconnects on return.
+
+**The room as a Jam, rooms nearby, Google Cast (2026-12-26): iPhone, iPad and Mac 1.53.6 and 1.55.1, Android 0.18.0, Windows
+1.19.0.** The owner, with Spotify's Jam screens: "fai una roba simile a livello grafico e funzionale", one queue the same for
+everyone, "trovasse i dispositivi vicini per mandare l'invito", and to be asked where to listen "in modo da non avere in automatico
+audio duplicati". Designs, with every decision: `docs/superpowers/specs/2026-12-26-{room-page,nearby-rooms,google-cast}-design.md`.
+- **The room's page** (`RoomPage`/`RoomSheets` on each platform) and the messages are the same everywhere; the order of the queue
+  is `RoomOrder`, one more file to keep the same three times. The service is deployed from `main` **before** the apps go out.
+- **Who listens on the holder's device** stays silent and in the room (`listens`): what this device does on its own doesn't count for it.
+- **Rooms nearby**: Bluetooth LE advertising of the code alone. An iPhone is found only while Seaglass is on its screen (iOS
+  takes the code off the air in the background). **Never tried between two real devices**: Android's phone finding an iPhone, and
+  the other way round, are the first to try.
+- **Google Cast**, on Android and Windows: `cast/CastBrain.kt` is the same file in both. The device plays YouTube's own link, AAC. On
+  Android `CastDeck` takes the player's place in the session (`PlaybackService.casting`), so whatever is asked of "the player"
+  reaches it: a new automatism there must work on both. **Never tried with a real Chromecast**: whether YouTube's link opens from
+  the device's own address (IPv6) is the first question; a song that can't be had there is passed over, with a message.
+
+**Android 0.16.0 and Windows 1.17.0 (2026-12-25): the round taken from Metrolist's list.** The owner chose items 1-6 and 8
+(not 7: Discord, Windows's mini player) of the list made from its README ("vai, parti con il primo e secondo giro (no N.7) e
+pubblica tutto"; later "vai avanti con tutto"). Design, with the decisions and why:
+`docs/superpowers/specs/2026-12-25-metrolist-round-design.md`. Its code is GPL-3.0 and was never read: don't.
+- **The same files on Android and Windows** (only the package of some differs): `ListeningArchive`, `HiddenArtists`,
+  `LyricsTools`, `LyricsRomanizer`, `MonthlyRecap`, `ListenBrainz`, `SleepFade`, and their checks. Change both.
+- Android only: widgets (`playback/Widgets.kt`), Android Auto (`CarLibrary`, `LibraryCallback`, `ArtworkProvider`),
+  recognition (`recognition/`, our own fingerprint; a real song was recognised from a file).
+- `ScreensCheck` (Android) and `ScreensTest` (Windows) draw the new screens; with `SEAGLASS_RENDERS=<folder>` they save the
+  pictures: look at them after changing a screen, no emulator needed.
+- **Not tried on a real device**: the widgets on a launcher, a car or Android Auto's desktop head unit, the microphone, a
+  real ListenBrainz account, the fade heard from a phone. Android Auto hides apps from outside Google Play until "Unknown
+  sources" is on in its developer settings: the README and the site's Android guide say how.
+- Hiding an artist doesn't take their songs out of the queue already made: only what is chosen after.
+- The new screens were also looked at in German and Arabic, light mode (`PillButton`'s cut titles: fixed in 0.17.0).
+- What the listener has open belongs to the song it was opened for (a verse to share), so its state is kept above the
+  lyrics: those come and go as they scroll and at every song. Both apps' screen checks change song with it open.
+- **iPhone, iPad and Mac: 1.53.5 and 1.55.0** have the same (not the widgets, Android Auto and recognition, which they have
+  or can't have). Differences from Android: Japanese too in Latin letters (the system has
+  the dictionary), and a listen's artist is the first one named (`Track` has only the joined text).
+- The texts the iPhone now shares moved out of `l10n-android` into `Seaglass/Resources`. When `windows` next merges `main`
+  with them, take them out of `windows/app/src/main/l10n-windows` too.
+
+**Xcode 27 (since 1.53.6 and 1.55.1).** Apple asks for the iOS 27 SDK from April 2027 (ITMS-90725). Every macOS job that builds
+the app runs on GitHub's `xcode-27` machine, with Xcode 27.2 chosen by number: "latest" there is a release candidate without its
+simulators. When GitHub takes 27.2 off the machine, put the newest released one in all the workflows. That machine's simulators
+are iOS 27's only: `older-system.yml` (on demand) opens what it builds on iOS 26 and macOS 26, and `build.yml`'s `mac-sign` checks
+the signed app on macOS 26. The newer SDK compiles in the iOS 27 player (`SystemNowPlaying`, `canImport(NowPlaying)`).
+That machine is slow: its simulators show the app many seconds after it has started, whichever Xcode built it (15 launches of
+each, Debug and Release), so the pictures' script waits for a drawn page. On macOS 27
+a playlist opened in Seaglass's style froze the app in its layout, 1.53.5 included: a `ViewThatFits` inside another in the page's head
+(`CoverPageHeader`), now a `Layout` of its own. `Tools/MacPageCheck` opens one several times.
 
 **TestFlight (2026-12-24).** The owner joined the Apple Developer Program (active from 2026-12-24). First TestFlight was
 for themselves and a few friends; then they asked for a public link, open to anyone, and approved the version it needs.
@@ -90,11 +252,44 @@ without Google's permission): they know. Nothing gets hidden from Apple. AltStor
   review of the first build of each version. The texts to fill in are in `Tools/TestFlight/REVIEW.md`.
 - It installs beside AltStore's (another identifier and signature), so its library starts empty: signing in to the
   Seaglass account brings it over, not the downloaded files.
-- **CarPlay.** A CarPlay app needs an entitlement Apple grants on request (`com.apple.developer.carplay-audio`); the
-  request's text is in `Tools/TestFlight/REVIEW.md`, and the owner sends it. Until then the car has the "Avvio rapido"
-  widget (`QuickPlayWidget`, `Services/WidgetPlayback.swift`): iOS 26 shows small widgets in CarPlay with no entitlement.
-  **Never tried in a real car or on a locked iPhone**: its intents (`AudioPlaybackIntent`) run in the app, which the
-  system starts in the background, and wait until the music plays. Never lyrics on CarPlay's screen.
+- **CarPlay (2026-12-27): 1.53.8 (142) and 1.55.3 (143), TestFlight only.** Apple granted `com.apple.developer.carplay-audio` to the
+  owner's account and they turned it on for `com.onda.player`. Design: `docs/superpowers/specs/2026-12-27-carplay-design.md`; code in
+  `Seaglass/Car`, what it lists in `Services/CarMenu.swift` (`Tools/CarPlayCheck`). The scene (`Tools/TestFlight/carplay.py`) and the
+  entitlement (`Entitlements/SeaglassTestFlight.entitlements`) are only in what Apple signs: **GitHub's IPA and AltStore can't have
+  it**, so 1.53.8 isn't released there (the owner was told): the next 1.53.x with something for them is. Never lyrics on the
+  car's screen, and nothing beyond what the request said (`REVIEW.md`).
+  The "Avvio rapido" widget (`QuickPlayWidget`, `Services/WidgetPlayback.swift`) stays: iOS 26 shows it in the car too.
+  **Neither was ever tried in a real car.** Its intents (`AudioPlaybackIntent`) and CarPlay's scene run with the app closed and the
+  iPhone locked. Ask the owner how it went.
+  On CI's simulator (Xcode 26.6, iPhone 17 with iOS 26.5) Seaglass, closed, opens from the car's screen, all its pages were
+  photographed (the owner has the pictures) and the songs started there go on second by second. **Open:** the system's Now
+  Playing page stayed on ▶ and 0:00 although the app told it a rate of 1, also with the app open on the iPhone, and the row of
+  the song playing wasn't marked although `isPlaying` was set on it. Probably the simulator (others report it on Apple's
+  forums), not proven, and on iOS 27 that page reads `SystemNowPlaying`, which this simulator doesn't have. **Ask the owner
+  what the car shows**: ▶ or pause, the time, the mark on the row. To try again: commit `68345c5` (`Tools/CarTry`,
+  `car-try.yml`). The car's window takes no touch until it is closed and opened again (I/O › External Displays).
+  Since 1.53.9 and 1.55.4 wide covers fill their square (`CarMenu.filling`), and **the pages are laid out as in the owner's pictures
+  of Spotify in their car** (Home with a grid of cards and rows of large pictures, Recenti, Cerca, Libreria; the heart, shuffle, repeat
+  and radio on Now Playing): the design's "The pages since 2026-12-28". **Compiled, never seen on a car's screen, simulated or real:**
+  the owner said they would do the tests themselves ("i test li faccio tutti io sto giro, carica subito l'app"). `Tools/CarTry`
+  photographs the old pages: its tour has to be written again. **Without "Chiedi a Siri"**, which is in their pictures: it needs an
+  `INPlayMediaIntent` and maybe Siri on the App ID; the owner was told.
+- **Spotify's links in the account (2026-12-28).** The owner: "quando si disinstalla l'app e poi si rimetta, rimanga la sincronizzazione
+  automatica tra le playlist spotify … tanto deve essere tutto sincronizzato con l'account". `server/account/src/spotify.mjs`
+  (`/v1/sync/spotify`, migration 0008, one record per account with its own revision, so that Android, Windows and older apps, which
+  rewrite the library's record, can't drop it); `Services/SpotifyLinkSync.swift` merges it (`SpotifyLinkMerge`: a link goes only when
+  its user takes it away; the later sync wins); `AccountService.syncSpotifyLinks`, after the library. The Spotify sign-in lives in the
+  app's web view and goes with the app: playlists of the account and Preferiti say "Accedi di nuovo a Spotify", those imported by link
+  go on alone. Seaglass installed again was still signed in (the Keychain stays) without knowing to which account, and synced nothing
+  until the user signed out and in: `refresh` now says which. Checks: `Tools/SpotifyImportCheck`, `Tools/SpotifySyncCheck`,
+  `server/account/test/run.mjs`. When Android and Windows keep playlists in sync (task 122), they should use the same record.
+- **The cover on the system's player (2026-12-28).** The owner: after the first song, no cover on iOS's player nor in CarPlay. On iOS 27
+  (`SystemNowPlaying`) the song went out first and its cover a moment later, under the same content id. Now the cover goes with the
+  song: its name at once, and its picture is waited for by whoever draws it (`SystemCover`, `SystemPicture`); one that fails is
+  asked for again and goes out under another name. **Not
+  proven:** the reading of Apple's documentation and of our code, and the first version with that framework (1.53.6), all point there;
+  ask the owner whether the covers are back. A simulated iPhone with iOS 27 can't say: there `requestToBecomeSystemPrimary` fails
+  (`internalFailure`) and no cover is ever asked for, not even the first song's (commit `120634c`, `Tools/CoverTry`; don't try it again).
 - **Set-up, done on 2026-12-24** (kept as the record; `APPLE_TEAM_ID` had to be a Secret, not a Variable):
   1. developer.apple.com/account → Certificates, Identifiers & Profiles → Identifiers: the App Group
      `group.com.onda.player`; the App IDs `com.onda.player` and `com.onda.player.widgets`, both with App Groups, set to
@@ -120,7 +315,7 @@ request made here (it can't come from the API key) and **expires on 2028-01-24**
 ones need a new certificate (same steps: a key and a request, the owner uploads it at developer.apple.com → Certificates →
 Developer ID Application, G2, then a `.p12` made with `openssl pkcs12 -legacy`, with `DeveloperIDG2CA.cer` in it, in base64).
 The first signed release is 1.53.4 (build 133, 2026-12-25: 1.53.3's app, released from `main` as 1.53.3 was); README, the
-site and its Mac guide say so. The next free iOS build number is 134.
+site and its Mac guide say so. Build 134 is 1.54.0 with "Collega a Spotify"; 136 is 1.53.5, 137 is 1.55.0: the next free one is 138.
 
 **The account's welcome screen (2026-12-23).** The owner asked whether to make the account compulsory. The advice was
 not yet (the service sends no emails, so a forgotten password locks someone out of their music; few users; privacy law),
@@ -171,8 +366,8 @@ device: ask the owner.
 
 iOS 1.37.0 added the Home's AutoMix demo, "Ordina per il mix", the library's smart collections and
 the monthly recap; 1.38.0 keeps playlists imported from a Spotify account in sync with Spotify, one
-way (`Models/SpotifyLink.swift`, `Services/SpotifySync.swift`). iPhone, iPad and Mac only: none of
-them is on Android or Windows yet. The owner asked why Spotify sync wasn't there; two-way sync was
+way (`Models/SpotifyLink.swift`, `Services/SpotifySync.swift`; since 1.53.7 those imported by link too, see below).
+iPhone, iPad and Mac only: none of them is on Android or Windows yet. The owner asked why Spotify sync wasn't there; two-way sync was
 left out on purpose (it would need the web player's private write queries, matching YouTube songs
 back to Spotify's, and would risk the user's Spotify account): don't add it without asking.
 1.38.1: the updater reads `Seaglass-release.json` (written by `Tools/release_manifest.py` in
@@ -202,6 +397,24 @@ documents. Don't answer a refusal with retries or another client (SECURITY.md). 
 leaves out is looked up once more without it, and only an official recording with the same title, artist and
 length is taken (`InnerTube.bestWiderCandidate`). Android and Windows still
 import the old way.
+1.53.7 and 1.55.2 (the owner: "voglio che l'app riesca a creare una sincronizzazione automatica tra le playlist di
+Spotify, anche se viene importata con il link", and two screenshots of the 403 from the same friend):
+- **A playlist imported from a public Spotify link stays in sync**, with no account. `SpotifyParse.embed` reads the public page
+  (at most 100 songs), `SpotifyParse.songCount` says from the playlist's page how many there are, and only when they are more
+  Spotify's player is loaded signed out (`SpotifySession.connectToPublic`). `SpotifyLink.byLink` marks these links;
+  `SpotifySync` reads them again every six hours, or every hour when short, while Seaglass is open. Playlists imported by link
+  **before** this aren't linked: pasting the link again links them (`unlinkedImport(named:of:)`), it doesn't make a second one.
+- **`ImportPace` is slower and remembers**: 60 searches, then one every 1.5 s, one every 3 s for an hour after a refusal, a rest of
+  5 minutes that doubles at each refusal up to an hour, kept in `UserDefaults` (`importPace`). They are careful guesses, not limits
+  YouTube documents. `ImportResume` looks up the songs left when the rest is over, only while Seaglass is in front; the user's own
+  imports go before the sync (`PlaylistImporter.makeRoom`).
+- Checks: `Tools/SpotifySyncCheck` (the app's own code against a made-up Spotify and YouTube Music, on any computer) and the scene
+  `spotify-public:<id>` (`Tools/SpotifyScene`, live and not blocking).
+Android 0.18.1 and Windows 1.19.1 have the same pace, and the import's summary searches again by itself while it is open; **they
+have no Spotify sync yet**: it is the next thing to bring there (`SpotifyImport.importPublic` is a start on Android).
+Android 0.18.1 also fixes the sign-in to Spotify ("Ops, qualcosa è andato storto"): Spotify's page starts with a code by email and
+refuses it inside an app; `accounts.spotify.com/login?allow_password=1` opens the one for email and password, with the web view's
+own user agent (1.53.7, 1.55.2 and Windows 1.19.1 open the same page). In the app on CI's emulator that page answers made-up details as it should ("Incorrect email address or password"), where the old one failed; the owner has signed in with it.
 1.40.0 (the owner asked for "a Dolby Atmos made by you", then for anything that improves the sound):
 real Dolby Atmos is licensed and the sources are stereo, so it isn't that. **Audio spaziale Seaglass**
 remixes a song on five channels (C, L, R, Ls, Rs) from the karaoke's stems (`Player/SpatialUpmix.swift`:
@@ -309,32 +522,6 @@ Windows 1.5.4 has the new icons, and only them (`windows/app/src/main/resources`
 `Tools/Brand/make.py`): main wasn't merged into `windows` for it, because that merge conflicts in README.md,
 SECURITY.md, HANDOFF.md and site/index.html. This session couldn't change the repository's settings either: the
 description should name Windows and the homepage should be the website.
-Windows 1.6.0 (the owner asked for Windows and Android to match the iPhone in the looks too): the three
-interface styles and each one's light mode (`ui/Theme.kt`: `Style`, `Palette`, `palette()`; `ui/StyleViews.kt`:
-the Seaglass wash and glass, Onda's waves, the shapes). The style is stored as `app.style` ("seaglass",
-"classic", "onda"); earlier versions never wrote it, and its default is "classic", the look Windows always
-had. Layout checks are `style.isFlat`, as on the iPhone. Corners go through `coverShape()`/`styleShape()`, colours
-through `LocalPalette`, never fixed values. Main was merged into `windows` for it (merge commit `eed5328`).
-
-Windows 1.7.0: Impostazioni › Suono (Crossfeed per cuffie, Correzione cuffie with "Modello cuffie", Restauro
-alti, Modalità notte) and "I tuoi preset" in the equalizer. The DSP is `audio/SoundProcessing.kt`, a port of
-the iPhone's `SoundProcessing.swift` written to serve Android too (no allocation per block; `SoundParameters`
-is a `@Volatile` snapshot); `Engine` runs it after the equalizer only while a switch is on. `SoundSettings`
-turns the preferences and the chosen output into that snapshot. The headphone models are the iPhone's, in
-`resources/headphone-profiles.json`, written by `Tools/headphone_profiles.py` (`--from-swift` rewrites the JSON
-from the Swift file without downloading). Keys are the iPhone's: `audio.crossfeed`, `audio.headphoneCorrection`,
-`audio.headphoneModels` (output name → model id, "default" for the default output), `audio.restoreTreble`,
-`audio.nightMode`, `audio.equalizer.userPresets`, `audio.equalizer.userPreset`. No Loudness dinamica (as on the
-Mac) and no Modalità auto. `SoundProcessingTest` mirrors the iPhone's SoundCheck.
-
-Windows 1.8.0: the listening log (`data/ListeningLog.kt`: `ListenEvent`, `ListenHistory`, `SmartCollections`,
-`ListeningLog`, the Android app's code and file format, `listening.json` in `Paths.data`). The player's ticker feeds
-it (`Player.listening()`: the first song since launch takes up its last play; `next()` notes a skip; `pause()` and
-the end of a song flush; `shutdown()` saves). Seconds wait in `pending` and reach `events` only on pause, close or
-save, so the screens don't redraw four times a second. The library gets `Route.Smart` ("recent", "forgotten")
-and `Route.Recap` (`ui/pages/ListeningPages.kt`); `data/MonthlyRecap.kt` is Android's. The card is drawn at
-density 3 into a `GraphicsLayer` and saved with a FileDialog or copied to the clipboard. Checks:
-`ListeningLogTest`, `MonthlyRecapTest`.
 1.44.0 (the owner saw a redesign as mockups on a Design canvas, "Seaglass Nero", and asked for it as a third
 look, with a light mode too): **Onda** (`InterfaceStyle.onda`, stored as "onda" under `theme.style`). It reuses
 Classico's flat layout: every layout check is `style.isFlat`, never `== .classic`, except where Onda keeps
@@ -437,27 +624,6 @@ and the player's buttons that are on (`PlayerButtonOn`). It fixes the cover's sh
 scroll view clipped inside the page's margins (the scroll view is now as wide as the screen, the margins inside it),
 and the search's pinned section headers in the flat styles (`FlatSection` makes the title the section's first row).
 CI's Onda screenshots 18–20 show tempo and the lyrics in the light mode.
-
-**Round one of the twelve proposals (2026-12-30): Android 0.19.0, Windows 1.20.0, iPhone, iPad and Mac 1.53.10 and 1.55.5.**
-The owner chose "Tutte e 12", one round at a time. Round one: Siri and CarPlay's Siri row (iPhone, only in what Apple signs), Spotify's
-playlists kept in step on Android and Windows (`spotify/SpotifySync.kt`, `SpotifyLink.kt`, the same files on both), Windows' media
-panel, exporting to a file (`PlaylistExport`), a pasted song link (`SongLink`). Round two: automatic downloads of new songs in downloaded
-playlists, listening statistics, the list of recognized songs, a song's lyrics added or corrected, search in Settings. Round three:
-podcasts on Android and Windows, then Modalità serata and "Ordina per il mix" there. Left out on purpose: animated covers, SponsorBlock,
-a filter for AI music, video, Sonos. **On TestFlight only once the App ID `com.onda.player` has Siri turned on** (the
-owner's developer account).
-
-**"On Android AutoMix always crossfades" (2026-12-30).** Premium is on sale (`/v1/status`: `premiumEnabled`), and without it
-`Transitions.mode()` makes AutoMix a crossfade, for every song; the settings page showed AutoMix chosen all the same. CI never saw it:
-its scenes set `Account.screenshots`, which unlocks everything. `SongTransition.playing()` is now the one rule for the player and
-the settings. It isn't confirmed that this was the owner's case: ask whether that phone is signed in with Premium, and for
-"Ultimo passaggio AutoMix". **The planner wasn't the cause**: on the 132 passages between 12 well-known songs Android plans 24 on the
-beat, 54 cuts on a downbeat and 54 fades into a song's own fade-out; Windows, with its default options, 25 on the beat.
-
-**Windows' media panel (1.20.0).** `windows/media/media.cpp` (`seaglass-media.exe`, beside the app as `seaglass-nearby.exe` is) has the
-hidden window Windows asks for; `MediaPanel.kt` tells it the song and the position, line by line. With the panel Windows hands it the
-media keys too, which the keyboard hook has taken already: `hookTookAMediaKey()` keeps a press from counting twice. The name shown
-comes from `AppUserModelId\Seaglass.MediaPanel` in the registry (the installer writes it); nobody has looked at it on a real PC yet.
 
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 
@@ -578,7 +744,6 @@ Build and check, from `windows/` (JDK 21):
 
 ```sh
 ./gradlew :app:test                               # all tests; add -Plive=true for YouTube Music
-./gradlew :app:test --tests '*StyleScreenshotTest*' -Pshots=/tmp/shots   # every style, dark and light, as PNGs
 ./gradlew :app:runDev -Phome=/tmp/sg -Pheadless=true   # run with its own profile, no sound card
 ```
 
@@ -617,7 +782,7 @@ released as a new `windows-v` minor version.
 5. **Playlist import from Spotify and Apple Music links** (Premium; Windows imports only YouTube
    Music links now): `Seaglass/Services/PlaylistImporter.swift`, `PlaylistImportFile.swift`,
    `Views/PlaylistImportReview.swift`.
-6. **Classic style's player cards** (artist, events, credits; the three styles themselves are there since 1.6.0):
+6. **Classic style's player cards** (artist, events, credits; the window itself is already Spotify-like):
    `Seaglass/Views/InterfaceStyle.swift`, `ClassicSongCards.swift`.
 7. Smaller gaps: "what's new" after an update (`Services/ReleaseNotes.swift`), the playlist mix
    views (`Views/MixViews.swift`), and AutoMix quality: Windows uses Android's analysis; the
@@ -705,10 +870,19 @@ released as a new `windows-v` minor version.
   line holds the path). Kill `seaglass.MainKt` instead.
 - Touch wording ("Tocca…") is wrong on a PC: use "Fai clic…".
 - iOS: `Tools/*Check` scripts run on macOS only; CI (`build.yml`) runs them.
+- **Android: a glass button cut by the screen's bottom edge, half under the glass tab bar, freezes CI's emulator** (the
+  whole machine, `adb` included; software GPU). Found on 2026-12-25, when 0.16.0's recap gained the Mese/Anno picker and
+  "Salva" came to sit there: 7 emulators out of 7 froze within five openings; with 36 dp more on top, 0.15.0's page did too
+  (3 of 3); without that button's glass, 0 of 56 openings. The run stayed green, with empty pictures: `screenshots.sh` now
+  says so and stops. No phone is known to do it, but other glass in the pages can scroll there. **Look at the pictures
+  before publishing.** The last one, `46-tablet-landscape-lyrics`, stops the emulator too, and did before 0.16.0 (2 of 3 of
+  0.15.0's runs); its cause isn't known. The pictures that show Home instead of a song are YouTube refusing the runner.
 - **Don't move `main` to other workflow files while a release is running.** Android 0.14.1's first run (2026-12-25) passed
   everything and then couldn't create its release: 403, "Resource not accessible by integration". In between, `main` had
   gone from 1.53.3 back to 1.54.0, whose `build.yml` is different, and a workflow's own token can't tag a commit
   whose workflow files are no longer those of a branch (the same release went through with `main` left alone). Wait for every release started from `main`, then move it.
+  In a hurry, `main` can move if its workflow files stay the same: on 2026-12-28 1.55.4 went to TestFlight (145) while 1.53.9 was
+  still coming out, with 1.53.9's `build.yml` and `testflight.yml` left in `main`, and both went through; the 1.55.x ones came back after.
 
 ## 8. Releasing the other apps (short version of `AGENTS.md`)
 
@@ -843,9 +1017,31 @@ the owner asked, on 2026-12-23, for one release with everything (1.52.0). It is 
   byte, unheard. Refused again, the item ends where what is decoded does and AAC goes on from there (`follow(opus:)`,
   `playAAC`); when nothing comes at all, after 8 s (`watchStall`, `watchEngineStall`). AAC from the start ("Alta") has its
   copy made by another link too (`prepareCopy`), and a song nothing serves says so: `ChunkedDownload` tells a refusal from a
-  lost network, which is waited for. A retry keeps the song's place
+  lost network, which is waited for. **Every song, on some devices** (a friend of the owner's, 1.53.5, 2026-12-26: "dopo qualche
+  secondo la canzone smette di andare avanti"). Measured: YouTube cuts every song for some visitor codes (1 of 9 new ones), and the
+  app keeps its own (`youtube.visitorData`) for good: the likeliest cause, not seen on that device. 1.53.4 and 1.53.5 behave the same, so no version brought it.
+  **The cut is in bytes, about 1 MB** (ours: 600 KB in is served, half of the file isn't; others with the same client, since the end
+  of November 2026: up to 758 KB served, from 1 MiB on refused, https://github.com/ygelfand/LANovo/issues/29, who suspect YouTube
+  asks that client for a proof-of-origin token, which `SECURITY.md` forbids). So how much is heard depends on the quality: about
+  52 s of Opus 160, 65 s of AAC 128, 120 s of Opus 70, 171 s of AAC 48; and at the Opus qualities only the first 512 KB, about half
+  a minute, as the next range goes over the limit. The player gives up after AAC 128 and never tries the 48 kbps: not built.
+  **It isn't what the friend of the owner's had with Opus**: at "Alta" the songs reached their end (the owner, 2026-12-26). The likeliest
+  cause is Opus on a slow line: after the first range (128 KB, 7 s, for a song made ready; else 512 KB, 26 s) `OpusStream` asked for four
+  1 MB ranges at once, each heard only once whole, so below about 5 Mbit/s (1.3) the music ran out before any was in; after 8 s of
+  silence AAC took over. Reproduced on a Mac against a slow local server (600 KB/s for a song that takes 359: 5 to 6.6 s of silence
+  before the fix, none after), not seen on that phone: "Ultimo ripiego su AAC" in Diagnostica would
+  tell (empty brackets: a slow line; 403: cut). Fixed in 1.53.7 (`StreamLead`, one range at a time, played as it comes).
+  Android reads one range at a time as it comes and never had it; Windows starts late on such a line (four pieces of 512 KB together
+  before the first sound) but then goes on: read in the code, not measured.
+  **The searches' 403 while importing is another matter**: they don't carry that code, and another app's user had every search
+  refused while songs played (https://github.com/ItzSkyeYT/InterTune/issues/531). In common they have the network and, on iPhone and
+  Mac only, the cookies of `URLSession.shared` (not checked whether YouTube sets any there).
+  Asking for a new code after a refusal is the rotation `SECURITY.md` forbids: how long a code is kept is for the owner to decide,
+  and **don't probe YouTube to study it**: it answered with bot checks. Since 1.53.6 the app says so in a few seconds rather than wait
+  in silence for half a minute per song, goes on to the next, and stops at the third in a row (`CutSongs`, `cutSong`,
+  `giveUpCut`); Diagnostica shows "Ultimo brano interrotto da YouTube". A retry keeps the song's place
   (`takenOver`). Checks: `Tools/OpusStreamCheck` (the stream, against a server that cuts it) and `Tools/CutScene` (the Mac
-  app on both engines). Which of these the owner's Mac met isn't known: Impostazioni › Diagnostica says when AAC took over.
+  app on both engines; run by `build.yml` too). Which of these the owner's Mac met isn't known: Impostazioni › Diagnostica says when AAC took over.
 - **A private repository**, `seaglass-beta` (the owner agreed to it), built the engine before it was published. It must stay
   private, its macOS minutes are few, and since 1.52.0 nothing needs it.
 - **Never tried on a device yet**: calls, headphones pulled out, AirPlay, Bluetooth, a USB converter, the battery, and the
