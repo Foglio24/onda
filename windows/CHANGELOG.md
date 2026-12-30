@@ -1,5 +1,13 @@
 # Seaglass for Windows changelog
 
+## 1.21.0 (2026-12-30)
+
+### Added
+- **New songs download by themselves.** A song added to a playlist that is all on your computer (by you, from another device, or by Spotify's sync) downloads on its own, while there is room. The playlist's menu has the switch, "Scarica i nuovi brani"; a song you delete isn't downloaded again.
+- **Listening statistics.** From the recap of your month: how much you listened each day, at what times, and on which days of the week. Click a day to see its songs. All worked out on your computer.
+- **Write or correct a song's lyrics**, from "Fonte del testo". Change the words and the timing stays; or paste lyrics with their own timing (.lrc). Your version stays on this computer, and you can go back to another at any time.
+- **Search in the settings.** Type "bassi" or "AutoMix", and only those settings are shown.
+
 ## 1.20.0 (2026-12-30)
 
 ### Added
