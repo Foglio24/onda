@@ -413,9 +413,11 @@ fun Scrubber(modifier: Modifier = Modifier, light: Boolean = false, wavy: Boolea
     val mark by Player.mixMark.collectAsState()
     val markAt = if (markSetting && duration > 0) mark?.let { (it / duration).toFloat() }?.takeIf { it in 0f..1f && it > fraction } else null
     val textColor = if (light) Color.White.copy(alpha = 0.8f) else palette.secondary
+    // (An episode's times have hours.)
+    val side = if (duration >= 3600) 64.dp else 48.dp
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(formatDuration(if (dragging != null) dragging!! * duration else position), color = textColor, fontSize = 12.sp, maxLines = 1,
-            modifier = Modifier.width(48.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            modifier = Modifier.width(side), textAlign = androidx.compose.ui.text.style.TextAlign.End)
         Spacer(Modifier.width(8.dp))
         BoxWithConstraints(
             Modifier.weight(1f).height(16.dp)
@@ -462,7 +464,7 @@ fun Scrubber(modifier: Modifier = Modifier, light: Boolean = false, wavy: Boolea
             }
         }
         Spacer(Modifier.width(8.dp))
-        Text(formatDuration(duration), color = textColor, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(48.dp))
+        Text(formatDuration(duration), color = textColor, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(side))
     }
 }
 
