@@ -84,6 +84,8 @@ object Prefs {
     val coverColors = bool("app.coverColors", true)
     /** The library's playlists as covers in a grid, or in a list. */
     val libraryGrid = bool("library.grid", true)
+    /** "Tieni sincronizzate con Spotify", in the import from the account. */
+    val spotifyKeepInSync = bool("spotify.keepInSync", true)
     val accent = Setting("app.accent", "pink") { s, k, d -> s.string(k) ?: d }
 
     val volume = double("player.volume", 0.8)

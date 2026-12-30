@@ -45,6 +45,9 @@ object SpotifyBrowser {
     /** Whether someone signed in to Spotify on this computer before (the session may still have expired). */
     val hasProfile: Boolean get() = File(profile, "Default").isDirectory
 
+    /** For the public playlists, when nobody signed in: apart, so that [hasProfile] keeps saying what it says. */
+    private val visitor: File get() = File(Paths.local, "SpotifyVisitor")
+
     fun edge(): File? {
         System.getProperty("seaglass.edge")?.let { return File(it).takeIf(File::canExecute) }
         val windowsPaths = listOfNotNull(System.getenv("ProgramFiles(x86)"), System.getenv("ProgramFiles"), System.getenv("LOCALAPPDATA"))
@@ -77,8 +80,18 @@ object SpotifyBrowser {
         }
     }
 
-    /** Opens the library and one playlist in the web player, noting its token and queries. */
-    private suspend fun capture(browser: Edge): SpotifyWeb = coroutineScope {
+    /**
+     * A reader for the sync, always out of sight: signed in when someone is, else for the public playlist [id] alone.
+     * Never asks to sign in ([SpotifyLoginCancelled]).
+     */
+    suspend fun quietly(id: String?): SpotifyWeb {
+        val edge = edge() ?: throw IOException(tr("Microsoft Edge non è installato: serve per accedere a Spotify."))
+        if (hasProfile) Edge.session(edge, profile, visible = false) { browser -> if (browser.signedIn()) capture(browser) else null }?.let { return it }
+        return Edge.session(edge, visitor, visible = false) { browser -> capture(browser, id ?: throw SpotifyLoginCancelled()) }
+    }
+
+    /** Opens the library and one playlist in the web player, noting its token and queries. [public]: only that playlist, without an account. */
+    private suspend fun capture(browser: Edge, public: String? = null): SpotifyWeb = coroutineScope {
         val page = browser.page
         val opened = AtomicReference(PlayerTraffic())
         val requests = Channel<JSONObject>(Channel.UNLIMITED)
@@ -101,6 +114,20 @@ object SpotifyBrowser {
             }
         }
         page.send("Network.enable")
+        suspend fun open(id: String): PathfinderOperation? {
+            page.send("Page.navigate", JSONObject().put("url", HOME + "playlist/" + id))
+            return withTimeoutOrNull(30_000) {
+                while (opened.get().playlist == null) delay(250)
+                opened.get().playlist
+            }
+        }
+        if (public != null) {
+            val playlist = open(public)
+            reader.cancel()
+            requests.close()
+            if (playlist == null) throw SpotifyException("fetchPlaylist: not sent by the player")
+            return@coroutineScope SpotifyWeb(Direct, opened.get().headers.withAgent(browser.userAgent), null, playlist)
+        }
         val library = awaitLibrary({ opened.get() }) {
             opened.set(PlayerTraffic())
             page.send("Page.navigate", JSONObject().put("url", LIBRARY))
@@ -111,14 +138,7 @@ object SpotifyBrowser {
         val traffic = opened.get()
         // The query for a playlist's songs only runs when a playlist opens: open the first one.
         val first = SpotifyWeb(Direct, traffic.headers.withAgent(browser.userAgent), library, null).playlists().firstOrNull()
-        var playlist: PathfinderOperation? = null
-        if (first != null) {
-            page.send("Page.navigate", JSONObject().put("url", HOME + "playlist/" + first.uri.substringAfterLast(':')))
-            playlist = withTimeoutOrNull(30_000) {
-                while (traffic.playlist == null) delay(250)
-                traffic.playlist
-            }
-        }
+        val playlist = first?.let { open(it.uri.substringAfterLast(':')) }
         reader.cancel()
         requests.close()
         SpotifyWeb(Direct, traffic.headers.withAgent(browser.userAgent), library, playlist)

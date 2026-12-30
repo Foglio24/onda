@@ -1,8 +1,11 @@
 package com.onda.seaglass.spotify
 
+import com.onda.seaglass.core.Prefs
 import com.onda.seaglass.data.PlaylistImport
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 
 /** The import from the user's Spotify account, for its dialog: the sign-in in Edge ([SpotifyBrowser]) and [SpotifyPlaylists]'s work. */
 object SpotifyImport {
@@ -14,14 +17,21 @@ object SpotifyImport {
 
     /** The user's playlists, signing in to Spotify first if needed. */
     suspend fun playlists(): List<SpotifyPlaylist> = try {
-        connect().playlists()
+        SpotifySync.holding { connect().playlists() }
     } finally {
         _status.value = null
     }
 
     /** Copies [selected] into the library; [onMade] gets each playlist as soon as it's there, so that what was made is known even when the import is stopped. */
     suspend fun import(selected: List<SpotifyPlaylist>, onMade: (PlaylistImport.Outcome) -> Unit): SpotifyPlaylists.Report = try {
-        SpotifyPlaylists.importAll(
+        SpotifySync.holding { importAll(selected, onMade) }
+    } finally {
+        _status.value = null
+    }
+
+    private suspend fun importAll(selected: List<SpotifyPlaylist>, onMade: (PlaylistImport.Outcome) -> Unit): SpotifyPlaylists.Report {
+        val inSync = Prefs.spotifyKeepInSync.value
+        return SpotifyPlaylists.importAll(
             selected,
             read = { playlist ->
                 val line = _status.value
@@ -36,14 +46,18 @@ object SpotifyImport {
             make = PlaylistImport::importSource,
             status = { _status.value = it },
             onMade = onMade,
+            refresh = { playlist, content, say -> if (inSync) SpotifySync.refresh(playlist.uri, playlist.name, content, byLink = false, say) else null },
+            link = { playlist, content, outcome ->
+                if (inSync) withContext(Dispatchers.Main) {
+                    SpotifySync.link(outcome.playlist.id, playlist.uri, playlist.name, content, outcome.entries, byLink = false)
+                }
+            },
         )
-    } finally {
-        _status.value = null
     }
 
     suspend fun signOut() {
         web = null
-        SpotifyBrowser.signOut()
+        SpotifySync.holding { SpotifyBrowser.signOut() }
     }
 
     private suspend fun connect(): SpotifyWeb = SpotifyBrowser.connect { _status.value = it }.also { web = it }

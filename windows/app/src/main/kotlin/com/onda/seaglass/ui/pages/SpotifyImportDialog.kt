@@ -1,5 +1,9 @@
 package com.onda.seaglass.ui.pages
 
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
+import com.onda.seaglass.spotify.SpotifySync
+import com.onda.seaglass.core.Prefs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -140,6 +144,14 @@ fun SpotifyImportDialog(onDismiss: () -> Unit) {
                     )
                     list.isEmpty() -> Text(tr("Nessuna playlist trovata su Spotify."), fontSize = 13.sp)
                     else -> {
+                        val inSync by Prefs.spotifyKeepInSync.state.collectAsState()
+                        Row(Modifier.fillMaxWidth().clickable { Prefs.spotifyKeepInSync.value = !inSync }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text(tr("Tieni sincronizzate con Spotify"), color = palette.text, fontSize = 13.sp)
+                                Text(tr("Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente."), color = palette.secondary, fontSize = 12.sp, lineHeight = 16.sp)
+                            }
+                            Switch(inSync, { Prefs.spotifyKeepInSync.value = it }, colors = SwitchDefaults.colors(checkedTrackColor = palette.accent))
+                        }
                         val all = selected.size == list.size
                         TextButton(onClick = { selected = if (all) emptySet() else list.map { it.uri }.toSet() }) { Text(tr(if (all) "Nessuno" else "Tutti")) }
                         LazyColumn(Modifier.heightIn(max = 380.dp)) {
@@ -156,6 +168,7 @@ fun SpotifyImportDialog(onDismiss: () -> Unit) {
                                     Column(Modifier.padding(start = 10.dp)) {
                                         Text(playlist.name, color = palette.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         playlist.owner?.let { Text(it, color = palette.secondary, fontSize = 12.sp, maxLines = 1) }
+                                        if (inSync) SpotifySync.hint(playlist)?.let { Text(it, color = palette.accent, fontSize = 12.sp, lineHeight = 16.sp) }
                                     }
                                 }
                             }

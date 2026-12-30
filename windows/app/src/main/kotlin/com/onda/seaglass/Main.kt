@@ -79,6 +79,8 @@ fun main(args: Array<String>) {
     Prefs.loadLists()
     Library.init()
     com.onda.seaglass.data.ListeningLog.init()
+    // Before the account, which keeps the playlists' links to Spotify too.
+    com.onda.seaglass.spotify.SpotifySync.init(File(Paths.data, "library/spotify-links.json"), com.onda.seaglass.spotify.SpotifyEdgeReader)
     com.onda.seaglass.data.RecentSearches.init()
     Downloads.init()
     LocalMusic.init()
@@ -188,6 +190,9 @@ fun main(args: Array<String>) {
             LaunchedEffect(focused, visible, windowState.isMinimized) {
                 if (!visible || windowState.isMinimized) ListenTogether.windowInFront(false) else if (focused) ListenTogether.windowInFront(true)
             }
+            // The playlists linked to Spotify, when they are due: at launch and when the user comes back to the window.
+            // Edge reads them out of sight, so a window left behind stops nothing.
+            LaunchedEffect(focused, visible) { if (visible) com.onda.seaglass.spotify.SpotifySync.appInFront(true) }
             SeaglassTheme { Shell() }
         }
     }

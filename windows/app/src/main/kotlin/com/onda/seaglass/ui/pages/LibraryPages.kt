@@ -1,5 +1,6 @@
 package com.onda.seaglass.ui.pages
 
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -113,6 +114,7 @@ fun PlaylistPageView(id: String) {
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val link = com.onda.seaglass.spotify.SpotifySync.links.collectAsState().value[id]
     if (playlist == null) {
         Page { EmptyState(Icons.AutoMirrored.Rounded.QueueMusic, tr("Playlist non trovata")) }
         return
@@ -130,11 +132,13 @@ fun PlaylistPageView(id: String) {
                     PageAction(tr("Esporta in un file"), Icons.Rounded.SaveAlt) {
                         exportFile(com.onda.seaglass.data.PlaylistExport.fileName(playlist.name) + ".csv") { com.onda.seaglass.data.PlaylistExport.csv(playlist.tracks) }
                     }.takeIf { playlist.tracks.isNotEmpty() },
+                    PageAction(tr("Scollega da Spotify"), Icons.Rounded.LinkOff) { com.onda.seaglass.spotify.SpotifySync.unlink(id) }.takeIf { link != null },
                     PageAction(tr("Rinomina"), Icons.Rounded.Edit) { renaming = true },
                     PageAction(tr("Elimina"), Icons.Rounded.Delete) { deleting = true },
                 ),
             )
         }
+        if (link != null) SpotifyLinkRow(id, link)
         if (playlist.tracks.isEmpty()) {
             EmptyState(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Playlist vuota"), tr("Aggiungi brani dal menu ··· di un brano."))
         } else {

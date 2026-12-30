@@ -18,7 +18,15 @@ data class SpotifyPlaylist(val uri: String, val name: String, val owner: String?
 data class SpotifySong(val title: String, val artists: List<String>, val album: String?, val durationSeconds: Double?)
 
 /** A playlist's songs; null entries are rows Spotify can't play here (removed, local files, episodes). */
-data class SpotifyPlaylistContent(val name: String?, val songs: List<SpotifySong?>)
+data class SpotifyPlaylistContent(
+    val name: String?, val songs: List<SpotifySong?>,
+    /** How many rows Spotify says there are (null: it didn't say). The sync only trusts a reading that has them all. */
+    val total: Int? = null,
+    /** Keys ([SpotifyLink.key]) of the songs Spotify lists but can't play. */
+    val unplayable: Set<String> = emptySet(),
+) {
+    val isComplete: Boolean get() = total == songs.size
+}
 
 /** Spotify refused or garbled an answer: [detail] says which query, and how (shown, so a screenshot says where it failed). */
 class SpotifyException(detail: String) : IOException(tr("Spotify non ha risposto correttamente (%@). Riprova più tardi.", detail))
@@ -210,16 +218,18 @@ class SpotifyWeb(
         val operation = playlist ?: throw SpotifyException("fetchPlaylist: not sent by the player")
         val songs = mutableListOf<SpotifySong?>()
         var name: String? = null
+        var total: Int? = null
         var offset = 0
         while (true) {
             val variables = JSONObject(operation.variables.toString()).put("uri", uri).put("offset", offset).put("limit", PAGE)
             val page = SpotifyParse.playlistPage(query(operation, variables))
             name = name ?: page.name
+            total = total ?: page.reported
             songs += page.songs
             offset += PAGE
             if (page.songs.isEmpty() || offset >= page.total || offset >= MAX_ITEMS) break
         }
-        return SpotifyPlaylistContent(name, songs)
+        return SpotifyPlaylistContent(name, songs, total)
     }
 
     private suspend fun query(operation: PathfinderOperation, variables: JSONObject): JSONObject {
@@ -268,7 +278,8 @@ class SpotifyWeb(
  * doesn't break the import.
  */
 object SpotifyParse {
-    data class Page(val name: String?, val total: Int, val songs: List<SpotifySong?>)
+    /** [reported]: the count Spotify gave, when it did. */
+    data class Page(val name: String?, val total: Int, val songs: List<SpotifySong?>, val reported: Int? = null)
 
     fun libraryPlaylists(json: JSONObject): List<SpotifyPlaylist> {
         val found = LinkedHashMap<String, SpotifyPlaylist>()
@@ -296,10 +307,13 @@ object SpotifyParse {
         // A playlist deleted or made private since answers without one.
         val playlist = J.obj(json, "data", "playlistV2") ?: throw SpotifyException("fetchPlaylist: no playlist in the answer")
         val content = J.obj(playlist, "content")
+        // Private, deleted or not given ("NotFound", "GenericError"): not a playlist without songs.
+        val type = J.string(playlist, "__typename").orEmpty()
+        if (content == null && type.isNotEmpty() && type != "Playlist") throw SpotifyException("playlistV2: $type")
         val items = J.objects(content, "items")
         val songs = items.map { item -> song(J.obj(item, "itemV2", "data") ?: J.obj(item, "item", "data")) }
-        val total = (content?.opt("totalCount") as? Number)?.toInt() ?: songs.size
-        return Page(J.string(playlist, "name"), total, songs)
+        val reported = (content?.opt("totalCount") as? Number)?.toInt()
+        return Page(J.string(playlist, "name"), reported ?: songs.size, songs, reported)
     }
 
     fun song(data: JSONObject?): SpotifySong? {
