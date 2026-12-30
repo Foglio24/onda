@@ -249,10 +249,10 @@ class ScreensTest {
                 }
             }
         }
-        waitUntil(10_000) { onAllNodesWithText("Giorno per giorno").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Giorno per giorno").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Scegli un giorno per vedere i brani ascoltati.").assertExists()
         onNodeWithContentDescription("1 novembre 2026, 20 minuti").performClick()
-        waitUntil(10_000) { onAllNodesWithText("Le Onde").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("Le Onde").fetchSemanticsNodes().isNotEmpty() }
         picture("statistics")
         dark.value = false
         picture("statistics-light")
