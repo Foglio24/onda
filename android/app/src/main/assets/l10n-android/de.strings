@@ -110,3 +110,8 @@
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "Die Seite von Spotify öffnet sich nicht (%@). Prüfe deine Verbindung und versuche es erneut.";
 "File salvato." = "Datei gesichert.";
 "Impossibile salvare il file." = "Die Datei konnte nicht gesichert werden.";
+
+/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
+"Avvio rapido" = "Schnellstart";
+"Radio" = "Radio";
+"Ultima playlist" = "Letzte Playlist";
