@@ -110,9 +110,3 @@
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "La página de Spotify no se abre (%@). Comprueba la conexión e inténtalo de nuevo.";
 "File salvato." = "Archivo guardado.";
 "Impossibile salvare il file." = "No se pudo guardar el archivo.";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "Inicio rápido";
-"Radio" = "Radio";
-"Ultima playlist" = "Última playlist";
-"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "En Seaglass hay una playlist con este nombre: si tiene las mismas canciones se vinculará, sin volver a copiarla";

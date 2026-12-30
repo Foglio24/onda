@@ -110,9 +110,3 @@
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "Spotifyのページが開きません（%@）。接続を確認して、もう一度お試しください。";
 "File salvato." = "ファイルを保存しました。";
 "Impossibile salvare il file." = "ファイルを保存できませんでした。";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "クイック再生";
-"Radio" = "ラジオ";
-"Ultima playlist" = "最後のプレイリスト";
-"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglassに同じ名前のプレイリストがあります：同じ曲が入っていれば、もう一度コピーせずにリンクします";

@@ -1,6 +1,11 @@
 import SwiftUI
 
 extension SmartCollectionKind {
+    /// The collections the library lists: Scaricati only where it shows the downloads.
+    @MainActor static func shown(in library: Library) -> [SmartCollectionKind] {
+        allCases.filter { $0 != .downloaded || library.showsDownloads }
+    }
+
     var title: String {
         switch self {
         case .recent: return String(localized: "Ascoltati di recente")
@@ -90,7 +95,9 @@ struct SmartCollectionView: View {
     var body: some View {
         let all = SmartCollectionSource.tracks(kind)
         let available = kind == .downloaded ? all : SmartCollections.availableOffline(all, isOnDevice: SmartCollectionSource.isOnDevice)
-        let shown = offlineOnly ? available : all
+        // Where songs can't be downloaded, asked only if some are on the device all the same.
+        let offersOffline = kind != .downloaded && !all.isEmpty && (Distribution.current.allowsDownloads || !available.isEmpty)
+        let shown = offlineOnly && offersOffline ? available : all
         List {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
@@ -108,7 +115,7 @@ struct SmartCollectionView: View {
                 }
                 .padding(.vertical, 4)
                 .listRowSeparator(.hidden)
-                if kind != .downloaded, !all.isEmpty {
+                if offersOffline {
                     Toggle(isOn: $offlineOnly.animation()) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Solo brani disponibili offline")

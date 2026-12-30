@@ -7,6 +7,7 @@ import UIKit
 
 enum SeaglassWidgetKind {
     static let nowPlaying = "SeaglassNowPlaying"
+    static let quickPlay = "SeaglassQuickPlay"
     static let recognizeControl = "SeaglassRecognizeControl"
     static let playbackControl = "SeaglassPlaybackControl"
 }
@@ -144,22 +145,28 @@ enum SharedStore {
 
 // MARK: Commands
 
-enum WidgetCommand: String {
+enum WidgetCommand: String, CaseIterable {
     case togglePlayback, next, recognize
+    /// The quick-play widget's: what they start is chosen in the app (`WidgetPlayback`).
+    case favourites, lastPlaylist, radio
+
+    /// Music may start from silence, not only change or stop.
+    var startsMusic: Bool { self != .next && self != .recognize }
 }
 
-/// What the widgets' buttons do, set by the app as it starts (see `SeaglassApp`). An intent the
-/// system runs in the app (one that opens it, `openAppWhenRun`) calls it directly. One it runs in the
-/// widget extension, where there is no handler, as the widget's play button was on an iPhone, tells
-/// the app with a system-wide notification (`WidgetSignal`), which needs no shared folder: the app,
-/// playing in the background, does it at once.
+/// What the widgets' buttons do, set by the app as it starts (see `SeaglassApp`, `WidgetPlayback`). The
+/// system runs an `AudioPlaybackIntent` in the app's process, starting it in the background when it isn't
+/// running, and an intent that opens the app (`openAppWhenRun`) in it too: both call the handler directly,
+/// and wait for it. If one runs in the widget extension all the same, where there is no handler, as the
+/// play button once did on an iPhone, it tells the app with a system-wide notification (`WidgetSignal`),
+/// which needs no shared folder: the app, playing in the background, does it at once.
 @MainActor
 enum WidgetCommands {
-    static var handler: (@MainActor (WidgetCommand) -> Void)?
+    static var handler: (@MainActor (WidgetCommand) async -> Void)?
 
-    static func run(_ command: WidgetCommand) {
+    static func run(_ command: WidgetCommand) async {
         if let handler {
-            handler(command)
+            await handler(command)
         } else {
             WidgetSignal.post(command)
         }
@@ -178,13 +185,12 @@ enum WidgetSignal {
     /// In the app: runs `WidgetCommands`' handler when the extension sends a command.
     static func listen() {
         let center = CFNotificationCenterGetDarwinNotifyCenter()
-        for command in [WidgetCommand.togglePlayback, .next, .recognize] {
+        for command in WidgetCommand.allCases {
             CFNotificationCenterAddObserver(center, nil, { _, _, name, _, _ in
                 guard let cfName = name?.rawValue else { return }
                 let raw = cfName as String
-                guard let command = [WidgetCommand.togglePlayback, .next, .recognize].first(where: { WidgetSignal.name($0) == raw })
-                else { return }
-                Task { @MainActor in WidgetCommands.handler?(command) }
+                guard let command = WidgetCommand.allCases.first(where: { WidgetSignal.name($0) == raw }) else { return }
+                Task { @MainActor in await WidgetCommands.handler?(command) }
             }, name(command) as CFString, nil, .deliverImmediately)
         }
     }
@@ -198,7 +204,7 @@ struct TogglePlaybackIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        WidgetCommands.run(.togglePlayback)
+        await WidgetCommands.run(.togglePlayback)
         return .result()
     }
 }
@@ -211,7 +217,47 @@ struct NextTrackIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        WidgetCommands.run(.next)
+        await WidgetCommands.run(.next)
+        return .result()
+    }
+}
+
+/// The quick-play widget's buttons, one intent each: see `WidgetPlayback`.
+struct PlayFavouritesIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Preferiti"
+    static let isDiscoverable = false
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        await WidgetCommands.run(.favourites)
+        return .result()
+    }
+}
+
+struct PlayLastPlaylistIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Ultima playlist"
+    static let isDiscoverable = false
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        await WidgetCommands.run(.lastPlaylist)
+        return .result()
+    }
+}
+
+struct PlayRadioIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Radio"
+    static let isDiscoverable = false
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        await WidgetCommands.run(.radio)
         return .result()
     }
 }
@@ -225,7 +271,7 @@ struct RecognizeSongIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        WidgetCommands.run(.recognize)
+        await WidgetCommands.run(.recognize)
         return .result()
     }
 }

@@ -110,9 +110,3 @@
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "Spotify’ın sayfası açılmıyor (%@). Bağlantını kontrol edip yeniden dene.";
 "File salvato." = "Dosya kaydedildi.";
 "Impossibile salvare il file." = "Dosya kaydedilemedi.";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "Hızlı başlat";
-"Radio" = "Radyo";
-"Ultima playlist" = "Son çalma listesi";
-"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglass'ta bu adda bir çalma listesi var: şarkıları aynıysa yeniden kopyalanmadan bağlanacak";
