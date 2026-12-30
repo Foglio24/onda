@@ -1422,3 +1422,5 @@
 "Ascolta dal dispositivo di %@" = "Listening on %@'s device";
 "Questo è il link di un brano: incollalo in Cerca." = "This is the link of a song: paste it in Search.";
 "Non riesco a leggere il brano di questo link." = "Can't read the song of this link.";
+"Esporta in un file" = "Export to a file";
+"Esporta la libreria in un file" = "Export the library to a file";

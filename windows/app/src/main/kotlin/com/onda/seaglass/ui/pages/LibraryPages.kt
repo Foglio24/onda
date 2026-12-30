@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
@@ -125,6 +126,9 @@ fun PlaylistPageView(id: String) {
                     PageAction(tr("Copia l'elenco dei brani"), Icons.Rounded.Share) {
                         clipboard.setText(androidx.compose.ui.text.AnnotatedString(com.onda.seaglass.core.Sharing.playlist(playlist.name, playlist.tracks)))
                         Nav.toast(tr("Copiato: incollalo dove vuoi."))
+                    }.takeIf { playlist.tracks.isNotEmpty() },
+                    PageAction(tr("Esporta in un file"), Icons.Rounded.SaveAlt) {
+                        exportFile(com.onda.seaglass.data.PlaylistExport.fileName(playlist.name) + ".csv") { com.onda.seaglass.data.PlaylistExport.csv(playlist.tracks) }
                     }.takeIf { playlist.tracks.isNotEmpty() },
                     PageAction(tr("Rinomina"), Icons.Rounded.Edit) { renaming = true },
                     PageAction(tr("Elimina"), Icons.Rounded.Delete) { deleting = true },

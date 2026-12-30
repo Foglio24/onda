@@ -1343,3 +1343,5 @@
 "Ascolta dal dispositivo di %@" = "%@ kişisinin cihazından dinliyor";
 "Questo è il link di un brano: incollalo in Cerca." = "Bu bir şarkının bağlantısı: Arama’ya yapıştır.";
 "Non riesco a leggere il brano di questo link." = "Bu bağlantının şarkısı okunamıyor.";
+"Esporta in un file" = "Dosyaya aktar";
+"Esporta la libreria in un file" = "Kitaplığı dosyaya aktar";

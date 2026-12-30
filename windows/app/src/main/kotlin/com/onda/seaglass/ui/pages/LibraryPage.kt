@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -114,6 +115,11 @@ fun LibraryAddButton(size: Dp, onCreated: (Playlist) -> Unit) {
             }
             // Free, as YouTube links are; offered once the account service can link YouTube.
             if (youtube) item(tr("Importa dal tuo account YouTube"), Icons.Rounded.VideoLibrary) { importingYouTube = true }
+            if (Library.playlists.value.isNotEmpty() || Library.liked.value.isNotEmpty()) {
+                item(tr("Esporta la libreria in un file"), Icons.Rounded.SaveAlt) {
+                    exportFile("Seaglass.json") { com.onda.seaglass.data.PlaylistExport.library(Library.liked.value, tr("Preferiti"), Library.playlists.value) }
+                }
+            }
         }
     }
     if (creating) NameDialog(tr("Nuova playlist"), "", tr("Crea"), onDismiss = { creating = false }) { name ->

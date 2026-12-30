@@ -1343,3 +1343,5 @@
 "Ascolta dal dispositivo di %@" = "正在 %@ 的设备上听";
 "Questo è il link di un brano: incollalo in Cerca." = "这是一首歌曲的链接：请粘贴到搜索中。";
 "Non riesco a leggere il brano di questo link." = "无法读取此链接的歌曲。";
+"Esporta in un file" = "导出到文件";
+"Esporta la libreria in un file" = "将资料库导出到文件";

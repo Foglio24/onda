@@ -300,3 +300,5 @@
 "Non disponibile su un dispositivo Google Cast." = "在 Google Cast 设备上不可用。";
 "Su un dispositivo Google Cast i brani passano senza AutoMix né dissolvenze, senza equalizzatore, karaoke e volume uniforme, e a velocità normale." = "在 Google Cast 设备上，歌曲切换不使用 AutoMix 或交叉淡入淡出，也没有均衡器、卡拉 OK 和音量均衡，并以正常速度播放。";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "粘贴公开的 Spotify、Apple Music、YouTube 或 YouTube Music 播放列表或专辑链接。如果 Spotify 只显示前 100 首歌曲，你可以从文件导入完整列表。";
+"File salvato." = "文件已保存。";
+"Impossibile salvare il file." = "无法保存文件。";

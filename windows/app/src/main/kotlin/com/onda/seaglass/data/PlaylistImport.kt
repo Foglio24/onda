@@ -30,7 +30,11 @@ object PlaylistImport {
     enum class Issue { NOT_FOUND, SEARCH_FAILED, DUPLICATE, UNAVAILABLE, UNSUPPORTED }
 
     /** One song of the source: what it said (a title, artists, maybe album and length). */
-    data class Row(val title: String, val artists: List<String>, val album: String? = null, val duration: Double? = null, val issue: Issue? = null) {
+    data class Row(
+        val title: String, val artists: List<String>, val album: String? = null, val duration: Double? = null, val issue: Issue? = null,
+        /** The recording itself, when a file Seaglass wrote ([PlaylistExport]) says it: nothing to look up. */
+        val known: Track? = null,
+    ) {
         val primaryArtist: String get() = artists.firstOrNull { it.isNotBlank() }.orEmpty()
         val label: String get() = listOf(title, artists.filter { it.isNotBlank() }.joinToString(", ")).filter { it.isNotBlank() }.joinToString(" – ")
     }
@@ -216,6 +220,8 @@ object PlaylistImport {
                 async(Dispatchers.IO) {
                     val result = if (row.issue != null) {
                         Match(null, row.issue)
+                    } else if (row.known != null) {
+                        Match(row.known, null)
                     } else {
                         limit.withPermit {
                             try {
@@ -393,9 +399,12 @@ object PlaylistImportFile {
                     val episode = item.optJSONObject("episode")
                     val episodeTitle = clean(episode?.optString("episodeName"))
                     when {
-                        song != null && title != null -> PlaylistImport.Row(
-                            title, listOfNotNull(clean(song.optString("artistName"))), clean(song.optString("albumName")),
-                        )
+                        song != null && title != null -> {
+                            // Seaglass's own file says every artist, the recording and its picture too.
+                            val artists = song.optJSONArray("artists")?.let { all -> (0 until all.length()).mapNotNull { clean(all.optString(it)) } }
+                                ?: listOfNotNull(clean(song.optString("artistName")))
+                            row(title, artists, clean(song.optString("albumName")), song.optDouble("durationMs", 0.0), song.optString("youTubeId"), song.optString("cover"))
+                        }
                         // A podcast episode in a playlist: listed, not looked up (as on the iPhone).
                         episodeTitle != null -> PlaylistImport.Row(
                             episodeTitle, listOfNotNull(clean(episode?.optString("showName"))), issue = PlaylistImport.Issue.UNSUPPORTED,
@@ -414,16 +423,25 @@ object PlaylistImportFile {
         val artist = index(listOf("artistnames", "artistname", "artist", "artists")) ?: throw unsupported()
         val album = index(listOf("albumname", "album"))
         val milliseconds = index(listOf("trackdurationms", "durationms"))
+        // Seaglass's own file ([PlaylistExport]), where a comma belongs to an artist's name.
+        val youTube = index(listOf("youtubeid"))
+        val cover = index(listOf("cover"))
         fun field(row: List<String>, at: Int?) = at?.let { row.getOrNull(it) }?.let(::clean)
         val rows = records.drop(1).mapIndexed { index, row ->
             val name = field(row, title) ?: return@mapIndexed unavailable(index + 1)
             // "A, B", "A,B" (Exportify) or "A; B".
-            val artists = (field(row, artist) ?: "").split(",", ";").map { it.trim() }.filter { it.isNotEmpty() }
-            val duration = field(row, milliseconds)?.toDoubleOrNull()?.takeIf { it > 0 }?.let { it / 1000 }
-            PlaylistImport.Row(name, artists, field(row, album), duration)
+            val text = field(row, artist) ?: ""
+            val artists = (if (youTube == null) text.split(",", ";") else text.split(";")).map { it.trim() }.filter { it.isNotEmpty() }
+            row(name, artists, field(row, album), field(row, milliseconds)?.toDoubleOrNull() ?: 0.0, field(row, youTube), field(row, cover))
         }
         val name = fileName.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.').ifBlank { tr("Playlist importata") }
         return listOf(PlaylistImport.Source(name, rows, service = "File"))
+    }
+
+    private fun row(title: String, artists: List<String>, album: String?, milliseconds: Double, youTubeId: String?, cover: String?): PlaylistImport.Row {
+        val duration = milliseconds.takeIf { it > 0 }?.let { it / 1000 }
+        val known = PlaylistExport.youTubeId(youTubeId)?.let { Track(it, title, artists, album, duration, PlaylistExport.picture(cover)) }
+        return PlaylistImport.Row(title, artists, album, duration, known = known)
     }
 
     private fun unsupported() = FileException(tr("File non riconosciuto. Scegli un file Playlist di Spotify in JSON oppure un CSV con titolo e artista."))
