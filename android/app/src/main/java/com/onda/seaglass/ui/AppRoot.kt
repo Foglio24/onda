@@ -74,6 +74,7 @@ import com.onda.seaglass.account.Account
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.InterfaceStyle
+import com.onda.seaglass.data.Podcasts
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlaybackEvents
@@ -269,6 +270,10 @@ fun AppRoot(launch: State<Launch?>) {
                         composable("recap-year") { MonthlyRecapScreen(year = true) }
                         composable("listening-stats") { ListeningStatsScreen() }
                         composable("recognize") { RecognitionScreen() }
+                        composable("podcasts") { PodcastsScreen() }
+                        composable("podcast/{id}", listOf(navArgument("id") { type = NavType.StringType })) {
+                            PodcastScreen(it.arguments?.getString("id").orEmpty())
+                        }
                         composable("smart/{kind}", listOf(navArgument("kind") { type = NavType.StringType })) {
                             SmartCollectionScreen(it.arguments?.getString("kind").orEmpty())
                         }
@@ -408,7 +413,7 @@ private suspend fun handleLaunch(
             request.query?.let(SearchModel::search)
         }
         "library", "home" -> tab(scene)
-        "recap", "recap-year", "listening-stats", "recognize" -> {
+        "recap", "recap-year", "listening-stats", "recognize", "podcasts" -> {
             tab("library")
             nav.navigate(scene)
         }
@@ -445,6 +450,20 @@ private suspend fun handleLaunch(
             // The Home with the mini player (the flat styles' bars).
             if (scene == "mini") return
             onLyrics(scene == "lyrics" || scene == "translate")
+            delay(1_500)
+            app.openPlayer()
+        }
+        // A podcast's page, or its latest episode in the player ("episode-notes": its chapters and description).
+        "podcast", "episode", "episode-notes" -> {
+            val show = runCatching { Podcasts.searchShows(request.query ?: "BBC") }.getOrNull()?.firstOrNull() ?: return
+            if (scene == "podcast") {
+                tab("library")
+                nav.navigate("podcast/${show.id}")
+                return
+            }
+            val episode = runCatching { Podcasts.page(show.id) }.getOrNull()?.episodes?.firstOrNull() ?: return
+            PlayerController.playEpisode(episode)
+            onLyrics(scene == "episode-notes")
             delay(1_500)
             app.openPlayer()
         }

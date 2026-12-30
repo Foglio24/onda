@@ -111,6 +111,12 @@ adb logcat -d -s Karaoke:* > "$out/karaoke-log.txt" || true
 shot 17-downloads 45 --es scene download
 adb logcat -d -s Downloads:* DownloadService:* DownloadManager:* AndroidRuntime:* > "$out/downloads-log.txt" || true
 
+# Podcasts: the library's page, a show's, and an episode in the player with its description.
+shot 18-podcasts 20 --es scene podcasts
+shot 18b-podcast 20 --es scene podcast --es query "'BBC Global News Podcast'"
+shot 18c-episode 25 --es scene episode --es query "'BBC Global News Podcast'"
+shot 18d-episode-notes 25 --es scene episode-notes --es query "'BBC Global News Podcast'"
+
 # Right to left, and another script.
 adb shell cmd locale set-app-locales "$pkg" --locales ar
 shot 10-search-arabic 15 --es scene search --es query "Fairuz"
@@ -146,6 +152,10 @@ shot 35-seaglass-library-light 12 --es scene library
 shot 36-classic-album 15 --es scene album --es query "'Random Access Memories'" --es style classic --es mode dark
 shot 37-classic-artist-light 15 --es scene artist --es query "'Daft Punk'" --es style classic --es mode light
 shot 38-onda-album 15 --es scene album --es query "'Random Access Memories'" --es style onda --es mode dark
+shot 39-onda-podcast 20 --es scene podcast --es query "'BBC Global News Podcast'" --es style onda --es mode dark
+shot 39b-onda-episode 25 --es scene episode --es query "'BBC Global News Podcast'" --es style onda --es mode dark
+shot 40-classic-podcast-light 20 --es scene podcast --es query "'BBC Global News Podcast'" --es style classic --es mode light
+shot 40b-classic-episode 25 --es scene episode --es query "'BBC Global News Podcast'" --es style classic --es mode dark
 adb shell am start -W -S -n "$pkg/.MainActivity" --es scene home --es style seaglass --es mode automatic > /dev/null
 sleep 3
 

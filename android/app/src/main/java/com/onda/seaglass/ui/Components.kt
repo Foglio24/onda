@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,6 +87,7 @@ fun MusicItem.route(): String? = when (kind) {
     MusicItem.Kind.ARTIST -> "artist/$id"
     MusicItem.Kind.ALBUM -> "album/$id"
     MusicItem.Kind.PLAYLIST -> "playlist/$id"
+    MusicItem.Kind.PODCAST -> "podcast/$id"
     else -> null
 }
 
@@ -218,7 +220,7 @@ fun ItemCard(item: MusicItem, modifier: Modifier = Modifier, width: Dp = 150.dp,
             item.artworkUrl,
             Modifier.fillMaxWidth().aspectRatio(1f),
             if (round) CircleShape else RoundedCornerShape(if (LocalStyle.current.isFlat) coverCorner(10.dp) else 20.dp),
-            if (round) Icons.Rounded.Person else Icons.Rounded.MusicNote,
+            if (round) Icons.Rounded.Person else if (item.kind == MusicItem.Kind.PODCAST) Icons.Rounded.Mic else Icons.Rounded.MusicNote,
         )
         Spacer(Modifier.height(8.dp))
         Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium)

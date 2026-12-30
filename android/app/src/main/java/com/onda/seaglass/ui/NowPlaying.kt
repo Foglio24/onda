@@ -67,6 +67,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Share
@@ -348,7 +349,8 @@ private fun ClassicPlayerPage(
 ) {
     val scroll = rememberScrollState()
     val inPlayer by Prefs.lyricsInPlayer.flow.collectAsStateWithLifecycle()
-    val peeks = LocalStyle.current == InterfaceStyle.CLASSIC && !inPlayer
+    val episode = track.isPodcastEpisode
+    val peeks = LocalStyle.current == InterfaceStyle.CLASSIC && !inPlayer && !episode
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // The card's 74 points include a thin gesture bar, not three buttons.
         val page = maxHeight - if (peeks) 74.dp + PageGap + (foot - 34.dp).coerceAtLeast(0.dp) else foot
@@ -387,9 +389,9 @@ private fun ClassicPlayerPage(
                     Controls(track, position, state, Panel.ARTWORK, lyrics, onPanel = onPanel)
                 }
             }
-            LyricsPreviewCard(lyrics, position) { onPanel(Panel.LYRICS) }
+            if (!episode) LyricsPreviewCard(lyrics, position) { onPanel(Panel.LYRICS) }
             UpNextCard(state.upNext) { onPanel(Panel.QUEUE) }
-            SongCards(track)
+            if (!episode) SongCards(track)
             Spacer(Modifier.height(6.dp + foot))
         }
     }
@@ -511,7 +513,7 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
                 dismiss()
                 app.openRoom()
             })
-            MenuItem(Icons.Rounded.Lyrics, tr("Fonte del testo"), {
+            if (!track.isPodcastEpisode) MenuItem(Icons.Rounded.Lyrics, tr("Fonte del testo"), {
                 dismiss()
                 lyrics.openSources()
             })
@@ -525,7 +527,7 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
                 dismiss()
                 equalizerSheet = true
             })
-            MenuItem(Icons.Rounded.Mic, tr("Karaoke AI"), {
+            if (!track.isPodcastEpisode) MenuItem(Icons.Rounded.Mic, tr("Karaoke AI"), {
                 dismiss()
                 if (openKaraoke()) karaokeDialog = true
             })
@@ -587,6 +589,8 @@ private fun TranslateButton(lyrics: PlayerLyrics) {
 /** What goes beside the title: over Seaglass's lyrics their translation (the heart stays in "···"), else the heart. */
 @Composable
 private fun TitleButton(track: Track, panel: Panel, lyrics: PlayerLyrics) {
+    // (An episode is kept by following its podcast.)
+    if (track.isPodcastEpisode) return
     if (LocalStyle.current != InterfaceStyle.SEAGLASS || panel != Panel.LYRICS) LikeButton(track)
     else if (lyrics.lines.any { it.isNotBlank() }) TranslateButton(lyrics)
 }
@@ -641,7 +645,7 @@ private fun PanelContent(
                 // keeps its size from one song to the next.
                 if (inPlayer) PlayerLyricLines(lyrics.lyrics, position, onOpenLyrics, Modifier.padding(top = 16.dp))
             }
-            Panel.LYRICS -> LyricsPanel(lyrics, position)
+            Panel.LYRICS -> if (track.isPodcastEpisode) EpisodeNotes(track, position) else LyricsPanel(lyrics, position)
             Panel.QUEUE -> QueuePanel(state)
         }
     }
@@ -660,9 +664,10 @@ private fun Controls(
 ) {
     val app = LocalApp.current
     val seaglass = LocalStyle.current == InterfaceStyle.SEAGLASS
+    val episode = track.isPodcastEpisode
 
     // Seaglass's says it between the times.
-    if (!seaglass) KaraokeBadge(Modifier.padding(bottom = 10.dp))
+    if (!seaglass && !episode) KaraokeBadge(Modifier.padding(bottom = 10.dp))
     if (title) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             Text(
@@ -671,7 +676,10 @@ private fun Controls(
             )
             Text(
                 track.artist, fontSize = 17.sp, color = Ink.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clickable { track.artistId?.let { app.open("artist/$it") } ?: app.showMenu(track) },
+                modifier = Modifier.clickable {
+                    val page = if (episode) track.podcastId?.ifEmpty { null }?.let { "podcast/$it" } else track.artistId?.let { "artist/$it" }
+                    if (page != null) app.open(page) else app.showMenu(track)
+                },
             )
         }
         TitleButton(track, panel, lyrics)
@@ -681,7 +689,9 @@ private fun Controls(
         Scrubber(position, state.durationMs, track.videoId)
         Spacer(Modifier.height(12.dp))
         // Seaglass's: back, play and forward alone; the rest is in the capsule under them.
-        if (seaglass) {
+        if (episode) {
+            EpisodeControls(state.isPlaying, state.isBuffering && state.isPlaying)
+        } else if (seaglass) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = PlayerController::previous, modifier = Modifier.size(64.dp)) {
                     Icon(Icons.Rounded.FastRewind, tr("Brano precedente"), modifier = Modifier.size(46.dp))
@@ -720,8 +730,13 @@ private fun Controls(
             OutputButton(showName = true, Modifier.weight(1f, fill = false))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Side by side there is no card under the player: the lyrics have their button.
-                if (wide) FlatBarButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
-                TempoButton(track)
+                if (episode) {
+                    FlatBarButton(Icons.AutoMirrored.Rounded.ListAlt, tr("Capitoli"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
+                    SpeedButton()
+                } else {
+                    if (wide) FlatBarButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
+                    TempoButton(track)
+                }
                 if (!com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)) {
                     val context = androidx.compose.ui.platform.LocalContext.current
                     FlatBarButton(Icons.Rounded.Share, tr("Condividi"), false) { shareTrack(context, track) }
@@ -734,11 +749,16 @@ private fun Controls(
         Spacer(Modifier.height(18.dp))
         PlayerChrome(Modifier.fillMaxWidth().height(60.dp), corner = 30.dp) {
             Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                PanelButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
-                PanelButton(Icons.Rounded.Shuffle, tr("Casuale"), state.shuffle, PlayerController::toggleShuffle)
-                TempoButton(track)
+                if (episode) {
+                    PanelButton(Icons.AutoMirrored.Rounded.ListAlt, tr("Capitoli"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
+                    SpeedButton()
+                } else {
+                    PanelButton(Icons.Rounded.Lyrics, tr("Testi"), panel == Panel.LYRICS) { onPanel(Panel.LYRICS) }
+                    PanelButton(Icons.Rounded.Shuffle, tr("Casuale"), state.shuffle, PlayerController::toggleShuffle)
+                    TempoButton(track)
+                }
                 OutputButton(showName = false)
-                PanelButton(
+                if (!episode) PanelButton(
                     if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, tr("Ripeti"),
                     state.repeatMode != Player.REPEAT_MODE_OFF, PlayerController::cycleRepeat,
                 )
@@ -936,7 +956,8 @@ internal fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
     val format = if (there != null) tr("In ascolto su %@", there.name) else remember(videoId, duration) { Streams.current(videoId)?.label }
     // In Seaglass's style also the sleep timer and what the karaoke is doing, in the format's place.
     val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
-    val karaoke = karaokeNote()
+    val episode = PlayerController.state.collectAsStateWithLifecycle().value.current?.isPodcastEpisode == true
+    val karaoke = karaokeNote().takeUnless { episode }
     val label = if (LocalStyle.current == InterfaceStyle.SEAGLASS && (timer != null || karaoke != null)) {
         listOfNotNull(timer?.let { "☾ " + timerLabel(it) }, karaoke).joinToString(" · ")
     } else {

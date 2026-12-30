@@ -1,6 +1,7 @@
 package com.onda.seaglass.ui
 
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.ArrowDownward
 import com.onda.seaglass.data.InterfaceStyle
@@ -242,6 +243,7 @@ private fun SeaglassLibrary(
     val wide = isRegularWidth()
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val active = downloads.values.filter { it.isActive }
+    val podcasts by com.onda.seaglass.data.PodcastLibrary.state.collectAsStateWithLifecycle()
     val entries = if (smart) {
         SmartCollection.entries.map { kind ->
             LibraryEntry("smart" + kind.key, kind.title, count(kind.tracks(liked, history, downloads, events).size), { app.open("smart/${kind.key}") }) {
@@ -294,9 +296,10 @@ private fun SeaglassLibrary(
                 },
                 { LibraryTile(tr("Cronologia"), count(history.size), Icons.Rounded.Schedule, SystemColors.orange, it) { app.open("history") } },
                 { LibraryTile(tr("File locali"), local?.let(::count).orEmpty(), Icons.Rounded.PhoneAndroid, SystemColors.teal, it) { app.open("device-music") } },
+                { LibraryTile(tr("Podcast"), tr("%lld seguiti", podcasts.followed.size), Icons.Rounded.Mic, SystemColors.purple, it) { app.open("podcasts") } },
             )
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                tiles.chunked(if (wide) 4 else 2).forEach { row ->
+                tiles.chunked(if (wide) 5 else 2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { row.forEach { it(Modifier.weight(1f)) } }
                 }
             }
@@ -326,7 +329,7 @@ private fun SeaglassLibrary(
     deleting?.let { playlist -> DeletePlaylistDialog(playlist, onDismiss = { deleting = null }) { Library.deletePlaylist(playlist.id) } }
 }
 
-/** One of the four tiles of glass at the top of Seaglass's library; a ring in the symbol's place while it works. */
+/** One of the tiles of glass at the top of Seaglass's library; a ring in the symbol's place while it works. */
 @Composable
 private fun LibraryTile(title: String, detail: String, icon: ImageVector, tint: Color, modifier: Modifier, progress: Float? = null, onClick: () -> Unit) {
     GlassSurface(modifier.pressable(onClick = onClick), corner = 26.dp) {
@@ -407,6 +410,7 @@ private fun FlatLibrary(
     val likedTint = if (onda) OndaColors.violet else Color(0.45f, 0.20f, 0.85f)
     val corner = RoundedCornerShape(if (onda) 18.dp else 8.dp)
     val local by com.onda.seaglass.data.LocalMusic.tracks.collectAsStateWithLifecycle()
+    val podcasts by com.onda.seaglass.data.PodcastLibrary.state.collectAsStateWithLifecycle()
     // Onda's grid is the playlists' alone; the rest is in its list.
     val everything = !playlistsOnly && !(onda && grid)
     val entries = buildList {
@@ -422,6 +426,7 @@ private fun FlatLibrary(
             collection("downloads", tr("Download"), count(downloads.values.count { it.isComplete }), "downloads", Icons.Rounded.DownloadForOffline, SystemColors.blue)
             collection("history", tr("Cronologia"), count(history.size), "history", Icons.Rounded.Schedule, SystemColors.orange)
             collection("local", tr("File locali"), count(local.size), "device-music", Icons.Rounded.PhoneAndroid, SystemColors.green)
+            collection("podcasts", tr("Podcast"), tr("%lld seguiti", podcasts.followed.size), "podcasts", Icons.Rounded.Mic, SystemColors.purple)
             SmartCollection.entries.forEach { kind ->
                 val songs = kind.tracks(liked, history, downloads, events).size
                 collection(

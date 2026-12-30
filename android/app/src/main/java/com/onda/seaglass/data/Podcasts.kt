@@ -4,6 +4,7 @@ import com.onda.seaglass.core.J
 import com.onda.seaglass.core.jsonOf
 import com.onda.seaglass.model.Track
 import org.json.JSONObject
+import kotlin.math.roundToInt
 
 /** A podcast on YouTube Music, opened from its "MPSP…" page. The iPhone's (Podcast.swift); this file is the same on Android and Windows. */
 data class PodcastShow(
@@ -181,7 +182,7 @@ object Podcasts {
         val show = PodcastShow(id, title, J.text(header.opt("straplineTextOne")).orEmpty(), artwork)
         val about = J.text(J.value(J.first("musicDescriptionShelfRenderer", header), "description"))
         val shelf = J.first("musicShelfRenderer", json.opt("contents"))
-        return PodcastPage(show, about, episodes(J.objects(shelf, "contents"), show), nextToken(shelf))
+        return PodcastPage(show, about, episodes(J.objects(shelf, "contents"), show).distinctBy { it.videoId }, nextToken(shelf))
     }
 
     fun parseMore(show: PodcastShow, json: JSONObject): Pair<List<PodcastEpisode>, String?> {
@@ -241,6 +242,12 @@ object Podcasts {
         return PodcastEpisode(
             videoId, title, show.title, show.id, parts.lastOrNull(), length, J.text(row.opt("description")), thumbnail(row, "thumbnail"), show.artworkUrl,
         )
+    }
+
+    /** "34 min", "1 h 5 min": how long an episode is, or how much of it is left. */
+    fun lengthText(seconds: Double): String {
+        val minutes = (seconds / 60).roundToInt().coerceAtLeast(1)
+        return if (minutes < 60) "$minutes min" else listOfNotNull("${minutes / 60} h", (minutes % 60).takeIf { it > 0 }?.let { "$it min" }).joinToString(" ")
     }
 
     private val lengthPart = Regex("""(\d+)\s*([^\d\s•]+)""")

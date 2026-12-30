@@ -90,7 +90,7 @@ fun <T> rememberLoad(key: Any, load: suspend () -> T): Pair<Load<T>, () -> Unit>
 
 /** Onda's pages: the list with the way back over it. */
 @Composable
-private fun <T> PageContent(load: Load<T>, retry: () -> Unit, unavailable: String, content: LazyListScope.(T) -> Unit) {
+internal fun <T> PageContent(load: Load<T>, retry: () -> Unit, unavailable: String, content: LazyListScope.(T) -> Unit) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBottomPadding.current)) {
@@ -116,7 +116,7 @@ private fun <T> LazyListScope.pageItems(
  * read, then its [head] over its [cover]'s colours and its [content].
  */
 @Composable
-private fun <T> LoadedCoverPage(
+internal fun <T> LoadedCoverPage(
     load: Load<T>,
     retry: () -> Unit,
     unavailable: String,
@@ -166,7 +166,7 @@ fun PillButton(
 
 /** A centred header: artwork, title and the lines below it (albums and playlists). */
 @Composable
-private fun CenteredHeader(artwork: String?, title: String, lines: List<String>, onLineClick: ((Int) -> Unit)? = null) {
+internal fun CenteredHeader(artwork: String?, title: String, lines: List<String>, onLineClick: ((Int) -> Unit)? = null) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(
         Modifier.fillMaxWidth().padding(top = top + 56.dp, start = 24.dp, end = 24.dp),
@@ -255,7 +255,7 @@ private fun LazyListScope.artistContent(page: ArtistPage, app: AppActions) {
         }
     }
     page.shelves.forEach { shelf ->
-        val items = shelf.items.filter { it.kind != MusicItem.Kind.PODCAST }
+        val items = shelf.items
         if (items.isNotEmpty()) item(key = "shelf" + shelf.title) {
             ItemShelf(shelf.title, items, cardWidth = if (items.all { it.kind == MusicItem.Kind.ARTIST }) 120.dp else 150.dp)
         }

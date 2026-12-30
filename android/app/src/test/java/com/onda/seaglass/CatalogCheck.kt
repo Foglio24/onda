@@ -6,6 +6,7 @@ import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Lyrics
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.NoStreamException
+import com.onda.seaglass.data.Podcasts
 import com.onda.seaglass.data.Streams
 import com.onda.seaglass.model.MusicItem
 import kotlinx.coroutines.runBlocking
@@ -35,6 +36,22 @@ class CatalogCheck {
             }
         }
         throw last!!
+    }
+
+    /** Podcasts: suggestions, search, a show's page with its older episodes. */
+    @Test
+    fun podcasts() = runBlocking {
+        // (The Home's suggestions depend on the place and the visitor: their absence isn't a failure.)
+        println("Podcast shelves: ${retrying { Podcasts.shelves() }.map { "${it.title} (${it.shows.size})" }}")
+        val shows = retrying { Podcasts.searchShows("BBC") }
+        println("Shows: ${shows.take(3).map { "${it.title} – ${it.author} ${it.id}" }}")
+        assertTrue("no podcasts", shows.isNotEmpty())
+        assertTrue("no episodes", retrying { Podcasts.searchEpisodes("BBC") }.isNotEmpty())
+        val page = retrying { Podcasts.page(shows.first().id) }
+        println("${page.show.title}: ${page.episodes.size} episodes, first ${page.episodes.firstOrNull()}")
+        assertTrue(page.show.title.isNotEmpty() && page.episodes.isNotEmpty())
+        assertEquals("an episode twice", page.episodes.size, page.episodes.distinctBy { it.videoId }.size)
+        if (page.continuation != null) assertTrue("no older episodes", retrying { Podcasts.more(page) }.episodes.size > page.episodes.size)
     }
 
     @Test

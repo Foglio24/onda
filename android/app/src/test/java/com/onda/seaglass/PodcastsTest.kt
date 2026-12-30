@@ -100,6 +100,11 @@ class PodcastsTest {
     }
 
     @Test
+    fun lengthsAsTheListsSayThem() {
+        assertEquals(listOf("1 min", "34 min", "1 h", "2 h 43 min"), listOf(20.0, 34 * 60.0, 3600.0, 2 * 3600.0 + 43 * 60).map(Podcasts::lengthText))
+    }
+
+    @Test
     fun whatWasKnownOfAnEpisodeStays() {
         val full = episode("a", 600.0).copy(notes = "0:00 A\n1:00 B\n2:00 C", showArtworkUrl = "https://i/show.jpg")
         val state = PodcastShelfState().played(full).played(episode("b")).played(PodcastEpisode("a", "Puntata a", show.title))

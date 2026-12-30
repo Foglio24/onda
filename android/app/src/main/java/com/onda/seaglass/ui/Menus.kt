@@ -3,6 +3,7 @@ package com.onda.seaglass.ui
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,21 +16,27 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.VoiceOverOff
 import androidx.compose.material.icons.rounded.Share
@@ -60,11 +67,12 @@ import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.PodcastEpisode
+import com.onda.seaglass.data.PodcastLibrary
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlayerController
 
 /** Every action on a song, as the iPhone app's "···" menu. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrackMenu(
     track: Track,
@@ -76,11 +84,77 @@ fun TrackMenu(
     /** The player's own items (the sleep timer, the equalizer…), under the song's; given the menu's dismiss. */
     extra: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
+    if (track.isPodcastEpisode) {
+        rememberEpisode(track)?.let { EpisodeMenu(it, onDismiss, onShare, extra = extra) }
+        return
+    }
     val app = LocalApp.current
     val liked by Library.liked.collectAsStateWithLifecycle()
     val isLiked = liked.any { it.videoId == track.videoId }
     val downloads by Downloads.items.collectAsStateWithLifecycle()
     val download = downloads[track.videoId]
+    SongSheet(track, onDismiss) {
+        fun act(action: () -> Unit): () -> Unit = {
+            action()
+            onDismiss()
+        }
+        MenuItem(Icons.AutoMirrored.Rounded.PlaylistPlay, tr("Riproduci dopo"), act {
+            PlayerController.playNext(track)
+            app.toast(tr("In coda"))
+        })
+        MenuItem(Icons.AutoMirrored.Rounded.QueueMusic, tr("Aggiungi in coda"), act {
+            PlayerController.addToQueue(track)
+            app.toast(tr("Aggiunto alla coda"))
+        })
+        // The phone's own songs aren't on YouTube: no radio, download, artist page, details or link.
+        val youTube = !com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)
+        if (youTube) MenuItem(Icons.Rounded.Radio, tr("Avvia radio"), act { PlayerController.playRadio(track) })
+        MenuItem(
+            if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            tr(if (isLiked) "Togli dai preferiti" else "Aggiungi ai preferiti"),
+            act {
+                Library.toggleLike(track)
+                if (!isLiked) app.toast(tr("Aggiunto ai preferiti"))
+            },
+        )
+        MenuItem(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Aggiungi a playlist…"), act { app.addToPlaylist(track) })
+        if (youTube) {
+            when {
+                download?.isComplete == true -> MenuItem(Icons.Rounded.DeleteOutline, tr("Rimuovi download"), act { Downloads.remove(track) })
+                download?.isActive == true -> MenuItem(Icons.Rounded.Close, tr("Annulla download"), act { Downloads.remove(track) })
+                else -> MenuItem(Icons.Rounded.Download, tr("Scarica"), act { Downloads.download(listOf(track)) })
+            }
+            MenuItem(Icons.Rounded.Person, tr("Vai all'artista"), act { onArtist(track) })
+            val artist = track.primaryArtist
+            if (artist.isNotBlank()) {
+                val hidden = HiddenArtists.isHidden(artist)
+                MenuItem(
+                    if (hidden) Icons.Rounded.RecordVoiceOver else Icons.Rounded.VoiceOverOff,
+                    if (hidden) tr("Consigliami di nuovo %@", artist) else tr("Non consigliarmi più %@", artist),
+                    act {
+                        if (hidden) HiddenArtists.show(artist) else HiddenArtists.hide(artist)
+                        app.toast(if (hidden) tr("%@ può tornare in radio e consigli.", artist) else tr("%@ non comparirà più in radio e consigli.", artist))
+                    },
+                )
+            }
+            track.albumId?.let { albumId -> MenuItem(Icons.Rounded.Album, tr("Vai all'album"), act { app.open("album/$albumId") }) }
+            MenuItem(Icons.Rounded.Info, tr("Informazioni sul brano"), act { SongInfo.open(app, track) })
+            MenuItem(Icons.Rounded.Share, tr("Condividi"), act { onShare(track) })
+        }
+        if (playlistId != null && playlistIndex != null) {
+            MenuItem(Icons.Rounded.Delete, tr("Rimuovi"), act { Library.removeTrack(playlistIndex, playlistId) }, Destructive)
+        }
+        if (extra != null) {
+            HorizontalDivider(color = LocalPalette.current.separator)
+            extra(onDismiss)
+        }
+    }
+}
+
+/** The sheet of a song's menu: its cover and name over the [items]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SongSheet(track: Track, onDismiss: () -> Unit, items: @Composable ColumnScope.() -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -88,7 +162,8 @@ fun TrackMenu(
         containerColor = DialogColor.copy(alpha = 0.97f),
         dragHandle = null,
     ) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 8.dp)) {
+        // (It scrolls: on its side a phone hasn't the height for every item.)
+        Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 8.dp)) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Artwork(track.mediumArtwork, Modifier.size(56.dp), RoundedCornerShape(8.dp))
                 Spacer(Modifier.width(14.dp))
@@ -98,60 +173,62 @@ fun TrackMenu(
                 }
             }
             HorizontalDivider(color = LocalPalette.current.separator)
-            fun act(action: () -> Unit): () -> Unit = {
-                action()
-                onDismiss()
-            }
-            MenuItem(Icons.AutoMirrored.Rounded.PlaylistPlay, tr("Riproduci dopo"), act {
-                PlayerController.playNext(track)
-                app.toast(tr("In coda"))
-            })
-            MenuItem(Icons.AutoMirrored.Rounded.QueueMusic, tr("Aggiungi in coda"), act {
-                PlayerController.addToQueue(track)
-                app.toast(tr("Aggiunto alla coda"))
-            })
-            // The phone's own songs aren't on YouTube: no radio, download, artist page, details or link.
-            val youTube = !com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)
-            if (youTube) MenuItem(Icons.Rounded.Radio, tr("Avvia radio"), act { PlayerController.playRadio(track) })
-            MenuItem(
-                if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                tr(if (isLiked) "Togli dai preferiti" else "Aggiungi ai preferiti"),
-                act {
-                    Library.toggleLike(track)
-                    if (!isLiked) app.toast(tr("Aggiunto ai preferiti"))
-                },
-            )
-            MenuItem(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Aggiungi a playlist…"), act { app.addToPlaylist(track) })
-            if (youTube) {
-                when {
-                    download?.isComplete == true -> MenuItem(Icons.Rounded.DeleteOutline, tr("Rimuovi download"), act { Downloads.remove(track) })
-                    download?.isActive == true -> MenuItem(Icons.Rounded.Close, tr("Annulla download"), act { Downloads.remove(track) })
-                    else -> MenuItem(Icons.Rounded.Download, tr("Scarica"), act { Downloads.download(listOf(track)) })
-                }
-                MenuItem(Icons.Rounded.Person, tr("Vai all'artista"), act { onArtist(track) })
-                val artist = track.primaryArtist
-                if (artist.isNotBlank()) {
-                    val hidden = HiddenArtists.isHidden(artist)
-                    MenuItem(
-                        if (hidden) Icons.Rounded.RecordVoiceOver else Icons.Rounded.VoiceOverOff,
-                        if (hidden) tr("Consigliami di nuovo %@", artist) else tr("Non consigliarmi più %@", artist),
-                        act {
-                            if (hidden) HiddenArtists.show(artist) else HiddenArtists.hide(artist)
-                            app.toast(if (hidden) tr("%@ può tornare in radio e consigli.", artist) else tr("%@ non comparirà più in radio e consigli.", artist))
-                        },
-                    )
-                }
-                track.albumId?.let { albumId -> MenuItem(Icons.Rounded.Album, tr("Vai all'album"), act { app.open("album/$albumId") }) }
-                MenuItem(Icons.Rounded.Info, tr("Informazioni sul brano"), act { SongInfo.open(app, track) })
-                MenuItem(Icons.Rounded.Share, tr("Condividi"), act { onShare(track) })
-            }
-            if (playlistId != null && playlistIndex != null) {
-                MenuItem(Icons.Rounded.Delete, tr("Rimuovi"), act { Library.removeTrack(playlistIndex, playlistId) }, Destructive)
-            }
-            if (extra != null) {
-                HorizontalDivider(color = LocalPalette.current.separator)
-                extra(onDismiss)
-            }
+            items()
+        }
+    }
+}
+
+/** An episode's menu: the queue, played or not, its podcast ([linksShow]: not on that page itself), the download and the link. */
+@Composable
+internal fun EpisodeMenu(
+    episode: PodcastEpisode,
+    onDismiss: () -> Unit,
+    onShare: (Track) -> Unit,
+    linksShow: Boolean = true,
+    /** The player's own items, as in [TrackMenu]. */
+    extra: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+) {
+    val app = LocalApp.current
+    val library by PodcastLibrary.state.collectAsStateWithLifecycle()
+    val download = Downloads.items.collectAsStateWithLifecycle().value[episode.videoId]
+    val track = episode.track.copy(duration = library.progress[episode.videoId]?.length)
+    SongSheet(track, onDismiss) {
+        fun act(action: () -> Unit): () -> Unit = {
+            action()
+            onDismiss()
+        }
+        // Not for the one in the player.
+        if (extra == null) {
+            MenuItem(Icons.Rounded.PlayArrow, tr(if (library.startTime(episode.videoId) != null) "Continua" else "Riproduci"), act { PlayerController.playEpisode(episode) })
+        }
+        MenuItem(Icons.AutoMirrored.Rounded.PlaylistPlay, tr("Riproduci dopo"), act {
+            PodcastLibrary.played(episode)
+            PlayerController.playNext(track)
+            app.toast(tr("In coda"))
+        })
+        MenuItem(Icons.AutoMirrored.Rounded.QueueMusic, tr("Aggiungi in coda"), act {
+            PodcastLibrary.played(episode)
+            PlayerController.addToQueue(track)
+            app.toast(tr("Aggiunto alla coda"))
+        })
+        val finished = library.isFinished(episode.videoId)
+        MenuItem(
+            if (finished) Icons.Rounded.RadioButtonUnchecked else Icons.Rounded.CheckCircleOutline,
+            tr(if (finished) "Segna come non riprodotta" else "Segna come riprodotta"),
+            act { PodcastLibrary.setFinished(episode.videoId, !finished) },
+        )
+        episode.showId?.takeIf { linksShow && it.isNotEmpty() }?.let { show ->
+            MenuItem(Icons.Rounded.Mic, tr("Vai al podcast"), act { app.open("podcast/$show") })
+        }
+        when {
+            download?.isComplete == true -> MenuItem(Icons.Rounded.DeleteOutline, tr("Rimuovi download"), act { Downloads.remove(track) })
+            download?.isActive == true -> MenuItem(Icons.Rounded.Close, tr("Annulla download"), act { Downloads.remove(track) })
+            else -> MenuItem(Icons.Rounded.Download, tr("Scarica"), act { Downloads.download(listOf(track)) })
+        }
+        MenuItem(Icons.Rounded.Share, tr("Condividi"), act { onShare(track) })
+        if (extra != null) {
+            HorizontalDivider(color = LocalPalette.current.separator)
+            extra(onDismiss)
         }
     }
 }

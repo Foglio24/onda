@@ -252,7 +252,9 @@ fun SearchScreen() {
 
 /** The flat styles' search field: light, with dark text in both modes, and "Annulla" beside it while it's in use. */
 @Composable
-private fun FlatSearchField(text: String, onChange: (String) -> Unit, onSearch: () -> Unit, onCancel: () -> Unit) {
+internal fun FlatSearchField(
+    text: String, onChange: (String) -> Unit, onSearch: () -> Unit, placeholder: String = tr("Cosa vuoi ascoltare?"), onCancel: () -> Unit,
+) {
     val palette = LocalPalette.current
     val corner = if (LocalStyle.current == com.onda.seaglass.data.InterfaceStyle.ONDA) 12.dp else 8.dp
     Row(
@@ -276,7 +278,7 @@ private fun FlatSearchField(text: String, onChange: (String) -> Unit, onSearch: 
                 keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                 modifier = Modifier.weight(1f),
                 decorationBox = { field ->
-                    if (text.isEmpty()) Text(tr("Cosa vuoi ascoltare?"), color = Color.Black.copy(alpha = 0.5f), fontSize = 17.sp, maxLines = 1)
+                    if (text.isEmpty()) Text(placeholder, color = Color.Black.copy(alpha = 0.5f), fontSize = 17.sp, maxLines = 1)
                     field()
                 },
             )
@@ -291,7 +293,9 @@ private fun FlatSearchField(text: String, onChange: (String) -> Unit, onSearch: 
 }
 
 @Composable
-private fun SearchField(text: String, onChange: (String) -> Unit, onSearch: () -> Unit, onClear: () -> Unit) {
+internal fun SearchField(
+    text: String, onChange: (String) -> Unit, onSearch: () -> Unit, placeholder: String = tr("Brani, playlist e artisti"), onClear: () -> Unit,
+) {
     GlassSurface(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().height(52.dp), corner = 26.dp) {
         Row(Modifier.fillMaxSize().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Search, null, tint = Secondary)
@@ -306,7 +310,7 @@ private fun SearchField(text: String, onChange: (String) -> Unit, onSearch: () -
                 keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                 modifier = Modifier.weight(1f),
                 decorationBox = { field ->
-                    if (text.isEmpty()) Text(tr("Brani, playlist e artisti"), color = Secondary, fontSize = 17.sp)
+                    if (text.isEmpty()) Text(placeholder, color = Secondary, fontSize = 17.sp)
                     field()
                 },
             )
