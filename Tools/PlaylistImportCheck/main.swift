@@ -423,6 +423,40 @@ func songLinkChecks() {
 }
 songLinkChecks()
 
+// MARK: Playlists written to a file (PlaylistExport), and read back
+
+func exportChecks() {
+    let cover = URL(string: "https://lh3.googleusercontent.com/abc=w120-h120")!
+    let first = Track(videoId: "dQw4w9WgXcQ", title: "One, \"Two\"", artists: ["Tyler, The Creator", "Kali Uchis"], album: "A\nB", duration: 213.5, artworkURL: cover)
+    let second = song("Città 日本", "Björk", video: "abcdefghi_-")
+    let own = song("Registrazione", "Io", video: "local-0123456789abcdef")
+    let unresolved = song("Senza video", "Qualcuno")
+    let tracks = [first, second, own, unresolved]
+
+    let file = PlaylistExport.csv(tracks)
+    let read = try? PlaylistImportFile.read(file, fileName: "Estate 2026.csv")
+    let rows = read?.first?.rows.map(\.track) ?? []
+    expect(read?.count == 1 && read?.first?.name == "Estate 2026" && rows.count == 4, "an exported playlist is read back, by its file's name")
+    expect(rows.first == first, "a song comes back the same: recording, artists with a comma, album, length and picture")
+    expect(rows.count == 4 && rows[1].videoId == second.videoId && rows[1].title == second.title && rows[1].duration == nil, "other alphabets and a missing length too")
+    expect(rows.count == 4 && rows[2].videoId == nil && rows[2].title == own.title && rows[3].videoId == nil, "a song of the device is only its name")
+    expect(!String(decoding: file, as: UTF8.self).contains("local-"), "whose ID stays on the device")
+
+    let library = PlaylistExport.library(liked: [second], likedName: "Preferiti", playlists: [
+        Playlist(id: UUID(), name: "Estate", tracks: tracks, createdAt: .now), Playlist(id: UUID(), name: "Vuota", tracks: [], createdAt: .now)])
+    let lists = (try? PlaylistImportFile.read(library, fileName: "Seaglass.json")) ?? []
+    expect(lists.map(\.name) == ["Preferiti", "Estate", "Vuota"] && lists.map(\.rows.count) == [1, 4, 0], "the whole library, the favourites first")
+    expect(lists.count == 3 && lists[1].rows.first?.track == first && lists[0].rows.first?.track == second, "with the very same songs")
+
+    let foreign = "Track Name,Artist Name(s),YouTube ID,Cover\r\nX,Y,../../../etc,http://evil.example/a.png\r\nZ,Y,dQw4w9WgXcQ,https://evil.example/ytimg.com\r\n"
+    let odd = (try? PlaylistImportFile.read(Data(foreign.utf8), fileName: "x.csv"))?.first?.rows.map(\.track) ?? []
+    expect(odd.count == 2 && odd[0].videoId == nil && odd[1].videoId == "dQw4w9WgXcQ" && odd.allSatisfy { $0.artworkURL == nil },
+           "a file made by someone else can't bring another ID or another server's picture")
+    expect(PlaylistExport.fileName("AC/DC: \"live\"?") == "AC-DC- -live--" && PlaylistExport.fileName(" .. ") == "Playlist"
+           && PlaylistExport.fileName("Estate 2026") == "Estate 2026", "a playlist's name becomes a file's")
+}
+exportChecks()
+
 
 print(failures == 0 ? "PlaylistImportCheck: all checks passed" : "PlaylistImportCheck: \(failures) failed")
 if failures > 0 { exit(1) }

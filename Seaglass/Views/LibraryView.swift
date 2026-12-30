@@ -37,6 +37,7 @@ struct LibraryView: View {
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
     @State private var showFilePlaylists = false
+    @State private var exported: ExportedFile?
     @State private var filePlaylists: [PlaylistImportSource] = []
     /// Classic library filter chip (nil = everything).
     @State private var filter: LibraryFilter?
@@ -114,7 +115,8 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            page
+            // Apart from the import's own file panel, below: a view has one of them.
+            page.exports($exported)
             // Opened directly only by the CI screenshots (see `LaunchScene`).
             .navigationDestination(isPresented: $showDownloads) { DownloadsView() }
             .navigationDestination(isPresented: $showHistory) { TrackCollectionView(collection: .history) }
@@ -254,6 +256,12 @@ struct LibraryView: View {
             }
             Button { showImportFile = true } label: {
                 Label("Importa playlist da file", systemImage: "doc.badge.plus")
+            }
+            if !library.playlists.isEmpty || !library.liked.isEmpty {
+                Divider()
+                Button { exported = .library(library) } label: {
+                    Label("Esporta la libreria in un file", systemImage: "doc.badge.arrow.up")
+                }
             }
         } label: {
             Image(systemName: "plus")

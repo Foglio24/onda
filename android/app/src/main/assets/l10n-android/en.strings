@@ -108,3 +108,5 @@
 "Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "Do you sign in to Spotify with Google, Apple or Facebook? Create a password on spotify.com with “Forgot password”, using that account's email, then come back here.";
 "Transizione saltata (%@)" = "Transition skipped (%@)";
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "Spotify's page doesn't open (%@). Check your connection and try again.";
+"File salvato." = "File saved.";
+"Impossibile salvare il file." = "The file couldn’t be saved.";

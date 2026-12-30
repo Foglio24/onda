@@ -17,7 +17,7 @@ faster "$folder/ImportSearch.swift" rest 2
 faster "$folder/ImportResume.swift" pause 1
 swiftc -Onone -swift-version 5 -target "$(uname -m)-apple-macosx14.0" \
   Seaglass/Models/Track.swift Seaglass/Models/Playlist.swift Seaglass/Models/PlaylistImportReport.swift Seaglass/Models/SpotifyLink.swift Seaglass/Services/SpotifyLinkSync.swift \
-  Seaglass/Services/JSON.swift Seaglass/Services/InnerTube.swift Seaglass/Services/PlaylistImportFile.swift "$folder/ImportSearch.swift" \
+  Seaglass/Services/JSON.swift Seaglass/Services/InnerTube.swift Seaglass/Services/PlaylistImportFile.swift Seaglass/Services/PlaylistExport.swift Seaglass/Services/SongLink.swift "$folder/ImportSearch.swift" \
   Seaglass/Services/SpotifyWeb.swift Seaglass/Services/SpotifySync.swift "$folder/ImportResume.swift" Seaglass/Services/PlaylistImporter.swift \
   Tools/SpotifySyncCheck/App.swift Tools/SpotifySyncCheck/main.swift -o "$folder/check"
 "$folder/check"

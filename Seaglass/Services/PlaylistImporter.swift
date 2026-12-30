@@ -189,6 +189,8 @@ final class PlaylistImporter: ObservableObject {
         if keepsAwake { UIApplication.shared.isIdleTimerDisabled = true }
         let known = ImportKnownSongs(Library.shared.playlists.flatMap(\.tracks) + Library.shared.liked)
         return await ImportSearch.run(rows, lookUp: { wanted in
+            // A file Seaglass wrote says which recording it is.
+            if wanted.videoId != nil { return wanted }
             if let song = known.match(wanted) { return song }
             return try await InnerTube.shared.bestImportMatch(for: wanted)
         }) { done in

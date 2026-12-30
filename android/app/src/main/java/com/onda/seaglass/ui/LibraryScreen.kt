@@ -55,6 +55,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -94,6 +95,7 @@ import com.onda.seaglass.account.PremiumFeature
 import com.onda.seaglass.core.Sharing
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.PlaylistExport
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlayerController
 
@@ -152,6 +154,7 @@ fun LibraryScreen() {
 @Composable
 private fun AddMenu(onCreate: () -> Unit, onImport: () -> Unit, onImportYouTube: (() -> Unit)?) {
     val app = LocalApp.current
+    val export = rememberFileExport("application/json")
     var menu by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.Add, tr("Nuova playlist")) }
@@ -176,6 +179,15 @@ private fun AddMenu(onCreate: () -> Unit, onImport: () -> Unit, onImportYouTube:
                 DropdownMenuItem(
                     text = { Text(tr("Importa dal tuo account YouTube")) }, leadingIcon = { Icon(Icons.Rounded.VideoLibrary, null) },
                     onClick = { menu = false; open() },
+                )
+            }
+            if (Library.playlists.value.isNotEmpty() || Library.liked.value.isNotEmpty()) {
+                DropdownMenuItem(
+                    text = { Text(tr("Esporta la libreria in un file")) }, leadingIcon = { Icon(Icons.Rounded.FileDownload, null) },
+                    onClick = {
+                        menu = false
+                        export("Seaglass.json") { PlaylistExport.library(Library.liked.value, tr("Preferiti"), Library.playlists.value) }
+                    },
                 )
             }
         }
@@ -679,6 +691,7 @@ fun LocalPlaylistScreen(id: String) {
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val export = rememberFileExport("text/csv")
     if (playlist == null) {
         Message(tr("Playlist eliminata"))
         return
@@ -700,6 +713,13 @@ fun LocalPlaylistScreen(id: String) {
                     DropdownMenuItem(
                         text = { Text(tr("Condividi")) }, leadingIcon = { Icon(Icons.Rounded.Share, null) },
                         onClick = { menu = false; shareText(context, Sharing.playlist(playlist.name, playlist.tracks)) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(tr("Esporta in un file")) }, leadingIcon = { Icon(Icons.Rounded.FileDownload, null) },
+                        onClick = {
+                            menu = false
+                            export(PlaylistExport.fileName(playlist.name) + ".csv") { PlaylistExport.csv(playlist.tracks) }
+                        },
                     )
                 }
                 DropdownMenuItem(

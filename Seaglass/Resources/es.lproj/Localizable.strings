@@ -1344,3 +1344,5 @@
 "Ascolta dal dispositivo di %@" = "Escucha en el dispositivo de %@";
 "Questo è il link di un brano: incollalo in Cerca." = "Es el enlace de una canción: pégalo en Buscar.";
 "Non riesco a leggere il brano di questo link." = "No se puede leer la canción de este enlace.";
+"Esporta in un file" = "Exportar a un archivo";
+"Esporta la libreria in un file" = "Exportar la biblioteca a un archivo";

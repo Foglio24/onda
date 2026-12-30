@@ -37,9 +37,12 @@ enum PlaylistImportFile {
                     let item = value as? [String: Any] ?? [:]
                     let song = item["track"] as? [String: Any] ?? item["localTrack"] as? [String: Any]
                     if let song, let title = clean(song["trackName"] as? String) {
-                        let artist = clean(song["artistName"] as? String) ?? ""
-                        return .init(track: Track(videoId: nil, title: title, artists: [artist],
-                                                  album: clean(song["albumName"] as? String)))
+                        // Seaglass's own file says every artist, the recording and its picture too.
+                        let artists = song["artists"] as? [String] ?? [clean(song["artistName"] as? String) ?? ""]
+                        return .init(track: Track(videoId: PlaylistExport.youTubeID(song["youTubeId"] as? String), title: title,
+                                                  artists: artists, album: clean(song["albumName"] as? String),
+                                                  duration: (song["durationMs"] as? NSNumber).flatMap { $0.doubleValue > 0 ? $0.doubleValue / 1000 : nil },
+                                                  artworkURL: PlaylistExport.picture(song["cover"] as? String)))
                     }
                     if let episode = item["episode"] as? [String: Any],
                        let title = clean(episode["episodeName"] as? String) {
@@ -62,16 +65,19 @@ enum PlaylistImportFile {
             throw PlaylistImportFileError.unsupported
         }
         let album = index(["albumname", "album"]), milliseconds = index(["trackdurationms", "durationms"])
+        // Seaglass's own file (`PlaylistExport`), where a comma belongs to an artist's name.
+        let youTube = index(["youtubeid"]), cover = index(["cover"])
         func field(_ row: [String], _ index: Int?) -> String? {
             guard let index, row.indices.contains(index) else { return nil }
             return clean(row[index])
         }
         let rows = records.dropFirst().enumerated().map { index, row -> PlaylistImportSource.Row in
             guard let name = field(row, title) else { return .init(track: unavailable(index + 1), issue: .unavailable) }
-            let artists = (field(row, artist) ?? "").components(separatedBy: ", ")
+            let artists = (field(row, artist) ?? "").components(separatedBy: youTube == nil ? ", " : ";")
             let duration = field(row, milliseconds).flatMap(Double.init).flatMap { $0 > 0 ? $0 / 1000 : nil }
-            return .init(track: Track(videoId: nil, title: name, artists: artists,
-                                      album: field(row, album), duration: duration))
+            return .init(track: Track(videoId: PlaylistExport.youTubeID(field(row, youTube)), title: name, artists: artists,
+                                      album: field(row, album), duration: duration,
+                                      artworkURL: youTube == nil ? nil : PlaylistExport.picture(field(row, cover))))
         }
         let name = URL(fileURLWithPath: fileName).deletingPathExtension().lastPathComponent
         return [PlaylistImportSource(name: name.isEmpty ? String(localized: "Playlist importata") : name, rows: rows)]

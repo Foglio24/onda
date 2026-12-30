@@ -35,6 +35,7 @@ struct PlaylistDetailView: View {
     @State private var showMix = false
     /// "Ordina per il mix" (see `MixOrderView`).
     @State private var showMixOrder = false
+    @State private var exported: ExportedFile?
     /// "Collega a Spotify" (see `SpotifyImportSheet.linking`).
     @State private var showSpotifyLink = false
     @ObservedObject private var account = AccountService.shared
@@ -205,6 +206,7 @@ struct PlaylistDetailView: View {
                 photoItem = nil
             }
         }
+        .exports($exported)
         .alert("Rinomina playlist", isPresented: $showRename) {
             TextField("Nome", text: $newName)
             Button("Salva") { library.renamePlaylist(playlistID, to: newName) }
@@ -263,6 +265,11 @@ struct PlaylistDetailView: View {
                     showSpotifyLink = true
                 } label: {
                     Label("Collega a Spotify", systemImage: "arrow.triangle.2.circlepath")
+                }
+            }
+            if !playlist.tracks.isEmpty {
+                Button { exported = .playlist(playlist) } label: {
+                    Label("Esporta in un file", systemImage: "doc.badge.arrow.up")
                 }
             }
             if playlist.tracks.contains(where: { downloads.isDownloaded($0) }) {

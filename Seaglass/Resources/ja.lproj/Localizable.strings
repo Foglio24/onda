@@ -1344,3 +1344,5 @@
 "Ascolta dal dispositivo di %@" = "%@さんの端末で聴いています";
 "Questo è il link di un brano: incollalo in Cerca." = "これは曲のリンクです。検索に貼り付けてください。";
 "Non riesco a leggere il brano di questo link." = "このリンクの曲を読み込めません。";
+"Esporta in un file" = "ファイルに書き出す";
+"Esporta la libreria in un file" = "ライブラリをファイルに書き出す";
