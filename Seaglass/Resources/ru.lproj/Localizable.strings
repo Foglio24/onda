@@ -1342,3 +1342,5 @@
 "La musica si sente qui, insieme agli altri." = "Музыка звучит и здесь, вместе с остальными.";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "Это устройство молчит: вы видите очередь и выбираете песни.";
 "Ascolta dal dispositivo di %@" = "Слушает на устройстве: %@";
+"Questo è il link di un brano: incollalo in Cerca." = "Это ссылка на песню: вставьте её в поиск.";
+"Non riesco a leggere il brano di questo link." = "Не удаётся прочитать песню по этой ссылке.";

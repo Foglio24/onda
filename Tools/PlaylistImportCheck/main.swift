@@ -385,6 +385,44 @@ do {
 }
 await widerSearchChecks()
 
+// MARK: The link of one song (SongLink), pasted in Search
+
+func songLinkChecks() {
+    func link(_ text: String) -> SongLink? { SongLink.parse(text) }
+    expect(link("Ascolta: https://open.spotify.com/intl-it/track/4uLU6hMCjMI75M1A2tKUQC?si=abc bella") == .spotify("4uLU6hMCjMI75M1A2tKUQC")
+           && link("spotify:track:4uLU6hMCjMI75M1A2tKUQC") == .spotify("4uLU6hMCjMI75M1A2tKUQC"), "a Spotify song's link, with words around it")
+    expect(link("https://music.apple.com/it/album/x/1559523357?i=1559523359") == .appleMusic(id: "1559523359", country: "it")
+           && link("https://music.apple.com/us/song/x/1559523359") == .appleMusic(id: "1559523359", country: "us"), "Apple Music's two kinds of link")
+    let video = SongLink.youTube("dQw4w9WgXcQ")
+    expect(link("https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMx") == video && link("https://youtu.be/dQw4w9WgXcQ?si=a") == video
+           && link("https://www.youtube.com/shorts/dQw4w9WgXcQ") == video, "YouTube's links")
+    expect(link("https://spotify.link/AbC") == .short(URL(string: "https://spotify.link/AbC")!), "Spotify's short link")
+    let others = ["https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M", "https://open.spotify.com/track/", "https://open.spotify.com/track/../x",
+                  "https://music.apple.com/it/album/x/1559523357", "https://music.apple.com/it/album/x/1?i=1%26country=us",
+                  "https://music.youtube.com/playlist?list=PLx", "https://youtu.be/short", "https://notspotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+                  "https://spotify.com.evil.com/track/4uLU6hMCjMI75M1A2tKUQC", "never gonna give you up", "", "https://", "spotify:track:"]
+    expect(others.allSatisfy { link($0) == nil }, "a list's link, another site's and plain words aren't a song's link")
+
+    let page: [String: Any] = ["props": ["pageProps": ["state": ["data": ["entity": [
+        "type": "track", "title": "Never Gonna Give You Up", "artists": [["name": "Rick Astley"], ["name": " "]], "duration": 213_560]]]]]]
+    let wanted = SongLink.spotifySong(page)
+    expect(wanted?.title == "Never Gonna Give You Up" && wanted?.artist == "Rick Astley" && wanted?.duration == 213.56, "Spotify's page says the song")
+    let apple = SongLink.appleSong(["resultCount": 1, "results": [["kind": "song", "trackName": "Never Gonna Give You Up", "artistName": "Rick Astley",
+                                                                    "collectionName": "3 Originals", "trackTimeMillis": 213_573]]])
+    expect(apple?.primaryArtist == "Rick Astley" && apple?.album == "3 Originals" && apple?.duration == 213.573, "Apple's answer says the song")
+    expect(SongLink.spotifySong(["props": 3]) == nil && SongLink.spotifySong(nil) == nil && SongLink.appleSong(["results": []]) == nil
+           && SongLink.appleSong(["results": [["kind": "song"]]]) == nil, "an answer that changed is no song, not a crash")
+
+    guard let wanted else { return }
+    let cover = song("Never Gonna Give You Up", "Somebody Else", video: "cover", duration: 213)
+    let right = song("Never Gonna Give You Up", "Rick Astley", video: "right", duration: 214)
+    expect(SongLink.words(for: wanted) == "Rick Astley Never Gonna Give You Up", "it is searched by artist and title")
+    expect(SongLink.first(wanted, in: [cover, right]).map(\.videoId) == ["right", "cover"], "the song of the link comes first")
+    expect(SongLink.first(wanted, in: [cover]).map(\.videoId) == ["cover"], "without it the results stay as they are")
+    expect(SongLink.first(right, in: [cover, right]).map(\.videoId) == ["right", "cover"], "a YouTube link's song isn't there twice")
+}
+songLinkChecks()
+
 
 print(failures == 0 ? "PlaylistImportCheck: all checks passed" : "PlaylistImportCheck: \(failures) failed")
 if failures > 0 { exit(1) }

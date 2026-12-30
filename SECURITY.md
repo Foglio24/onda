@@ -50,7 +50,8 @@ Out of scope:
   - ListenBrainz (`api.listenbrainz.org`), only when the user connects it with the
     token of their own page there: the title, artist, album and length of what they listen to, and when;
   - Spotify's and Apple Music's public pages (`open.spotify.com`, `music.apple.com` and their
-    short links), when the user imports a playlist from a link;
+    short links), when the user imports a playlist from a link, and with them Apple's public search service
+    (`itunes.apple.com`) when the user pastes the link of one song in Search: only the song's number and country;
   - Spotify's own web player (`accounts.spotify.com`, `open.spotify.com` and the hosts its page
     loads), only when the user imports from their Spotify account and, on iPhone, iPad and Mac,
     then to keep the playlists (and the liked songs) they chose to keep in sync, those imported from a

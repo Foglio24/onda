@@ -86,7 +86,10 @@ object PlaylistImport {
             }
             return null
         }
-        if (host.endsWith("music.apple.com") || host.endsWith("itunes.apple.com")) return Link.AppleMusic(link)
+        if (host.endsWith("music.apple.com") || host.endsWith("itunes.apple.com")) {
+            // A song's page lists no songs; an album's link that points at one of them is still the album's.
+            return if ("song" in uri.path.orEmpty().split("/")) null else Link.AppleMusic(link)
+        }
         if (host.contains("youtube.com") || host.contains("youtu.be")) return InnerTube.playlistId(link)?.let { Link.YouTube(it) }
         // Spotify's short links (spotify.link, spoti.fi) are followed by [resolve].
         if (host.endsWith("spotify.link") || host.endsWith("spoti.fi")) return Link.Spotify("short", link)
@@ -95,17 +98,24 @@ object PlaylistImport {
 
     private suspend fun resolve(link: Link): Link = when {
         link is Link.Spotify && link.kind == "short" -> withContext(Dispatchers.IO) {
-            val request = Request.Builder().url(link.id).header("User-Agent", USER_AGENT).build()
-            val final = Http.client.newCall(request).execute().use { it.request.url.toString() }
-            (parseLink(final) as? Link.Spotify)?.takeIf { it.kind != "short" } ?: throw unsupported()
+            val final = followed(link.id)
+            (parseLink(final) as? Link.Spotify)?.takeIf { it.kind != "short" } ?: throw unsupported(final)
         }
         else -> link
     }
 
-    private fun unsupported() = ImportException(tr("Link non riconosciuto. Incolla il link di una playlist o di un album di YouTube Music, Spotify o Apple Music."))
+    /** Where a short link leads. */
+    internal suspend fun followed(url: String): String = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+        Http.client.newCall(request).execute().use { it.request.url.toString() }
+    }
+
+    /** The link of a song isn't a playlist's: it goes in Search. */
+    private fun unsupported(text: String) = if (SongLink.parse(text) != null) ImportException(tr("Questo è il link di un brano: incollalo in Cerca."))
+    else ImportException(tr("Link non riconosciuto. Incolla il link di una playlist o di un album di YouTube Music, Spotify o Apple Music."))
     private fun unreadable() = ImportException(tr("Non riesco a leggere la playlist. Controlla che sia pubblica."))
 
-    private suspend fun fetch(url: String): String = withContext(Dispatchers.IO) {
+    internal suspend fun fetch(url: String): String = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).header("Accept-Language", "it-IT,it;q=0.9,en;q=0.8").build()
         Http.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw unreadable()
@@ -114,7 +124,7 @@ object PlaylistImport {
     }
 
     /** The JSON inside the first `<script …>` whose attributes contain [marker]. */
-    private fun scriptJson(html: String, marker: String): Any? {
+    internal fun scriptJson(html: String, marker: String): Any? {
         val at = html.indexOf(marker).takeIf { it >= 0 } ?: return null
         val open = html.indexOf('>', at).takeIf { it >= 0 } ?: return null
         val close = html.indexOf("</script>", open).takeIf { it >= 0 } ?: return null
@@ -173,7 +183,7 @@ object PlaylistImport {
     /** Imports what [text] links to; [progress] gets what's being done ("Ricerca su YouTube Music: 12/80"). */
     suspend fun importLink(text: String, progress: (String) -> Unit): Outcome {
         progress(tr("Lettura della playlist…"))
-        return when (val link = resolve(parseLink(text) ?: throw unsupported())) {
+        return when (val link = resolve(parseLink(text) ?: throw unsupported(text))) {
             is Link.YouTube -> {
                 val page = InnerTube.playlist(link.id)
                 if (page.tracks.isEmpty()) throw ImportException(tr("La playlist è vuota."))

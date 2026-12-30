@@ -500,14 +500,41 @@ struct SearchView: View {
         try? await Task.sleep(for: .milliseconds(200))
         guard !Task.isCancelled else { return }
         isSearching = true
+        // The link of a song becomes the search for that song.
+        var words = text, linked: Track?
+        if let link = SongLink.parse(text) {
+            do {
+                let song = try await link.song()
+                linked = song
+                words = SongLink.words(for: song)
+            } catch {
+                guard !Task.isCancelled else { return }
+                results = []
+                catalog = CatalogResults()
+                searchedText = text
+                errorText = error.localizedDescription
+                isSearching = false
+                return
+            }
+            guard !Task.isCancelled else { return }
+        }
         // Playlists, artists and albums are a bonus: the songs still show if those searches fail.
-        async let foundCatalog = InnerTube.shared.searchCatalog(text)
-        async let foundPlaylists = InnerTube.shared.searchPlaylists(text)
+        async let foundCatalog = InnerTube.shared.searchCatalog(words)
+        async let foundPlaylists = InnerTube.shared.searchPlaylists(words)
         do {
-            let found = try await InnerTube.shared.searchSongs(text)
+            let found = try await InnerTube.shared.searchSongs(words)
             guard !Task.isCancelled else { return }
             if searchedText != text { catalog = CatalogResults() }
             results = found
+            if let linked {
+                results = SongLink.first(linked, in: found)
+                // Not among the songs: asked as an import does, which also finds the ones that are there only as a video.
+                if linked.videoId == nil, InnerTube.bestImportCandidate(in: found, wanted: linked) == nil,
+                   let song = try? await InnerTube.shared.bestImportMatch(for: linked) {
+                    guard !Task.isCancelled else { return }
+                    results = SongLink.first(song, in: found)
+                }
+            }
             searchedText = text
             showAllSongs = false
             errorText = nil
@@ -527,7 +554,8 @@ struct SearchView: View {
 
     private func remember(_ text: String) {
         let text = text.trimmed
-        guard !text.isEmpty else { return }
+        // A link says nothing in a list of searches: the song picked from its results is remembered.
+        guard !text.isEmpty, SongLink.parse(text) == nil else { return }
         remember(RecentSearch(query: text))
     }
 

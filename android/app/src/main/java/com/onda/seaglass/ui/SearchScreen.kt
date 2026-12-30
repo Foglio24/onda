@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.RecentSearches
+import com.onda.seaglass.data.SongLink
 import com.onda.seaglass.model.CatalogResults
 import com.onda.seaglass.model.MusicItem
 import com.onda.seaglass.model.Track
@@ -118,10 +119,22 @@ object SearchModel {
         loading.value = true
         job = scope.launch {
             if (pause > 0) delay(pause)
+            // The link of a song becomes the search for that song.
+            val linked = SongLink.parse(trimmed)?.let { link ->
+                try {
+                    SongLink.song(link)
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    error.value = e.message ?: tr("Ricerca non riuscita")
+                    loading.value = false
+                    return@launch
+                }
+            }
+            val words = linked?.words ?: trimmed
             // Songs, the catalog (artists, albums) and playlists at the same time; only songs must work.
-            val songs = async { runCatching { InnerTube.searchSongs(trimmed) } }
-            val catalog = async { runCatching { InnerTube.searchCatalog(trimmed) }.getOrDefault(CatalogResults()) }
-            val playlists = async { runCatching { InnerTube.searchPlaylists(trimmed) }.getOrDefault(emptyList()) }
+            val songs = async { runCatching { InnerTube.searchSongs(words).let { if (linked == null) it else SongLink.results(linked, it) } } }
+            val catalog = async { runCatching { InnerTube.searchCatalog(words) }.getOrDefault(CatalogResults()) }
+            val playlists = async { runCatching { InnerTube.searchPlaylists(words) }.getOrDefault(emptyList()) }
             val found = songs.await()
             found.onSuccess {
                 results.value = Results(trimmed, it, catalog.await(), playlists.await())

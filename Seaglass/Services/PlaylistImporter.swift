@@ -6,6 +6,8 @@ import UIKit
 
 enum ImportError: LocalizedError {
     case unsupportedLink
+    case songLink
+    case unreadableSong
     case pageChanged
     case empty
     case nothingMatched
@@ -15,6 +17,10 @@ enum ImportError: LocalizedError {
         switch self {
         case .unsupportedLink:
             return String(localized: "Link non riconosciuto. Incolla il link di una playlist o di un album di YouTube Music, Spotify o Apple Music.")
+        case .songLink:
+            return String(localized: "Questo è il link di un brano: incollalo in Cerca.")
+        case .unreadableSong:
+            return String(localized: "Non riesco a leggere il brano di questo link.")
         case .pageChanged:
             return String(localized: "Non riesco a leggere la playlist. Controlla che sia pubblica.")
         case .empty:
@@ -220,6 +226,14 @@ final class PlaylistImporter: ObservableObject {
     // MARK: Links
 
     private nonisolated static func source(from text: String) async throws -> Source {
+        do {
+            return try await list(from: text)
+        } catch ImportError.unsupportedLink where SongLink.parse(text) != nil {
+            throw ImportError.songLink
+        }
+    }
+
+    private nonisolated static func list(from text: String) async throws -> Source {
         // Shared links often come with text around them ("Ascolta su Spotify: https://…").
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let link = trimmed.range(of: #"https?://\S+"#, options: .regularExpression).map { String(trimmed[$0]) } ?? trimmed
@@ -237,12 +251,7 @@ final class PlaylistImporter: ObservableObject {
         }
 
         // Short links (spotify.link, spoti.fi) redirect to open.spotify.com.
-        if host.hasSuffix("spotify.link") || host.hasSuffix("spoti.fi") {
-            var request = URLRequest(url: url)
-            request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-            let (_, response) = try await URLSession.shared.data(for: request)
-            if let resolved = response.url { url = resolved }
-        }
+        if host.hasSuffix("spotify.link") || host.hasSuffix("spoti.fi") { url = try await followed(url) }
 
         let finalHost = url.host?.lowercased() ?? host
         if finalHost.hasSuffix("spotify.com") {
@@ -255,6 +264,8 @@ final class PlaylistImporter: ObservableObject {
             throw ImportError.unsupportedLink
         }
         if finalHost.hasSuffix("music.apple.com") || finalHost.hasSuffix("itunes.apple.com") {
+            // A song's page lists no songs; an album's link that points at one of them is still the album's.
+            if url.pathComponents.contains("song") { throw ImportError.unsupportedLink }
             return .appleMusic(url)
         }
         if finalHost.contains("youtube.com") || finalHost.contains("youtu.be"),
@@ -285,6 +296,14 @@ final class PlaylistImporter: ObservableObject {
         }
         let title = scriptJSON(in: html, after: "application/ld+json").flatMap { J.string(J.value($0, "name")) }
         return Page(title: title, rows: tracks.map { PlaylistImportSource.Row(track: $0) }, mayBeTruncated: false)
+    }
+
+    /// Where a short link leads.
+    fileprivate nonisolated static func followed(_ url: URL) async throws -> URL {
+        var request = URLRequest(url: url)
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        let (_, response) = try await URLSession.shared.data(for: request)
+        return response.url ?? url
     }
 
     fileprivate nonisolated static func fetch(_ url: URL) async throws -> String {
@@ -329,5 +348,47 @@ enum SpotifyPublicPage {
         // Without its count the songs are still good for an import; the sync asks the web player.
         content.total = (try? await PlaylistImporter.fetch(page)).flatMap { SpotifyParse.songCount(in: $0) }
         return content
+    }
+}
+
+extension SongLink {
+    /// The song it points at. One of Spotify's or Apple Music's has no `videoId` yet: see `first(_:in:)`.
+    func song() async throws -> Track {
+        switch self {
+        case .spotify(let id):
+            guard let url = URL(string: "https://open.spotify.com/embed/track/\(id)") else { throw ImportError.unreadableSong }
+            let html = try await Self.page(url)
+            guard let song = Self.spotifySong(PlaylistImporter.scriptJSON(in: html, after: #"id="__NEXT_DATA__""#)) else {
+                throw ImportError.unreadableSong
+            }
+            return song
+        case .appleMusic(let id, let country):
+            guard let url = URL(string: "https://itunes.apple.com/lookup?id=\(id)&country=\(country)") else { throw ImportError.unreadableSong }
+            let answer = try await Self.page(url)
+            guard let song = Self.appleSong(try? JSONSerialization.jsonObject(with: Data(answer.utf8))) else {
+                throw ImportError.unreadableSong
+            }
+            return song
+        case .youTube(let id):
+            // The radio of a song starts with the song itself.
+            guard let song = try await InnerTube.shared.radio(for: id).first(where: { $0.videoId == id }) else {
+                throw ImportError.unreadableSong
+            }
+            return song
+        case .short(let url):
+            // Followed once: a short link that leads to another one, or to a playlist, isn't a song's.
+            guard let link = SongLink.parse(try await PlaylistImporter.followed(url).absoluteString) else { throw ImportError.unreadableSong }
+            if case .short = link { throw ImportError.unreadableSong }
+            return try await link.song()
+        }
+    }
+
+    /// A page that answers with an error is a song that can't be read, not a playlist.
+    private static func page(_ url: URL) async throws -> String {
+        do {
+            return try await PlaylistImporter.fetch(url)
+        } catch ImportError.pageChanged {
+            throw ImportError.unreadableSong
+        }
     }
 }
