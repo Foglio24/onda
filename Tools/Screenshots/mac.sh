@@ -199,7 +199,7 @@ shot mac-16-library-playlist 8 library-playlist
 # The tempo panel on a song made at 124 BPM: its BPM must show (the log says how it was measured).
 shot mac-17-tempo 30 tempo-demo -SeaglassPanel tempo
 grep "tempo-bpm" "$logs/mac-17-tempo.log" || echo "::warning::The tempo panel said nothing about the BPM"
-# The same with a real song streamed (live: YouTube may refuse CI's machines, so a warning only).
+# The same BPM panel with generated audio played over HTTP.
 shot mac-17b-tempo-stream 60 "tempo-stream" -SeaglassPanel tempo
 grep -e "tempo-bpm" -e "tempo-stream" "$logs/mac-17b-tempo-stream.log" || true
 grep -q "tempo-stream: PASS" "$logs/mac-17b-tempo-stream.log" || echo "::warning::The sample stream's BPM did not show"

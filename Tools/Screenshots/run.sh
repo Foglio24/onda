@@ -204,12 +204,7 @@ if [ "$kind" = "site" ]; then
   for style in seaglass classic onda; do
     for mode in dark light; do
       # Installed again, so the library holds the demo's playlist once.
-      xcrun simctl uninstall "$device" com.onda.player && ditto "$app" "$screenshot_audio_dir/Seaglass.app" || exit 1
-app="$screenshot_audio_dir/Seaglass.app"
-plist="$app/Info.plist"
-/usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$plist" 2>/dev/null || true
-/usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$plist" || exit 1
-xcrun simctl install "$device" "$app" || exit 1
+      xcrun simctl uninstall "$device" com.onda.player && xcrun simctl install "$device" "$app" || exit 1
       site_shot "site-$style-player-$mode" en 7 player-demo -theme.style "$style" -theme.mode "$mode"
       site_shot "site-$style-playlist-$mode" en 7 library-playlist -theme.style "$style" -theme.mode "$mode"
       site_shot "site-$style-home-$mode" en 12 home -theme.style "$style" -theme.mode "$mode"
