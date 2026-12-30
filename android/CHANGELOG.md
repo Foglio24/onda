@@ -1,5 +1,17 @@
 # Changelog (Android)
 
+## 0.21.0 (2026-12-30)
+
+### Added
+- **Podcasts.** Look for one, or browse them by topic; follow it, and its new episodes are in the library, under Podcast. An episode goes on from where you left it, at the speed you choose (0.5× to 2×), with 15 seconds back and 30 forward, its chapters and its description. Episodes can be downloaded as songs are. They stay out of your statistics, your mixes and AutoMix.
+- **Modalità serata**, in Impostazioni › Riproduzione. AutoMix as a DJ who builds a whole evening: long, soft mixes at first, then the dance floor, then short ones and cuts for the peak. Follow the evening over 1 to 4 hours, or choose the moment yourself. The coming songs are put in order too: tempos close together, keys that go well, energy that rises in waves; the next song, and those you added with "Riproduci dopo", stay where they are. Part of Premium, as AutoMix is.
+- **Ordina per il mix**, in a playlist's menu: its songs in the order that mixes best, or from the calmest to the most energetic, each with its BPM, key and energy. It is saved as a new playlist; yours stays as it is.
+
+Only songs that are downloaded, or already played with AutoMix, can be put in order: the others stay where they are, and nothing is downloaded for it.
+
+### Not the same as on the iPhone
+- "Ordina per il mix" has no preview of the passages, and Modalità serata's mixes have no echo: AutoMix on Android doesn't make them.
+
 ## 0.20.0 (2026-12-30)
 
 ### Added

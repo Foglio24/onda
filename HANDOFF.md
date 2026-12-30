@@ -58,6 +58,17 @@ the choice's id is `own`); search in Settings (`SettingsSearch`): **a new settin
 `Tools/check_settings_search.py` and Windows' SettingsSearchTest fail when one is missing. The Kotlin files of the same name are the same on
 Android and Windows.
 
+**Round three (2026-12-30): Android 0.21.0, Windows 1.22.0; nothing on iPhone, which had it all.**
+Written on `feature/round-three` and `feature/round-three-windows`; released after round two. **Podcasts**: `Podcasts` (reading YouTube
+Music's pages), `PodcastLibrary` (what is followed, each episode's place, kept on the device), `Track.podcastId` marks an episode, which
+stays out of history, statistics, radio, lyrics and AutoMix. **Modalità serata and "Ordina per il mix"**: `MixOrder` (tempo, key and
+energy of each song, and the order), `PartyMode` (the evening's arc and its order), `MixOrderModel`, `ui/MixOrderRows`: the same files on
+Android and Windows. `playback/PartySession` (Android) and `audio/PartySession` (Windows) put the coming songs in order when the queue
+starts, never the next one nor those added by hand, and only songs whose audio is on the device or already analysed: no network. The key
+comes from `chroma`, an optional field of the stored analysis (still version 3): older analyses are read, and the key is added when the
+song's audio is at hand. Against the iPhone: no preview of the passages and no echo. Modalità serata forces AutoMix, so it needs Premium.
+Nobody has listened to an evening on a real phone or PC yet.
+
 **A room at launch (2026-12-30, in round two's versions).** The owner: "l'impostazione che la jam si possa attivare in automatico
 all'avvio dell'app … solo android e ios": not on Windows, and hidden on the Mac. `RoomAtLaunch` (Swift and Kotlin, same cases in
 `Tools/RoomCheck/AtLaunch.swift` and `RoomAtLaunchTest.kt`) decides; `ListenTogether.openAtLaunch` opens. In a room there is no AutoMix
@@ -80,11 +91,11 @@ comes from `AppUserModelId\Seaglass.MediaPanel` in the registry (the installer w
 premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se è la versione legittima con la base della
 1.54". So **1.53.x** is the whole app, for GitHub, AltStore and TestFlight's internal testers, and **1.54/1.55** is Apple's version
 (no downloads, nothing to buy), on TestFlight only. `main` holds the second. To release the first:
-1. On the working branch, a commit that takes 1.54 out: `git revert 52c41ab 69d477d` (or cherry-pick the commit "1.53.5 (136)"),
-   with the version, the build number (they only grow, across both lines) and the changelog of 1.53.x. **Android reads the
-   same `Localizable.strings`**: a text that goes away with 1.54 and that Android uses (three in 1.53.5) goes into `l10n-android`.
-   `python3 Tools/whole_app_tree.py <a git worktree> <commit> 1.53.7 140` makes that tree (what went away in "1.53.5 (136)", on
-   today's code); then run Android's `L10nCheck` in it.
+1. `python3 Tools/whole_app_tree.py <a git worktree> <commit> 1.53.11 148` makes the whole app's tree from TestFlight's (`main` or the
+   working branch) and leaves it staged: commit it there, with the changelog of 1.53.x; the build numbers only grow, across both lines.
+   It undoes the commit that last went back to TestFlight's version (`WHOLE, BACK` at its top: **after each whole-app release, put that
+   release's two commits there**). **Android reads the same `Localizable.strings`**: a text that goes away with 1.54 and that Android
+   uses goes into `l10n-android`; run Android's `L10nCheck` in that tree.
 2. `build.yml` there without a release; then `main` to it, the releases of the iPhone, of Android if any, and `testflight.yml`
    (that commit's `upload.sh` marks the build for internal testers only: never add it to the "Pubblico" group).
 3. Once every run started from `main` is over, revert that commit (keeping `altstore-source.json` and the changelog's
