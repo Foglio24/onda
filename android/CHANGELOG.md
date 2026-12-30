@@ -9,6 +9,9 @@
 
 Only songs that are downloaded, or already played with AutoMix, can be put in order: the others stay where they are, and nothing is downloaded for it.
 
+### Fixed
+- The listening statistics button in the monthly recap avoids the glass effect that can stall rendering when the player covers part of it.
+
 ### Not the same as on the iPhone
 - "Ordina per il mix" has no preview of the passages, and Modalità serata's mixes have no echo: AutoMix on Android doesn't make them.
 

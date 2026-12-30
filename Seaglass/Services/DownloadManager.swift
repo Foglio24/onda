@@ -185,15 +185,6 @@ final class DownloadManager: ObservableObject {
 
     // MARK: Downloading
 
-    #if TESTFLIGHT
-    // Nothing here saves a song (see `Distribution.allowsDownloads`): what starts a download is hidden,
-    // and if something still asked for one, nothing would happen.
-    func download(_ track: Track) {}
-    func downloadAll(_ tracks: [Track]) {}
-    func queue(_ tracks: [Track], isAsked: Bool = true) {}
-    func keepHeard(_ track: Track) {}
-    var canDownloadUnasked: Bool { false }
-    #else
     func download(_ track: Track) {
         downloadAll([track])
     }
@@ -381,5 +372,4 @@ final class DownloadManager: ObservableObject {
                                      progress: @escaping @Sendable (Double) -> Void) async throws {
         try await ChunkedDownload.fetch(url, to: destination, progress: progress)
     }
-    #endif
 }

@@ -299,7 +299,12 @@ fun MonthlyRecapScreen(year: Boolean = false) {
                 }
                 SharedStoryButtons(card, "Seaglass $name.png", tr(if (ofYear) "Il tuo anno" else "Riepilogo del mese"), Modifier.padding(horizontal = 20.dp).widthIn(max = 340.dp))
             }
-            item { PillButton(tr("Statistiche di ascolto"), Icons.Rounded.BarChart, Modifier.padding(horizontal = 20.dp).widthIn(max = 340.dp).fillMaxWidth()) { app.open("listening-stats") } }
+            item {
+                // Like the save button, this can sit half under the player on a software GPU.
+                PillButton(tr("Statistiche di ascolto"), Icons.Rounded.BarChart,
+                    Modifier.padding(horizontal = 20.dp).widthIn(max = 340.dp).fillMaxWidth(),
+                    state = null) { app.open("listening-stats") }
+            }
             item {
                 Column(Modifier.padding(horizontal = 20.dp).widthIn(max = 340.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
