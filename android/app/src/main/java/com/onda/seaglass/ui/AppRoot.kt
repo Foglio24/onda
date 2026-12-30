@@ -459,13 +459,20 @@ private suspend fun handleLaunch(
         }
         // A podcast's page, or its latest episode in the player ("episode-notes": its chapters and description).
         "podcast", "episode", "episode-notes" -> {
-            val show = runCatching { Podcasts.searchShows(request.query ?: "BBC") }.getOrNull()?.firstOrNull() ?: return
+            // (What went wrong is in the screenshots' log: without it the scene only stays on the Home.)
+            val show = runCatching { Podcasts.searchShows(request.query ?: "BBC") }
+                .onFailure { android.util.Log.w("Scene", "no podcasts", it) }.getOrNull()?.firstOrNull()
+            if (show == null) {
+                android.util.Log.w("Scene", "no podcast for ${request.query}")
+                return
+            }
             if (scene == "podcast") {
                 tab("library")
                 nav.navigate("podcast/${show.id}")
                 return
             }
-            val episode = runCatching { Podcasts.page(show.id) }.getOrNull()?.episodes?.firstOrNull() ?: return
+            val episode = runCatching { Podcasts.page(show.id) }
+                .onFailure { android.util.Log.w("Scene", "no podcast page", it) }.getOrNull()?.episodes?.firstOrNull() ?: return
             PlayerController.playEpisode(episode)
             onLyrics(scene == "episode-notes")
             delay(1_500)
@@ -500,8 +507,11 @@ private suspend fun handleLaunch(
             nav.navigate("downloads")
         }
         "mix-order" -> {
-            // "Ordina per il mix" on the songs the "download" scene left on the phone.
-            val here = com.onda.seaglass.data.Downloads.items.value.values.filter { it.isComplete }.map { it.track }
+            // "Ordina per il mix" on the songs the "download" scene left on the phone, or, when YouTube gave none, on an album's.
+            val here = com.onda.seaglass.data.Downloads.items.value.values.filter { it.isComplete }.map { it.track }.ifEmpty {
+                runCatching { InnerTube.album(InnerTube.searchCatalog("Random Access Memories").albums.first().id).tracks.take(8) }
+                    .onFailure { android.util.Log.w("Scene", "no album", it) }.getOrNull().orEmpty()
+            }
             if (here.isEmpty()) return
             val playlist = Library.createPlaylist("Mix", here)
             tab("library")
