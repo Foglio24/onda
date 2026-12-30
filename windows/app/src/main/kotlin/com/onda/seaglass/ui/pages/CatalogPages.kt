@@ -11,6 +11,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import com.onda.seaglass.data.RecentSearches
+import com.onda.seaglass.data.SongLink
 import com.onda.seaglass.ui.Hoverable
 import com.onda.seaglass.ui.TrackMenu
 import androidx.compose.foundation.clickable
@@ -175,10 +176,14 @@ fun SearchPage(route: Route.Search) {
     // As you type: the search starts once the typing pauses.
     val results = load(query) {
         delay(300)
-        val songs = InnerTube.searchSongs(query)
-        val catalog = runCatching { InnerTube.searchCatalog(query) }.getOrDefault(CatalogResults())
-        val playlists = runCatching { InnerTube.searchPlaylists(query) }.getOrDefault(emptyList())
-        Triple(Recommendations.withoutLongMixes(songs), catalog, playlists)
+        // The link of a song becomes the search for that song.
+        val linked = SongLink.parse(query)?.let { SongLink.song(it) }
+        val words = linked?.words ?: query
+        val found = Recommendations.withoutLongMixes(InnerTube.searchSongs(words))
+        val songs = if (linked == null) found else SongLink.results(linked, found)
+        val catalog = runCatching { InnerTube.searchCatalog(words) }.getOrDefault(CatalogResults())
+        val playlists = runCatching { InnerTube.searchPlaylists(words) }.getOrDefault(emptyList())
+        Triple(songs, catalog, playlists)
     }
     Page {
         Text(tr("Risultati per “%@”", query), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = palette.text)

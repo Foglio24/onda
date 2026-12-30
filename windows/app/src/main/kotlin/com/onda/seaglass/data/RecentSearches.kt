@@ -80,7 +80,8 @@ object RecentSearches {
 
     fun remember(query: String) {
         val text = query.trim()
-        if (text.isNotEmpty()) remember(Entry.query(text))
+        // A link says nothing in a list of searches: the song picked from its results is remembered.
+        if (text.isNotEmpty() && SongLink.parse(text) == null) remember(Entry.query(text))
     }
 
     fun remember(track: Track) {

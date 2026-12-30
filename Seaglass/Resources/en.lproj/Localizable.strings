@@ -1420,3 +1420,5 @@
 "La musica si sente qui, insieme agli altri." = "The music plays here too, together with the others.";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "This one stays silent: you see the queue and choose the songs.";
 "Ascolta dal dispositivo di %@" = "Listening on %@'s device";
+"Questo è il link di un brano: incollalo in Cerca." = "This is the link of a song: paste it in Search.";
+"Non riesco a leggere il brano di questo link." = "Can't read the song of this link.";

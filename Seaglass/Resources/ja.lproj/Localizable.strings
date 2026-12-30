@@ -1341,3 +1341,5 @@
 "La musica si sente qui, insieme agli altri." = "ほかの人と一緒に、ここでも音楽が流れます。";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "この端末は無音のままです。キューを見て曲を選べます。";
 "Ascolta dal dispositivo di %@" = "%@さんの端末で聴いています";
+"Questo è il link di un brano: incollalo in Cerca." = "これは曲のリンクです。検索に貼り付けてください。";
+"Non riesco a leggere il brano di questo link." = "このリンクの曲を読み込めません。";
