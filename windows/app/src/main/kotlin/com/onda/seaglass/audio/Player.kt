@@ -203,8 +203,9 @@ object Player {
 
     private fun crossfadeSeconds(): Double = if (inRoom) 0.0 else when (Prefs.transition.value) {
         "crossfade" -> Prefs.crossfadeSeconds.value.coerceIn(1.0, 12.0)
-        // AutoMix without a plan (a song it couldn't analyse): a plain crossfade.
-        "automix" -> 6.0
+        // AutoMix without a plan (a song it couldn't analyse): a plain crossfade. Without Premium it is a crossfade, of the
+        // seconds the settings show.
+        "automix" -> if (com.onda.seaglass.account.Account.unlocks()) 6.0 else Prefs.crossfadeSeconds.value.coerceIn(1.0, 12.0)
         else -> 0.0
     }
 

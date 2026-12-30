@@ -201,7 +201,13 @@ fun SettingsPage() {
     val quality by Prefs.quality.state.collectAsState()
     val normalize by Prefs.normalizeVolume.state.collectAsState()
     val volumeLevel by Prefs.volumeLevel.state.collectAsState()
-    val transition by Prefs.transition.state.collectAsState()
+    val chosenTransition by Prefs.transition.state.collectAsState()
+    val premiumEnabled by Account.premiumEnabled.collectAsState()
+    val signedIn by Account.signedIn.collectAsState()
+    val details by Account.details.collectAsState()
+    val unlocked = remember(premiumEnabled, signedIn, details) { Account.unlocks() }
+    // What plays, as on the iPhone: AutoMix without Premium (one that has ended, say) is a crossfade.
+    val transition = if (chosenTransition == "automix" && !unlocked) "crossfade" else chosenTransition
     val crossfade by Prefs.crossfadeSeconds.state.collectAsState()
     val liveMix by Prefs.liveMix.state.collectAsState()
     val mixStyle by Prefs.mixStyle.state.collectAsState()
@@ -223,8 +229,6 @@ fun SettingsPage() {
     val skipMixes by Prefs.skipLongMixes.state.collectAsState()
     val update by AppUpdater.state.collectAsState()
     var notesFor by remember { mutableStateOf<AppUpdater.State.Ready?>(null) }
-    val signedIn by Account.signedIn.collectAsState()
-    val details by Account.details.collectAsState()
     var languageChanged by remember { mutableStateOf(false) }
     Page {
         Text(tr("Impostazioni"), fontSize = 34.sp, fontWeight = palette.titleWeight, color = palette.text)
@@ -302,8 +306,12 @@ fun SettingsPage() {
             ) { Prefs.volumeLevel.value = it }
             Choice(
                 tr("Passaggio tra i brani"), transition,
-                listOf("none" to tr("Senza pause"), "crossfade" to tr("Dissolvenza incrociata"), "automix" to tr("AutoMix") + " · " + tr("Beta")),
-                detail = if (transition == "automix") tr("AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette.") else null,
+                listOf("none" to tr("Senza pause"), "crossfade" to tr("Dissolvenza incrociata"), "automix" to tr("AutoMix") + " · " + tr("Beta") + if (unlocked) "" else " · Premium"),
+                detail = when {
+                    transition == "automix" -> tr("AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette.")
+                    !unlocked -> tr("%@ fa parte di Premium.", tr("AutoMix"))
+                    else -> null
+                },
             ) {
                 // AutoMix is a Premium feature, as on the iPhone.
                 if (it == "automix" && !Account.unlocks()) Nav.premium = tr("AutoMix") else Prefs.transition.value = it

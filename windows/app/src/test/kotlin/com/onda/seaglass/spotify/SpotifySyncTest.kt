@@ -107,9 +107,11 @@ class SpotifySyncTest {
 
     @Test
     fun theSameNameAloneIsNotTheSamePlaylist() {
-        val songs = listOf("Uno", "Due", "Tre", "Quattro").map(::song)
-        assertTrue(SpotifyLink.isCopy(listOf("Uno", "Due", "Altro").map(::track), songs))
-        assertFalse(SpotifyLink.isCopy(listOf("Uno", "Altro", "Altra", "Ancora").map(::track), songs))
+        // (A whole name: songs are never recognised by an artist of a single letter.)
+        val songs = listOf("Uno", "Due", "Tre", "Quattro").map { SpotifySong(it, listOf("Artista"), null, null) }
+        fun tracks(vararg names: String) = names.map { Track(id(it), it, listOf("Artista")) }
+        assertTrue(SpotifyLink.isCopy(tracks("Uno", "Due", "Altro"), songs))
+        assertFalse(SpotifyLink.isCopy(tracks("Uno", "Altro", "Altra", "Ancora"), songs))
         assertFalse(SpotifyLink.isCopy(emptyList(), songs))
     }
 
