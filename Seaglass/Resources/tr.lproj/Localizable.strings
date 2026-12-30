@@ -1326,3 +1326,5 @@
 "La musica si sente qui, insieme agli altri." = "Müzik burada da çalar, diğerleriyle birlikte.";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "Bu cihaz sessiz kalır: sırayı görür ve şarkı seçersin.";
 "Ascolta dal dispositivo di %@" = "%@ kişisinin cihazından dinliyor";
+"Apri una stanza all'avvio" = "Açılışta oda aç";
+"Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza." = "Seaglass'ı her açtığında bir oda açılır: bağlantıyı oynatıcıdan istediğin kişiye gönder. Oda açıkken şarkılar AutoMix ve çapraz geçiş olmadan birbirini izler.";

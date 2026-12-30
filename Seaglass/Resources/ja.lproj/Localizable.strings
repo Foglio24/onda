@@ -1326,3 +1326,5 @@
 "La musica si sente qui, insieme agli altri." = "ほかの人と一緒に、ここでも音楽が流れます。";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "この端末は無音のままです。キューを見て曲を選べます。";
 "Ascolta dal dispositivo di %@" = "%@さんの端末で聴いています";
+"Apri una stanza all'avvio" = "起動時にルームを開く";
+"Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza." = "Seaglass を開くたびにルームが開きます。プレーヤーから好きな人にリンクを送れます。ルームが開いている間、曲は AutoMix もクロスフェードもなしで続きます。";

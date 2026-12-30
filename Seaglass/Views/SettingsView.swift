@@ -751,6 +751,8 @@ private struct PlaybackSettingsView: View {
                 }
             }
 
+            if account.isAvailable, ListenTogether.canOpenAtLaunch { RoomAtLaunchSection() }
+
             Section {
                 Toggle(isOn: $player.autoRadio) {
                     Label("Radio automatica", systemImage: "infinity")
@@ -807,6 +809,37 @@ private struct PlaybackSettingsView: View {
         }
         .settingsPage("Riproduzione")
         .premiumPaywall($paywall)
+    }
+}
+
+/// "Apri una stanza all'avvio", and the name the others see in it.
+private struct RoomAtLaunchSection: View {
+    @AppStorage(Preferences.roomAtLaunch) private var isOn = false
+    @State private var name = ListenTogether.shared.name
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $isOn) {
+                Label("Apri una stanza all'avvio", systemImage: "person.2")
+            }
+            if isOn {
+                LabeledContent("Il tuo nome") {
+                    TextField(ListenTogether.shared.nameWithoutTyping, text: $name)
+                        .multilineTextAlignment(.trailing)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .onChange(of: name) { _, text in
+                            if text.count > RoomMessages.nameLimit { name = String(text.prefix(RoomMessages.nameLimit)) }
+                            ListenTogether.shared.keep(name)
+                        }
+                }
+            }
+        } header: {
+            Text("Ascolta insieme")
+        } footer: {
+            Text("Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza.")
+        }
     }
 }
 

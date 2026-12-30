@@ -1326,3 +1326,5 @@
 "La musica si sente qui, insieme agli altri." = "Музыка звучит и здесь, вместе с остальными.";
 "Questo resta in silenzio: vedi la coda e scegli i brani." = "Это устройство молчит: вы видите очередь и выбираете песни.";
 "Ascolta dal dispositivo di %@" = "Слушает на устройстве: %@";
+"Apri una stanza all'avvio" = "Открывать комнату при запуске";
+"Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza." = "При каждом открытии Seaglass открывается комната: отправьте ссылку из плеера кому хотите. Пока она открыта, песни идут одна за другой без AutoMix и плавного перехода.";

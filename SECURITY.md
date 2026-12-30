@@ -64,7 +64,8 @@ Out of scope:
   - the Seaglass account service (`account.<domain>`, set at build time), when the user
     signs in; and, signed in or not, for the concerts under the classic player, to which only
     the artist's name is sent (the service asks Ticketmaster with its own key, which the app
-    never has); and for "Ascolta insieme", when the user opens or joins a room (rules below).
+    never has); and for "Ascolta insieme", when the user opens or joins a room, or each time
+    the app is opened if the user turned on "Apri una stanza all'avvio" (rules below).
   - Shazam (`amp.shazam.com`), only when the user starts song recognition on iPhone, iPad, Mac
     or Android. Only a locally generated audio fingerprint is sent, not the recorded audio. Artwork
     and optional catalog links in the response are accepted only over HTTPS.

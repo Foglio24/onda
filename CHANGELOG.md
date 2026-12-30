@@ -3,6 +3,7 @@
 ## 1.53.9 (2026-12-28)
 
 ### Added
+- **A room at every launch, if you like** (build 150, 2026-12-30). Impostazioni › Riproduzione › "Apri una stanza all'avvio" (off until you turn it on) opens a room of Ascolta insieme each time you open Seaglass, ready for the link to be sent (iPhone and iPad). While a room is open the songs follow one another without AutoMix or a crossfade, as in any room. While you are alone in it, music stopped by a phone call or by headphones pulled out starts again from where it was.
 - **The playlists that follow Spotify keep following it when Seaglass is installed again.** Which Spotify playlist each one follows is now kept in your Seaglass account, with the songs it had at the last sync: sign in, and they go on from there, on your other iPhones, iPads and Macs too. The ones imported with a link go on by themselves; the ones from your Spotify account, and Preferiti, ask you to sign in to Spotify again once, because Seaglass never keeps that sign-in in the account. "Scollega da Spotify" on one device unlinks the playlist on all of them. (Not on Android and Windows yet, where imported playlists aren't kept in sync.)
 
 ### Changed
