@@ -438,6 +438,27 @@ scroll view clipped inside the page's margins (the scroll view is now as wide as
 and the search's pinned section headers in the flat styles (`FlatSection` makes the title the section's first row).
 CI's Onda screenshots 18–20 show tempo and the lyrics in the light mode.
 
+**Round one of the twelve proposals (2026-12-30): Android 0.19.0, Windows 1.20.0, iPhone, iPad and Mac 1.53.10 and 1.55.5.**
+The owner chose "Tutte e 12", one round at a time. Round one: Siri and CarPlay's Siri row (iPhone, only in what Apple signs), Spotify's
+playlists kept in step on Android and Windows (`spotify/SpotifySync.kt`, `SpotifyLink.kt`, the same files on both), Windows' media
+panel, exporting to a file (`PlaylistExport`), a pasted song link (`SongLink`). Round two: automatic downloads of new songs in downloaded
+playlists, listening statistics, the list of recognized songs, a song's lyrics added or corrected, search in Settings. Round three:
+podcasts on Android and Windows, then Modalità serata and "Ordina per il mix" there. Left out on purpose: animated covers, SponsorBlock,
+a filter for AI music, video, Sonos. **On TestFlight only once the App ID `com.onda.player` has Siri turned on** (the
+owner's developer account).
+
+**"On Android AutoMix always crossfades" (2026-12-30).** Premium is on sale (`/v1/status`: `premiumEnabled`), and without it
+`Transitions.mode()` makes AutoMix a crossfade, for every song; the settings page showed AutoMix chosen all the same. CI never saw it:
+its scenes set `Account.screenshots`, which unlocks everything. `SongTransition.playing()` is now the one rule for the player and
+the settings. It isn't confirmed that this was the owner's case: ask whether that phone is signed in with Premium, and for
+"Ultimo passaggio AutoMix". **The planner wasn't the cause**: on the 132 passages between 12 well-known songs Android plans 24 on the
+beat, 54 cuts on a downbeat and 54 fades into a song's own fade-out; Windows, with its default options, 25 on the beat.
+
+**Windows' media panel (1.20.0).** `windows/media/media.cpp` (`seaglass-media.exe`, beside the app as `seaglass-nearby.exe` is) has the
+hidden window Windows asks for; `MediaPanel.kt` tells it the song and the position, line by line. With the panel Windows hands it the
+media keys too, which the keyboard hook has taken already: `hookTookAMediaKey()` keeps a press from counting twice. The name shown
+comes from `AppUserModelId\Seaglass.MediaPanel` in the registry (the installer writes it); nobody has looked at it on a real PC yet.
+
 See `git log` on `main` and `windows` for the heads; this file is updated with every release.
 
 **Waiting on the owner, not on code:** the GitHub secret `TICKETMASTER_API_KEY` (read by
@@ -501,6 +522,7 @@ Map (`windows/app/src/main/kotlin/com/onda/seaglass/`):
 | Path | What it does |
 | --- | --- |
 | `Main.kt` | Start-up order, tray icon, window, keyboard shortcuts |
+| `MediaPanel.kt` | The song in Windows' media panel, through `seaglass-media.exe` (`windows/media/media.cpp`) |
 | `WindowsIntegration.kt` | Single instance (loopback socket), start with Windows (registry), media keys (low-level keyboard hook) |
 | `SelfTest.kt` | `Seaglass.exe --self-test`: what CI runs after a real install |
 | `audio/Decoder.kt`, `ByteSource.kt` | FFmpeg decoding through custom I/O; output 48 kHz stereo float |
@@ -581,10 +603,7 @@ Port from the Android code when it exists (same Kotlin, same server formats), ot
 Each one: Premium-gated where it is on the iPhone, translated in all languages, with tests,
 released as a new `windows-v` minor version.
 
-1. **Windows media controls (SMTC).** The volume flyout / lock-screen media panel doesn't show
-   Seaglass; only the media keys work (keyboard hook). Needs the WinRT
-   `SystemMediaTransportControls` (via JNA/COM or a small native helper). iPhone counterpart:
-   `Seaglass/Player/SystemNowPlaying.swift`.
+1. **Windows media controls (SMTC).** Done in 1.20.0 (`windows/media`, `MediaPanel.kt`).
 2. **Karaoke AI** (Premium). Port `android/.../playback/karaoke/` (`MdxSeparator`, `KaraokeStems`,
    `KaraokeModel`, `KaraokeProcessor`, `Fft`, `Resample`) with ONNX Runtime for Java (already in
    `windows/gradle/libs.versions.toml`, unused so far). The model is downloaded on first use and its
@@ -761,7 +780,8 @@ on Android, nothing on Windows).
   albums and followed artists.
 
 **Windows** (from 1.5.4, on `windows`):
-- [ ] Windows media controls (SMTC), the lyrics' preview in the player.
+- [x] Windows media controls (SMTC).
+- [ ] The lyrics' preview in the player.
 - [x] Saved equalizer presets and the sound features (1.7.0, below).
 - [x] Interface styles: Seaglass, Classico (the old window) and Onda, each light and dark (1.6.0: `ui/Theme.kt`
   `Style`, `Palette`, `palette()`; `ui/StyleViews.kt`; stored as `app.style`, default "classic"; Nunito in

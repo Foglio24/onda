@@ -1,5 +1,16 @@
 # Seaglass for Windows changelog
 
+## 1.20.0 (2026-12-30)
+
+### Added
+- **The song in Windows' own media panel** (beside the volume, and on the lock screen): title, artist, cover, how far it is, and the buttons to play, pause, skip and move in the song.
+- **Playlists imported from Spotify stay in step with it**, as on iPhone, iPad and Mac: a song added or removed on Spotify is added or removed here, and what you add yourself stays. It happens while Seaglass is open, and can be turned off when you import. The playlist's page says which Spotify playlist it follows and when it was last checked, and "Scollega da Spotify" stops it. With a Seaglass account the links are the same on all your devices.
+- **A pasted link finds its song.** Paste a link to one song from Spotify, Apple Music or YouTube in Cerca, and Seaglass finds it.
+- **Your music in a file.** One playlist, or the whole library, can be exported to a file and imported again, with the very same songs.
+
+### Fixed
+- **AutoMix looked chosen without Premium** (when the free trial ended, say), while the songs crossfaded. The settings now show what really plays, and say that AutoMix is part of Premium.
+
 ## 1.19.2 (2026-12-26)
 
 ### Changed
