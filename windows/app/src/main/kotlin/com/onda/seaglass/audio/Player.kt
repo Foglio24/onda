@@ -256,6 +256,7 @@ object Player {
         }
         if (shuffled != null) setShuffleFlag(shuffled)
         _state.value = _state.value.copy(queue = entries, index = index, source = source, playlistId = playlistId, error = null)
+        PartySession.reordered = false
         load(entries[index])
         PartySession.queueStarted()
     }
@@ -289,6 +290,7 @@ object Player {
         if (inRoom || start < partyStart(current) || order.sorted() != stretch.entries.indices.toList()) return false
         val end = start + stretch.entries.size
         if (end > current.queue.size || current.queue.subList(start, end).map { it.id } != stretch.entries.map { it.id }) return false
+        if (order != stretch.entries.indices.toList()) PartySession.reordered = true
         _state.value = current.copy(queue = current.queue.take(start) + order.map { stretch.entries[it] } + current.queue.drop(end))
         prepareNext()
         return true
@@ -1071,7 +1073,8 @@ object Player {
             // (Repeated, an episode starts over.)
             var startAt = if (entry.track.videoId == playing?.track?.videoId) 0.0 else startOf(entry.track)
             // An album's songs played in order run into each other as the album has them, not mixed.
-            albumRun = autoMix && (Prefs.liveMix.value || PartySession.active) && Prefs.keepAlbum.value && !_state.value.shuffle && playing != null && sameAlbum(playing.track, entry.track)
+            albumRun = autoMix && (Prefs.liveMix.value || PartySession.active) && Prefs.keepAlbum.value && !_state.value.shuffle && playing != null && sameAlbum(playing.track, entry.track) &&
+                (!PartySession.active || com.onda.seaglass.data.PartyMode.playsAlbum(_state.value.playlistId != null, _state.value.shuffle, PartySession.reordered))
             if (albumRun) Log.info("AutoMix: an album's songs in order: no mix")
             if (autoMix && !albumRun && playing != null && entry.track.videoId != playing.track.videoId) {
                 _state.value = _state.value.copy(nextMix = tr("Analisi dei brani…"))

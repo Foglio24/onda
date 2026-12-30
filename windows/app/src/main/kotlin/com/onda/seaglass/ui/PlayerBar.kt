@@ -315,7 +315,8 @@ fun Controls(small: Boolean, light: Boolean = false, only: Boolean = false) {
         }
         if (episode) EpisodeSkip(forward = true, aside, light)
         BarButton(Icons.Rounded.SkipNext, tr("Successivo"), light = light, size = skip, enabled = hasSong, emphasised = true) { Player.next() }
-        if (!only && !episode) RepeatButton(if (small) 20 else 26, light)
+        // (An episode's shows only while it is on: a repeat left on by the songs before starts it over.)
+        if (!only && (!episode || state.repeat != Player.Repeat.OFF)) RepeatButton(if (small) 20 else 26, light)
     }
 }
 

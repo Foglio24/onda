@@ -8,7 +8,9 @@ import com.onda.seaglass.data.PartyMode
 import com.onda.seaglass.data.PartyOrder
 import com.onda.seaglass.data.PartyPhase
 import com.onda.seaglass.model.Track
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -148,6 +150,30 @@ class PartyModeTest {
         for (song in 0 until 12) {
             for (progress in listOf(0.0, 0.5, 1.0)) assertTrue(PartyMode.targetEnergy(progress, song) in 0.0..1.0)
             for (phase in PartyPhase.entries) assertTrue(PartyMode.targetEnergy(phase, song) in 0.0..1.0)
+        }
+    }
+
+    /** Another way chosen while the songs are looked at: none of what was found is lost. */
+    @Test
+    fun choosingWhileLooking() = runBlocking {
+        val tracks = List(24) { Track("canzone00${it + 10}", "Brano $it", listOf("Artista")) }
+        val known = tracks.withIndex().associate { (at, track) -> track to features(100.0 + at, at % 12 + 1, false, -20.0 + at % 7) }
+        val model = MixOrderModel(tracks, { true }) { track -> known[track].also { yield() } }
+        val looking = launch { model.analyse() }
+        repeat(30) {
+            model.choose(if (it % 2 == 0) MixOrderMode.RISING else MixOrderMode.SMOOTH)
+            yield()
+        }
+        looking.join()
+        assertEquals(24, model.state.value.features.size, "every song found")
+        assertEquals(MixOrder.suggest(tracks.indices.map { MixOrder.Item(it, known[tracks[it]]) }, MixOrderMode.SMOOTH), model.state.value.result)
+    }
+
+    @Test
+    fun anAlbumInTheEvening() {
+        assertTrue(PartyMode.playsAlbum(inPlaylist = false, shuffled = false, reordered = false))
+        for ((playlist, shuffled, reordered) in listOf(Triple(true, false, false), Triple(false, true, false), Triple(false, false, true))) {
+            assertTrue(!PartyMode.playsAlbum(playlist, shuffled, reordered))
         }
     }
 

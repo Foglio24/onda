@@ -98,6 +98,7 @@ class PartySessionTest {
         val after = Player.state.value.queue
         assertEquals(before.take(2), after.take(2), "what plays and what was added to play next stay")
         assertEquals(before.toSet(), after.toSet(), "the same entries")
+        assertTrue(PartySession.reordered, "an album's songs would be mixed now")
         assertEquals(tracks[6], after.last().track, "a song not analysed keeps its place")
         assertEquals(tracks[5], after[2].track, "Aperitivo starts from the calmest: ${after.map { it.track.title }}")
 

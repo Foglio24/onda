@@ -39,6 +39,10 @@ object PartySession {
     private val _status = MutableStateFlow<PartyStatus>(PartyStatus.Idle)
     val status: StateFlow<PartyStatus> = _status
 
+    /** Whether the queue playing was put in the evening's order: an album's songs in it don't follow the album any more. */
+    @Volatile
+    var reordered = false
+
     val active: Boolean get() = Prefs.partyOn.value && Account.unlocks()
 
     /** "Passaggio tra i brani" as it plays: Modalità serata always mixes, whatever is chosen. */

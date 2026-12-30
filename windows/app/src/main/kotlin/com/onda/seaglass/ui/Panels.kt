@@ -964,7 +964,7 @@ internal fun SeaglassControls(mix: String?) {
             TempoButton(light = true, disc = true)
             RoomButton(light = true, disc = true)
             FullPlayerSleepTimer(light = true, disc = true)
-            if (!playsEpisode()) RepeatButton(20, light = true, disc = true)
+            if (!playsEpisode() || state.repeat != Player.Repeat.OFF) RepeatButton(20, light = true, disc = true)
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
