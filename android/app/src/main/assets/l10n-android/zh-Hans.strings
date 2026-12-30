@@ -116,9 +116,3 @@
 "Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "高峰：最长 8 小节的短促有力的混音，前一首歌以滤波淡出；歌曲节奏相差太远无法对拍时，在强拍上直接切换。";
 "Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "像 DJ 打造一整晚那样推动 AutoMix：歌曲顺序和混音长度会随派对的阶段而变化。关闭时，AutoMix 保持原样；开启时，无论“过渡”中选择了什么，歌曲之间始终使用 AutoMix。";
 "I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "队列中的歌曲尚未分析：只会重新排列已下载的以及已用 AutoMix 听过的歌曲。";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "快速播放";
-"Radio" = "电台";
-"Ultima playlist" = "上次的播放列表";
-"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglass 中有同名的播放列表：如果歌曲相同，将会关联，不会再复制一份";

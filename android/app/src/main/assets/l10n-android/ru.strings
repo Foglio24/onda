@@ -116,9 +116,3 @@
 "Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "Пик: короткие решительные миксы до 8 тактов, с фильтром на уходящей песне и склейками на сильную долю, когда песни слишком далеки по темпу, чтобы свести их в такт.";
 "Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "Разгоняет AutoMix, как диджей, выстраивающий целый вечер: порядок песен и длина миксов меняются вместе с моментом вечера. Выключен — AutoMix остаётся как есть. Включён — между песнями всегда играет AutoMix, что бы ни было выбрано в разделе «Переходы».";
 "I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "Песни в очереди ещё не проанализированы: упорядочиваются скачанные и уже прослушанные с AutoMix.";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "Быстрый запуск";
-"Radio" = "Радио";
-"Ultima playlist" = "Последний плейлист";
-"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "В Seaglass есть плейлист с таким названием: если треки те же, он будет связан, а не скопирован снова";

@@ -116,9 +116,3 @@
 "Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "ピーク：最大8小節の短く力強いミックス。前の曲はフィルターで抜け、テンポが離れすぎた曲は1拍目でカットします。";
 "Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "一晩を組み立てる DJ のように AutoMix を攻めます。曲順とミックスの長さが、夜の時間帯に合わせて変わります。オフにすると AutoMix はそのまま、オンにすると「トランジション」の選択にかかわらず、曲間は常に AutoMix でつなぎます。";
 "I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "キューの曲はまだ解析されていません：ダウンロードした曲と、AutoMix で再生したことのある曲が並べ替えられます。";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "クイック再生";
-"Radio" = "ラジオ";
-"Ultima playlist" = "最後のプレイリスト";
-"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglassに同じ名前のプレイリストがあります：同じ曲が入っていれば、もう一度コピーせずにリンクします";
