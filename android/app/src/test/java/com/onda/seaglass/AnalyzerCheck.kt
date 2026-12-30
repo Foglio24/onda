@@ -18,38 +18,38 @@ import kotlin.math.sin
 import kotlin.random.Random
 import org.junit.Assert.assertNull
 
+/** A signal at [bpm]: a hi-hat on every beat, a kick on each bar's first, a little noise. */
+internal fun beatFixture(bpm: Double, seconds: Double, firstBeat: Double = 0.37): FloatArray {
+    val rate = Analyzer.SAMPLE_RATE
+    val out = FloatArray((seconds * rate).toInt())
+    val random = Random(4)
+    for (i in out.indices) out[i] = (random.nextFloat() - 0.5f) * 0.01f
+    val period = 60 / bpm
+    var beat = 0
+    var t = firstBeat
+    while (t < seconds) {
+        val start = (t * rate).toInt()
+        val kick = beat % 4 == 0
+        for (k in 0 until (0.12 * rate).toInt()) {
+            val i = start + k
+            if (i >= out.size) break
+            val time = k.toDouble() / rate
+            val hat = (random.nextFloat() - 0.5f) * 0.6f * exp(-time * 60).toFloat()
+            val low = if (kick) (0.9 * sin(2 * PI * 60 * time) * exp(-time * 18)).toFloat() else 0f
+            out[i] += hat + low
+        }
+        beat++
+        t += period
+    }
+    return out
+}
+
 /** AutoMix's beat tracking on a drum pattern made here, where the right answer is known. */
 class AnalyzerCheck {
-    /** A minute at [bpm]: a hi-hat on every beat, a kick on each bar's first, a little noise. */
-    private fun pattern(bpm: Double, seconds: Double, firstBeat: Double = 0.37): FloatArray {
-        val rate = Analyzer.SAMPLE_RATE
-        val out = FloatArray((seconds * rate).toInt())
-        val random = Random(4)
-        for (i in out.indices) out[i] = (random.nextFloat() - 0.5f) * 0.01f
-        val period = 60 / bpm
-        var beat = 0
-        var t = firstBeat
-        while (t < seconds) {
-            val start = (t * rate).toInt()
-            val kick = beat % 4 == 0
-            for (k in 0 until (0.12 * rate).toInt()) {
-                val i = start + k
-                if (i >= out.size) break
-                val time = k.toDouble() / rate
-                val hat = (random.nextFloat() - 0.5f) * 0.6f * exp(-time * 60).toFloat()
-                val low = if (kick) (0.9 * sin(2 * PI * 60 * time) * exp(-time * 18)).toFloat() else 0f
-                out[i] += hat + low
-            }
-            beat++
-            t += period
-        }
-        return out
-    }
-
     @Test
     fun findsTempoBeatsAndBars() {
         for (bpm in listOf(92.0, 124.0, 128.0, 140.0)) {
-            val result = Analyzer.analyze(pattern(bpm, 60.0), offset = 100.0)
+            val result = Analyzer.analyze(beatFixture(bpm, 60.0), offset = 100.0)
             println("$bpm BPM → ${"%.2f".format(result.tempo)} BPM, confidence ${"%.2f".format(result.confidence)}, ${result.beats.size} beats")
             assertEquals(bpm, result.tempo, 1.0)
             assertTrue(result.hasBeat)
@@ -79,7 +79,7 @@ class AnalyzerCheck {
 
     @Test
     fun findsWhereTheSoundIs() {
-        val sound = pattern(120.0, 50.0)
+        val sound = beatFixture(120.0, 50.0)
         val withSilence = FloatArray(sound.size + 10 * Analyzer.SAMPLE_RATE)
         sound.copyInto(withSilence, destinationOffset = 4 * Analyzer.SAMPLE_RATE)
         val result = Analyzer.analyze(withSilence, offset = 0.0)
@@ -177,7 +177,7 @@ class AnalyzerCheck {
 
     @Test
     fun keepsWhatItKnows() {
-        val result = Analyzer.analyze(pattern(124.0, 60.0), offset = 100.0)
+        val result = Analyzer.analyze(beatFixture(124.0, 60.0), offset = 100.0)
         assertTrue("fit ${result.gridFit}", result.gridFit >= WindowAnalysis.LOCKED_FIT)
         val read = WindowAnalysis.fromJson(result.toJson())
         assertEquals(result.gridFit, read.gridFit, 1e-9)

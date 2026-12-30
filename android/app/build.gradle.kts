@@ -47,6 +47,7 @@ android {
         targetSdk = 37
         versionCode = 33
         versionName = "0.21.0"
+        buildConfigField("boolean", "SCREENSHOT_AUDIO", "false")
     }
 
     // Only the app's languages: the libraries' other translations stay out of the APK.
@@ -74,6 +75,12 @@ android {
             isShrinkResources = true
             signingConfig = signingConfigs.getByName(if (keystore != null) "seaglass" else "debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        create("screenshot") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "SCREENSHOT_AUDIO", "true")
         }
     }
     compileOptions {

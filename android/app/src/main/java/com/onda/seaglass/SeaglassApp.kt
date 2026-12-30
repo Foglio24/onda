@@ -22,6 +22,7 @@ import java.io.File
 class SeaglassApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.SCREENSHOT_AUDIO) com.onda.seaglass.playback.ScreenshotAudio.init(this)
         // Before anything else, so a crash at launch is written down too.
         com.onda.seaglass.core.CrashLog.install(this)
         L10n.load(this)

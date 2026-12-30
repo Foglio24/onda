@@ -1,6 +1,5 @@
 package com.onda.seaglass
 
-import com.onda.seaglass.core.Http
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Lyrics
@@ -10,7 +9,6 @@ import com.onda.seaglass.data.Podcasts
 import com.onda.seaglass.data.Streams
 import com.onda.seaglass.model.MusicItem
 import kotlinx.coroutines.runBlocking
-import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -20,8 +18,8 @@ import java.io.File
 
 /**
  * The app's YouTube Music and LRCLIB code against the real services, like the iPhone app's
- * `CatalogCheck`: search, radio, artist, album and playlist pages, an audio link that answers with
- * audio in ranges, and synced lyrics. Run with `./gradlew testDebugUnitTest`.
+ * `CatalogCheck`: search, radio, artist, album and playlist pages, audio link metadata and synced
+ * lyrics. `AudioPathCheck` exercises the HTTP ranges with generated audio.
  */
 class CatalogCheck {
     /** The live service sometimes answers a runner slowly: a timeout is tried again, twice. */
@@ -100,14 +98,6 @@ class CatalogCheck {
         println("Stream: ${resolved.rendition.label}, ${resolved.rendition.mime}, clen=${url.substringAfter("clen=", "?").substringBefore('&')}")
         assertTrue(resolved.rendition.isOpus || resolved.rendition.isAac)
         assertTrue("no clen", "clen=" in url)
-        // The first megabyte, as ChunkedDataSource asks for it.
-        val request = Request.Builder().url(url).header("User-Agent", Streams.USER_AGENT).header("Range", "bytes=0-1048575").build()
-        val (code, bytes) = Http.send(request) { it.code to it.body.bytes().size }
-        println("Range: HTTP $code, $bytes bytes")
-        // The same refusal, one step later: the link was given but the download isn't (reported, not failed).
-        assumeTrue("YouTube refused the audio download on this network (HTTP $code)", code != 403)
-        assertEquals(206, code)
-        assertTrue(bytes > 100_000)
     }
 
     @Test

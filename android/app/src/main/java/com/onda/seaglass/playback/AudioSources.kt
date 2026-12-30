@@ -23,6 +23,7 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Scheduler
+import com.onda.seaglass.BuildConfig
 import com.onda.seaglass.MainActivity
 import com.onda.seaglass.R
 import com.onda.seaglass.core.Http
@@ -32,6 +33,7 @@ import com.onda.seaglass.data.LocalMusic
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.Streams
 import kotlinx.coroutines.runBlocking
+import okhttp3.Call
 
 /**
  * Songs play from `seaglass://<videoId>`: the link to the audio is looked up only when it's needed.
@@ -41,24 +43,31 @@ fun streamUri(videoId: String): Uri = LocalMusic.contentUri(videoId) ?: Uri.pars
 
 /** `seaglass://<videoId>` becomes the song's YouTube link at [quality] (on a loading thread), read in 1 MB ranges. */
 @OptIn(UnstableApi::class)
-private fun youTubeDataSourceFactory(quality: () -> AudioQuality?): DataSource.Factory {
-    val http = OkHttpDataSource.Factory(Http.client).setUserAgent(Streams.USER_AGENT)
+internal fun youTubeDataSourceFactory(
+    client: Call.Factory = Http.client,
+    resolveUrl: suspend (String, AudioQuality?) -> String = { videoId, quality ->
+        val stream = if (quality == null) Streams.resolve(videoId) else Streams.resolve(videoId, quality)
+        stream.rendition.url
+    },
+    quality: () -> AudioQuality?,
+): DataSource.Factory {
+    val http = OkHttpDataSource.Factory(client).setUserAgent(Streams.USER_AGENT)
     val chunked = DataSource.Factory { ChunkedDataSource(http.createDataSource()) }
     return ResolvingDataSource.Factory(chunked) { spec: DataSpec ->
         val videoId = spec.uri.host
         if (spec.uri.scheme != "seaglass" || videoId == null) {
             spec
         } else {
-            val chosen = quality()
-            val resolved = runBlocking { if (chosen == null) Streams.resolve(videoId) else Streams.resolve(videoId, chosen) }
-            spec.withUri(Uri.parse(resolved.rendition.url))
+            spec.withUri(Uri.parse(runBlocking { resolveUrl(videoId, quality()) }))
         }
     }
 }
 
 /** What downloads read: the song at the download quality. */
 @OptIn(UnstableApi::class)
-fun downloadDataSourceFactory(): DataSource.Factory = youTubeDataSourceFactory {
+fun downloadDataSourceFactory(): DataSource.Factory = if (BuildConfig.SCREENSHOT_AUDIO) {
+    ScreenshotAudio.source
+} else youTubeDataSourceFactory {
     Prefs.downloadQuality.value.let { if (it == AudioQuality.MEDIUM) AudioQuality.LOW else it }
 }
 
@@ -68,8 +77,12 @@ fun downloadDataSourceFactory(): DataSource.Factory = youTubeDataSourceFactory {
  * music is read from its file.
  */
 @OptIn(UnstableApi::class)
-fun audioDataSourceFactory(): DataSource.Factory {
-    val streaming = youTubeDataSourceFactory { null }
+fun audioDataSourceFactory(): DataSource.Factory = audioDataSourceFactory(
+    if (BuildConfig.SCREENSHOT_AUDIO) ScreenshotAudio.source else youTubeDataSourceFactory { null },
+)
+
+@OptIn(UnstableApi::class)
+internal fun audioDataSourceFactory(streaming: DataSource.Factory): DataSource.Factory {
     val offline by lazy {
         CacheDataSource.Factory()
             .setCache(Downloads.cache)

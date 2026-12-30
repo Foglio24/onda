@@ -493,7 +493,10 @@ private suspend fun handleLaunch(
             val song = runCatching { InnerTube.radio(request.videoId ?: "dQw4w9WgXcQ").firstOrNull() }.getOrNull() ?: return
             PlayerController.play(listOf(song, song))
             delay(5_000)
-            PlayerController.seek((((song.duration ?: 213.0) - 60) * 1000).toLong())
+            val duration = if (com.onda.seaglass.BuildConfig.SCREENSHOT_AUDIO) {
+                com.onda.seaglass.playback.ScreenshotAudio.duration
+            } else song.duration ?: 213.0
+            PlayerController.seek(((duration - 60) * 1000).toLong())
             app.openPlayer()
         }
         "download" -> {

@@ -1,15 +1,10 @@
 package com.onda.seaglass
 
-import com.onda.seaglass.data.AudioQuality
-import com.onda.seaglass.data.NoStreamException
-import com.onda.seaglass.data.Streams
 import com.onda.seaglass.playback.karaoke.Fft
 import com.onda.seaglass.playback.karaoke.KaraokeModel
 import com.onda.seaglass.playback.karaoke.MdxSeparator
 import com.onda.seaglass.playback.karaoke.MdxSpectrogram
 import com.onda.seaglass.playback.karaoke.Resample
-import kotlinx.coroutines.runBlocking
-import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -29,8 +24,8 @@ import kotlin.random.Random
 
 /**
  * The AI karaoke's sums: the FFT, the model's spectrograms (there and back give the piece again), the
- * sample rate conversion, and the real vocal model on a real song, run by ONNX Runtime as on the phone:
- * a voice found in the chorus and next to none in the instrumental intro.
+ * sample rate conversion, and the vocal model run by ONNX Runtime as on the phone. The reference uses generated speech and
+ * tones so the presence of a voice is known and the check needs no external recording.
  */
 class KaraokeCheck {
     @Test
@@ -119,68 +114,59 @@ class KaraokeCheck {
 
     private fun ffmpeg(): Boolean = runCatching { ProcessBuilder("ffmpeg", "-version").start().waitFor() == 0 }.getOrDefault(false)
 
-    private fun download(videoId: String, file: File): Boolean = runBlocking {
-        val resolved = try {
-            Streams.resolve(videoId, AudioQuality.MEDIUM)
-        } catch (e: NoStreamException) {
-            println("$videoId refused: ${e.detail}")
-            return@runBlocking false
-        }
-        val total = resolved.rendition.url.substringAfter("clen=").substringBefore('&').toLong()
-        file.outputStream().use { out ->
-            var position = 0L
-            while (position < total) {
-                val end = minOf(total, position + (1 shl 20)) - 1
-                val request = Request.Builder().url(resolved.rendition.url).header("User-Agent", Streams.USER_AGENT)
-                    .header("Range", "bytes=$position-$end").build()
-                val bytes = com.onda.seaglass.core.Http.send(request) { if (it.code == 206 || it.code == 200) it.body.bytes() else ByteArray(0) }
-                if (bytes.isEmpty()) break
-                out.write(bytes)
-                position += bytes.size
-            }
-            position >= total
-        }
-    }
-
-    /** Interleaved stereo at 44.1 kHz from [from] for [seconds], decoded by ffmpeg. */
-    private fun decode(file: File, from: Double, seconds: Double): FloatArray {
-        val command = listOf(
-            "ffmpeg", "-v", "error", "-ss", "%.3f".format(java.util.Locale.ROOT, from), "-i", file.path,
-            "-t", "$seconds", "-ac", "2", "-ar", "44100", "-f", "f32le", "-",
-        )
-        val process = ProcessBuilder(command).start()
-        val bytes = process.inputStream.readBytes()
-        process.waitFor()
-        val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
-        return FloatArray(buffer.remaining()).also { buffer.get(it) }
+    private fun speech(count: Int): FloatArray {
+        val phrase = "The voice in this test was generated locally. A clear sound comes through while the beat stays in the background."
+        val process = ProcessBuilder(
+            "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "flite=text=$phrase:voice=slt",
+            "-ar", "${MdxSpectrogram.SAMPLE_RATE}", "-ac", "1", "-t", "6", "-f", "f32le", "-",
+        ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        val bytes = process.inputStream.use { it.readBytes() }
+        assertEquals("ffmpeg speech synthesis failed", 0, process.waitFor())
+        val floats = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+        assertTrue("speech synthesis returned no sound", floats.remaining() > 0)
+        return FloatArray(count).also { floats.get(it, 0, minOf(count, floats.remaining())) }
     }
 
     private fun rms(samples: FloatArray): Double = sqrt(samples.sumOf { it.toDouble() * it } / samples.size)
 
     @Test
-    fun findsTheVoiceInARealSong() {
+    fun separatesSpeechFromTones() {
         assumeTrue("ffmpeg not installed", ffmpeg())
         val modelFile = model()
         assumeTrue("model not available", modelFile != null)
-        val song = File(System.getProperty("java.io.tmpdir"), "seaglass-real-music/dQw4w9WgXcQ.webm").apply { parentFile?.mkdirs() }
-        if (song.length() == 0L && !download("dQw4w9WgXcQ", song)) song.delete()
-        assumeTrue("YouTube refused the song", song.exists())
+        val count = MdxSpectrogram.MAX_PIECE
+        val voice = speech(count)
+        val speechLevel = rms(voice)
+        assertTrue("speech is silent", speechLevel > 0.01)
+        val rate = MdxSpectrogram.SAMPLE_RATE.toDouble()
+        val bed = FloatArray(count) { frame ->
+            val t = frame / rate
+            ((sin(2 * PI * 130.8 * t) + sin(2 * PI * 164.8 * t) + sin(2 * PI * 196.0 * t)) / 3).toFloat()
+        }
+        val random = Random(7)
+        val noise = FloatArray(count) { random.nextFloat() * 0.02f - 0.01f }
+
         MdxSeparator(modelFile!!, Runtime.getRuntime().availableProcessors().coerceAtMost(4)).use { separator ->
-            val count = MdxSpectrogram.MAX_PIECE
-            // The instrumental intro, then the first chorus ("Never gonna give you up…").
-            for ((label, from, voiced) in listOf(Triple("intro", 1.0, false), Triple("chorus", 43.0, true))) {
-                val piece = decode(song, from, count / 44_100.0 + 0.1)
-                assertTrue(piece.size >= count * 2)
-                val started = System.nanoTime()
+            for (voiced in listOf(false, true)) {
+                val piece = FloatArray(count * 2) { sample ->
+                    val frame = sample / 2
+                    val vocal = if (voiced) (voice[frame] * (0.25 / speechLevel)).toFloat() else 0f
+                    val backing = if (sample % 2 == 0) 0.20f * bed[frame] + noise[frame] else 0.15f * bed[frame] - noise[frame]
+                    vocal + backing
+                }
                 val vocals = separator.vocals(piece, 0, count)
-                val seconds = (System.nanoTime() - started) / 1e9
-                val share = rms(vocals) / rms(piece.copyOf(count * 2))
-                println("$label: the voice at ${"%.1f".format(20 * log10(share))} dB of the song (${"%.1f".format(seconds)} s for ${"%.1f".format(count / 44_100.0)} s)")
-                if (voiced) assertTrue("a voice in the chorus", share > 0.25) else assertTrue("no voice in the intro", share < 0.12)
-                // The rest (the song minus the voice) has less voice in it than the song.
+                val share = rms(vocals) / rms(piece)
+                println("Speech=$voiced: extracted voice at ${"%.1f".format(20 * log10(share))} dB of the mix")
                 if (voiced) {
-                    val instrumental = FloatArray(count * 2) { piece[it] - vocals[it] }
-                    assertTrue(rms(instrumental) < rms(piece.copyOf(count * 2)))
+                    assertTrue("voice not found over the tones", share > 0.25)
+                    val remaining = FloatArray(piece.size) { piece[it] - vocals[it] }
+                    assertTrue("subtracting the voice didn't reduce the energy", rms(remaining) < rms(piece))
+                    val dot = voice.indices.sumOf { voice[it].toDouble() * vocals[it * 2] }
+                    val alignment = dot / sqrt(voice.sumOf { it.toDouble() * it } *
+                        voice.indices.sumOf { vocals[it * 2].toDouble() * vocals[it * 2] })
+                    assertTrue("separated stem doesn't match the speech", alignment > 0.8)
+                } else {
+                    assertTrue("voice detected in the tones alone", share < 0.12)
                 }
             }
         }
