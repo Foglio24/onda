@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
@@ -117,11 +118,12 @@ class PodcastScreensTest {
     @Test
     fun theBarWithAnEpisode() {
         Player.play(listOf(episodes[0].track.copy(duration = 4200.0)), 0, show.title)
-        for (style in listOf(Style.SEAGLASS, Style.CLASSIC)) runDesktopComposeUiTest(width = 1240, height = 100) {
+        for (style in listOf(Style.SEAGLASS, Style.CLASSIC)) runDesktopComposeUiTest(width = 1240, height = 600) {
             Prefs.style.value = style.key
-            setContent { SeaglassTheme { Box(Modifier.background(Color.Black)) { PlayerBar() } } }
+            setContent { SeaglassTheme { Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.BottomCenter) { PlayerBar() } } }
             waitUntil(timeoutMillis = 5_000) { Player.state.value.current?.videoId == episodes[0].videoId }
             onNodeWithContentDescription("Avanti di 30 secondi").assertIsDisplayed()
+            // (The menu opens over the page, above the bar: the window must have room for it.)
             onNodeWithContentDescription("Velocità").performClick()
             onNodeWithText("1,5×").performClick()
             assertEquals(1.5, Prefs.episodeSpeed.value)
