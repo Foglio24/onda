@@ -229,8 +229,8 @@ internal class PlayerLyrics(private val scope: CoroutineScope, val track: Track)
  */
 @Stable
 internal class LyricsDraft(val track: Track, private val over: LyricsState?) {
-    val before = LyricsEditing.text(over)
-    var text by mutableStateOf(before)
+    val before: String = LyricsEditing.text(over)
+    var text: String by mutableStateOf(before)
     val hasOwn = Lyrics.own(track) != null
 
     /** Keeps what was typed as the user's own; [playing] shows it when it's still that song. */
