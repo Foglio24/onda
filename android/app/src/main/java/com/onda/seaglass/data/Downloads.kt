@@ -25,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -166,6 +167,7 @@ object Downloads {
     /** What [NewSongDownloads] needs of the downloads here. */
     val forNewSongs = object : NewSongDownloads.Store {
         override val downloaded = combine(_items, wasRead) { items, read -> if (read) items.values.filter { it.isComplete }.mapTo(HashSet()) { it.track.videoId } else null }
+        override val busy = _items.map { items -> items.values.any { !it.isComplete && !it.isFailed } }
         override val mayDownload get() = canDownloadUnasked && Network.isOnline
         override fun isLocal(track: Track) = LocalMusic.isLocal(track.videoId)
         override fun queue(tracks: List<Track>) = Downloads.queue(tracks)

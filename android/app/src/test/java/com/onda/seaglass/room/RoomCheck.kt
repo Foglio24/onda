@@ -599,6 +599,33 @@ class RoomCheck {
     }
 
     @Test
+    fun aPhoneCallAloneInTheRoomLosesNothing() {
+        val world = World()
+        val anna = world.device("Anna", 0.03, 100.0)
+        anna.player.tracks = List(5) { song(it) }
+        anna.player.index = 2
+        anna.player.position = 20.0
+        anna.player.playing = true
+        anna.brain.enter("ABC234", "Anna", "key0", anna.mono)
+        world.run(3.0)
+        val left = anna.player.position
+        anna.player.playing = false
+        anna.brain.pauseForMe(true, anna.mono)
+        world.run(300.0)
+        anna.brain.pauseForMe(false, anna.mono)
+        world.run(2.0)
+        assertTrue(anna.player.playing)
+        assertEquals(2, anna.player.index)
+        assertTrue("from $left it went on to ${anna.player.position}", anna.player.position in left..left + 3)
+        // Who comes in then hears what plays.
+        val bruno = world.device("Bruno", 0.08, 9000.0)
+        bruno.brain.enter("ABC234", "Bruno", null, bruno.mono)
+        world.run(12.0)
+        assertTrue(bruno.player.playing)
+        assertTrue("${drift(anna, bruno)}", drift(anna, bruno) <= 0.045)
+    }
+
+    @Test
     fun aRoomPausedMeanwhileStaysPausedForWhoComesBack() {
         val (world, anna, bruno) = room()
         anna.player.playing = false

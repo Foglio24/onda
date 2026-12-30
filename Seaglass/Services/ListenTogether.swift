@@ -137,8 +137,13 @@ final class ListenTogether: ObservableObject {
     /// The name the others see: the one typed last, or to begin with the account's first name.
     var name: String {
         let typed = UserDefaults.standard.string(forKey: Preferences.roomName) ?? ""
-        return typed.isEmpty ? AccountService.shared.details?.profile?.firstName?.trimmingCharacters(in: .whitespaces) ?? "" : typed
+        return typed.isEmpty ? accountName : typed
     }
+
+    private var accountName: String { AccountService.shared.details?.profile?.firstName?.trimmingCharacters(in: .whitespaces) ?? "" }
+
+    /// Who the others see in a room opened at launch when no name was typed.
+    var nameWithoutTyping: String { accountName.isEmpty ? unnamed : accountName }
 
     func open(name: String) {
         keep(name)

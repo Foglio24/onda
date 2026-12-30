@@ -3,12 +3,12 @@
 ## 0.20.0 (2026-12-30)
 
 ### Added
-- **New songs download by themselves.** A song added to a playlist that is all on your phone (by you, from another device, or by Spotify's sync) downloads on its own, on Wi-Fi and while there is room. The playlist's menu has the switch, "Scarica i nuovi brani"; a song you delete isn't downloaded again.
+- **New songs download by themselves.** A song added to a playlist that is all on your phone (by you, from another device, or by Spotify's sync) downloads on its own, on Wi-Fi and while there is room. The playlist's menu, or Preferiti's, has the switch, "Scarica i nuovi brani"; a song you delete isn't downloaded again.
 - **Listening statistics.** From the recap of your month: how much you listened each day, at what times, and on which days of the week. Touch a day to see its songs. All worked out on your phone.
 - **The songs you recognized, in a list**, under the button of "Riconosci un brano": open one again, take it out, or clear them all. The list stays on your phone.
 - **Write or correct a song's lyrics**, from "Fonte del testo". Change the words and the timing stays; or paste lyrics with their own timing (.lrc). Your version stays on this phone, and you can go back to another at any time.
 - **Search in the settings.** Type "bassi" or "AutoMix", and go straight to that setting.
-- **A room at every launch, if you like.** Impostazioni › Riproduzione › "Apri una stanza all'avvio" (off until you turn it on) opens a room of Ascolta insieme each time you open Seaglass, ready for the link to be sent. While a room is open the songs follow one another without AutoMix or a crossfade, as in any room.
+- **A room at every launch, if you like.** Impostazioni › Riproduzione › "Apri una stanza all'avvio" (off until you turn it on) opens a room of Ascolta insieme each time you open Seaglass, ready for the link to be sent. While a room is open the songs follow one another without AutoMix or a crossfade, as in any room. While you are alone in it, music stopped by a phone call or by headphones pulled out starts again from where it was.
 
 ## 0.19.0 (2026-12-30)
 

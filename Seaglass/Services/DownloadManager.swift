@@ -115,6 +115,9 @@ final class DownloadManager: ObservableObject {
             || (waiting + active).contains { $0.isSameRecording(as: track) }
     }
 
+    /// Some songs are downloading, or wait to.
+    var isBusy: Bool { !active.isEmpty || !waiting.isEmpty }
+
     func dismissError() {
         lastError = nil
     }
@@ -187,7 +190,7 @@ final class DownloadManager: ObservableObject {
     // and if something still asked for one, nothing would happen.
     func download(_ track: Track) {}
     func downloadAll(_ tracks: [Track]) {}
-    func queue(_ tracks: [Track]) {}
+    func queue(_ tracks: [Track], isAsked: Bool = true) {}
     func keepHeard(_ track: Track) {}
     var canDownloadUnasked: Bool { false }
     #else
@@ -198,12 +201,16 @@ final class DownloadManager: ObservableObject {
     /// Downloads every song that is not on the device yet, as the user asked: a whole playlist then gets its new songs too.
     func downloadAll(_ tracks: [Track]) {
         NewSongDownloads.shared.asked(tracks)
+        lastError = nil
         queue(tracks)
     }
 
+    /// The songs nobody asked for now ("Scarica i nuovi brani"): one that fails isn't said.
+    private var unasked: Set<String> = []
+
     /// Queues every song that is not downloaded yet.
-    func queue(_ tracks: [Track]) {
-        lastError = nil
+    func queue(_ tracks: [Track], isAsked: Bool = true) {
+        if isAsked { unasked.subtract(tracks.map(\.id)) } else { unasked.formUnion(tracks.map(\.id)) }
         if active.isEmpty, waiting.isEmpty {
             batchTotal = 0
             batchDone = 0
@@ -320,7 +327,7 @@ final class DownloadManager: ObservableObject {
         } catch {
             if let destination { try? FileManager.default.removeItem(at: destination) }
             // Stopped by the user: not a failure.
-            if !Task.isCancelled { lastError = "\(track.title): \(error.localizedDescription)" }
+            if !Task.isCancelled, !unasked.contains(track.id) { lastError = "\(track.title): \(error.localizedDescription)" }
         }
     }
 

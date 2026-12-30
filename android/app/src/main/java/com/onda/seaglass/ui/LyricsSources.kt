@@ -56,12 +56,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.onda.seaglass.data.LyricsEditing
 import com.onda.seaglass.data.LyricsDelays
 import com.onda.seaglass.data.LyricsState
 import com.onda.seaglass.data.LyricsTiming
@@ -118,7 +116,7 @@ internal fun LyricsSourceSheet(lyrics: PlayerLyrics) {
             }
             HorizontalDivider(color = LocalPalette.current.separator)
             Row(
-                Modifier.fillMaxWidth().clickable { lyrics.choosing = false; lyrics.editing = true }.padding(horizontal = 20.dp, vertical = 14.dp),
+                Modifier.fillMaxWidth().clickable { lyrics.choosing = false; lyrics.edit() }.padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Rounded.Edit, null, Modifier.size(24.dp), tint = Ink.copy(alpha = 0.9f))
@@ -133,13 +131,10 @@ internal fun LyricsSourceSheet(lyrics: PlayerLyrics) {
  * for how they keep following the voice).
  */
 @Composable
-internal fun LyricsEditor(lyrics: PlayerLyrics) {
-    val before = remember { LyricsEditing.text(lyrics.found) }
-    var text by rememberSaveable { mutableStateOf(before) }
+internal fun LyricsEditor(draft: LyricsDraft, lyrics: PlayerLyrics) {
     var removing by remember { mutableStateOf(false) }
-    val hasOwn = remember { lyrics.hasOwn }
     // (A tap outside doesn't throw away what was typed.)
-    Dialog({ lyrics.editing = false }, DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog({ LyricsDraft.open = null }, DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(
             Modifier.safeDrawingPadding().imePadding().padding(12.dp).widthIn(max = 640.dp).fillMaxSize()
                 .clip(RoundedCornerShape(24.dp)).background(DialogColor).padding(16.dp),
@@ -150,12 +145,12 @@ internal fun LyricsEditor(lyrics: PlayerLyrics) {
                 tr("Una riga per verso: se cambi le parole, i tempi restano. Puoi anche incollare un testo con i suoi tempi (.lrc)."),
                 color = Secondary, fontSize = 13.sp, lineHeight = 17.sp,
             )
-            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().weight(1f), label = { Text(tr("Testo del brano")) })
+            OutlinedTextField(draft.text, { draft.text = it }, Modifier.fillMaxWidth().weight(1f), label = { Text(tr("Testo del brano")) })
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (hasOwn) TextButton({ removing = true }) { Text(tr("Elimina il tuo testo"), color = Color(0xFFFF453A)) }
+                if (draft.hasOwn) TextButton({ removing = true }) { Text(tr("Elimina il tuo testo"), color = Color(0xFFFF453A)) }
                 Spacer(Modifier.weight(1f))
-                TextButton({ lyrics.editing = false }) { Text(tr("Annulla")) }
-                TextButton({ lyrics.write(text); lyrics.editing = false }, enabled = text.isNotBlank() && text != before) { Text(tr("Salva")) }
+                TextButton({ LyricsDraft.open = null }) { Text(tr("Annulla")) }
+                TextButton({ draft.save(lyrics) }, enabled = draft.text.isNotBlank() && draft.text != draft.before) { Text(tr("Salva")) }
             }
         }
     }
@@ -163,7 +158,7 @@ internal fun LyricsEditor(lyrics: PlayerLyrics) {
         AlertDialog(
             onDismissRequest = { removing = false },
             title = { Text(tr("Eliminare il testo che hai scritto?")) },
-            confirmButton = { TextButton({ removing = false; lyrics.editing = false; lyrics.removeOwn() }) { Text(tr("Elimina il tuo testo")) } },
+            confirmButton = { TextButton({ removing = false; draft.removeOwn(lyrics) }) { Text(tr("Elimina il tuo testo")) } },
             dismissButton = { TextButton({ removing = false }) { Text(tr("Annulla")) } },
         )
     }

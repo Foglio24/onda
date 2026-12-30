@@ -186,7 +186,8 @@ private enum SettingsPlace: CaseIterable {
         case .headphones: HeadphoneModelView()
         case .car: CarModeView()
         case .playback: PlaybackSettingsView()
-        case .mixLab: MixLabSettingsView()
+        // Where AutoMix is chosen, while its mixes don't play: Mix Lab alone would change nothing.
+        case .mixLab: if PlaybackSettingsView.playsLiveMixes { MixLabSettingsView() } else { PlaybackSettingsView() }
         case .party: PartyModeView().settingsPage("Modalità serata")
         case .hiddenArtists: HiddenArtistsSettingsView()
         case .lyrics: LyricsSettingsView()
@@ -758,6 +759,12 @@ private struct PlaybackSettingsView: View {
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
 
+    /// AutoMix plays, with its own mixes.
+    static var playsLiveMixes: Bool {
+        Preferences.liveMixEnabled && TransitionRules.playing(chosen: Preferences.songTransitionSetting, partyOn: PartyMode.Settings.read().on,
+                                                              autoMixUnlocked: AccountService.shared.unlocks(.autoMix)) == .autoMix
+    }
+
     /// The transitions that play: AutoMix's while Modalità serata is on (another choice turns it off);
     /// without Premium (where AutoMix needs it) AutoMix is a crossfade, and choosing it explains Premium.
     private var shownTransition: Binding<SongTransition> {
@@ -971,7 +978,7 @@ private struct RoomAtLaunchSection: View {
             }
             if isOn {
                 LabeledContent("Il tuo nome") {
-                    TextField(ListenTogether.shared.unnamed, text: $name)
+                    TextField(ListenTogether.shared.nameWithoutTyping, text: $name)
                         .multilineTextAlignment(.trailing)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()

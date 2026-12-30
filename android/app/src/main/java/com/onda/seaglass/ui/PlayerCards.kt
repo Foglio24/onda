@@ -88,7 +88,7 @@ import kotlinx.coroutines.withContext
  * asked once per song).
  */
 @Stable
-internal class PlayerLyrics(private val scope: CoroutineScope, private val track: Track) {
+internal class PlayerLyrics(private val scope: CoroutineScope, val track: Track) {
     /** The lyrics as their source gave them; null while it answers. */
     var found by mutableStateOf<LyricsState?>(null)
     /** "Tempo del testo": how much later than written they come, in seconds. */
@@ -109,8 +109,6 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
 
     /** "Fonte del testo" is open. */
     var choosing by mutableStateOf(false)
-    /** "Scrivi o correggi il testo" is open. */
-    var editing by mutableStateOf(false)
     /** "Condividi una strofa" was asked for (see [VerseSharing]). */
     var sharing by mutableStateOf(false)
     /** Every version of the lyrics found for the song; null until they've been looked for. */
@@ -150,22 +148,21 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
         status = null
     }
 
-    /** Whether the user wrote this song's lyrics. */
-    val hasOwn: Boolean get() = Lyrics.own(track) != null
+    /** Opens "Scrivi o correggi il testo" on the lyrics on screen. */
+    fun edit() {
+        LyricsDraft.open = LyricsDraft(track, found)
+    }
 
-    /** Keeps [text], typed over the lyrics on screen, as the user's own, and shows it. */
-    fun write(text: String) {
-        val written = LyricsEditing.corrected(found, text) ?: return
-        Lyrics.write(track, written)
+    /** Shows [written], which has just been kept as the user's own. */
+    fun wrote(written: LyricsState) {
         chosen = LyricsVersion.OWN
         versions = versions?.let { all -> listOf(LyricsVersion.written(written)) + all.filterNot { it.id == LyricsVersion.OWN } }
         forgetTranslation()
         found = written
     }
 
-    /** Deletes the lyrics the user wrote: Seaglass chooses again. */
-    fun removeOwn() {
-        Lyrics.write(track, null)
+    /** The lyrics the user wrote have been deleted: Seaglass chooses again. */
+    fun forgotOwn() {
         versions = versions?.filterNot { it.id == LyricsVersion.OWN }
         choose(null)
     }
@@ -223,6 +220,35 @@ internal class PlayerLyrics(private val scope: CoroutineScope, private val track
                 LyricsTranslator.translateOnOpen.value = false
             }
         }
+    }
+}
+
+/**
+ * "Scrivi o correggi il testo" while it's open: the song, its lyrics as they were and what was typed so far. Kept outside the
+ * player's page, so that the next song, or the phone turned on its side, doesn't throw it away.
+ */
+@Stable
+internal class LyricsDraft(val track: Track, private val over: LyricsState?) {
+    val before = LyricsEditing.text(over)
+    var text by mutableStateOf(before)
+    val hasOwn = Lyrics.own(track) != null
+
+    /** Keeps what was typed as the user's own; [playing] shows it when it's still that song. */
+    fun save(playing: PlayerLyrics) {
+        val written = LyricsEditing.corrected(over, text) ?: return
+        Lyrics.write(track, written)
+        if (playing.track.videoId == track.videoId) playing.wrote(written)
+        open = null
+    }
+
+    fun removeOwn(playing: PlayerLyrics) {
+        Lyrics.write(track, null)
+        if (playing.track.videoId == track.videoId) playing.forgotOwn()
+        open = null
+    }
+
+    companion object {
+        var open by mutableStateOf<LyricsDraft?>(null)
     }
 }
 
