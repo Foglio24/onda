@@ -17,6 +17,7 @@ import com.onda.seaglass.playback.Widgets
 import com.onda.seaglass.room.ListenTogether
 import com.onda.seaglass.ui.AppRoot
 import com.onda.seaglass.ui.Launch
+import com.onda.seaglass.spotify.SpotifySync
 
 class MainActivity : ComponentActivity() {
     /** What the app was opened for: the player, a link, or (for screenshots) a scene. */
@@ -84,6 +85,7 @@ class MainActivity : ComponentActivity() {
         com.onda.seaglass.data.Downloads.setVisible(true)
         SelfUpdate.appOpened()
         ListenTogether.appInFront(true)
+        SpotifySync.appInFront(true)
     }
 
     override fun onStop() {
@@ -91,6 +93,7 @@ class MainActivity : ComponentActivity() {
         com.onda.seaglass.data.Downloads.setVisible(false)
         SelfUpdate.appClosed()
         ListenTogether.appInFront(false)
+        SpotifySync.appInFront(false)
         // Back to the Home screen, where the widgets are: the theme or the language may be another now.
         Widgets.refresh(this)
         super.onStop()

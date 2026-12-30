@@ -112,6 +112,9 @@ object Library {
         if (added.isEmpty()) playlist else playlist.copy(tracks = playlist.tracks + added)
     }
 
+    /** The playlist's songs replaced as a whole (the Spotify sync, which works them out from the ones there are). */
+    fun setTracks(tracks: List<Track>, playlistId: String) = update(playlistId) { it.copy(tracks = tracks) }
+
     fun removeTrack(index: Int, playlistId: String) = update(playlistId) { playlist ->
         playlist.copy(tracks = playlist.tracks.filterIndexed { i, _ -> i != index })
     }

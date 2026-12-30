@@ -9,6 +9,8 @@ import com.onda.seaglass.core.HttpException
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.Prefs
+import com.onda.seaglass.spotify.SpotifyLink
+import com.onda.seaglass.spotify.SpotifySync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -18,7 +20,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -351,7 +355,9 @@ object Account {
     private fun watchLibrary() {
         watcher?.cancel()
         watcher = scope.launch {
-            combine(Library.liked, Library.playlists, Library.history) { _, _, _ -> }
+            // (How the last try on a playlist linked to Spotify went is this device's own.)
+            val links = SpotifySync.links.map { all -> all.mapValues { it.value.shared } }.distinctUntilChanged()
+            combine(Library.liked, Library.playlists, Library.history, links) { _, _, _, _ -> }
                 .drop(1)
                 .debounce(4_000)
                 .collect { if (!applying && _signedIn.value) sync() }
@@ -400,12 +406,47 @@ object Account {
                     break
                 }
             }
+            syncSpotifyLinks(token, accountId)
             finish()
         } catch (e: HttpException) {
             if (e.status == 401) endSession()
             _sync.value = Sync.Failed(tr("Sincronizzazione non riuscita."))
         } catch (e: Exception) {
             _sync.value = Sync.Failed(e.message ?: tr("Sincronizzazione non riuscita."))
+        }
+    }
+
+    /** Which playlists follow one on Spotify, after the library they are in: a record of their own, as on the iPhone. */
+    private suspend fun syncSpotifyLinks(token: String, accountId: String) {
+        for (attempt in 0 until 3) {
+            val record = JSONObject(send("v1/sync/spotify", "GET", null, token)).optJSONObject("record")
+            val stored = readState()
+            val base = stored.optJSONObject("spotifyBase")?.takeIf { stored.optString("spotifyAccount") == accountId }
+                ?.let { links -> links.keys().asSequence().associateWith { links.optString(it) } }
+            val remote = record?.optJSONObject("data")
+            // As they are here once merged, for what is taken away here while the account is being told.
+            val (merged, known) = withContext(Dispatchers.Main) {
+                applying = true
+                try {
+                    SpotifySync.merge(remote, base) to SpotifySync.addresses
+                } finally {
+                    applying = false
+                }
+            }
+            val told = SpotifyLink.mapFromJson(merged.optJSONObject("links"))
+            if (told != SpotifyLink.mapFromJson(remote?.optJSONObject("links"))) {
+                val body = JSONObject().put("revision", record?.optInt("revision") ?: 0).put("operationId", UUID.randomUUID().toString()).put("data", merged)
+                try {
+                    send("v1/sync/spotify", "PUT", body.toString(), token)
+                } catch (e: HttpException) {
+                    // Another device wrote first: merged again with its links.
+                    if (e.status == 409) continue else throw e
+                }
+            }
+            writeState(readState().put("spotifyBase", JSONObject(known.filterKeys { it in told })).put("spotifyAccount", accountId))
+            // The playlists that came with their link to Spotify.
+            withContext(Dispatchers.Main) { SpotifySync.syncIfDue() }
+            return
         }
     }
 

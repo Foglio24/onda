@@ -4,6 +4,8 @@ import com.onda.seaglass.core.Http
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.model.Playlist
 import com.onda.seaglass.model.Track
+import com.onda.seaglass.spotify.SpotifyPlaylists
+import com.onda.seaglass.spotify.SpotifySync
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -34,6 +36,8 @@ object PlaylistImport {
         val title: String, val artists: List<String>, val album: String? = null, val duration: Double? = null, val issue: Issue? = null,
         /** The recording itself, when a file Seaglass wrote ([PlaylistExport]) says it: nothing to look up. */
         val known: Track? = null,
+        /** Spotify lists it but can't play it (any more). */
+        val playable: Boolean = true,
     ) {
         val primaryArtist: String get() = artists.firstOrNull { it.isNotBlank() }.orEmpty()
         val label: String get() = listOf(title, artists.filter { it.isNotBlank() }.joinToString(", ")).filter { it.isNotBlank() }.joinToString(" – ")
@@ -119,8 +123,8 @@ object PlaylistImport {
     else ImportException(tr("Link non riconosciuto. Incolla il link di una playlist o di un album di YouTube Music, Spotify o Apple Music."))
     private fun unreadable() = ImportException(tr("Non riesco a leggere la playlist. Controlla che sia pubblica."))
 
-    internal suspend fun fetch(url: String): String = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).header("Accept-Language", "it-IT,it;q=0.9,en;q=0.8").build()
+    internal suspend fun fetch(url: String, agent: String = USER_AGENT): String = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(url).header("User-Agent", agent).header("Accept-Language", "it-IT,it;q=0.9,en;q=0.8").build()
         Http.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw unreadable()
             response.body.string()
@@ -145,13 +149,14 @@ object PlaylistImport {
         val rows = (0 until items.length()).map { index ->
             val item = items.optJSONObject(index)
             val title = item?.optString("title").orEmpty().trim()
-            if (item == null || title.isEmpty()) {
+            // (A podcast's episode isn't a song to look for.)
+            if (item == null || title.isEmpty() || item.optString("entityType", "track") != "track") {
                 Row(tr("Brano non disponibile %lld", index + 1), emptyList(), issue = Issue.UNAVAILABLE)
             } else {
                 // Between two artists the space is a no-break one; inside a name ("Name, The Second") it isn't.
                 val artists = item.optString("subtitle").split(",\u00a0").map { it.trim() }.filter { it.isNotEmpty() }
                 val milliseconds = item.optDouble("duration", Double.NaN)
-                Row(title, artists, duration = if (milliseconds.isNaN() || milliseconds <= 0) null else milliseconds / 1000)
+                Row(title, artists, duration = if (milliseconds.isNaN() || milliseconds <= 0) null else milliseconds / 1000, playable = item.optBoolean("isPlayable", true))
             }
         }
         return Source(entity.optString("name").takeIf { it.isNotBlank() }, rows, mayBeTruncated = items.length() >= 100, service = "Spotify")
@@ -194,7 +199,9 @@ object PlaylistImport {
                 val playlist = Library.createPlaylist(page.title.ifBlank { tr("Playlist importata") }, page.tracks)
                 Outcome(playlist, page.tracks.map { Entry(Row(it.title, it.artists, it.album, it.duration), it, null) }, false)
             }
-            is Link.Spotify -> importSource(parseSpotifyEmbed(fetch("https://open.spotify.com/embed/${link.kind}/${link.id}")), progress)
+            // A playlist stays linked to Spotify, as on the iPhone.
+            is Link.Spotify -> if (link.kind == "playlist") SpotifyPlaylists.importPublic(link.id, progress)
+            else importSource(parseSpotifyEmbed(fetch("https://open.spotify.com/embed/${link.kind}/${link.id}")), progress)
             is Link.AppleMusic -> importSource(parseAppleMusic(fetch(link.url)), progress)
         }
     }
@@ -290,7 +297,10 @@ object PlaylistImport {
             left.zip(matches).fold(outcome) { current, (index, match) ->
                 val entry = current.entries[index]
                 when {
-                    match.track != null -> resolve(current, index, match.track)?.let { it.with(index, entry.copy(match = match.track, issue = null)) }
+                    match.track != null -> resolve(current, index, match.track)?.let {
+                        SpotifySync.found(entry.row, match.track.videoId, outcome.playlist.id)
+                        it.with(index, entry.copy(match = match.track, issue = null))
+                    }
                         ?: current.with(index, entry.copy(match = match.track, issue = Issue.DUPLICATE))
                     // A song said to be missing isn't turned into one without an answer.
                     match.issue == Issue.NOT_FOUND -> current.with(index, entry.copy(issue = Issue.NOT_FOUND))

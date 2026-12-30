@@ -320,13 +320,15 @@ object Prefs {
 
     /** The library as covers in a grid (the default) or as a list, in Seaglass's style and in Classico. */
     val libraryGrid = Flag("library.grid", true)
+    /** "Tieni sincronizzate con Spotify", in the import from the account. */
+    val spotifyKeepInSync = Flag("spotify.keepInSync", true)
 
     const val LONG_MIX_THRESHOLD = 15 * 60.0
 
     fun init(context: Context) {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
-        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, saveLyrics, latinLyrics, autoMixBass,
+        listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, spotifyKeepInSync, saveLyrics, latinLyrics, autoMixBass,
             pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects, roomNearby).forEach { it.load(prefs) }
         listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown, lastPlaylist, roomName).forEach { it.load(prefs) }
         loadLyricsChoices(prefs.getString("lyrics.choices", null))

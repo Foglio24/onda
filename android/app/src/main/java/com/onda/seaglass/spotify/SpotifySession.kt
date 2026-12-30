@@ -206,8 +206,9 @@ object SpotifySession : SpotifyTransport {
         }
     }
 
-    /** Returns a reader for the user's playlists, asking them to sign in first when needed. [status] gets short texts for the screen. */
-    suspend fun connect(context: Context, status: (String) -> Unit): SpotifyWeb {
+    /** Returns a reader for the user's playlists, asking them to sign in first when needed ([signIn] false: never). [status] gets short texts for the screen. */
+    suspend fun connect(context: Context, signIn: Boolean = true, status: (String) -> Unit): SpotifyWeb {
+        if (!signIn && !isSignedIn) throw SpotifyLoginCancelled()
         val view = open(context)
         if (!isSignedIn) {
             _showsLogin.value = true

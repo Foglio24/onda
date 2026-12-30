@@ -60,6 +60,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
@@ -609,6 +610,8 @@ fun TrackListPage(
     detail: String? = null,
     /** Under the empty page's message: what to do about it (allowing the phone's music). */
     emptyAction: (@Composable () -> Unit)? = null,
+    /** Over the songs, whether there are any or not (what keeps the playlist in step with Spotify). */
+    banner: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -629,6 +632,7 @@ fun TrackListPage(
             if (detail != null) {
                 item { Text(detail, color = Secondary, fontSize = 15.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) }
             }
+            if (banner != null) item { banner() }
             if (tracks.isEmpty()) {
                 item { Message(emptyTitle, emptyDetail) }
                 if (emptyAction != null) item { emptyAction() }
@@ -692,6 +696,7 @@ fun LocalPlaylistScreen(id: String) {
     var deleting by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val export = rememberFileExport("text/csv")
+    val link = com.onda.seaglass.spotify.SpotifySync.links.collectAsStateWithLifecycle().value[id]
     if (playlist == null) {
         Message(tr("Playlist eliminata"))
         return
@@ -722,6 +727,12 @@ fun LocalPlaylistScreen(id: String) {
                         },
                     )
                 }
+                if (link != null) {
+                    DropdownMenuItem(
+                        text = { Text(tr("Scollega da Spotify")) }, leadingIcon = { Icon(Icons.Rounded.LinkOff, null) },
+                        onClick = { menu = false; com.onda.seaglass.spotify.SpotifySync.unlink(id) },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(tr("Elimina playlist"), color = Destructive) },
                     leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = Destructive) },
@@ -732,7 +743,7 @@ fun LocalPlaylistScreen(id: String) {
     }
     val (emptyTitle, emptyDetail) = tr("La playlist è vuota.") to tr("Aggiungi brani dal menu ··· di ogni canzone.")
     if (style == InterfaceStyle.ONDA) {
-        TrackListPage(playlist.name, playlist.tracks, emptyTitle, emptyDetail, playlistId = playlist.id, actions = options)
+        TrackListPage(playlist.name, playlist.tracks, emptyTitle, emptyDetail, playlistId = playlist.id, banner = link?.let { { SpotifyLinkRow(id, it) } }, actions = options)
     } else {
         val cover = playlist.tracks.firstNotNullOfOrNull { it.largeArtwork }
         val flat = style.isFlat
@@ -764,6 +775,7 @@ fun LocalPlaylistScreen(id: String) {
                 }
             },
         ) {
+            if (link != null) item { SpotifyLinkRow(id, link) }
             if (playlist.tracks.isEmpty()) item { Message(emptyTitle, emptyDetail) }
             itemsIndexed(playlist.tracks, key = { index, track -> "$index" + track.videoId }) { index, track ->
                 TrackRow(

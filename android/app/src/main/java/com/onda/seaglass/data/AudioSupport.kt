@@ -3,6 +3,7 @@ package com.onda.seaglass.data
 import android.content.Context
 import android.media.MediaCodecList
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 
 /** What this phone can play, and how it's connected. */
 object AudioSupport {
@@ -35,6 +36,9 @@ object Network {
 
     /** A metered connection (cellular, a hotspot) uses "Rete cellulare". */
     val isMetered: Boolean get() = connectivity?.isActiveNetworkMetered ?: false
+
+    /** There is a network that reaches the internet. */
+    val isOnline: Boolean get() = connectivity?.let { it.getNetworkCapabilities(it.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } ?: false
 
     fun streamingQuality(): AudioQuality = if (isMetered) Prefs.cellularQuality.value else Prefs.wifiQuality.value
 }

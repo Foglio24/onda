@@ -3,6 +3,7 @@ package com.onda.seaglass.spotify
 import android.content.Context
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.PlaylistImport
+import com.onda.seaglass.data.Prefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +64,7 @@ object SpotifyImport {
         if (job?.isActive == true || selected.isEmpty()) return
         val app = context.applicationContext
         run(Step.Importing(tr("Lettura delle playlist da Spotify…"), 0)) {
-            importAll(selected) { SpotifySession.connect(app, it) }
+            importAll(selected, Prefs.spotifyKeepInSync.value) { SpotifySession.connect(app, it) }
         }
     }
 
@@ -88,7 +89,7 @@ object SpotifyImport {
         _step.value = Step.Done(done.report.copy(imports = done.report.imports.toMutableList().also { it[index] = outcome }))
     }
 
-    private suspend fun importAll(selected: List<SpotifyPlaylist>, connect: suspend ((String) -> Unit) -> SpotifyWeb) {
+    private suspend fun importAll(selected: List<SpotifyPlaylist>, inSync: Boolean = false, connect: suspend ((String) -> Unit) -> SpotifyWeb) {
         val made = ArrayList<PlaylistImport.Outcome>()
         var line = ""
         fun say(text: String) {
@@ -117,6 +118,10 @@ object SpotifyImport {
                 make = PlaylistImport::importSource,
                 status = ::say,
                 onMade = { made += it },
+                refresh = { playlist, content, say -> if (inSync) SpotifySync.refresh(playlist.uri, playlist.name, content, byLink = false, say) else null },
+                link = { playlist, content, outcome ->
+                    if (inSync) SpotifySync.link(outcome.playlist.id, playlist.uri, playlist.name, content, outcome.entries, byLink = false)
+                },
             )
             if (report.imports.isNotEmpty()) _finished.trySend(report.imports.size)
             // Nothing at all came through: an error like the others, to try again.
@@ -141,7 +146,8 @@ object SpotifyImport {
             before?.join()
             _step.value = first
             try {
-                block()
+                // The sync of the playlists that are here already uses the same page.
+                SpotifySync.holding { block() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -152,6 +158,12 @@ object SpotifyImport {
             }
         }
     }
+
+    /** The import has the page, or is about to. */
+    internal val isBusy: Boolean get() = job?.isActive == true || pageIsOpen
+
+    /** The page is the import's own, not the sync's. */
+    internal val hasPage: Boolean get() = web != null
 
     private val pageIsOpen: Boolean get() = SpotifySession.view.value != null
 

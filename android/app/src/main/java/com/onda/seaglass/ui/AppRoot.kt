@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -236,6 +237,7 @@ fun AppRoot(launch: State<Launch?>) {
             LocalBottomPadding provides bottomPadding,
         ) {
             Box(Modifier.fillMaxSize().background(Background)) {
+                if (!spotifyOpen) SpotifySyncPage()
                 // Seaglass's player is always dark; the flat styles' follows the mode.
                 SystemBarsFor(dark = if (playerOpen && hasPlayer && !style.isFlat) true else LocalPalette.current.dark)
                 // Two layers for the glass: the background, and the pages over it. The bars refract
@@ -612,4 +614,20 @@ private fun CrashReportDialog() {
         },
         dismissButton = { TextButton(onClick = ::close) { Text(tr("Chiudi")) } },
     )
+}
+
+/** Spotify's player while the playlists linked to it are synced: a page without a size doesn't load whole, so it is under the app, out of sight and of reach. */
+@Composable
+private fun SpotifySyncPage() {
+    val page by com.onda.seaglass.spotify.SpotifySession.view.collectAsStateWithLifecycle()
+    val web = page ?: return
+    androidx.compose.runtime.key(web) {
+        androidx.compose.ui.viewinterop.AndroidView(
+            factory = { android.widget.FrameLayout(it).apply { descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS } },
+            modifier = Modifier.fillMaxSize().clearAndSetSemantics {},
+            onRelease = com.onda.seaglass.spotify.SpotifySession::release, update = com.onda.seaglass.spotify.SpotifySession::show,
+        )
+    }
+    // Takes the touches the pages over it leave.
+    Box(Modifier.fillMaxSize().pointerInput(Unit) {})
 }

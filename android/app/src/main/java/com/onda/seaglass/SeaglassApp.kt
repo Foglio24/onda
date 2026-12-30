@@ -32,6 +32,8 @@ class SeaglassApp : Application(), SingletonImageLoader.Factory {
         com.onda.seaglass.data.Network.init(this)
         Library.init(this)
         com.onda.seaglass.data.ListeningLog.init(this)
+        // Before the account, which keeps the playlists' links to Spotify too.
+        com.onda.seaglass.spotify.SpotifySync.init(File(filesDir, "library/spotify-links.json"), com.onda.seaglass.spotify.SpotifyPageReader(this))
         com.onda.seaglass.account.Account.init(this)
         // After the account: Last.fm keeps its secret and session in the SecureStore it sets up.
         com.onda.seaglass.data.LastFM.init(this)

@@ -33,6 +33,8 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -62,10 +64,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.spotify.SpotifyImport
 import com.onda.seaglass.spotify.SpotifyPlaylist
 import com.onda.seaglass.spotify.SpotifyPlaylists
 import com.onda.seaglass.spotify.SpotifySession
+import com.onda.seaglass.spotify.SpotifySync
 
 /**
  * "Importa dal tuo account Spotify", as on the iPhone: sign in on Spotify's own page (the first time), tick the
@@ -215,6 +219,17 @@ private fun ColumnScope.Choice(playlists: List<SpotifyPlaylist>, onImport: (List
                 tr("Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music."), color = Secondary, fontSize = 13.sp, lineHeight = 18.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             )
+            val inSync by Prefs.spotifyKeepInSync.flow.collectAsStateWithLifecycle()
+            Row(
+                Modifier.fillMaxWidth().toggleable(inSync, role = Role.Switch) { Prefs.spotifyKeepInSync.set(it) }.padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(tr("Tieni sincronizzate con Spotify"), color = Ink, fontSize = 15.sp)
+                    Text(tr("Quando apri Seaglass (al massimo ogni 6 ore, o con «Sincronizza ora» sulla playlist), i brani aggiunti su Spotify vengono aggiunti anche qui e quelli tolti su Spotify vengono tolti. Le modifiche fatte in Seaglass restano; su Spotify non viene cambiato niente."), color = Secondary, fontSize = 12.sp, lineHeight = 16.sp)
+                }
+                Switch(inSync, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = accent))
+            }
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Playlist"), Modifier.weight(1f), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 val all = selected.size == playlists.size
@@ -232,6 +247,7 @@ private fun ColumnScope.Choice(playlists: List<SpotifyPlaylist>, onImport: (List
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(playlist.name, color = Ink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     playlist.owner?.let { Text(it, color = Secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    if (Prefs.spotifyKeepInSync.value) SpotifySync.hint(playlist)?.let { Text(it, color = accent, fontSize = 12.sp, lineHeight = 16.sp) }
                 }
                 Checkbox(checked, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = accent))
             }
