@@ -96,6 +96,7 @@ fun main(args: Array<String>) {
     com.onda.seaglass.data.NewReleases.start()
     ListenTogether.startNearby()
     WindowsIntegration.startMediaKeys()
+    MediaPanel.start()
     args.firstOrNull { it.startsWith(Account.CALLBACK) }?.let(Account::handleCallback)
     args.firstOrNull { it.startsWith(ListenTogether.LINK) }?.let { ListenTogether.invite(it.take(100)) }
     // Started with Windows: only in the notification area until the user opens it.

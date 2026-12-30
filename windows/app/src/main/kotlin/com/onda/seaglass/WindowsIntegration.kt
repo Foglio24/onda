@@ -86,6 +86,7 @@ object WindowsIntegration {
         if (Prefs.autoUpdate.value) runCatching { AppUpdater.installNow() }
         runCatching { ListenTogether.shutdown() }
         runCatching { Cast.shutdown() }
+        runCatching { MediaPanel.shutdown() }
         runCatching { Player.shutdown() }
         runCatching { server?.close() }
         runCatching { lock?.release() }

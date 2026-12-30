@@ -77,6 +77,12 @@ object SelfTest {
                     println("     Bluetooth here: ${radio.problem ?: "on"}")
                 }
             }.onFailure { check(false, "Bluetooth helper: $it") }
+            // The program behind Windows's media panel is beside the app too, and Windows shows the song it is given.
+            runCatching {
+                val own = ProcessBuilder(MediaPanel.installed!! + "--self-test").redirectErrorStream(true).start()
+                val said = own.inputStream.bufferedReader().readText()
+                check(own.waitFor() == 0 && "ok" in said, "Media panel's own checks" + if (own.exitValue() == 0) "" else ": $said")
+            }.onFailure { check(false, "Media panel: $it") }
         }
         println(if (failures == 0) "Self-test passed" else "Self-test: $failures failed")
         System.getenv("SEAGLASS_SELFTEST_OUT")?.let { runCatching { File(it).writeText(report.toString()) } }

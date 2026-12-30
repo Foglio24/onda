@@ -107,6 +107,9 @@ Root: HKCU; Subkey: "Software\Classes\com.onda.player.auth"; ValueType: string; 
 Root: HKCU; Subkey: "Software\Classes\com.onda.player.auth"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\com.onda.player.auth\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Seaglass.exe,0"
 Root: HKCU; Subkey: "Software\Classes\com.onda.player.auth\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Seaglass.exe"" ""%1"""
+; The name and icon Windows's media panel shows for the song (windows/media/media.cpp gives itself this ID).
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\Seaglass.MediaPanel"; ValueType: string; ValueName: "DisplayName"; ValueData: "Seaglass"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\Seaglass.MediaPanel"; ValueType: string; ValueName: "IconUri"; ValueData: "{app}\Seaglass.exe"
 ; A room's link (seaglass://r/CODE): the app only asks whether to join.
 Root: HKCU; Subkey: "Software\Classes\seaglass"; ValueType: string; ValueName: ""; ValueData: "URL:Seaglass"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\seaglass"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
