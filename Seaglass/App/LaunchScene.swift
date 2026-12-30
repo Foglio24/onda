@@ -6,17 +6,17 @@ import UIKit
 
 /// Opens a given screen at launch, for the screenshots CI takes on a simulator
 /// (Tools/Screenshots/run.sh): `-SeaglassScene home | library | settings | search:<query> |
-/// artist:<browseId> | album:<browseId> | player:<videoId> | downloads:<videoId> | storage |
+/// artist:<browseId> | album:<browseId> | player:<videoId> | downloads | storage |
 /// equalizer | info:<album browseId> | mix | mix:options | mix:edit | home:<videoId>`.
 /// `home:<videoId>` records the song's radio as listened to, so the Home has recent songs and mixes.
 /// `update:<zip>` (a Mac) installs the app in the zip over the running one, as an update would.
 /// `volume:<0…1>` (a Mac) checks the app's volume without changing the output device's volume.
 /// `mix` makes two short songs and a playlist of them, and opens their transition in the Mix editor
 /// (`mix:options` with the options sheet too, `mix:edit` drawing the volume lines by hand).
-/// `downloads` downloads the first songs of a song's radio and shows them downloading;
+/// `downloads` downloads generated sample audio and shows them downloading;
 /// `account-welcome` shows the account's welcome screen;
 /// `storage` shows the space they take; `info` plays an album and opens its first song's details;
-/// `player` shows a song's radio paused on it; `tempo-live:<videoId>` plays it and says when the
+/// `player` shows a song's radio paused on it; `tempo-stream` plays a generated stream and says when the
 /// tempo panel has its BPM.
 /// `cut` plays songs whose links stop halfway (Tools/CutScene).
 /// Launch arguments are never passed in normal use, so this does nothing then.
@@ -54,16 +54,19 @@ enum LaunchScene {
         scene == nil ? nil : UserDefaults.standard.string(forKey: "SeaglassEngineRecording").map { URL(fileURLWithPath: $0, isDirectory: true) }
     }
 
-    /// `cut` or `crossfade` with `-SeaglassStreams <port>`: the demo songs' links are those of Tools/CutScene's server on
-    /// this machine, which stops serving some of them halfway, and is slow to answer for others: "/<videoId>/<how many times it was looked up>/opus".
+    /// Screenshot scenes have a local server for sample audio. The cut and crossfade checks use
+    /// the same server to simulate stalls and truncated responses.
     nonisolated static func renditions(of videoId: String) -> [AudioRendition]? {
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-        guard ["cut", "crossfade"].contains(arguments["SeaglassScene"] as? String), let port = arguments["SeaglassStreams"] as? String else { return nil }
+        guard let scene = arguments["SeaglassScene"] as? String else { return nil }
+        let port = arguments["SeaglassFixturePort"] as? String
+            ?? (["cut", "crossfade"].contains(scene) ? arguments["SeaglassStreams"] as? String : nil)
+        guard let port, let portNumber = UInt16(port), portNumber > 0 else { return nil }
         let lookup = lookups.withLock { counts in
             counts[videoId, default: 0] += 1
             return counts[videoId] ?? 1
         }
-        guard let folder = URL(string: "http://127.0.0.1:\(port)/\(videoId)/\(lookup)") else { return nil }
+        guard let folder = URL(string: "http://127.0.0.1:\(portNumber)/\(videoId)/\(lookup)") else { return nil }
         return [AudioRendition(url: folder.appending(path: "opus"), format: .opus, bitrate: 160_000, isNative: false),
                 AudioRendition(url: folder.appending(path: "aac.m4a"), format: .aac, bitrate: 128_000, isNative: true)]
     }
@@ -257,10 +260,8 @@ enum LaunchScene {
             router.showProfileMenu = true
         case "downloads":
             select(.library)
-            Task {
-                guard let tracks = try? await InnerTube.shared.radio(for: value), !tracks.isEmpty else { return }
-                DownloadManager.shared.downloadAll(Array(tracks.prefix(6)))
-            }
+            guard renditions(of: "DemoMusic01") != nil else { return }
+            DownloadManager.shared.downloadAll(previewTracks)
         case "settings", "equalizer":
             select(.settings)
         case "account":
@@ -535,25 +536,22 @@ enum LaunchScene {
                 player.pause()
                 print("local-scene: done")
             }
-        case "tempo-live":
-            // A real song played from its stream (`value`, a video id): the tempo panel's BPM, as
-            // people get it (the log says each step). Live: YouTube may refuse CI's machines.
+        case "tempo-stream":
+            let track = Track(videoId: "SeaglassTempoStream", title: "Tempo stream",
+                              artists: ["Seaglass Demo"], duration: 30)
+            guard renditions(of: track.id) != nil else { return }
             Task {
-                guard let tracks = try? await InnerTube.shared.radio(for: value), let first = tracks.first else {
-                    print("tempo-live: no song")
-                    return
-                }
-                PlayerController.shared.play(tracks, source: "Radio")
+                let player = PlayerController.shared
+                player.play([track], source: "Seaglass Demo")
                 router.openPlayer()
-                for _ in 0..<200 {
+                for _ in 0..<120 {
                     try? await Task.sleep(for: .milliseconds(500))
-                    let player = PlayerController.shared
                     if let measured = player.songBPM, measured.trackID == player.current?.id {
-                        print("tempo-live: PASS \(measured.bpm) for \(player.current?.title ?? first.title) (\(player.streamInfo ?? "?"))")
+                        print("tempo-stream: PASS \(measured.bpm) (\(player.streamInfo ?? "?"))")
                         return
                     }
                 }
-                print("tempo-live: FAIL (\(PlayerController.shared.streamInfo ?? "no stream"))")
+                print("tempo-stream: FAIL (\(player.streamInfo ?? "no stream"))")
             }
         case "airplay" where ProcessInfo.processInfo.isMacCatalystApp:
             // The AirPlay button of the player bar, clicked: its menu must open by it.

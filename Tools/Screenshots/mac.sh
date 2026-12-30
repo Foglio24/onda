@@ -6,6 +6,15 @@ set -uo pipefail
 app="$1"
 out="$2"
 mkdir -p "$out"
+source Tools/Screenshots/audio.sh
+start_screenshot_audio || exit 1
+# Permit loopback HTTP in the copy used by the screenshot runner.
+ditto "$app" "$screenshot_audio_dir/Seaglass.app" || exit 1
+app="$screenshot_audio_dir/Seaglass.app"
+plist="$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$plist" || exit 1
+codesign --force --sign - --timestamp=none "$app" || exit 1
 binary="$app/Contents/MacOS/Seaglass"
 
 # A small tool that prints the number of Seaglass's main window, for screencapture -l.
@@ -64,7 +73,7 @@ shot() {
   pkill -x Seaglass 2>/dev/null || true
   sleep 1
   # Unbuffered, so its output is in the log even though it's stopped with a signal.
-  NSUnbufferedIO=YES "$binary" -AppleLanguages "(en)" -AppleInterfaceStyle Dark -SeaglassScene "$scene" "$@" \
+  NSUnbufferedIO=YES "$binary" -AppleLanguages "(en)" -AppleInterfaceStyle Dark -SeaglassFixturePort "$screenshot_audio_port" -SeaglassScene "$scene" "$@" \
     >"$logs/$name.log" 2>&1 &
   local pid=$!
   # The first launch on a new machine can take a while: the scene's time starts with its window.
@@ -191,9 +200,9 @@ shot mac-16-library-playlist 8 library-playlist
 shot mac-17-tempo 30 tempo-demo -SeaglassPanel tempo
 grep "tempo-bpm" "$logs/mac-17-tempo.log" || echo "::warning::The tempo panel said nothing about the BPM"
 # The same with a real song streamed (live: YouTube may refuse CI's machines, so a warning only).
-shot mac-17b-tempo-live 60 "tempo-live:K0HSD_i2DvA" -SeaglassPanel tempo
-grep -e "tempo-bpm" -e "tempo-live" "$logs/mac-17b-tempo-live.log" || true
-grep -q "tempo-live: PASS" "$logs/mac-17b-tempo-live.log" || echo "::warning::A streamed song's BPM didn't show (live)"
+shot mac-17b-tempo-stream 60 "tempo-stream" -SeaglassPanel tempo
+grep -e "tempo-bpm" -e "tempo-stream" "$logs/mac-17b-tempo-stream.log" || true
+grep -q "tempo-stream: PASS" "$logs/mac-17b-tempo-stream.log" || echo "::warning::The sample stream's BPM did not show"
 # The zoom at 130 % from the start, and changed to 150 % with the window open: everything bigger.
 shot mac-18-zoom 6 settings -mac.zoom 130
 grep "zoom:" "$logs/mac-18-zoom.log" || echo "::warning::The zoom said nothing"
@@ -201,7 +210,7 @@ shot mac-18b-zoom-change 8 zoom-change
 grep "zoom:" "$logs/mac-18b-zoom-change.log" || echo "::warning::The zoom change said nothing"
 # The AirPlay menu opened from the player bar: the whole screen, as the menu is a window of its own.
 pkill -x Seaglass 2>/dev/null
-NSUnbufferedIO=YES "$binary" -AppleLanguages "(en)" -AppleInterfaceStyle Dark -SeaglassScene airplay >"$logs/airplay.log" 2>&1 &
+NSUnbufferedIO=YES "$binary" -AppleLanguages "(en)" -AppleInterfaceStyle Dark -SeaglassFixturePort "$screenshot_audio_port" -SeaglassScene airplay >"$logs/airplay.log" 2>&1 &
 sleep 8
 screencapture -x "$out/mac-19-airplay.png" && echo "Saved mac-19-airplay"
 grep -e "airplay:" -e "window:" "$logs/airplay.log"
@@ -213,7 +222,7 @@ shot mac-6-home-played 20 "home:K0HSD_i2DvA"
 pkill -x Seaglass 2>/dev/null
 
 # The app's own volume reaches both fade players without changing the output device.
-NSUnbufferedIO=YES "$binary" -SeaglassScene "volume:0.25" >"$logs/volume.log" 2>&1 &
+NSUnbufferedIO=YES "$binary" -SeaglassFixturePort "$screenshot_audio_port" -SeaglassScene "volume:0.25" >"$logs/volume.log" 2>&1 &
 sleep 8
 grep "volume: PASS" "$logs/volume.log" || echo "::warning::The app volume check failed"
 pkill -x Seaglass 2>/dev/null

@@ -8,6 +8,8 @@ app="$1"
 out="$2"
 kind="${3:-iphone}"
 mkdir -p "$out"
+source Tools/Screenshots/audio.sh
+start_screenshot_audio || exit 1
 
 device=$(xcrun simctl list devices available -j | KIND="$kind" python3 -c '
 import json, os, sys
@@ -29,7 +31,12 @@ xcrun simctl bootstatus "$device" -b >/dev/null
 xcrun simctl ui "$device" appearance dark
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 \
   --cellularBars 4 --wifiBars 3 2>/dev/null || true
-xcrun simctl install "$device" "$app"
+ditto "$app" "$screenshot_audio_dir/Seaglass.app" || exit 1
+app="$screenshot_audio_dir/Seaglass.app"
+plist="$app/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$plist" || exit 1
+xcrun simctl install "$device" "$app" || exit 1
 # The widgets: their extension known to the system once the app is installed.
 if xcrun simctl spawn "$device" pluginkit -m -A -v -i com.onda.player.widgets 2>/dev/null | grep -q com.onda.player.widgets; then
   echo "Widgets: registered"
@@ -44,7 +51,7 @@ shot() {
   local name="$1" language="$2" wait="$3" scene="$4"
   shift 4
   xcrun simctl launch --terminate-running-process "$device" com.onda.player \
-    -AppleLanguages "($language)" -SeaglassScene "$scene" "$@" >/dev/null
+    -AppleLanguages "($language)" -SeaglassFixturePort "$screenshot_audio_port" -SeaglassScene "$scene" "$@" >/dev/null
   sleep "$wait"
   xcrun simctl io "$device" screenshot "$out/$name.png" >/dev/null || return
   # On a slow machine the simulator may show the app many seconds after it has started (measured in December 2026: up to
@@ -197,7 +204,12 @@ if [ "$kind" = "site" ]; then
   for style in seaglass classic onda; do
     for mode in dark light; do
       # Installed again, so the library holds the demo's playlist once.
-      xcrun simctl uninstall "$device" com.onda.player && xcrun simctl install "$device" "$app"
+      xcrun simctl uninstall "$device" com.onda.player && ditto "$app" "$screenshot_audio_dir/Seaglass.app" || exit 1
+app="$screenshot_audio_dir/Seaglass.app"
+plist="$app/Info.plist"
+/usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$plist" || exit 1
+xcrun simctl install "$device" "$app" || exit 1
       site_shot "site-$style-player-$mode" en 7 player-demo -theme.style "$style" -theme.mode "$mode"
       site_shot "site-$style-playlist-$mode" en 7 library-playlist -theme.style "$style" -theme.mode "$mode"
       site_shot "site-$style-home-$mode" en 12 home -theme.style "$style" -theme.mode "$mode"
@@ -273,8 +285,8 @@ shot 6-settings en 5 settings
 shot 7-player en 15 "player:K0HSD_i2DvA"
 shot 8-home-italian it 10 home
 
-# Downloads: six songs start downloading, seen once while they run and again later in the same launch.
-shot 9-downloading en 9 "downloads:K0HSD_i2DvA"
+# Downloads: sample songs start downloading, seen once while they run and again later in the same launch.
+shot 9-downloading en 9 "downloads"
 sleep 30
 xcrun simctl io "$device" screenshot "$out/10-downloaded.png" >/dev/null && echo "Saved 10-downloaded"
 shot 11-storage en 6 storage
@@ -293,7 +305,7 @@ shot 15d-player-lyrics en 8 player-demo -lyrics.inPlayer YES
 
 # The player card stopped half way between the mini player and the full screen.
 xcrun simctl launch --terminate-running-process "$device" com.onda.player \
-  -AppleLanguages "(en)" -SeaglassScene "player:K0HSD_i2DvA" -SeaglassCardProgress 0.55 >/dev/null
+  -AppleLanguages "(en)" -SeaglassFixturePort "$screenshot_audio_port" -SeaglassScene "player:K0HSD_i2DvA" -SeaglassCardProgress 0.55 >/dev/null
 sleep 12
 xcrun simctl io "$device" screenshot "$out/16-player-card.png" >/dev/null && echo "Saved 16-player-card"
 
