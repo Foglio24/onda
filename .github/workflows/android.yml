@@ -71,6 +71,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Install FFmpeg for the generated audio checks
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -v error -f lavfi -i "flite=text=Seaglass audio check:voice=slt" -t 0.1 -c:a libopus -f opus -y /dev/null
+
       - name: Install the Android 17 SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
 
