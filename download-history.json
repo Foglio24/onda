@@ -285,6 +285,16 @@
     "android": 125,
     "windows": 78
    }
+  },
+  {
+   "day": "2026-12-30",
+   "total": 1471,
+   "platforms": {
+    "iphone": 953,
+    "mac": 144,
+    "android": 126,
+    "windows": 78
+   }
   }
  ],
  "releases": [
@@ -298,13 +308,13 @@
    "platform": "iphone",
    "version": "1.53.9",
    "day": "2026-12-28",
-   "downloads": 20
+   "downloads": 25
   },
   {
    "platform": "android",
    "version": "0.18.3",
    "day": "2026-12-27",
-   "downloads": 11
+   "downloads": 12
   },
   {
    "platform": "mac",
@@ -316,7 +326,7 @@
    "platform": "iphone",
    "version": "1.53.7",
    "day": "2026-12-26",
-   "downloads": 38
+   "downloads": 42
   },
   {
    "platform": "mac",
@@ -328,7 +338,7 @@
    "platform": "iphone",
    "version": "1.53.6",
    "day": "2026-12-26",
-   "downloads": 17
+   "downloads": 21
   },
   {
    "platform": "mac",
@@ -340,7 +350,7 @@
    "platform": "iphone",
    "version": "1.53.5",
    "day": "2026-12-26",
-   "downloads": 21
+   "downloads": 25
   },
   {
    "platform": "windows",
@@ -406,7 +416,7 @@
    "platform": "iphone",
    "version": "1.53.4",
    "day": "2026-12-25",
-   "downloads": 23
+   "downloads": 27
   },
   {
    "platform": "mac",
@@ -418,7 +428,7 @@
    "platform": "iphone",
    "version": "1.53.3",
    "day": "2026-12-25",
-   "downloads": 13
+   "downloads": 17
   },
   {
    "platform": "windows",
@@ -460,7 +470,7 @@
    "platform": "iphone",
    "version": "1.53.2",
    "day": "2026-12-24",
-   "downloads": 32
+   "downloads": 36
   },
   {
    "platform": "mac",
