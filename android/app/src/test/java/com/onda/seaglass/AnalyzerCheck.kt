@@ -1,5 +1,7 @@
 package com.onda.seaglass
 
+import com.onda.seaglass.data.MixFeatures
+import com.onda.seaglass.data.SongEnd
 import com.onda.seaglass.playback.automix.Analyzer
 import com.onda.seaglass.playback.automix.MixRenderer
 import com.onda.seaglass.playback.automix.Pcm
@@ -14,6 +16,7 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
+import org.junit.Assert.assertNull
 
 /** AutoMix's beat tracking on a drum pattern made here, where the right answer is known. */
 class AnalyzerCheck {
@@ -184,5 +187,49 @@ class AnalyzerCheck {
         assertEquals(result.gridFrom, read.gridFrom, 1e-9)
         assertEquals(result.gridTo, read.gridTo, 1e-9)
         assertEquals(result.isSteady(110.0, 125.0), read.isSteady(110.0, 125.0))
+        assertEquals(12, read.chroma.size)
+        // Analyses made before the key was measured are still read, without one.
+        val old = WindowAnalysis.fromJson(result.toJson().apply { remove("chroma") })
+        assertEquals(result.beats, old.beats.map { beat -> result.beats.minBy { abs(it - beat) } })
+        assertTrue(old.chroma.isEmpty())
+    }
+
+    /** A minute of the chords I, IV, V, I of a key (MIDI note of its tonic), each two seconds long. */
+    private fun chords(tonic: Int, minor: Boolean): FloatArray {
+        val rate = Analyzer.SAMPLE_RATE
+        val third = if (minor) 3 else 4
+        val chords = listOf(0 to third, 5 to third, 7 to 4, 0 to third)
+        return FloatArray(60 * rate) { i ->
+            val time = i.toDouble() / rate
+            val (root, step) = chords[(time / 2).toInt() % 4]
+            listOf(0, step, 7, 12).sumOf { note ->
+                val frequency = 440 * Math.pow(2.0, (tonic + root + note - 69) / 12.0)
+                sin(2 * PI * frequency * time) + 0.4 * sin(4 * PI * frequency * time)
+            }.toFloat() * 0.08f
+        }
+    }
+
+    @Test
+    fun hearsTheKey() {
+        for ((tonic, minor, code) in listOf(Triple(60, false, "8B"), Triple(57, true, "8A"), Triple(55, false, "9B"), Triple(64, true, "9A"))) {
+            val window = Analyzer.analyze(chords(tonic, minor), 0.0)
+            val features = MixFeatures.of(listOf(window, window).map { SongEnd(it.tempo, it.gridFit, it.energy, it.chroma) })
+            assertEquals("tonic $tonic, minor $minor: ${window.chroma}", code, features.camelotCode)
+        }
+        val noise = Random(3).let { random -> FloatArray(60 * Analyzer.SAMPLE_RATE) { (random.nextFloat() - 0.5f) * 0.3f } }
+        val window = Analyzer.analyze(noise, 0.0)
+        assertNull("no tempo is made up", MixFeatures.of(listOf(SongEnd(window.tempo, window.gridFit, window.energy, window.chroma))).tempo)
+    }
+
+    @Test
+    fun whatASongIsPutInOrderBy() {
+        fun end(tempo: Double, fit: Double, level: Float) = SongEnd(tempo, fit, List(100) { level }, emptyList())
+        val steady = MixFeatures.of(listOf(end(124.0, 0.9, -10f), end(124.3, 0.8, -10f)))
+        assertEquals(124.3, steady.tempo!!, 1e-9)
+        assertEquals(-10.0, steady.energy!!, 1e-6)
+        assertNull("measured before the key was", steady.camelot)
+        assertEquals("the end that doesn't hold a beat is left out", 124.0, MixFeatures.of(listOf(end(124.0, 0.9, -10f), end(97.0, 0.3, -10f))).tempo!!, 1e-9)
+        assertNull("two tempos: none", MixFeatures.of(listOf(end(124.0, 0.9, -10f), end(97.0, 0.9, -10f))).tempo)
+        assertEquals("half time is the same beat", 62.0, MixFeatures.of(listOf(end(124.0, 0.9, -10f), end(62.0, 0.9, -10f))).tempo!!, 1e-9)
     }
 }

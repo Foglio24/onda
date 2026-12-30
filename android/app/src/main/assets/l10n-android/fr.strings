@@ -112,3 +112,7 @@
 "Impossibile salvare il file." = "Impossible d’enregistrer le fichier.";
 "Indietro di 15 secondi" = "Reculer de 15 secondes";
 "Avanti di 30 secondi" = "Avancer de 30 secondes";
+"Pista: mix a tempo fino a 16 battute, con i bassi che passano da un brano all'altro a metà del mix." = "Piste : des mix calés sur le tempo, jusqu’à 16 mesures, avec les basses qui passent d’un morceau à l’autre à mi-mix.";
+"Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "Pic : des mix courts et francs, jusqu’à 8 mesures, avec une sortie filtrée et des coupes sur le premier temps quand les morceaux sont trop éloignés pour être calés.";
+"Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "Pousse AutoMix comme un DJ qui construit une soirée entière : l’ordre des morceaux et la durée des mix changent selon le moment de la soirée. Désactivé, AutoMix reste tel quel. Activé, c’est toujours AutoMix qui enchaîne les morceaux, quel que soit le choix dans Transitions.";
+"I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "Les morceaux en file d’attente ne sont pas encore analysés : on réorganise ceux téléchargés et ceux déjà écoutés avec AutoMix.";

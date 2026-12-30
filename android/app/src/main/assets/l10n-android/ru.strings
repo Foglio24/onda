@@ -112,3 +112,7 @@
 "Impossibile salvare il file." = "Не удалось сохранить файл.";
 "Indietro di 15 secondi" = "Назад на 15 секунд";
 "Avanti di 30 secondi" = "Вперёд на 30 секунд";
+"Pista: mix a tempo fino a 16 battute, con i bassi che passano da un brano all'altro a metà del mix." = "Танцпол: миксы в такт до 16 тактов, бас переходит от одной песни к другой в середине микса.";
+"Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "Пик: короткие решительные миксы до 8 тактов, с фильтром на уходящей песне и склейками на сильную долю, когда песни слишком далеки по темпу, чтобы свести их в такт.";
+"Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "Разгоняет AutoMix, как диджей, выстраивающий целый вечер: порядок песен и длина миксов меняются вместе с моментом вечера. Выключен — AutoMix остаётся как есть. Включён — между песнями всегда играет AutoMix, что бы ни было выбрано в разделе «Переходы».";
+"I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "Песни в очереди ещё не проанализированы: упорядочиваются скачанные и уже прослушанные с AutoMix.";

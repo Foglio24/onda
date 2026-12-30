@@ -112,3 +112,7 @@
 "Impossibile salvare il file." = "无法保存文件。";
 "Indietro di 15 secondi" = "后退 15 秒";
 "Avanti di 30 secondi" = "前进 30 秒";
+"Pista: mix a tempo fino a 16 battute, con i bassi che passano da un brano all'altro a metà del mix." = "舞池：最长 16 小节的对拍混音，低音在混音中途从一首歌交给另一首。";
+"Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "高峰：最长 8 小节的短促有力的混音，前一首歌以滤波淡出；歌曲节奏相差太远无法对拍时，在强拍上直接切换。";
+"Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "像 DJ 打造一整晚那样推动 AutoMix：歌曲顺序和混音长度会随派对的阶段而变化。关闭时，AutoMix 保持原样；开启时，无论“过渡”中选择了什么，歌曲之间始终使用 AutoMix。";
+"I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "队列中的歌曲尚未分析：只会重新排列已下载的以及已用 AutoMix 听过的歌曲。";

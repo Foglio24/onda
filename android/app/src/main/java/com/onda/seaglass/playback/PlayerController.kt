@@ -12,6 +12,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.onda.seaglass.data.InnerTube
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.PartyOrder
 import com.onda.seaglass.data.PodcastEpisode
 import com.onda.seaglass.data.PodcastLibrary
 import com.onda.seaglass.data.Prefs
@@ -29,6 +30,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONObject
 import kotlin.coroutines.resume
+import kotlin.math.max
+import kotlin.math.min
 
 /** The player as the screens see it: the queue, what plays, and every action on it. */
 object PlayerController {
@@ -222,7 +225,41 @@ object PlayerController {
             player.setMediaItems(items, index, 0)
             player.prepare()
             player.play()
+            PartySession.queueStarted()
         }
+    }
+
+    /** The coming songs Modalità serata may put in order, with the song before them and how long until they play. */
+    class PartyStretch(val start: Int, val tracks: List<Track>, val before: Track?, val ahead: Double)
+
+    /**
+     * At most [limit] songs, after the next one (which may already be on its way in) and after those added to the queue
+     * ("Riproduci dopo", "Aggiungi in coda"), which stay where the listener put them; null when there are fewer than two.
+     */
+    fun partyStretch(limit: Int): PartyStretch? {
+        val player = controller ?: return null
+        val current = player.currentMediaItemIndex
+        if (player.mediaItemCount == 0 || ListenTogether.inRoom) return null
+        val start = partyStart(player)
+        val end = min(player.mediaItemCount, start + limit)
+        val tracks = (start until end).mapNotNull { player.getMediaItemAt(it).toTrack() }
+        if (tracks.size < 2 || tracks.size != end - start) return null
+        val between = (current until start).map { player.getMediaItemAt(it).toTrack() }
+        val ahead = between.sumOf { it?.duration ?: PartyOrder.TYPICAL_LENGTH } - player.currentPosition / 1000.0
+        return PartyStretch(start, tracks, between.lastOrNull(), max(0.0, ahead))
+    }
+
+    private fun partyStart(player: Player) = player.currentMediaItemIndex + 1 + max(1, queuedAhead)
+
+    /** Puts the [stretch]'s songs in [order] (their places in it); false, with nothing moved, when the queue changed meanwhile. */
+    fun reorderUpcoming(stretch: PartyStretch, order: List<Int>): Boolean {
+        val player = controller ?: return false
+        val end = stretch.start + stretch.tracks.size
+        if (ListenTogether.inRoom || stretch.start < partyStart(player) || end > player.mediaItemCount) return false
+        val items = (stretch.start until end).map { player.getMediaItemAt(it) }
+        if (items.map { it.mediaId } != stretch.tracks.map { it.videoId } || order.sorted() != items.indices.toList()) return false
+        if (order != items.indices.toList()) player.replaceMediaItems(stretch.start, end, order.map { items[it] })
+        return true
     }
 
     /** [play]'s songs as asked of a room, in the order they'd play here: its queue has no shuffle of its own. */

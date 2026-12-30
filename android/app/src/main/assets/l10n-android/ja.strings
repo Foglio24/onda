@@ -112,3 +112,7 @@
 "Impossibile salvare il file." = "ファイルを保存できませんでした。";
 "Indietro di 15 secondi" = "15秒戻る";
 "Avanti di 30 secondi" = "30秒進む";
+"Pista: mix a tempo fino a 16 battute, con i bassi che passano da un brano all'altro a metà del mix." = "フロア：最大16小節のビートを合わせたミックス。低音はミックスの途中で次の曲へ移ります。";
+"Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "ピーク：最大8小節の短く力強いミックス。前の曲はフィルターで抜け、テンポが離れすぎた曲は1拍目でカットします。";
+"Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "一晩を組み立てる DJ のように AutoMix を攻めます。曲順とミックスの長さが、夜の時間帯に合わせて変わります。オフにすると AutoMix はそのまま、オンにすると「トランジション」の選択にかかわらず、曲間は常に AutoMix でつなぎます。";
+"I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "キューの曲はまだ解析されていません：ダウンロードした曲と、AutoMix で再生したことのある曲が並べ替えられます。";

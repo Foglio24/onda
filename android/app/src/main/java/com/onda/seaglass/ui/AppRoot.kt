@@ -280,6 +280,9 @@ fun AppRoot(launch: State<Launch?>) {
                         composable("local/{id}", listOf(navArgument("id") { type = NavType.StringType })) {
                             LocalPlaylistScreen(it.arguments?.getString("id").orEmpty())
                         }
+                        composable("mix-order/{id}", listOf(navArgument("id") { type = NavType.StringType })) {
+                            MixOrderScreen(it.arguments?.getString("id").orEmpty())
+                        }
                         composable("artist/{id}", listOf(navArgument("id") { type = NavType.StringType })) {
                             ArtistScreen(it.arguments?.getString("id").orEmpty())
                         }
@@ -436,7 +439,7 @@ private suspend fun handleLaunch(
             tab("settings")
             nav.navigate("equalizer")
         }
-        "settings/audio", "settings/playback", "settings/storage", "settings/appearance", "settings/updates", "settings/lyrics", "settings/listenbrainz", "account" -> {
+        "settings/audio", "settings/playback", "settings/party", "settings/storage", "settings/appearance", "settings/updates", "settings/lyrics", "settings/listenbrainz", "account" -> {
             tab("settings")
             nav.navigate(scene)
         }
@@ -494,6 +497,14 @@ private suspend fun handleLaunch(
             com.onda.seaglass.data.Downloads.download(tracks)
             tab("library")
             nav.navigate("downloads")
+        }
+        "mix-order" -> {
+            // "Ordina per il mix" on the songs the "download" scene left on the phone.
+            val here = com.onda.seaglass.data.Downloads.items.value.values.filter { it.isComplete }.map { it.track }
+            if (here.isEmpty()) return
+            val playlist = Library.createPlaylist("Mix", here)
+            tab("library")
+            nav.navigate("mix-order/${playlist.id}")
         }
         "artist", "album" -> {
             val results = runCatching { InnerTube.searchCatalog(request.query ?: "Daft Punk") }.getOrNull() ?: return

@@ -73,6 +73,7 @@ shot 08a2-settings-listenbrainz 8 --es scene settings/listenbrainz
 shot 08-settings 8 --es scene settings
 shot 08b-settings-audio 8 --es scene settings/audio
 shot 08c-settings-playback 8 --es scene settings/playback
+shot 08c2-settings-party 8 --es scene settings/party
 shot 08e-account 8 --es scene account
 shot 08d-equalizer 8 --es scene equalizer --es query rock
 # Importing from Spotify: its sign-in page, and a public playlist read signed out and looked up on YouTube
@@ -117,6 +118,9 @@ shot 18d-episode-notes 25 --es scene episode-notes --es query "'BBC Global News 
 # Downloads page with their progress. A crash here shows in crash.txt at the end.
 shot 17-downloads 45 --es scene download
 adb logcat -d -s Downloads:* DownloadService:* DownloadManager:* AndroidRuntime:* > "$out/downloads-log.txt" || true
+
+# "Ordina per il mix" on the songs just downloaded: analysed on the phone, then put in order.
+shot 19-mix-order 60 --es scene mix-order
 
 # Right to left, and another script.
 adb shell cmd locale set-app-locales "$pkg" --locales ar

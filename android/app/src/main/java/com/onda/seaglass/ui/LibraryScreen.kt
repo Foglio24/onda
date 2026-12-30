@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
@@ -763,6 +764,12 @@ fun LocalPlaylistScreen(id: String) {
                             menu = false
                             export(PlaylistExport.fileName(playlist.name) + ".csv") { PlaylistExport.csv(playlist.tracks) }
                         },
+                    )
+                }
+                if (playlist.tracks.size > 2) {
+                    DropdownMenuItem(
+                        text = { Text(tr("Ordina per il mix")) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, null) },
+                        onClick = { menu = false; app.open("mix-order/$id") },
                     )
                 }
                 if (keeps || playlist.tracks.any { downloads[it.videoId]?.isComplete == true }) {

@@ -31,8 +31,8 @@ enum class PartyPhase(
     val description: String
         get() = when (this) {
             WARM_UP -> tr("Aperitivo: mix lunghi e morbidi, fino a 32 battute quando il ritmo lo permette, con i bassi che passano piano.")
-            FLOOR -> tr("Pista: mix a tempo fino a 16 battute, con lo scambio dei bassi e i filtri scelti da come sale o scende l'energia.")
-            PEAK -> tr("Picco: mix brevi e decisi, fino a 8 battute, e stacchi sul battere quando i brani sono troppo lontani per andare a tempo.")
+            FLOOR -> tr("Pista: mix a tempo fino a 16 battute, con i bassi che passano da un brano all'altro a metà del mix.")
+            PEAK -> tr("Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo.")
         }
 }
 
@@ -139,4 +139,30 @@ object PartyOrder {
             items[chosen].position
         }
     }
+}
+
+/** What became of putting the coming songs in order, for the page. */
+sealed interface PartyStatus {
+    data object Idle : PartyStatus
+    data class Analysing(val done: Int, val total: Int) : PartyStatus
+    /** [placed] of [total] songs moved by their analysis (the others kept their places). */
+    data class Ordered(val placed: Int, val total: Int) : PartyStatus
+    /** Fewer than two songs after the next one. */
+    data object NothingToOrder : PartyStatus
+    /** The coming songs aren't analysed yet. */
+    data object NoneAnalysed : PartyStatus
+    /** The queue changed while its songs were being looked at: nothing moved. */
+    data object QueueChanged : PartyStatus
+
+    val text: String?
+        get() = when (this) {
+            Idle -> null
+            is Analysing -> tr("Analisi dei brani in coda: %lld di %lld", done, total)
+            is Ordered ->
+                if (placed == total) tr("Coda riordinata: %lld brani", placed)
+                else tr("Coda riordinata: %lld brani su %lld. Gli altri restano al loro posto finché non vengono analizzati.", placed, total)
+            NothingToOrder -> tr("Niente da riordinare: dopo il prossimo brano ce ne sono meno di due.")
+            NoneAnalysed -> tr("I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix.")
+            QueueChanged -> tr("La coda è cambiata nel frattempo: riprova.")
+        }
 }

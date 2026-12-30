@@ -176,8 +176,12 @@ enum class SongTransition(val key: String) {
          * The transitions that play: AutoMix is Premium, as on the iPhone (`TransitionRules.playing`), and without it the
          * same songs crossfade. The player and the settings both read it, so that they can't say two different things.
          */
-        fun playing(chosen: SongTransition, autoMixUnlocked: Boolean): SongTransition =
-            if (chosen == AUTOMIX && !autoMixUnlocked) CROSSFADE else chosen
+        fun playing(chosen: SongTransition, autoMixUnlocked: Boolean, partyOn: Boolean = false): SongTransition = when {
+            // Modalità serata always mixes, whatever is chosen: it's AutoMix's, so Premium's too.
+            partyOn && autoMixUnlocked -> AUTOMIX
+            chosen == AUTOMIX && !autoMixUnlocked -> CROSSFADE
+            else -> chosen
+        }
     }
 }
 
@@ -276,6 +280,16 @@ object Prefs {
     val autoMixLength = Choice("automix.length", AutoMixLength.SHORT, { k -> AutoMixLength.entries.firstOrNull { it.key == k } ?: AutoMixLength.SHORT }, { it.key })
     /** "Passaggio dei bassi" in the mixes on the beat. */
     val autoMixBass = Flag("automix.lab.bass", true)
+    /** Modalità serata (see [PartyMode]), under the iPhone's keys. */
+    val partyOn = Flag("party.on", false)
+    val partyAutomatic = Flag("party.automatic", true)
+    val partyReorder = Flag("party.reorder", true)
+    val partyHours = Choice("party.hours", 2, { saved -> saved?.toIntOrNull()?.takeIf { it in PartyMode.HOURS } ?: 2 }, { it.toString() })
+    val partyPhase = Choice("party.phase", PartyPhase.FLOOR, { k -> PartyPhase.entries.firstOrNull { it.key == k } ?: PartyPhase.FLOOR }, { it.key })
+    /** When the evening started (milliseconds since 1970). */
+    val partyStart = Choice("party.start", 0L, { it?.toLongOrNull() ?: 0L }, { it.toString() })
+    val party: PartyMode.Settings
+        get() = PartyMode.Settings(partyOn.value, partyAutomatic.value, partyHours.value, partyPhase.value, partyReorder.value, partyStart.value)
     /** "Pausa quando il volume è a zero". */
     val pauseAtZeroVolume = Flag("playback.pauseAtZeroVolume", false)
     /** "Ferma la musica quando chiudi l'app". */
@@ -346,8 +360,8 @@ object Prefs {
         val prefs = context.getSharedPreferences("seaglass", Context.MODE_PRIVATE)
         this.prefs = prefs
         listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, spotifyKeepInSync, saveLyrics, latinLyrics, autoMixBass,
-            pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects, roomNearby, roomAtLaunch).forEach { it.load(prefs) }
-        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown, lastPlaylist, roomName, episodeSpeed).forEach { it.load(prefs) }
+            pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects, roomNearby, roomAtLaunch, partyOn, partyAutomatic, partyReorder).forEach { it.load(prefs) }
+        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown, lastPlaylist, roomName, episodeSpeed, partyHours, partyPhase, partyStart).forEach { it.load(prefs) }
         loadLyricsChoices(prefs.getString("lyrics.choices", null))
         LyricsDelays.load(prefs.getString("lyrics.delays", null)) { prefs.edit().putString("lyrics.delays", it).apply() }
         HiddenArtists.load(prefs.getString("recommendations.hiddenArtists", null)) { prefs.edit().putString("recommendations.hiddenArtists", it).apply() }

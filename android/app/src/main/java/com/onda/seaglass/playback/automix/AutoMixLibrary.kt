@@ -9,9 +9,13 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
+import com.onda.seaglass.data.Downloads
+import com.onda.seaglass.data.MixFeatures
+import com.onda.seaglass.data.SongEnd
 import com.onda.seaglass.data.Streams
 import com.onda.seaglass.playback.audioDataSourceFactory
 import com.onda.seaglass.playback.streamUri
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -25,6 +29,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** A song's two ends as AutoMix needs them: its first and last minute. */
 data class SongAnalysis(val videoId: String, val duration: Double, val head: WindowAnalysis, val tail: WindowAnalysis) {
+    /** Whether the key was looked for: not in analyses made before 0.21. */
+    val hasNotes: Boolean get() = head.chroma.isNotEmpty() || tail.chroma.isNotEmpty()
+    /** What "Ordina per il mix" and Modalità serata put songs in order by. */
+    val features: MixFeatures by lazy { MixFeatures.of(listOf(head, tail).map { SongEnd(it.tempo, if (it.hasBeat) it.gridFit else 0.0, it.energy, it.chroma) }) }
+
     fun toJson(): JSONObject = JSONObject()
         .put("version", VERSION).put("videoId", videoId).put("duration", duration)
         .put("head", head.toJson()).put("tail", tail.toJson())
@@ -80,15 +89,45 @@ object AutoMixLibrary {
         val lock = locks.getOrPut(videoId) { Mutex() }
         return lock.withLock {
             known(videoId) ?: withContext(Dispatchers.IO) {
-                runCatching { analyze(videoId) }
+                runCatching { analyze(videoId, audio(videoId)) }
                     .onFailure { Log.w(TAG, "Analysis of $videoId failed", it) }
                     .getOrNull()
-            }?.also { result ->
-                memory[videoId] = result
-                runCatching { File(folder, "$videoId.json").writeText(result.toJson().toString()) }
-                prune()
-            }
+            }?.also { keep(it) }
         }
+    }
+
+    /**
+     * What is known of a song to put it in order: from the analysis kept, or made now from its download. Nothing is ever
+     * asked of the network here (a whole queue would be downloaded): null for a song that is neither.
+     */
+    suspend fun features(videoId: String): MixFeatures? {
+        if (!isVideoId(videoId)) return null
+        val before = known(videoId)
+        if (before?.hasNotes == true || !Downloads.isComplete(videoId)) return before?.features
+        val made = locks.getOrPut(videoId) { Mutex() }.withLock {
+            withContext(Dispatchers.IO) {
+                // Its own copy, thrown away after: the audio kept for the mixes stays that of the songs about to play.
+                val copy = File(folder, "$videoId.own.part")
+                try {
+                    fetch(videoId, copy)
+                    analyze(videoId, copy)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    Log.w(TAG, "Analysis of the download of $videoId failed", failure)
+                    null
+                } finally {
+                    copy.delete()
+                }
+            }?.also { keep(it) }
+        }
+        return (made ?: before)?.features
+    }
+
+    private fun keep(analysis: SongAnalysis) {
+        memory[analysis.videoId] = analysis
+        runCatching { File(folder, "${analysis.videoId}.json").writeText(analysis.toJson().toString()) }
+        prune()
     }
 
     /**
@@ -121,8 +160,7 @@ object AutoMixLibrary {
         }
     }
 
-    private suspend fun analyze(videoId: String): SongAnalysis? = coroutineScope {
-        val file = audio(videoId)
+    private suspend fun analyze(videoId: String, file: File): SongAnalysis? = coroutineScope {
         val duration = durationOf(file) ?: return@coroutineScope null
         if (duration > LENGTH_LIMIT || duration < 30) return@coroutineScope null
         val head: Deferred<WindowAnalysis> = async(Dispatchers.Default) {

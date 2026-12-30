@@ -1,5 +1,6 @@
 package com.onda.seaglass
 
+import com.onda.seaglass.data.PartyPhase
 import com.onda.seaglass.playback.automix.MixOptions
 import com.onda.seaglass.playback.automix.MixRenderer
 import com.onda.seaglass.playback.automix.Pcm
@@ -28,6 +29,29 @@ class AutoMixOptionsCheck {
         // 32 bars of these songs don't fit in the minute that is analysed: the longest that does.
         assertEquals(16, plan(MixOptions(maxBars = 32)).bars)
         assertEquals("as before there was a choice", 8, plan(MixOptions()).bars)
+    }
+
+    /** Modalità serata: each moment's own length, speed and way of leaving a song. */
+    @Test
+    fun theEveningsMoments() {
+        val plans = PartyPhase.entries.associateWith { plan(MixOptions.of(it)) }
+        for ((phase, plan) in plans) {
+            assertEquals("$phase", TransitionPlan.Style.BEAT_MATCHED, plan.style)
+            assertTrue("$phase: ${plan.bars} bars", plan.bars!! <= phase.maxBars)
+        }
+        assertEquals("32 bars don't fit in the minute that is analysed", 16, plans.getValue(PartyPhase.WARM_UP).bars)
+        assertEquals(16, plans.getValue(PartyPhase.FLOOR).bars)
+        assertEquals(8, plans.getValue(PartyPhase.PEAK).bars)
+        fun handover(phase: PartyPhase) = plans.getValue(phase).let { it.swapEnd!! - it.swapStart!! }
+        assertTrue("the bass passes slowly at first", handover(PartyPhase.WARM_UP) > 2 * handover(PartyPhase.FLOOR))
+
+        // Too far apart to match (30 %): a cut on the downbeat at the peak, never before it.
+        val far = PatternSongs.window(95.0, 0.0, soundFrom = 1.5)
+        fun apart(options: MixOptions) = Planner.plan(outgoing, 240.0, far, options)
+        assertEquals("by itself", TransitionPlan.Style.CUT, apart(MixOptions()).style)
+        assertEquals(TransitionPlan.Style.CUT, apart(MixOptions.of(PartyPhase.PEAK)).style)
+        assertEquals(TransitionPlan.Style.BLEND, apart(MixOptions.of(PartyPhase.WARM_UP)).style)
+        assertEquals(TransitionPlan.Style.BLEND, apart(MixOptions.of(PartyPhase.FLOOR)).style)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.onda.seaglass.playback.automix
 
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.PartyPhase
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -113,7 +114,14 @@ data class MixOptions(
     val maxBars: Int = 8,
     /** The bass passes from one song to the other half way through a mix on the beat ("Passaggio dei bassi"). */
     val bassHandover: Boolean = true,
-)
+    /** The evening's moment, with Modalità serata on: null, and AutoMix mixes as it always has. */
+    val party: PartyPhase? = null,
+) {
+    companion object {
+        /** A moment's mixes: as long, and with as much speed change, as it says, whatever is chosen for AutoMix. */
+        fun of(phase: PartyPhase) = MixOptions(phase.maxRateChange, phase.maxBars, bassHandover = true, party = phase)
+    }
+}
 
 /**
  * Chooses the transition between two songs from the end of one and the start of the other, as the
@@ -161,9 +169,11 @@ object Planner {
                 fadeInFrom = 0.0, fadeIn = 0.6, fadeOutFrom = 0.3,
             )
         }
-        cutOnBeat(outgoing, soundEnd, incoming, soundStart)?.let { return it }
+        // Aperitivo and Pista never stop a song short: a cut is for the evening's peak (and for AutoMix by itself).
+        val cuts = options.party == null || options.party == PartyPhase.PEAK
+        if (cuts) cutOnBeat(outgoing, soundEnd, incoming, soundStart)?.let { return it }
         // A blend: up to 10 s, on the last of the sound, filtered when the song has a beat.
-        val length = min(10.0, max(4.0, (soundEnd - outgoing.start) / 3))
+        val length = min(if (options.party == PartyPhase.PEAK) 6.0 else 10.0, max(4.0, (soundEnd - outgoing.start) / 3))
         if (soundEnd - length < outgoing.start) {
             return TransitionPlan(TransitionPlan.Style.GAPLESS, soundEnd, soundEnd, soundStart, 1.0)
         }
@@ -220,8 +230,10 @@ object Planner {
                 style = TransitionPlan.Style.BEAT_MATCHED,
                 outStart = outStart, outEnd = outEnd, inStart = entry, incomingRate = incomingRate,
                 bars = bars,
-                swapStart = if (options.bassHandover) 0.45 else null, swapEnd = if (options.bassHandover) 0.6 else null,
-                filterOut = 0.75,
+                // Aperitivo hands the bass over slowly; Picco filters the song that leaves from half way.
+                swapStart = if (options.bassHandover) (if (options.party == PartyPhase.WARM_UP) 0.35 else 0.45) else null,
+                swapEnd = if (options.bassHandover) (if (options.party == PartyPhase.WARM_UP) 0.7 else 0.6) else null,
+                filterOut = if (options.party == PartyPhase.PEAK) 0.5 else 0.75,
                 beatLength = beat,
             )
         }

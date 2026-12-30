@@ -3,9 +3,12 @@ package com.onda.seaglass
 import com.onda.seaglass.data.MixFeatures
 import com.onda.seaglass.data.MixOrder
 import com.onda.seaglass.data.MixOrderMode
+import com.onda.seaglass.data.MixOrderModel
 import com.onda.seaglass.data.PartyMode
 import com.onda.seaglass.data.PartyOrder
 import com.onda.seaglass.data.PartyPhase
+import com.onda.seaglass.model.Track
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -149,5 +152,21 @@ class PartyModeTest {
             for (progress in listOf(0.0, 0.5, 1.0)) assertTrue(PartyMode.targetEnergy(progress, song) in 0.0..1.0)
             for (phase in PartyPhase.entries) assertTrue(PartyMode.targetEnergy(phase, song) in 0.0..1.0)
         }
+    }
+
+    @Test
+    fun aPlaylistPutInOrder() = runBlocking {
+        val tracks = List(4) { Track("canzone000$it", "Brano $it", listOf("Artista")) }
+        val known = mapOf(tracks[0] to features(128.0, 8, false, -9.0), tracks[1] to features(100.0, 3, false, -15.0), tracks[3] to features(126.0, 9, false, -8.0))
+        val model = MixOrderModel(tracks, { it != tracks[2] }) { known[it] }
+        assertEquals("before anything is known, the playlist's order", tracks, model.ordered())
+        model.analyse()
+        assertEquals(listOf(tracks[0], tracks[3], tracks[1], tracks[2]), model.ordered())
+        val state = model.state.value
+        assertEquals(listOf(3, 3, 3), listOf(state.looked, state.toLook, state.features.size))
+        assertTrue(!state.running && state.summary.tempoClose == 1 && state.before.tempoClose == 0)
+        model.choose(MixOrderMode.RISING)
+        assertEquals(listOf(tracks[1], tracks[0], tracks[3], tracks[2]), model.ordered())
+        assertEquals(listOf(1, 5, null), listOf(1, 3, 2).map(model.state.value::energyLevel))
     }
 }

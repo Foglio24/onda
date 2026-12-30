@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * What "Ordina per il mix" knows of a song, as on the iPhone: what AutoMix's analysis measured reliably, and nothing
@@ -22,8 +23,66 @@ data class MixFeatures(
     val camelotCode: String? get() = camelot?.let { "$it${if (minor) "A" else "B"}" }
 
     companion object {
+        /** The fit from which the beat is steady enough to mix on, and the clarity from which a key is told (the iPhone's). */
+        private const val STEADY = 0.65
+        private const val CLEAR = 0.6
+
+        /**
+         * What is known of a song from its two ends: the tempo of the ends whose beat is steady (none when they disagree,
+         * half and double time apart), the key of both together, and how loud their louder part is.
+         */
+        fun of(ends: List<SongEnd>): MixFeatures {
+            val tempos = ends.filter { it.tempo > 0 && it.gridFit >= STEADY }.map { it.tempo }
+            val agree = tempos.zipWithNext().all { (a, b) -> MixOrder.tempoDistance(a, b) <= ln(1.02) }
+            val chroma = ends.map { it.chroma }.filter { it.size == 12 }
+            val key = if (chroma.isEmpty()) null else KeyProfile.key(DoubleArray(12) { pitch -> chroma.sumOf { it[pitch].toDouble() } })
+            val clear = key?.takeIf { it.clarity >= CLEAR }
+            val levels = ends.flatMap { it.energy }.sorted()
+            return MixFeatures(
+                tempo = tempos.lastOrNull().takeIf { agree },
+                camelot = clear?.let { camelot(it.tonic, it.minor) },
+                minor = clear?.minor == true,
+                energy = if (levels.isEmpty()) null else levels[((levels.size - 1) * 0.7).toInt()].toDouble(),
+            )
+        }
+
         /** The place on the Camelot wheel of a key (0 = C … 11 = B). */
         fun camelot(key: Int, minor: Boolean): Int = (((if (minor) key + 3 else key) % 12) * 7 + 8).mod(12).let { if (it == 0) 12 else it }
+    }
+}
+
+/** What AutoMix measured of one end of a song, as [MixFeatures.of] needs it. [chroma] is empty in analyses made before the key was measured. */
+class SongEnd(val tempo: Double, val gridFit: Double, val energy: List<Float>, val chroma: List<Float>)
+
+/** Keys from pitch classes (C first), by the Krumhansl–Kessler profiles, as on the iPhone. */
+object KeyProfile {
+    private val MAJOR = doubleArrayOf(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
+    private val MINOR = doubleArrayOf(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
+
+    data class Key(val tonic: Int, val minor: Boolean, val clarity: Double)
+
+    /** The key whose profile best matches the pitch classes, with how well it does (0…1). */
+    fun key(profile: DoubleArray): Key {
+        var best = Key(0, false, -2.0)
+        for (tonic in 0 until 12) for ((minor, shape) in listOf(false to MAJOR, true to MINOR)) {
+            val value = correlation(profile, DoubleArray(12) { shape[(it - tonic).mod(12)] })
+            if (value > best.clarity) best = Key(tonic, minor, value)
+        }
+        return best.copy(clarity = maxOf(0.0, best.clarity))
+    }
+
+    private fun correlation(a: DoubleArray, b: DoubleArray): Double {
+        val meanA = a.average()
+        val meanB = b.average()
+        var together = 0.0
+        var spreadA = 0.0
+        var spreadB = 0.0
+        for (i in a.indices) {
+            together += (a[i] - meanA) * (b[i] - meanB)
+            spreadA += (a[i] - meanA) * (a[i] - meanA)
+            spreadB += (b[i] - meanB) * (b[i] - meanB)
+        }
+        return together / (sqrt(spreadA * spreadB) + 1e-12)
     }
 }
 

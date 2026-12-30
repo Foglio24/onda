@@ -111,10 +111,14 @@ import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.ListenBrainz
 import com.onda.seaglass.data.LyricsTranslator
+import com.onda.seaglass.data.PartyMode
+import com.onda.seaglass.data.PartyPhase
+import com.onda.seaglass.data.PartyStatus
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.SongTransition
 import com.onda.seaglass.data.Updates
 import com.onda.seaglass.playback.BitPerfect
+import com.onda.seaglass.playback.PartySession
 import com.onda.seaglass.room.ListenTogether
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -142,7 +146,8 @@ fun SettingsScreen() {
     val room by ListenTogether.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     // AutoMix without Premium plays as crossfade, and says so.
-    val shownTransition = SongTransition.playing(transition, unlocked)
+    val party by Prefs.partyOn.flow.collectAsStateWithLifecycle()
+    val shownTransition = SongTransition.playing(transition, unlocked, party)
     // In the flat styles the settings open from the profile menu, over a tab, with a way back.
     val pushed = style.isFlat
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -222,6 +227,10 @@ private fun settingsPlaces(): List<Triple<String, String, List<String>>> = listO
             tr("Apri una stanza all'avvio"),
         ),
     ),
+    Triple(
+        "settings/party", tr("Modalità serata"),
+        listOf(tr("Segui la serata"), tr("Adesso"), tr("Ricomincia da Aperitivo"), tr("Riordina la coda"), tr("Riordina ora")),
+    ),
     Triple("settings/hidden-artists", tr("Artisti nascosti"), emptyList()),
     Triple(
         "settings/lyrics", tr("Testi"),
@@ -299,6 +308,7 @@ fun SettingsPage(page: String) {
     val title = when (page) {
         "audio" -> tr("Audio")
         "playback" -> tr("Riproduzione")
+        "party" -> tr("Modalità serata")
         "lyrics" -> tr("Testi")
         "appearance" -> tr("Aspetto")
         "storage" -> tr("Spazio")
@@ -323,6 +333,7 @@ fun SettingsPage(page: String) {
                     when (page) {
                         "audio" -> AudioSettings()
                         "playback" -> PlaybackSettings()
+                        "party" -> PartySettings()
                         "lyrics" -> LyricsSettings()
                         "appearance" -> AppearanceSettings()
                         "storage" -> StorageSettings()
@@ -560,7 +571,8 @@ private fun PlaybackSettings() {
     val details by com.onda.seaglass.account.Account.details.collectAsStateWithLifecycle()
     val unlocked = remember(premiumEnabled, signedIn, details) { com.onda.seaglass.account.Account.unlocks() }
     // What plays, as on the iPhone: until 0.18.3 AutoMix looked chosen here while, without Premium, every song crossfaded.
-    val transition = SongTransition.playing(chosen, unlocked)
+    val party by Prefs.partyOn.flow.collectAsStateWithLifecycle()
+    val transition = SongTransition.playing(chosen, unlocked, party)
     val seconds by Prefs.crossfadeSeconds.collectAsStateWithLifecycle()
     val autoRadio by Prefs.autoRadio.collectAsStateWithLifecycle()
     val skipLongMixes by Prefs.skipLongMixes.collectAsStateWithLifecycle()
@@ -569,6 +581,7 @@ private fun PlaybackSettings() {
     Group(
         tr("Transizioni"),
         footer = tr("AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette.").takeIf { transition == SongTransition.AUTOMIX }
+            ?.let { if (party) tr("Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne.") else it }
             ?: tr("%@ fa parte di Premium.", com.onda.seaglass.account.PremiumFeature.AUTOMIX.title).takeIf { !unlocked },
     ) {
         SongTransition.entries.forEachIndexed { index, option ->
@@ -577,6 +590,7 @@ private fun PlaybackSettings() {
                 if (option == SongTransition.AUTOMIX) {
                     com.onda.seaglass.account.Account.withPremium(com.onda.seaglass.account.PremiumFeature.AUTOMIX) { Prefs.transition.set(option) }
                 } else {
+                    PartySession.setOn(false)
                     Prefs.transition.set(option)
                 }
             }
@@ -596,7 +610,14 @@ private fun PlaybackSettings() {
             }
         }
     }
-    if (transition == SongTransition.AUTOMIX) {
+    Group {
+        val app = LocalApp.current
+        val settings = partySettings()
+        ValueRow(tr("Modalità serata"), if (party && unlocked) PartyMode.phase(settings, System.currentTimeMillis()).title else tr("Spenta")) { app.open("settings/party") }
+    }
+    // With Modalità serata on, the evening's moment sets all of these.
+    val ownChoices = transition == SongTransition.AUTOMIX && !party
+    if (ownChoices) {
         val bend by Prefs.autoMixTempoBend.flow.collectAsStateWithLifecycle()
         Group(
             tr("Variazione di tempo"),
@@ -608,7 +629,7 @@ private fun PlaybackSettings() {
             }
         }
     }
-    if (transition == SongTransition.AUTOMIX) {
+    if (ownChoices) {
         val length by Prefs.autoMixLength.flow.collectAsStateWithLifecycle()
         val bass by Prefs.autoMixBass.flow.collectAsStateWithLifecycle()
         Group(
@@ -688,6 +709,67 @@ private fun PlaybackSettings() {
             com.onda.seaglass.data.NewReleases.set(on)
             if (on && android.os.Build.VERSION.SDK_INT >= 33) askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+}
+
+/** Modalità serata's settings as they are now, followed as they change. */
+@Composable
+private fun partySettings(): PartyMode.Settings {
+    val on by Prefs.partyOn.flow.collectAsStateWithLifecycle()
+    val automatic by Prefs.partyAutomatic.flow.collectAsStateWithLifecycle()
+    val hours by Prefs.partyHours.flow.collectAsStateWithLifecycle()
+    val phase by Prefs.partyPhase.flow.collectAsStateWithLifecycle()
+    val reorder by Prefs.partyReorder.flow.collectAsStateWithLifecycle()
+    val start by Prefs.partyStart.flow.collectAsStateWithLifecycle()
+    return PartyMode.Settings(on, automatic, hours, phase, reorder, start)
+}
+
+/** Modalità serata, as on the iPhone: on or off, the evening's moment, and the queue's order. */
+@Composable
+private fun PartySettings() {
+    val settings = partySettings()
+    val premiumEnabled by com.onda.seaglass.account.Account.premiumEnabled.collectAsStateWithLifecycle()
+    val signedIn by com.onda.seaglass.account.Account.signedIn.collectAsStateWithLifecycle()
+    val details by com.onda.seaglass.account.Account.details.collectAsStateWithLifecycle()
+    val unlocked = remember(premiumEnabled, signedIn, details) { com.onda.seaglass.account.Account.unlocks() }
+    val status by PartySession.status.collectAsStateWithLifecycle()
+    val on = settings.on && unlocked
+    val now = PartyMode.phase(settings, System.currentTimeMillis())
+    Group(
+        footer = tr("Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni."),
+    ) {
+        ToggleRow(if (unlocked) tr("Modalità serata") else tr("Modalità serata") + " · Premium", on) { turnOn ->
+            if (turnOn) com.onda.seaglass.account.Account.withPremium(com.onda.seaglass.account.PremiumFeature.AUTOMIX) { PartySession.setOn(true) }
+            else PartySession.setOn(false)
+        }
+    }
+    val moments = if (settings.automatic) tr("Segui la serata: all'inizio Aperitivo, poi Pista, e nell'ultimo quarto Picco, che resta finché non la spegni.") + "\n\n" else ""
+    Group(tr("Momento della serata"), footer = moments + now.description) {
+        ToggleRow(tr("Segui la serata"), settings.automatic) { PartySession.setAutomatic(it) }
+        Divider()
+        if (settings.automatic) {
+            PartyMode.HOURS.forEach { hours ->
+                ChoiceRow(tr("%lld h", hours), settings.hours == hours) { if (settings.hours != hours) PartySession.setHours(hours) }
+            }
+            if (on) {
+                Divider()
+                ValueRow(tr("Adesso"), now.title) {}
+                Divider()
+                ValueRow(tr("Ricomincia da Aperitivo"), "", tint = LocalAccent.current) { PartySession.restartArc() }
+            }
+        } else {
+            PartyPhase.entries.forEach { phase -> ChoiceRow(phase.title, settings.phase == phase) { PartySession.setPhase(phase) } }
+        }
+    }
+    val busy = status is PartyStatus.Analysing
+    Group(
+        tr("Ordine dei brani"),
+        footer = tr("I prossimi brani vengono messi in ordine come in un set: BPM vicini, tonalità compatibili ed energia che sale a ondate. Il prossimo brano e quelli aggiunti con Riproduci dopo restano dove sono, e così i brani non ancora analizzati. Spento, la coda resta com'è."),
+    ) {
+        ToggleRow(tr("Riordina la coda"), settings.reorder) { Prefs.partyReorder.set(it) }
+        Divider()
+        ValueRow(tr("Riordina ora"), "", tint = if (on && !busy) LocalAccent.current else Secondary) { if (on && !busy) PartySession.reorderNow() }
+        status.text?.let { Text(it, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), color = Secondary, fontSize = 14.sp, lineHeight = 18.sp) }
     }
 }
 

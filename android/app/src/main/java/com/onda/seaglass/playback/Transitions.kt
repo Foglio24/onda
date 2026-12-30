@@ -120,10 +120,9 @@ private object AutoMixes : MixMaker {
     override suspend fun plan(outgoing: String, incoming: String): TransitionPlan? {
         val out = AutoMixLibrary.analysis(outgoing) ?: return null
         val into = AutoMixLibrary.analysis(incoming) ?: return null
-        return Planner.plan(
-            out.tail, out.duration, into.head,
-            MixOptions(Prefs.autoMixTempoBend.value.maxRateChange, Prefs.autoMixLength.value.maxBars, Prefs.autoMixBass.value),
-        ).also {
+        val options = PartySession.phase()?.let(MixOptions::of)
+            ?: MixOptions(Prefs.autoMixTempoBend.value.maxRateChange, Prefs.autoMixLength.value.maxBars, Prefs.autoMixBass.value)
+        return Planner.plan(out.tail, out.duration, into.head, options).also {
             Log.i("Transitions", "Plan $outgoing → $incoming: ${it.style} ${it.description}, out ${"%.2f".format(it.outStart)}–" +
                 "${"%.2f".format(it.outEnd)}, in ${"%.2f".format(it.inStart)}, rate ${"%.4f".format(it.incomingRate)}")
         }
@@ -300,7 +299,7 @@ class Transitions(
 
     private fun mode(): SongTransition {
         if (!allowed()) return SongTransition.OFF
-        return SongTransition.playing(Prefs.transition.value, com.onda.seaglass.account.Account.unlocks())
+        return SongTransition.playing(Prefs.transition.value, com.onda.seaglass.account.Account.unlocks(), Prefs.partyOn.value)
     }
 
     private fun createFader(): ExoPlayer = fader ?: hiddenPlayer(faderFilter).also {
@@ -343,7 +342,7 @@ class Transitions(
         val position = main.currentPosition / 1000.0
 
         // The plan: AutoMix's from the two songs' analyses (asked for well ahead), else a crossfade.
-        if (mode == SongTransition.AUTOMIX && planFor != "$key>${next.mediaId}") requestPlan(key, current.mediaId, next.mediaId)
+        if (mode == SongTransition.AUTOMIX && planFor != planTarget(key, next.mediaId)) requestPlan(key, current.mediaId, next.mediaId)
         // Readied for another song than the one that comes now (the queue changed), or for a crossfade while the mix
         // was being made, and it's ready after all: readied again.
         if (locked != null && (lockedNext != next.mediaId || lockedMix == null && choose(mode, locked!!, position).rendered)) stop()
@@ -416,9 +415,12 @@ class Transitions(
         phase = Phase.PREPARED
     }
 
+    /** What a plan is for: the two songs, and Modalità serata as it was set then (another moment is another plan). */
+    private fun planTarget(key: String, incoming: String) = "$key>$incoming#${PartySession.settingsVersion}"
+
     /** Asks for both songs' analyses (in the background), plans the transition and renders a beat-matched one or a cut. */
     private fun requestPlan(key: String, outgoing: String, incoming: String) {
-        val target = "$key>$incoming"
+        val target = planTarget(key, incoming)
         if (planFor == target) return
         planFor = target
         plan = null

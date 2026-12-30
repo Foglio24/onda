@@ -52,6 +52,8 @@ class PlainCrossfadeCheck {
         assertEquals(SongTransition.AUTOMIX, SongTransition.playing(SongTransition.AUTOMIX, autoMixUnlocked = true))
         for (unlocked in listOf(true, false)) for (chosen in listOf(SongTransition.CROSSFADE, SongTransition.OFF)) {
             assertEquals(chosen, SongTransition.playing(chosen, unlocked))
+            // Modalità serata always mixes, where AutoMix may play.
+            assertEquals(if (unlocked) SongTransition.AUTOMIX else chosen, SongTransition.playing(chosen, unlocked, partyOn = true))
         }
     }
 
