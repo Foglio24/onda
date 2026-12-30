@@ -46,6 +46,11 @@ jobs:
       - name: Check the privacy manifests
         run: python3 Tools/check_privacy.py
 
+      - name: Check that every setting can be searched
+        run: |
+          python3 Tools/check_settings_search.py
+          bash Tools/SettingsSearchCheck/run.sh
+
       - name: List installed Xcodes
         run: ls -d /Applications/Xcode* || true
 

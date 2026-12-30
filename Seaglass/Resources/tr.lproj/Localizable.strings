@@ -1376,3 +1376,5 @@
 "Una riga per verso: se cambi le parole, i tempi restano. Puoi anche incollare un testo con i suoi tempi (.lrc)." = "Her dize bir satır: kelimeleri değiştirirsen zamanlama kalır. Kendi zamanlaması olan sözleri (.lrc) de yapıştırabilirsin.";
 "Elimina il tuo testo" = "Sözlerini sil";
 "Eliminare il testo che hai scritto?" = "Yazdığın sözler silinsin mi?";
+"Cerca nelle impostazioni" = "Ayarlarda ara";
+"Nessuna impostazione trovata" = "Ayar bulunamadı";

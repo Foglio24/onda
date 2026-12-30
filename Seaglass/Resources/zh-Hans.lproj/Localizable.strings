@@ -1376,3 +1376,5 @@
 "Una riga per verso: se cambi le parole, i tempi restano. Puoi anche incollare un testo con i suoi tempi (.lrc)." = "每句一行：修改文字后，时间保持不变。你也可以粘贴自带时间的歌词（.lrc）。";
 "Elimina il tuo testo" = "删除你的歌词";
 "Eliminare il testo che hai scritto?" = "要删除你编写的歌词吗？";
+"Cerca nelle impostazioni" = "搜索设置";
+"Nessuna impostazione trovata" = "未找到设置";

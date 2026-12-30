@@ -135,6 +135,8 @@ fun RecognitionScreen() {
     val phase by recognizer.phase.collectAsStateWithLifecycle()
     val level by recognizer.level.collectAsStateWithLifecycle()
     var refused by remember { mutableStateOf(false) }
+    /** The song shown was picked from the list. */
+    var fromList by remember { mutableStateOf(false) }
     fun listen() {
         refused = false
         fromList = false
@@ -167,7 +169,6 @@ fun RecognitionScreen() {
     }
     // From a song of the list, back is the list.
     val recognized by RecognizedSongs.list.collectAsStateWithLifecycle()
-    var fromList by remember { mutableStateOf(false) }
     BackHandler(fromList && song != null) { recognizer.reset() }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(Modifier.fillMaxSize()) {

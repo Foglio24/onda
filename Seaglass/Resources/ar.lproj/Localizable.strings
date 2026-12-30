@@ -1376,3 +1376,5 @@
 "Una riga per verso: se cambi le parole, i tempi restano. Puoi anche incollare un testo con i suoi tempi (.lrc)." = "سطر لكل بيت: إذا غيّرت الكلمات يبقى التوقيت كما هو. يمكنك أيضًا لصق كلمات بتوقيتها الخاص (.lrc).";
 "Elimina il tuo testo" = "حذف كلماتك";
 "Eliminare il testo che hai scritto?" = "هل تريد حذف الكلمات التي كتبتها؟";
+"Cerca nelle impostazioni" = "البحث في الإعدادات";
+"Nessuna impostazione trovata" = "لم يُعثر على إعدادات";

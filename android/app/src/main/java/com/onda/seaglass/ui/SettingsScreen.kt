@@ -2,9 +2,13 @@ package com.onda.seaglass.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
@@ -13,6 +17,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import com.onda.seaglass.data.LastFM
 import com.onda.seaglass.data.SelfUpdate
+import com.onda.seaglass.data.SettingsSearch
 import com.onda.seaglass.playback.SoundSettings
 import com.onda.seaglass.playback.HeadphoneProfile
 import com.onda.seaglass.playback.CarSeat
@@ -135,6 +140,7 @@ fun SettingsScreen() {
     val lastfm by com.onda.seaglass.data.LastFM.username.collectAsStateWithLifecycle()
     val listenBrainz by ListenBrainz.username.collectAsStateWithLifecycle()
     val room by ListenTogether.state.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
     // AutoMix without Premium plays as crossfade, and says so.
     val shownTransition = SongTransition.playing(transition, unlocked)
     // In the flat styles the settings open from the profile menu, over a tab, with a way back.
@@ -147,6 +153,11 @@ fun SettingsScreen() {
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item { ScreenTitle(tr("Impostazioni")) }
+        item { SettingsSearchField(query) { query = it } }
+        if (query.isNotBlank()) {
+            item { SettingsResults(query) }
+            return@LazyColumn
+        }
         item { AccountCard() }
         item {
             ListSection {
@@ -186,6 +197,85 @@ fun SettingsScreen() {
         }
     }
     if (pushed) GlassBackButton(Modifier.padding(top = top + 8.dp, start = 12.dp))
+    }
+}
+
+/** The settings, page by page, for the search. Tools/check_settings_search.py sees that none is missing. */
+private fun settingsPlaces(): List<Triple<String, String, List<String>>> = listOf(
+    Triple(
+        "settings/audio", tr("Audio"),
+        listOf(
+            tr("Qualità"), tr("Wi-Fi"), tr("Rete cellulare"), tr("Download"), tr("Loudness dinamica"), tr("Crossfeed per cuffie"), tr("Correzione cuffie"),
+            tr("Restauro alti"), tr("Modalità notte"), tr("Dolby quando disponibile"), tr("Volume uniforme"), tr("Livello del volume"), tr("Bit-perfect"),
+            tr("Effetti audio del telefono"),
+        ),
+    ),
+    Triple("equalizer", tr("Equalizzatore"), emptyList()),
+    Triple("settings/headphones", tr("Modello cuffie"), emptyList()),
+    Triple("settings/car", tr("Modalità auto"), listOf(tr("Posto di guida"), tr("Rumore della strada"))),
+    Triple(
+        "settings/playback", tr("Riproduzione"),
+        listOf(
+            tr("Transizioni"), tr("AutoMix"), tr("Dissolvenza incrociata"), tr("Durata della dissolvenza"), tr("Variazione di tempo"), tr("Durata del mix"),
+            tr("Passaggio dei bassi"), tr("Segna il mix sulla barra"), tr("Radio automatica"), tr("Mischia persistente"), tr("Salta le compilation lunghe"),
+            tr("Pausa quando il volume è a zero"), tr("Ferma la musica quando chiudi l'app"), tr("Vibrazione a tempo"), tr("Nuove uscite"),
+        ),
+    ),
+    Triple("settings/hidden-artists", tr("Artisti nascosti"), emptyList()),
+    Triple(
+        "settings/lyrics", tr("Testi"),
+        listOf(
+            tr("Anteprima nel player"), tr("Fonte dei testi"), tr("Testo in lettere latine"), tr("Scarica anche i testi"), tr("Traduci i testi"), tr("Traduci in"),
+        ),
+    ),
+    Triple("settings/appearance", tr("Aspetto"), listOf(tr("Stile dell'interfaccia"), tr("Modalità"), tr("Colore del tema"), tr("Colori dalla copertina"))),
+    Triple("settings/lastfm", tr("Last.fm"), listOf(tr("Scrobbling"))),
+    Triple("settings/listenbrainz", "ListenBrainz", listOf(tr("Invia gli ascolti"))),
+    Triple(
+        "settings/storage", tr("Spazio"),
+        listOf(
+            tr("Brani scaricati"), tr("Spazio occupato"), tr("Salva i brani che ascolti"), tr("Cancella ricerche recenti"), tr("Cancella cronologia ascolti"),
+        ),
+    ),
+    Triple("settings/updates", tr("Aggiornamenti"), listOf(tr("Nuove versioni"), tr("Cerca aggiornamenti"))),
+    Triple("settings/about", tr("Informazioni"), listOf(tr("Versione"), tr("Codice sorgente su GitHub"), tr("Consiglia Seaglass"))),
+)
+
+@Composable
+private fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        query, onChange, Modifier.fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text(tr("Cerca nelle impostazioni"), maxLines = 1) },
+        leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true, shape = CircleShape,
+        trailingIcon = if (query.isEmpty()) null else ({ IconButton({ onChange("") }) { Icon(Icons.Rounded.Close, tr("Cancella")) } }),
+    )
+}
+
+/** The settings that answer "Cerca nelle impostazioni", each opening the page it is on. */
+@Composable
+private fun SettingsResults(query: String) {
+    val app = LocalApp.current
+    val context = LocalContext.current
+    val places = remember { settingsPlaces() }
+    val found = remember(query) {
+        val pages = places.flatMap { (route, page, settings) ->
+            (listOf(page) + settings).filter { SettingsSearch.matches(query, listOf(it)) }
+                .map { title -> Triple(title, page.takeIf { it != title }) { app.open(route) } }
+        }
+        val others = listOf(tr("Ascolta insieme") to { app.openRoom() }, tr("Lingua") to { openLanguageSettings(context) })
+        others.filter { SettingsSearch.matches(query, listOf(it.first)) }.map { (title, open) -> Triple(title, null as String?, open) } + pages
+    }
+    if (found.isEmpty()) {
+        Text(tr("Nessuna impostazione trovata"), Modifier.padding(horizontal = 20.dp), color = Secondary, fontSize = 16.sp)
+        return
+    }
+    ListSection {
+        found.forEachIndexed { index, (title, page, open) ->
+            if (index > 0) ListDivider(16.dp)
+            Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(title, fontSize = 17.sp)
+                if (page != null) Text(page, color = Secondary, fontSize = 13.sp)
+            }
+        }
     }
 }
 

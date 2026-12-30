@@ -20,88 +20,85 @@ struct SettingsView: View {
 
     @State private var showEqualizer = false
     @State private var showAccount = false
+    @State private var query = ""
 
     private var classic: Bool { interfaceStyle.isFlat }
 
     var body: some View {
         NavigationStack {
             List {
-                // Only in builds that know the account service (see build.yml).
-                if account.isAvailable {
+                if !query.allSatisfy(\.isWhitespace) {
+                    SettingsResults(query: query, together: account.isAvailable).classicSettingsSection(classic)
+                } else {
+                    // Only in builds that know the account service (see build.yml).
+                    if account.isAvailable {
+                        Section {
+                            NavigationLink { AccountSettingsView() } label: { AccountSettingsRow() }
+                        }
+                        .classicSettingsSection(classic)
+                    }
                     Section {
-                        NavigationLink { AccountSettingsView() } label: { AccountSettingsRow() }
+                        NavigationLink { AudioSettingsView() } label: {
+                            SettingsRow("Audio", symbol: "waveform", tint: .pink, value: wifiQuality.title)
+                        }
+                        NavigationLink { PlaybackSettingsView() } label: {
+                            SettingsRow("Riproduzione", symbol: "play.fill", tint: .orange,
+                                        value: TransitionRules.playing(chosen: transition, partyOn: partyOn,
+                                                                       autoMixUnlocked: account.unlocks(.autoMix)).title)
+                        }
+                        NavigationLink { LyricsSettingsView() } label: {
+                            SettingsRow("Testi", symbol: "quote.bubble.fill", tint: .purple,
+                                        value: translateLyrics && account.unlocks(.lyricsTranslation)
+                                            ? String(localized: "Tradotti") : nil)
+                        }
+                        if account.isAvailable {
+                            // The room's page takes the place of the settings.
+                            Button { AppRouter.shared.openRoom() } label: {
+                                SettingsRow("Ascolta insieme", symbol: "person.2.fill", tint: .green, value: together.state.info?.code)
+                            }
+                            .foregroundStyle(.primary)
+                        }
+                    }
+                    .classicSettingsSection(classic)
+                    Section {
+                        NavigationLink { AppearanceSettingsView() } label: {
+                            SettingsRow("Aspetto", symbol: "paintbrush.fill", tint: .blue,
+                                        value: interfaceStyle.isFlat ? interfaceStyle.title : accent.title)
+                        }
+                        LanguageSettingsButton()
+                    }
+                    .classicSettingsSection(classic)
+                    Section {
+                        NavigationLink { LastFMSettingsView() } label: {
+                            SettingsRow("Last.fm", symbol: "dot.radiowaves.left.and.right", tint: .red,
+                                        value: lastfm.isConnected ? lastfm.username : String(localized: "Non connesso"))
+                        }
+                        NavigationLink { ListenBrainzSettingsView() } label: {
+                            SettingsRow("ListenBrainz", symbol: "headphones", tint: .orange,
+                                        value: listenBrainz.username ?? String(localized: "Non connesso"))
+                        }
+                        NavigationLink { StorageSettingsView() } label: {
+                            SettingsRow("Spazio", symbol: "internaldrive.fill", tint: .gray,
+                                        value: library.showsDownloads
+                                            ? ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file) : nil)
+                        }
+                        if Distribution.current.updatesItself {
+                            NavigationLink { UpdatesSettingsView() } label: {
+                                SettingsRow("Aggiornamenti", symbol: "arrow.down.app.fill", tint: .green,
+                                            value: updater.status == .available ? String(localized: "Nuova versione") : nil)
+                            }
+                        }
+                    }
+                    .classicSettingsSection(classic)
+                    Section {
+                        NavigationLink { AboutSettingsView() } label: {
+                            SettingsRow("Informazioni", symbol: "info.circle.fill", tint: .indigo, value: Bundle.main.appVersion)
+                        }
                     }
                     .classicSettingsSection(classic)
                 }
-                Section {
-                    NavigationLink { AudioSettingsView() } label: {
-                        SettingsRow("Audio", symbol: "waveform", tint: .pink, value: wifiQuality.title)
-                    }
-                    NavigationLink { PlaybackSettingsView() } label: {
-                        SettingsRow("Riproduzione", symbol: "play.fill", tint: .orange,
-                                    value: TransitionRules.playing(chosen: transition, partyOn: partyOn,
-                                                                   autoMixUnlocked: account.unlocks(.autoMix)).title)
-                    }
-                    NavigationLink { LyricsSettingsView() } label: {
-                        SettingsRow("Testi", symbol: "quote.bubble.fill", tint: .purple,
-                                    value: translateLyrics && account.unlocks(.lyricsTranslation)
-                                        ? String(localized: "Tradotti") : nil)
-                    }
-                    if account.isAvailable {
-                        // The room's page takes the place of the settings.
-                        Button { AppRouter.shared.openRoom() } label: {
-                            SettingsRow("Ascolta insieme", symbol: "person.2.fill", tint: .green, value: together.state.info?.code)
-                        }
-                        .foregroundStyle(.primary)
-                    }
-                }
-                .classicSettingsSection(classic)
-                Section {
-                    NavigationLink { AppearanceSettingsView() } label: {
-                        SettingsRow("Aspetto", symbol: "paintbrush.fill", tint: .blue,
-                                    value: interfaceStyle.isFlat ? interfaceStyle.title : accent.title)
-                    }
-                    Button {
-                        // On a Mac an app's language is in System Settings › General › Language & Region.
-                        let settings = ProcessInfo.processInfo.isMacCatalystApp
-                            ? "x-apple.systempreferences:com.apple.Localization-Settings.extension"
-                            : UIApplication.openSettingsURLString
-                        if let url = URL(string: settings) { UIApplication.shared.open(url) }
-                    } label: {
-                        SettingsRow("Lingua", symbol: "globe", tint: .teal, value: Self.appLanguage)
-                    }
-                    .foregroundStyle(.primary)
-                }
-                .classicSettingsSection(classic)
-                Section {
-                    NavigationLink { LastFMSettingsView() } label: {
-                        SettingsRow("Last.fm", symbol: "dot.radiowaves.left.and.right", tint: .red,
-                                    value: lastfm.isConnected ? lastfm.username : String(localized: "Non connesso"))
-                    }
-                    NavigationLink { ListenBrainzSettingsView() } label: {
-                        SettingsRow("ListenBrainz", symbol: "headphones", tint: .orange,
-                                    value: listenBrainz.username ?? String(localized: "Non connesso"))
-                    }
-                    NavigationLink { StorageSettingsView() } label: {
-                        SettingsRow("Spazio", symbol: "internaldrive.fill", tint: .gray,
-                                    value: library.showsDownloads
-                                        ? ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file) : nil)
-                    }
-                    if Distribution.current.updatesItself {
-                        NavigationLink { UpdatesSettingsView() } label: {
-                            SettingsRow("Aggiornamenti", symbol: "arrow.down.app.fill", tint: .green,
-                                        value: updater.status == .available ? String(localized: "Nuova versione") : nil)
-                        }
-                    }
-                }
-                .classicSettingsSection(classic)
-                Section {
-                    NavigationLink { AboutSettingsView() } label: {
-                        SettingsRow("Informazioni", symbol: "info.circle.fill", tint: .indigo, value: Bundle.main.appVersion)
-                    }
-                }
-                .classicSettingsSection(classic)
             }
+            .searchable(text: $query, prompt: Text("Cerca nelle impostazioni"))
             .modifier(SettingsListStyle(classic: classic))
             .scrollContentBackground(.hidden)
             .background {
@@ -121,6 +118,152 @@ struct SettingsView: View {
                 if LaunchScene.opensAccount { showAccount = true }
             }
         }
+    }
+}
+
+/// The settings that answer "Cerca nelle impostazioni", each opening the page it is on.
+private struct SettingsResults: View {
+    let query: String
+    let together: Bool
+
+    var body: some View {
+        let found = SettingsPlace.allCases.filter(\.isHere).flatMap { place in
+            // A page's own name first; its settings after it, those of a page looked for by name included.
+            ([place.title] + place.settings).filter { SettingsSearch.matches(query, [$0]) }.map { (place, $0) }
+        }
+        let rooms = together && SettingsSearch.matches(query, [String(localized: "Ascolta insieme")])
+        let language = SettingsSearch.matches(query, [String(localized: "Lingua")])
+        Section {
+            if rooms {
+                Button { AppRouter.shared.openRoom() } label: { SettingsRow("Ascolta insieme", symbol: "person.2.fill", tint: .green) }
+                    .foregroundStyle(.primary)
+            }
+            if language { LanguageSettingsButton() }
+            ForEach(Array(found.enumerated()), id: \.offset) { _, item in
+                let (place, title) = item
+                NavigationLink { place.page } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: title)
+                        if title != place.title { Text(verbatim: place.title).font(.footnote).foregroundStyle(.secondary) }
+                    }
+                }
+            }
+            if found.isEmpty && !rooms && !language { Text("Nessuna impostazione trovata").foregroundStyle(.secondary) }
+        }
+    }
+}
+
+/// A page of the settings and what is on it, for the search. Tools/check_settings_search.py sees that no setting is missing.
+private enum SettingsPlace: CaseIterable {
+    case audio, equalizer, headphones, car, playback, mixLab, party, hiddenArtists, lyrics, appearance, lastFM, listenBrainz, storage, updates, about
+
+    var isHere: Bool { self != .updates || Distribution.current.updatesItself }
+
+    var title: String {
+        switch self {
+        case .audio: String(localized: "Audio")
+        case .equalizer: String(localized: "Equalizzatore")
+        case .headphones: String(localized: "Modello cuffie")
+        case .car: String(localized: "Modalità auto")
+        case .playback: String(localized: "Riproduzione")
+        case .mixLab: String(localized: "Mix Lab")
+        case .party: String(localized: "Modalità serata")
+        case .hiddenArtists: String(localized: "Artisti nascosti")
+        case .lyrics: String(localized: "Testi")
+        case .appearance: String(localized: "Aspetto")
+        case .lastFM: "Last.fm"
+        case .listenBrainz: "ListenBrainz"
+        case .storage: String(localized: "Spazio")
+        case .updates: String(localized: "Aggiornamenti")
+        case .about: String(localized: "Informazioni")
+        }
+    }
+
+    @MainActor @ViewBuilder var page: some View {
+        switch self {
+        case .audio: AudioSettingsView()
+        case .equalizer: EqualizerView()
+        case .headphones: HeadphoneModelView()
+        case .car: CarModeView()
+        case .playback: PlaybackSettingsView()
+        case .mixLab: MixLabSettingsView()
+        case .party: PartyModeView().settingsPage("Modalità serata")
+        case .hiddenArtists: HiddenArtistsSettingsView()
+        case .lyrics: LyricsSettingsView()
+        case .appearance: AppearanceSettingsView()
+        case .lastFM: LastFMSettingsView()
+        case .listenBrainz: ListenBrainzSettingsView()
+        case .storage: StorageSettingsView()
+        case .updates: UpdatesSettingsView()
+        case .about: AboutSettingsView()
+        }
+    }
+
+    /// Its settings, but for those this device or this version of the app doesn't have.
+    var settings: [String] {
+        let isMac = ProcessInfo.processInfo.isMacCatalystApp
+        let downloads = Distribution.current.allowsDownloads
+        switch self {
+        case .audio:
+            return [
+                String(localized: "Qualità"), "Wi-Fi", String(localized: "Rete cellulare"),
+                String(localized: "Audio spaziale"), String(localized: "Volume uniforme"), String(localized: "Livello del volume"),
+                String(localized: "Dolby quando disponibile"), String(localized: "Opus dal primo suono"), String(localized: "Motore audio"),
+                String(localized: "Audio spaziale Seaglass"), String(localized: "Crossfeed per cuffie"), String(localized: "Correzione cuffie"),
+                String(localized: "Restauro alti"), String(localized: "Modalità notte"),
+            ] + (downloads ? [String(localized: "Download")] : [])
+                + (isMac ? [] : [String(localized: "Volume nel player"), String(localized: "Loudness dinamica")])
+        case .car: return [String(localized: "Posto di guida"), String(localized: "Rumore della strada")]
+        case .playback:
+            return [
+                String(localized: "Transizioni"), String(localized: "AutoMix"), String(localized: "Dissolvenza incrociata"),
+                String(localized: "Durata della dissolvenza"), String(localized: "Mix dal vivo"), String(localized: "Stile"),
+                String(localized: "Durata del mix"), String(localized: "Variazione di tempo"), String(localized: "Equalizzazione automatica"),
+                String(localized: "Mix armonico"), String(localized: "Tieni l'album intero"), String(localized: "Avanti"),
+                String(localized: "Segna il mix sulla barra"), String(localized: "Radio automatica"), String(localized: "Salta le compilation lunghe"),
+                String(localized: "Pausa quando il volume è a zero"), String(localized: "Nuove uscite"),
+            ]
+        case .mixLab:
+            return [
+                String(localized: "Passaggio dei bassi"), String(localized: "Voci pulite"), String(localized: "Coda d'eco"),
+                String(localized: "Dissolvenza sul beat"), String(localized: "Stile per energia"),
+            ]
+        case .lyrics:
+            return [
+                String(localized: "Dimensione"), String(localized: "Animazione"), String(localized: "Anteprima nel player"),
+                String(localized: "Traduci i testi"), String(localized: "Traduci in"), String(localized: "Testo in lettere latine"),
+                String(localized: "Fonte dei testi"),
+            ] + (downloads ? [String(localized: "Scarica anche i testi")] : [])
+        case .appearance:
+            return [
+                String(localized: "Stile dell'interfaccia"), String(localized: "Modalità"), String(localized: "Colore del tema"),
+                String(localized: "Colori dalla copertina"), String(localized: "Copertina interattiva"),
+            ] + (isMac ? [String(localized: "Zoom")] : [])
+        case .lastFM: return [String(localized: "Scrobbling")]
+        case .listenBrainz: return [String(localized: "Invia gli ascolti")]
+        case .storage:
+            return [String(localized: "Tracce karaoke salvate"), String(localized: "Cancella ricerche recenti"), String(localized: "Cancella cronologia ascolti")]
+                + (downloads ? [String(localized: "Brani scaricati"), String(localized: "Salva i brani che ascolti")] : [])
+        case .updates: return [String(localized: "Nuove versioni"), String(localized: "Cerca aggiornamenti")]
+        case .about: return [String(localized: "Versione"), String(localized: "Consiglia Seaglass"), String(localized: "Diagnostica")]
+        case .equalizer, .headphones, .party, .hiddenArtists: return []
+        }
+    }
+}
+
+/// Where the app's language is chosen: the system's settings.
+private struct LanguageSettingsButton: View {
+    var body: some View {
+        Button {
+            // On a Mac an app's language is in System Settings › General › Language & Region.
+            let settings = ProcessInfo.processInfo.isMacCatalystApp
+                ? "x-apple.systempreferences:com.apple.Localization-Settings.extension"
+                : UIApplication.openSettingsURLString
+            if let url = URL(string: settings) { UIApplication.shared.open(url) }
+        } label: {
+            SettingsRow("Lingua", symbol: "globe", tint: .teal, value: Self.appLanguage)
+        }
+        .foregroundStyle(.primary)
     }
 
     /// The app's language (the iPhone's, or the one chosen for Seaglass in iOS's settings).
