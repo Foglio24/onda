@@ -139,6 +139,8 @@ object ListenTogether {
             state.collect { now ->
                 val before = last
                 last = now.info
+                // (Nobody pressed anything for this one: it says that it's there.)
+                if (before == null && now.info != null && atLaunch.isOwn) _notices.tryEmit(tr("Stanza aperta: manda il link per ascoltare insieme."))
                 val why = now.end ?: return@collect
                 val alone = before?.people?.none { it.here && it.id != before.me } ?: true
                 if (!atLaunch.ended(why, alone)) return@collect

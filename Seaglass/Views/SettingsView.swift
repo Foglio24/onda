@@ -98,7 +98,7 @@ struct SettingsView: View {
                     .classicSettingsSection(classic)
                 }
             }
-            .searchable(text: $query, prompt: Text("Cerca nelle impostazioni"))
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Cerca nelle impostazioni"))
             .modifier(SettingsListStyle(classic: classic))
             .scrollContentBackground(.hidden)
             .background {

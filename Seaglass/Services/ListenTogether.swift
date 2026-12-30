@@ -56,8 +56,11 @@ final class ListenTogether: ObservableObject {
     private func tell(_ new: RoomState) {
         let ended = new.end != nil && new.end != state.end
         let alone = state.info.map { info in !info.people.contains { $0.here && $0.id != info.me } } ?? true
+        let entered = state.info == nil && new.info != nil
         state = new
         updateNearby()
+        // (Nobody pressed anything for this one: it says that it's there.)
+        if entered, atLaunch.isOwn, let info = new.info { say(info.line) }
         guard ended, let why = new.end else { return }
         if atLaunch.ended(why, alone: alone) {
             // (Once the room has finished telling its end. Without a connection the next one waits for the app to come back.)

@@ -61,7 +61,8 @@ Android and Windows.
 **A room at launch (2026-12-30, in round two's versions).** The owner: "l'impostazione che la jam si possa attivare in automatico
 all'avvio dell'app … solo android e ios": not on Windows, and hidden on the Mac. `RoomAtLaunch` (Swift and Kotlin, same cases in
 `Tools/RoomCheck/AtLaunch.swift` and `RoomAtLaunchTest.kt`) decides; `ListenTogether.openAtLaunch` opens. In a room there is no AutoMix
-or crossfade, also with nobody else in it: whoever turns this on never hears them, and the setting says so. Not tried on a device.
+or crossfade, also with nobody else in it: whoever turns this on never hears them, and the setting says so. Seen working
+in the iPhone simulator with the real service (30 December); not on a real phone, and not on Android.
 
 **"On Android AutoMix always crossfades" (2026-12-30).** Premium is on sale (`/v1/status`: `premiumEnabled`), and without it
 `Transitions.mode()` makes AutoMix a crossfade, for every song; the settings page showed AutoMix chosen all the same. CI never saw it:
