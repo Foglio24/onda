@@ -1,5 +1,6 @@
 package com.onda.seaglass.audio.automix
 
+import com.onda.seaglass.data.PartyPhase
 import com.onda.seaglass.core.tr
 import kotlin.math.PI
 import kotlin.math.abs
@@ -115,6 +116,8 @@ data class MixOptions(
     val fadeOnBeat: Boolean = false,
     /** Mix Lab: a louder next song opens up, a quieter one lets the playing song carry on. */
     val byEnergy: Boolean = false,
+    /** The evening's moment, with Modalità serata on: null, and AutoMix mixes as it always has. */
+    val party: PartyPhase? = null,
 ) {
     enum class Style(val key: String) {
         /** Beat-matched when the tempos allow it, then filtered, then faded: the best that fits. */
@@ -130,6 +133,9 @@ data class MixOptions(
     companion object {
         /** AutoMix before its options: tempos up to 25 % apart, 16 bars at most, everything handed over. */
         val LEGACY = MixOptions(tempoGap = 0.2544, fadeOnBeat = true)
+
+        /** A moment's mixes: as long, and with as much speed change, as it says, whatever is chosen for AutoMix. */
+        fun of(phase: PartyPhase) = MixOptions(maxBars = phase.maxBars, tempoGap = phase.maxRateChange, fadeOnBeat = true, party = phase)
 
         /** The options as Settings has them. */
         fun fromPrefs(): MixOptions {
@@ -188,7 +194,11 @@ object Planner {
             MixOptions.Style.CUT -> cut(outgoing, duration, soundEnd, incoming, soundStart)
             MixOptions.Style.FADE -> blend(outgoing, duration, soundEnd, incoming, soundStart, options, plain = true)
             else -> beatMatched(outgoing, duration, soundEnd, incoming, soundStart, options, notBefore)
-                ?: blend(outgoing, duration, soundEnd, incoming, soundStart, options)
+                ?: blend(outgoing, duration, soundEnd, incoming, soundStart, options).let { blend ->
+                    // The evening's peak cuts on the downbeat where the beats can't be matched (a song's own fade-out is left to it).
+                    val cuts = options.party == PartyPhase.PEAK && blend.style != TransitionPlan.Style.FADE && outgoing.hasBeat && incoming.hasBeat
+                    if (cuts) cut(outgoing, duration, soundEnd, incoming, soundStart) else blend
+                }
         }
         return shaped(plan, outgoing, incoming, soundEnd, options)
     }
@@ -292,16 +302,20 @@ object Planner {
             // Only where both songs' beats are sure: matched on doubtful ones they clash all through.
             if (!outgoing.isSteady(outStart, outEnd) || !incoming.isSteady(entry, entry + incomingNeeded)) continue
             // The bass passes over in one beat, on the downbeat half way through.
-            val swapStart = ((downbeats[startIndex + bars / 2] - outStart) / overlap).coerceIn(0.2, 0.8)
-            val swapEnd = min(1.0, swapStart + beat / overlap)
+            val half = ((downbeats[startIndex + bars / 2] - outStart) / overlap).coerceIn(0.2, 0.8)
+            // (Aperitivo hands it over slowly, around that downbeat.)
+            val slowly = options.party == PartyPhase.WARM_UP
+            val swapStart = if (slowly) 0.35 else half
+            val swapEnd = if (slowly) 0.7 else min(1.0, half + beat / overlap)
             return TransitionPlan(
                 style = TransitionPlan.Style.BEAT_MATCHED,
                 outStart = outStart, outEnd = outEnd, inStart = entry, incomingRate = incomingRate,
                 bars = bars,
                 swapStart = swapStart, swapEnd = swapEnd,
                 // The next song is fully in by the swap; the one leaving goes over the whole mix.
-                fadeInFrom = 0.0, fadeIn = swapStart, fadeOutFrom = 0.0,
-                filterOut = 0.75,
+                fadeInFrom = 0.0, fadeIn = half, fadeOutFrom = 0.0,
+                // Picco filters the song that leaves from half way.
+                filterOut = if (options.party == PartyPhase.PEAK) 0.5 else 0.75,
                 beatLength = beat,
             )
         }
@@ -342,7 +356,7 @@ object Planner {
         // A plain fade (the style "Dissolvenza") has no filter and no bass passing over.
         val rhythmic = outgoing.hasBeat && !plain
         val style = if (fade >= 4) TransitionPlan.Style.FADE else TransitionPlan.Style.BLEND
-        var overlap = if (style == TransitionPlan.Style.FADE) min(12.0, max(6.0, fade)) else min(12.0, 8 + softIntro)
+        var overlap = if (style == TransitionPlan.Style.FADE) min(12.0, max(6.0, fade)) else min(if (options.party == PartyPhase.PEAK) 6.0 else 12.0, 8 + softIntro)
         // Short songs keep their first ten seconds and half; the overlap stays inside the analysed minute.
         overlap = min(overlap, max(0.0, end - max(outgoing.start + 1, duration * 0.5)))
         if (overlap < 1) return TransitionPlan(TransitionPlan.Style.GAPLESS, end, end, inStart, 1.0)

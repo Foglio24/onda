@@ -53,6 +53,8 @@ data class WindowAnalysis(
     /** The part of the window the grid was measured on: the rest of [beats] carries it on. */
     val gridFrom: Double = start,
     val gridTo: Double = end,
+    /** How present each of the twelve notes is (C first, the strongest near 1), for the key; empty in analyses made before it was measured. */
+    val chroma: List<Float> = emptyList(),
 ) {
     val hasBeat: Boolean get() = tempo > 0 && confidence >= MIN_CONFIDENCE && beats.size >= 16
 
@@ -97,6 +99,7 @@ data class WindowAnalysis(
         .put("beatOffset", JSONArray(beatOffset))
         .put("beatBass", JSONArray(beatBass.map { it.roundToInt() }))
         .put("gridFrom", gridFrom).put("gridTo", gridTo)
+        .put("chroma", JSONArray(chroma.map { (it * 1000).roundToInt() }))
 
     companion object {
         const val ENERGY_STEP = 0.25
@@ -117,6 +120,7 @@ data class WindowAnalysis(
                 json.getDouble("soundStart"), json.getDouble("soundEnd"), whole("energy").map { it.toFloat() },
                 json.getDouble("gridFit"), whole("beatPulse").map { it / 100f }, whole("beatOffset"),
                 whole("beatBass").map { it.toFloat() }, json.getDouble("gridFrom"), json.getDouble("gridTo"),
+                if (json.has("chroma")) whole("chroma").map { it / 1000f } else emptyList(),
             )
         }
     }
@@ -133,6 +137,7 @@ object Analyzer {
     const val SAMPLE_RATE = 12_000
     private const val HOP = 120 // 100 frames a second
     private const val FFT = 1024
+    private const val CHROMA_FFT = 4096
     private const val FRAME_RATE = SAMPLE_RATE.toDouble() / HOP
     /** How much the kick and the bass count in the onsets, beside the whole sound (as on the iPhone). */
     private const val LOW_WEIGHT = 0.5
@@ -300,7 +305,40 @@ object Analyzer {
             beatBass = beatBass,
             gridFrom = seconds(gridFirst.toDouble()),
             gridTo = seconds(gridLast.toDouble()),
+            chroma = chroma(samples, first * HOP, min(samples.size, (last + 1) * HOP)),
         )
+    }
+
+    /**
+     * How present each note is between two samples: the sound from 80 to 2,000 Hz gathered by note, in frames of a third of a
+     * second (long enough to tell the low notes apart) each scaled to its strongest, averaged. As the iPhone's `Chroma`.
+     */
+    private fun chroma(samples: FloatArray, from: Int, to: Int): List<Float> {
+        val count = (to - from) / CHROMA_FFT
+        if (count < 4) return emptyList()
+        val window = DoubleArray(CHROMA_FFT) { 0.5 - 0.5 * cos(2 * PI * it / CHROMA_FFT) }
+        val note = IntArray(CHROMA_FFT / 2) { bin ->
+            val frequency = bin.toDouble() * SAMPLE_RATE / CHROMA_FFT
+            if (frequency < 80 || frequency > 2_000) -1 else (12 * log2(frequency / 440) + 69).roundToInt().mod(12)
+        }
+        val re = DoubleArray(CHROMA_FFT)
+        val im = DoubleArray(CHROMA_FFT)
+        val sum = DoubleArray(12)
+        var heard = 0
+        for (frame in 0 until count) {
+            for (i in 0 until CHROMA_FFT) {
+                re[i] = samples[from + frame * CHROMA_FFT + i] * window[i]
+                im[i] = 0.0
+            }
+            fft(re, im)
+            val notes = DoubleArray(12)
+            for (bin in note.indices) if (note[bin] >= 0) notes[note[bin]] += sqrt(re[bin] * re[bin] + im[bin] * im[bin])
+            val strongest = notes.max()
+            if (strongest < 1e-6) continue
+            for (i in 0 until 12) sum[i] += notes[i] / strongest
+            heard++
+        }
+        return if (heard == 0) emptyList() else sum.map { (it / heard).toFloat() }
     }
 
     /**

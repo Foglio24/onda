@@ -138,6 +138,8 @@ class Deck(
 
     /** True while a seek is being served: the audio thread must not read. */
     val seeking: Boolean get() = seekGeneration != ready
+    /** Where the seek being served goes; null when there is none. */
+    val seekTarget: Double? get() = if (seeking) seekTo else null
 
     /** Seconds played, as handed to the mix (the sink's delay is the engine's to subtract). */
     val position: Double get() = (baseFrame + read.get() - pendingSource) / Decoder.RATE.toDouble()
@@ -567,9 +569,11 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
     val position: Double
         get() {
             val deck = current ?: return 0.0
+            // While a move is being served, where it goes: two quick skips are two, and the bar doesn't jump back.
+            deck.seekTarget?.let { return it }
             val delay = (sink?.pendingFrames ?: 0) / Decoder.RATE.toDouble()
             // What the stretcher has read ahead isn't heard yet either.
-            val ahead = if (stretchDeck === deck && !deck.seeking) stretch.ahead / Decoder.RATE.toDouble() else 0.0
+            val ahead = if (stretchDeck === deck) stretch.ahead / Decoder.RATE.toDouble() else 0.0
             return maxOf(0.0, deck.position - ahead - if (playing) delay else 0.0)
         }
 

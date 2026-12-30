@@ -4,6 +4,7 @@ import com.onda.seaglass.audio.automix.MixOptions
 import com.onda.seaglass.audio.automix.Planner
 import com.onda.seaglass.audio.automix.TransitionPlan
 import com.onda.seaglass.audio.automix.WindowAnalysis
+import com.onda.seaglass.data.PartyPhase
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,6 +47,24 @@ class AutoMixOptionsTest {
         // Each song covers half the gap: never more than the gap's half either way.
         val matched = plan(tail(120.0), head(128.0), MixOptions(tempoGap = 0.08))
         assertTrue(abs(kotlin.math.ln(matched.incomingRate)) <= kotlin.math.ln(1.08) + 1e-9, "ratio ${matched.incomingRate}")
+    }
+
+    /** Modalità serata: each moment's own length, speed and way of leaving a song. */
+    @Test
+    fun theEveningsMoments() {
+        val plans = PartyPhase.entries.associateWith { plan(tail(120.0), head(122.0), MixOptions.of(it)) }
+        assertEquals(listOf(32, 16, 8), PartyPhase.entries.map { plans.getValue(it).bars })
+        fun handover(phase: PartyPhase) = plans.getValue(phase).let { it.swapEnd!! - it.swapStart!! }
+        assertTrue(handover(PartyPhase.WARM_UP) > 2 * handover(PartyPhase.FLOOR), "the bass passes slowly at first")
+        assertEquals(0.5, plans.getValue(PartyPhase.PEAK).filterOut)
+        // 120 → 131 BPM (9 %): close enough only for the peak.
+        assertEquals(
+            listOf(false, false, true),
+            PartyPhase.entries.map { plan(tail(120.0), head(131.0), MixOptions.of(it)).style == TransitionPlan.Style.BEAT_MATCHED },
+        )
+        // Too far apart to match: a cut on the downbeat at the peak, never before it.
+        val apart = PartyPhase.entries.map { plan(tail(120.0), head(150.0), MixOptions.of(it)).style }
+        assertEquals(listOf(TransitionPlan.Style.BLEND, TransitionPlan.Style.BLEND, TransitionPlan.Style.CUT), apart)
     }
 
     @Test

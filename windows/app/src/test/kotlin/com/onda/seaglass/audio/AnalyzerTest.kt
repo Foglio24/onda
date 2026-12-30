@@ -6,6 +6,8 @@ import com.onda.seaglass.audio.automix.MixOptions
 import com.onda.seaglass.audio.automix.Planner
 import com.onda.seaglass.audio.automix.SongAnalysis
 import com.onda.seaglass.audio.automix.TransitionPlan
+import com.onda.seaglass.data.MixFeatures
+import com.onda.seaglass.data.SongEnd
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.PI
@@ -137,5 +139,52 @@ class AnalyzerTest {
         val now = SongAnalysis("local:now", 80.0, Analyzer.analyze(song, 0.0), Analyzer.analyze(song, 0.0))
         assertEquals(124.0, SongAnalysis.fromJson(JSONObject(now.toJson().toString()))?.head?.tempo ?: 0.0, 1.0)
         assertTrue(AutoMix.plan(now, now).overlap >= 0)
+    }
+
+    /** A minute of the chords I, IV, V, I of a key (MIDI note of its tonic), each two seconds long. */
+    private fun chords(tonic: Int, minor: Boolean): FloatArray {
+        val rate = Analyzer.SAMPLE_RATE
+        val third = if (minor) 3 else 4
+        val chords = listOf(0 to third, 5 to third, 7 to 4, 0 to third)
+        return FloatArray(60 * rate) { i ->
+            val time = i.toDouble() / rate
+            val (root, step) = chords[(time / 2).toInt() % 4]
+            listOf(0, step, 7, 12).sumOf { note ->
+                val frequency = 440 * Math.pow(2.0, (tonic + root + note - 69) / 12.0)
+                sin(2 * PI * frequency * time) + 0.4 * sin(4 * PI * frequency * time)
+            }.toFloat() * 0.08f
+        }
+    }
+
+    @Test
+    fun hearsTheKey() {
+        for ((tonic, minor, code) in listOf(Triple(60, false, "8B"), Triple(57, true, "8A"), Triple(55, false, "9B"), Triple(64, true, "9A"))) {
+            val window = Analyzer.analyze(chords(tonic, minor), 0.0)
+            val features = MixFeatures.of(listOf(window, window).map { SongEnd(it.tempo, it.gridFit, it.energy, it.chroma) })
+            assertEquals(code, features.camelotCode, "tonic $tonic, minor $minor: ${window.chroma}")
+        }
+        val noise = Random(3).let { random -> FloatArray(60 * Analyzer.SAMPLE_RATE) { (random.nextFloat() - 0.5f) * 0.3f } }
+        val window = Analyzer.analyze(noise, 0.0)
+        assertNull(MixFeatures.of(listOf(SongEnd(window.tempo, window.gridFit, window.energy, window.chroma))).tempo, "no tempo is made up")
+    }
+
+    @Test
+    fun whatASongIsPutInOrderBy() {
+        fun end(tempo: Double, fit: Double, level: Float) = SongEnd(tempo, fit, List(100) { level }, emptyList())
+        val steady = MixFeatures.of(listOf(end(124.0, 0.9, -10f), end(124.3, 0.8, -10f)))
+        assertEquals(124.3, steady.tempo!!, 1e-9)
+        assertEquals(-10.0, steady.energy!!, 1e-6)
+        assertNull(steady.camelot, "measured before the key was")
+        assertEquals(124.0, MixFeatures.of(listOf(end(124.0, 0.9, -10f), end(97.0, 0.3, -10f))).tempo!!, 1e-9, "the end that doesn't hold a beat is left out")
+        assertNull(MixFeatures.of(listOf(end(124.0, 0.9, -10f), end(97.0, 0.9, -10f))).tempo, "two tempos: none")
+        assertEquals(62.0, MixFeatures.of(listOf(end(124.0, 0.9, -10f), end(62.0, 0.9, -10f))).tempo!!, 1e-9, "half time is the same beat")
+    }
+
+    @Test
+    fun analysesWithoutTheKeyAreStillRead() {
+        val json = Analyzer.analyze(pattern(124.0, 60.0), 0.0).toJson()
+        assertEquals(12, com.onda.seaglass.audio.automix.WindowAnalysis.fromJson(json).chroma.size)
+        json.remove("chroma")
+        assertTrue(com.onda.seaglass.audio.automix.WindowAnalysis.fromJson(json).chroma.isEmpty())
     }
 }

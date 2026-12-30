@@ -24,6 +24,8 @@ sealed interface Route {
     data class Recap(val year: Boolean = false) : Route
     /** When the music plays: hours, days, the month's calendar. */
     data object ListeningStats : Route
+    /** "Ordina per il mix" of a playlist. */
+    data class MixOrder(val id: String) : Route
     data object Podcasts : Route
     /** A podcast's page ("MPSP…"). */
     data class Podcast(val id: String) : Route

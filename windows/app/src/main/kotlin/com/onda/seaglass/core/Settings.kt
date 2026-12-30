@@ -3,6 +3,8 @@ package com.onda.seaglass.core
 import com.onda.seaglass.data.HiddenArtists
 import com.onda.seaglass.data.ImportPace
 import com.onda.seaglass.data.LyricsDelays
+import com.onda.seaglass.data.PartyMode
+import com.onda.seaglass.data.PartyPhase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
@@ -124,6 +126,20 @@ object Prefs {
     val labBass = bool("automix.lab.bass", true)
     val labBeatFade = bool("automix.lab.beatFade", false)
     val labEnergy = bool("automix.lab.energy", false)
+    /** Modalità serata (see [PartyMode]), under the iPhone's keys. */
+    val partyOn = bool("party.on", false)
+    val partyAutomatic = bool("party.automatic", true)
+    val partyReorder = bool("party.reorder", true)
+    val partyHours = Setting("party.hours", 2) { s, k, d -> s.int(k, d).takeIf { it in PartyMode.HOURS } ?: d }
+    /** [PartyPhase]'s key. */
+    val partyPhase = Setting("party.phase", PartyPhase.FLOOR.key) { s, k, d -> s.string(k)?.takeIf { key -> PartyPhase.entries.any { it.key == key } } ?: d }
+    /** When the evening started (milliseconds since 1970). */
+    val partyStart = double("party.start", 0.0)
+    val party: PartyMode.Settings
+        get() = PartyMode.Settings(
+            partyOn.value, partyAutomatic.value, partyHours.value, PartyPhase.entries.firstOrNull { it.key == partyPhase.value } ?: PartyPhase.FLOOR,
+            partyReorder.value, partyStart.value.toLong(),
+        )
     /** The progress bar shows where the mix will happen. */
     val transitionMark = bool("player.transitionMark", true)
     /** When the queue ends, play on with songs like the last one. */

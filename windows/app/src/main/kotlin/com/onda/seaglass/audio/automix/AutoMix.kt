@@ -1,5 +1,8 @@
 package com.onda.seaglass.audio.automix
 
+import com.onda.seaglass.audio.FileSource
+import com.onda.seaglass.data.MixFeatures
+import com.onda.seaglass.data.SongEnd
 import com.onda.seaglass.audio.ByteSource
 import com.onda.seaglass.audio.Decoder
 import com.onda.seaglass.core.Paths
@@ -12,6 +15,11 @@ import kotlin.math.sqrt
 
 /** What AutoMix knows of a song: its length and both ends. */
 data class SongAnalysis(val id: String, val duration: Double, val head: WindowAnalysis, val tail: WindowAnalysis) {
+    /** Whether the key was looked for: not in analyses made before 1.22. */
+    val hasNotes: Boolean get() = head.chroma.isNotEmpty() || tail.chroma.isNotEmpty()
+    /** What "Ordina per il mix" and Modalità serata put songs in order by. */
+    val features: MixFeatures by lazy { MixFeatures.of(listOf(head, tail).map { SongEnd(it.tempo, if (it.hasBeat) it.gridFit else 0.0, it.energy, it.chroma) }) }
+
     fun toJson(): JSONObject = JSONObject().put("version", VERSION).put("id", id).put("duration", duration).put("head", head.toJson()).put("tail", tail.toJson())
 
     companion object {
@@ -52,8 +60,19 @@ object AutoMix {
         file(id)?.let { f -> runCatching { SongAnalysis.fromJson(JSONObject(f.readText())) }.getOrNull() }
 
     /** Analyses both ends of a song from its bytes (only the parts needed are read), or reads what is kept of it. */
-    fun analyze(id: String, source: () -> ByteSource): SongAnalysis? {
-        known(id)?.let { return it }
+    fun analyze(id: String, source: () -> ByteSource): SongAnalysis? = known(id) ?: make(id, source)
+
+    /**
+     * What is known of a song to put it in order: from the analysis kept, or made now from its [file] on this computer.
+     * Nothing is ever asked of the network here: null for a song that is neither.
+     */
+    fun features(id: String, file: File?): MixFeatures? {
+        val before = known(id)
+        if (before?.hasNotes == true || file == null) return before?.features
+        return (make(id) { FileSource(file) } ?: before)?.features
+    }
+
+    private fun make(id: String, source: () -> ByteSource): SongAnalysis? {
         val analysis = runCatching {
             val (duration, head) = Decoder(source()).use { decoder -> decoder.duration to window(decoder, 0.0) }
             if (duration <= 0) return@runCatching null

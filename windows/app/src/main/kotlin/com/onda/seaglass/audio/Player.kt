@@ -151,7 +151,8 @@ object Player {
             combine(Prefs.normalizeVolume.state, Prefs.volumeLevel.state) { _, _ -> }.drop(1).collect { applyVolumeLevel() }
         }
         scope.launch {
-            Prefs.transition.state.drop(1).collect { withContext(Dispatchers.Main) { transitionChosen() } }
+            // (Modalità serata, turned on or off, is another choice of it too.)
+            combine(Prefs.transition.state, Prefs.partyOn.state) { _, _ -> }.drop(1).collect { withContext(Dispatchers.Main) { transitionChosen() } }
         }
         scope.launch {
             Prefs.crossfadeSeconds.state.collect { applyCrossfade() }
@@ -165,6 +166,7 @@ object Player {
                 listOf(
                     Prefs.liveMix.state, Prefs.mixStyle.state, Prefs.mixLength.state, Prefs.tempoBend.state, Prefs.autoEqualiser.state,
                     Prefs.keepAlbum.state, Prefs.labBass.state, Prefs.labBeatFade.state, Prefs.labEnergy.state,
+                    Prefs.partyAutomatic.state, Prefs.partyHours.state, Prefs.partyPhase.state, Prefs.partyStart.state,
                 ),
             ) { it.toList() }.drop(1).collect {
                 withContext(Dispatchers.Main) {
@@ -214,7 +216,7 @@ object Player {
             return current.current?.isPodcastEpisode == true || next?.track?.isPodcastEpisode == true
         }
 
-    private fun crossfadeSeconds(): Double = if (inRoom || involvesEpisode) 0.0 else when (Prefs.transition.value) {
+    private fun crossfadeSeconds(): Double = if (inRoom || involvesEpisode) 0.0 else when (PartySession.transition) {
         "crossfade" -> Prefs.crossfadeSeconds.value.coerceIn(1.0, 12.0)
         // AutoMix without a plan (a song it couldn't analyse): a plain crossfade. Without Premium it is a crossfade, of the
         // seconds the settings show.
@@ -229,7 +231,7 @@ object Player {
     }
 
     /** AutoMix is on (and unlocked: a Premium feature, as on the iPhone). */
-    private val autoMix: Boolean get() = !inRoom && !casting && !involvesEpisode && Prefs.transition.value == "automix" && com.onda.seaglass.account.Account.unlocks()
+    private val autoMix: Boolean get() = !inRoom && !casting && !involvesEpisode && PartySession.transition == "automix" && com.onda.seaglass.account.Account.unlocks()
 
     // MARK: Playing
 
@@ -255,6 +257,41 @@ object Player {
         if (shuffled != null) setShuffleFlag(shuffled)
         _state.value = _state.value.copy(queue = entries, index = index, source = source, playlistId = playlistId, error = null)
         load(entries[index])
+        PartySession.queueStarted()
+    }
+
+    /** The coming songs Modalità serata may put in order, with the song before them and how long until they play. */
+    class PartyStretch(val entries: List<QueueEntry>, val before: Track?, val ahead: Double)
+
+    /** Where the songs it may move begin: after the next one, which may already be on its way in, and those added with "Riproduci dopo". */
+    private fun partyStart(state: State): Int {
+        var at = state.index + 1
+        while (at < state.queue.size && state.queue[at].added) at++
+        return maxOf(at, state.index + 2)
+    }
+
+    /** At most [limit] of them; null when there are fewer than two, or in a room. */
+    fun partyStretch(limit: Int): PartyStretch? {
+        val current = _state.value
+        if (current.current == null || inRoom) return null
+        val start = partyStart(current)
+        val entries = current.queue.drop(start).take(limit)
+        if (entries.size < 2) return null
+        val between = current.queue.subList(current.index, start).map { it.track }
+        val ahead = between.sumOf { it.duration ?: com.onda.seaglass.data.PartyOrder.TYPICAL_LENGTH } - heard
+        return PartyStretch(entries, between.lastOrNull(), ahead.coerceAtLeast(0.0))
+    }
+
+    /** Puts the [stretch]'s songs in [order] (their places in it); false, with nothing moved, when the queue changed meanwhile. */
+    fun reorderUpcoming(stretch: PartyStretch, order: List<Int>): Boolean {
+        val current = _state.value
+        val start = current.queue.indexOfFirst { it.id == stretch.entries.first().id }
+        if (inRoom || start < partyStart(current) || order.sorted() != stretch.entries.indices.toList()) return false
+        val end = start + stretch.entries.size
+        if (end > current.queue.size || current.queue.subList(start, end).map { it.id } != stretch.entries.map { it.id }) return false
+        _state.value = current.copy(queue = current.queue.take(start) + order.map { stretch.entries[it] } + current.queue.drop(end))
+        prepareNext()
+        return true
     }
 
     fun toggle() {
@@ -1034,7 +1071,7 @@ object Player {
             // (Repeated, an episode starts over.)
             var startAt = if (entry.track.videoId == playing?.track?.videoId) 0.0 else startOf(entry.track)
             // An album's songs played in order run into each other as the album has them, not mixed.
-            albumRun = autoMix && Prefs.liveMix.value && Prefs.keepAlbum.value && !_state.value.shuffle && playing != null && sameAlbum(playing.track, entry.track)
+            albumRun = autoMix && (Prefs.liveMix.value || PartySession.active) && Prefs.keepAlbum.value && !_state.value.shuffle && playing != null && sameAlbum(playing.track, entry.track)
             if (albumRun) Log.info("AutoMix: an album's songs in order: no mix")
             if (autoMix && !albumRun && playing != null && entry.track.videoId != playing.track.videoId) {
                 _state.value = _state.value.copy(nextMix = tr("Analisi dei brani…"))
@@ -1050,7 +1087,8 @@ object Player {
                         }
                         // The next song still has to be opened: a mix that starts within three seconds would come too late.
                         val plan = com.onda.seaglass.audio.automix.AutoMix.plan(
-                            outgoing, incoming, com.onda.seaglass.audio.automix.MixOptions.fromPrefs(), notBefore = engine.position + 3,
+                            outgoing, incoming, PartySession.phase()?.let(com.onda.seaglass.audio.automix.MixOptions::of) ?: com.onda.seaglass.audio.automix.MixOptions.fromPrefs(),
+                            notBefore = engine.position + 3,
                         )
                         Log.info(
                             "AutoMix: ${plan.style} %.1f–%.1f s, next from %.1f s at %.3f×, tempos %.1f → %.1f BPM"

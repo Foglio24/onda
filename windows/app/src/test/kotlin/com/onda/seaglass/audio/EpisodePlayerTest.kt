@@ -94,6 +94,8 @@ class EpisodePlayerTest {
         assertEquals(left + 27, Player.heard, 2.0)
         onMain { Player.skipBack() }
         assertEquals(left + 12, Player.heard, 2.0)
+        onMain { repeat(2) { Player.skipBack() } }
+        assertEquals(left - 18, Player.heard, 2.0, "two quick skips are two")
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.onda.seaglass.ui.pages
 
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -142,6 +143,7 @@ fun PlaylistPageView(id: String) {
                         clipboard.setText(androidx.compose.ui.text.AnnotatedString(com.onda.seaglass.core.Sharing.playlist(playlist.name, playlist.tracks)))
                         Nav.toast(tr("Copiato: incollalo dove vuoi."))
                     }.takeIf { playlist.tracks.isNotEmpty() },
+                    PageAction(tr("Ordina per il mix"), Icons.AutoMirrored.Rounded.Sort) { Nav.open(Route.MixOrder(id)) }.takeIf { playlist.tracks.size > 2 },
                     PageAction(tr("Esporta in un file"), Icons.Rounded.SaveAlt) {
                         exportFile(com.onda.seaglass.data.PlaylistExport.fileName(playlist.name) + ".csv") { com.onda.seaglass.data.PlaylistExport.csv(playlist.tracks) }
                     }.takeIf { playlist.tracks.isNotEmpty() },

@@ -1,5 +1,9 @@
 package com.onda.seaglass.ui.pages
 
+import com.onda.seaglass.audio.PartySession
+import com.onda.seaglass.data.PartyMode
+import com.onda.seaglass.data.PartyPhase
+import com.onda.seaglass.data.PartyStatus
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -137,6 +141,9 @@ internal fun settingsTopics(style: Style = Style.of(Prefs.style.value)): List<Pa
         tr("Passaggio dei bassi"), tr("Dissolvenza sul beat"), tr("Stile per energia"), tr("Avanti"), tr("Segna il mix sulla barra"), tr("Radio automatica"),
         tr("Mischia persistente"), tr("Pausa quando il volume è a zero"), tr("Uscita audio"),
     ),
+    tr("Modalità serata") to listOf(
+        tr("Modalità serata"), tr("Segui la serata"), tr("Durata"), tr("Momento della serata"), tr("Ricomincia da Aperitivo"), tr("Riordina la coda"), tr("Riordina ora"),
+    ),
     tr("Equalizzatore") to listOf(tr("I tuoi preset"), tr("Preimpostazioni")),
     tr("Suono") to listOf(tr("Crossfeed per cuffie"), tr("Correzione cuffie"), tr("Modello cuffie"), tr("Restauro alti"), tr("Modalità notte")),
     tr("Testi") to listOf(tr("Fonte dei testi"), tr("Scarica anche i testi"), tr("Testo in lettere latine")),
@@ -151,7 +158,7 @@ internal fun settingsTopics(style: Style = Style.of(Prefs.style.value)): List<Pa
 )
 
 /** Topics made of more than rows, or whose rows say something only together. */
-private fun isWhole(topic: String) = topic in listOf(tr("Account"), tr("Equalizzatore"), "ListenBrainz", tr("Last.fm"), tr("Artisti nascosti"), tr("Aggiornamenti"))
+private fun isWhole(topic: String) = topic in listOf(tr("Account"), tr("Equalizzatore"), "ListenBrainz", tr("Last.fm"), tr("Artisti nascosti"), tr("Aggiornamenti"), tr("Modalità serata"))
 
 /** A topic with its title: while searching, only when its name or one of its settings is looked for, and then only those settings. */
 @Composable
@@ -239,12 +246,14 @@ private fun <T> Choice(title: String, value: T, options: List<Pair<T, String>>, 
 @Composable
 private fun AutoMixOptions(
     liveMix: Boolean, style: String, length: Int, tempoBend: String, equaliser: Boolean, keepAlbum: Boolean, skip: String,
-    bass: Boolean, beatFade: Boolean, energy: Boolean, labOpen: Boolean, toggleLab: () -> Unit,
+    bass: Boolean, beatFade: Boolean, energy: Boolean, labOpen: Boolean, party: Boolean, toggleLab: () -> Unit,
 ) {
     val palette = LocalPalette.current
     @Composable fun Note(text: String) = Text(text, color = palette.secondary, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
-    Toggle(tr("Mix dal vivo"), tr("Spento, AutoMix pianifica i mix come prima di queste opzioni."), liveMix) { Prefs.liveMix.value = it }
-    if (liveMix) {
+    // With Modalità serata on, the evening's moment sets how the mixes are.
+    if (party) Toggle(tr("Tieni l'album intero"), null, keepAlbum) { Prefs.keepAlbum.value = it }
+    else Toggle(tr("Mix dal vivo"), tr("Spento, AutoMix pianifica i mix come prima di queste opzioni."), liveMix) { Prefs.liveMix.value = it }
+    if (liveMix && !party) {
         Choice(tr("Stile"), style, listOf("automatic" to tr("Automatico"), "blend" to tr("Blend"), "cut" to tr("Taglio"), "fade" to tr("Dissolvenza"))) { Prefs.mixStyle.value = it }
         Choice(tr("Durata del mix"), length, listOf(0 to tr("Breve"), 1 to tr("Normale"), 2 to tr("Lunga"))) { Prefs.mixLength.value = it }
         Choice(tr("Variazione di tempo"), tempoBend, listOf("gentle" to tr("Delicata"), "normal" to tr("Normale"), "wide" to tr("Ampia"))) { Prefs.tempoBend.value = it }
@@ -263,6 +272,44 @@ private fun AutoMixOptions(
         tr("Avanti"), skip, listOf("cut" to tr("Taglio"), "quick" to tr("Mix veloce"), "onBeat" to tr("Mix a tempo")),
         detail = tr("Avanti: Taglio passa subito al brano successivo; Mix veloce lo fa entrare in tre secondi; Mix a tempo lo fa entrare in una battuta, dal primo tempo della prossima."),
     ) { Prefs.skipMix.value = it }
+}
+
+/** Modalità serata, as on the iPhone: on or off, the evening's moment, and the queue's order. */
+@Composable
+private fun PartySection(unlocked: Boolean) {
+    val palette = LocalPalette.current
+    @Composable fun Note(text: String) = Text(text, color = palette.secondary, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+    val chosen by Prefs.partyOn.state.collectAsState()
+    val automatic by Prefs.partyAutomatic.state.collectAsState()
+    val hours by Prefs.partyHours.state.collectAsState()
+    val phase by Prefs.partyPhase.state.collectAsState()
+    val reorder by Prefs.partyReorder.state.collectAsState()
+    val start by Prefs.partyStart.state.collectAsState()
+    val status by PartySession.status.collectAsState()
+    val on = chosen && unlocked
+    val now = remember(chosen, automatic, hours, phase, start) { PartyMode.phase(Prefs.party, System.currentTimeMillis()) }
+    Toggle(
+        tr("Modalità serata"),
+        tr("Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni."),
+        on,
+    ) { if (it && !unlocked) Nav.premium = tr("AutoMix") else PartySession.setOn(it) }
+    Toggle(
+        tr("Segui la serata"), tr("Segui la serata: all'inizio Aperitivo, poi Pista, e nell'ultimo quarto Picco, che resta finché non la spegni."), automatic,
+    ) { Prefs.partyAutomatic.value = it }
+    if (automatic) {
+        Choice(tr("Durata"), hours, PartyMode.HOURS.map { it to tr("%lld h", it) }) { PartySession.setHours(it) }
+        if (on) SettingRow(tr("Adesso")) { Text(now.title, color = palette.secondary, fontSize = 13.sp) }
+        if (on) SettingRow(tr("Ricomincia da Aperitivo"), onClick = { PartySession.restartArc() })
+    } else {
+        Choice(tr("Momento della serata"), phase, PartyPhase.entries.map { it.key to it.title }) { Prefs.partyPhase.value = it }
+    }
+    Note(now.description)
+    Toggle(
+        tr("Riordina la coda"),
+        tr("I prossimi brani vengono messi in ordine come in un set: BPM vicini, tonalità compatibili ed energia che sale a ondate. Il prossimo brano e quelli aggiunti con Riproduci dopo restano dove sono, e così i brani non ancora analizzati. Spento, la coda resta com'è."),
+        reorder,
+    ) { Prefs.partyReorder.value = it }
+    if (on) SettingRow(tr("Riordina ora"), status.text, onClick = { if (status !is PartyStatus.Analysing) PartySession.reorderNow() })
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -284,7 +331,9 @@ fun SettingsPage() {
     val details by Account.details.collectAsState()
     val unlocked = remember(premiumEnabled, signedIn, details) { Account.unlocks() }
     // What plays, as on the iPhone: AutoMix without Premium (one that has ended, say) is a crossfade.
-    val transition = if (chosenTransition == "automix" && !unlocked) "crossfade" else chosenTransition
+    val partyOn by Prefs.partyOn.state.collectAsState()
+    val party = partyOn && unlocked
+    val transition = if (party) "automix" else if (chosenTransition == "automix" && !unlocked) "crossfade" else chosenTransition
     val crossfade by Prefs.crossfadeSeconds.state.collectAsState()
     val liveMix by Prefs.liveMix.state.collectAsState()
     val mixStyle by Prefs.mixStyle.state.collectAsState()
@@ -384,13 +433,17 @@ fun SettingsPage() {
                 tr("Passaggio tra i brani"), transition,
                 listOf("none" to tr("Senza pause"), "crossfade" to tr("Dissolvenza incrociata"), "automix" to tr("AutoMix") + " · " + tr("Beta") + if (unlocked) "" else " · Premium"),
                 detail = when {
+                    party -> tr("Modalità serata è accesa e usa sempre AutoMix. Se scegli un'altra transizione, si spegne.")
                     transition == "automix" -> tr("AutoMix sceglie come passare da un brano all'altro, a tempo come un DJ quando il ritmo lo permette.")
                     !unlocked -> tr("%@ fa parte di Premium.", tr("AutoMix"))
                     else -> null
                 },
             ) {
                 // AutoMix is a Premium feature, as on the iPhone.
-                if (it == "automix" && !Account.unlocks()) Nav.premium = tr("AutoMix") else Prefs.transition.value = it
+                if (it == "automix" && !Account.unlocks()) Nav.premium = tr("AutoMix") else {
+                    if (it != "automix") PartySession.setOn(false)
+                    Prefs.transition.value = it
+                }
             }
             if (transition == "crossfade") {
                 SettingRow(tr("Dissolvenza incrociata: %lld s", crossfade.toInt())) {
@@ -398,7 +451,7 @@ fun SettingsPage() {
                 }
             }
             if (transition == "automix") AutoMixOptions(
-                liveMix, mixStyle, mixLength, tempoBend, autoEqualiser, keepAlbum, skipMix, labBass, labBeatFade, labEnergy, labOpen,
+                liveMix, mixStyle, mixLength, tempoBend, autoEqualiser, keepAlbum, skipMix, labBass, labBeatFade, labEnergy, labOpen, party,
             ) { labOpen = !labOpen }
             if (transition != "none") Toggle(
                 tr("Segna il mix sulla barra"), tr("Quando si avvicina, la barra di avanzamento del player mostra dove avverrà il mix."), transitionMark,
@@ -416,6 +469,8 @@ fun SettingsPage() {
                 Player.engine.reopenOutput()
             }
         }
+
+        Topic(tr("Modalità serata")) { PartySection(unlocked) }
 
         Topic(tr("Equalizzatore")) { EqualizerSection() }
 

@@ -2,6 +2,7 @@
 
 package com.onda.seaglass.ui
 
+import com.onda.seaglass.ui.pages.MixOrderPage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -395,6 +396,7 @@ private fun MainPanel() {
                 is Route.Smart -> SmartCollectionPage(route.key)
                 is Route.Recap -> RecapPage(route.year)
                 Route.ListeningStats -> ListeningStatsPage()
+                is Route.MixOrder -> MixOrderPage(route.id)
                 Route.Podcasts -> PodcastsPage()
                 is Route.Podcast -> PodcastPageView(route.id)
                 is Route.Artist -> ArtistPageView(route)

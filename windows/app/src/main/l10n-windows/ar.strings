@@ -305,3 +305,7 @@
 "Mostra altre puntate" = "عرض المزيد من الحلقات";
 "Indietro di 15 secondi" = "الرجوع 15 ثانية";
 "Avanti di 30 secondi" = "التقديم 30 ثانية";
+"Pista: mix a tempo fino a 16 battute, con i bassi che passano da un brano all'altro a metà del mix." = "حلبة الرقص: مزج متزامن مع الإيقاع حتى 16 مازورة، ينتقل فيه الباص من أغنية إلى أخرى في منتصف المزج.";
+"Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "الذروة: مزج قصير وحاسم حتى 8 مازورات، مع ترشيح الأغنية الخارجة وقطع على الضربة الأولى عندما تكون الأغاني متباعدة جدًا لمزامنة الإيقاع.";
+"Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "يدفع AutoMix إلى أبعد كمنسّق أغانٍ يبني سهرة كاملة: ترتيب الأغاني وطول المزج يتغيران مع لحظة السهرة. عند إيقافه يبقى AutoMix كما هو، وعند تشغيله يعمل AutoMix دائمًا بين الأغاني، مهما كان الخيار في الانتقالات.";
+"I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "الأغاني في قائمة الانتظار لم تُحلَّل بعد: يُعاد ترتيب الأغاني التي نزّلتها والتي استمعت إليها من قبل مع AutoMix.";
