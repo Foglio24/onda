@@ -189,6 +189,8 @@ enum Preferences {
     static let lastEngineFallback = "diagnostics.lastEngineFallback"
     static let preferDolby = "audio.preferDolby"
     static let downloadFormats = "download.formats"
+    /// The playlists whose new songs download by themselves (`KeptPlaylists`); on this device only.
+    static let keptPlaylists = "download.keptPlaylists"
     /// AutoMix's live transitions (two players in step, see `SegueSession`); off, the rendered mixes.
     static let liveMix = "automix.liveMix"
     /// The player's progress bar shows where the transition into the next song will happen.

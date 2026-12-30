@@ -71,6 +71,8 @@ struct PlaylistDetailView: View {
     /// The cover's colour, and how far the page is scrolled, for the background (see `CoverPageBackdrop`).
     @State private var tone: CoverTone?
     @State private var scroll = PageScroll()
+    /// "Scarica i nuovi brani", in the menu.
+    @ObservedObject private var newSongs = NewSongDownloads.shared
     /// "Esporta": the file, once written.
     @State private var exported: ExportedFile?
 
@@ -271,6 +273,12 @@ struct PlaylistDetailView: View {
             if !playlist.tracks.isEmpty {
                 Button { exported = .playlist(playlist) } label: {
                     Label("Esporta in un file", systemImage: "doc.badge.arrow.up")
+                }
+            }
+            if Distribution.current.allowsDownloads,
+               newSongs.kept.keeps(playlistID.uuidString) || playlist.tracks.contains(where: { downloads.isDownloaded($0) }) {
+                Toggle(isOn: Binding { newSongs.kept.keeps(playlistID.uuidString) } set: { newSongs.setKept(playlistID.uuidString, $0) }) {
+                    Label("Scarica i nuovi brani", systemImage: "arrow.down.to.line")
                 }
             }
             if playlist.tracks.contains(where: { downloads.isDownloaded($0) }) {

@@ -96,6 +96,13 @@ import com.onda.seaglass.account.PremiumFeature
 import com.onda.seaglass.core.Sharing
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.Downloads
+import com.onda.seaglass.data.NewSongDownloads
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import com.onda.seaglass.data.PlaylistExport
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlayerController
@@ -697,6 +704,8 @@ fun LocalPlaylistScreen(id: String) {
     val context = LocalContext.current
     val export = rememberFileExport("text/csv")
     val link = com.onda.seaglass.spotify.SpotifySync.links.collectAsStateWithLifecycle().value[id]
+    val keeps = NewSongDownloads.kept.collectAsStateWithLifecycle().value.keeps(id)
+    val downloads by Downloads.items.collectAsStateWithLifecycle()
     if (playlist == null) {
         Message(tr("Playlist eliminata"))
         return
@@ -725,6 +734,14 @@ fun LocalPlaylistScreen(id: String) {
                             menu = false
                             export(PlaylistExport.fileName(playlist.name) + ".csv") { PlaylistExport.csv(playlist.tracks) }
                         },
+                    )
+                }
+                if (keeps || playlist.tracks.any { downloads[it.videoId]?.isComplete == true }) {
+                    DropdownMenuItem(
+                        text = { Text(tr("Scarica i nuovi brani")) },
+                        leadingIcon = { Icon(if (keeps) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank, null) },
+                        modifier = Modifier.semantics { toggleableState = ToggleableState(keeps) },
+                        onClick = { menu = false; NewSongDownloads.setKept(id, !keeps) },
                     )
                 }
                 if (link != null) {

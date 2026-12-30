@@ -45,6 +45,7 @@ class SeaglassApp : Application(), SingletonImageLoader.Factory {
         com.onda.seaglass.data.NewReleases.init(this)
         // The phone's own music, read only if the user has allowed it.
         com.onda.seaglass.data.LocalMusic.init(this)
+        com.onda.seaglass.data.NewSongDownloads.init(File(filesDir, "library/kept-playlists.json"), com.onda.seaglass.data.Downloads.forNewSongs)
         Recommendations.init(this)
         com.onda.seaglass.playback.automix.AutoMixLibrary.init(this)
         PlayerController.init(this)

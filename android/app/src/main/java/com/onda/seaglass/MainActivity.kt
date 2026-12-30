@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
         com.onda.seaglass.playback.PlaybackService.appClosed = false
         PlayerController.connect()
         com.onda.seaglass.data.Downloads.setVisible(true)
+        com.onda.seaglass.data.NewSongDownloads.appInFront()
         SelfUpdate.appOpened()
         ListenTogether.appInFront(true)
         SpotifySync.appInFront(true)

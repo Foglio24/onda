@@ -25,6 +25,7 @@ struct SeaglassApp: App {
         WidgetSignal.listen()
         VolumeWatcher.shared.update()
         NewReleases.shared.start()
+        NewSongDownloads.shared.start()
         #if targetEnvironment(macCatalyst)
         // A Mac's pages start beside the glass sidebar, where their navigation bars have no margin:
         // the large titles take the margin the lists have, rather than touching the page's edge.
@@ -71,6 +72,8 @@ struct SeaglassApp: App {
                         // The songs of an import that YouTube Music refused, once it can be asked again.
                         ImportResume.shared.appIsInFront(true)
                         Task { await NewReleases.shared.checkIfDue() }
+                        // New songs that found no Wi-Fi when they were added.
+                        NewSongDownloads.shared.look()
                     case .background:
                         account.appEnteredBackground()
                         SeaglassShortcuts.updateAppShortcutParameters()

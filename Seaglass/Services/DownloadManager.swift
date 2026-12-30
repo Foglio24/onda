@@ -133,6 +133,7 @@ final class DownloadManager: ObservableObject {
     /// Stops these songs' downloads (all of them when nil), whether waiting or already running:
     /// partial files are deleted, and no error is shown.
     func cancel(_ tracks: [Track]? = nil) {
+        NewSongDownloads.shared.left(tracks ?? waiting + active)
         cancelWaiting(in: tracks)
         for track in active where tracks?.contains(where: { $0.isSameRecording(as: track) }) ?? true {
             tasks[track.id]?.cancel()
@@ -140,12 +141,14 @@ final class DownloadManager: ObservableObject {
     }
 
     func remove(_ track: Track) {
+        NewSongDownloads.shared.left([track])
         deleteFiles(of: track)
         Library.shared.removeDownload(track)
         revision += 1
     }
 
     func removeAll(_ tracks: [Track]? = nil) {
+        NewSongDownloads.shared.left(tracks)
         for track in tracks ?? Library.shared.downloads {
             deleteFiles(of: track)
             Library.shared.removeDownload(track)
@@ -184,14 +187,22 @@ final class DownloadManager: ObservableObject {
     // and if something still asked for one, nothing would happen.
     func download(_ track: Track) {}
     func downloadAll(_ tracks: [Track]) {}
+    func queue(_ tracks: [Track]) {}
     func keepHeard(_ track: Track) {}
+    var canDownloadUnasked: Bool { false }
     #else
     func download(_ track: Track) {
         downloadAll([track])
     }
 
-    /// Queues every song that is not downloaded yet.
+    /// Downloads every song that is not on the device yet, as the user asked: a whole playlist then gets its new songs too.
     func downloadAll(_ tracks: [Track]) {
+        NewSongDownloads.shared.asked(tracks)
+        queue(tracks)
+    }
+
+    /// Queues every song that is not downloaded yet.
+    func queue(_ tracks: [Track]) {
         lastError = nil
         if active.isEmpty, waiting.isEmpty {
             batchTotal = 0
@@ -333,12 +344,17 @@ final class DownloadManager: ObservableObject {
     /// "Salva i brani che ascolti": downloads `track`, which was listened to, on a connection that isn't
     /// metered, while the device has room and isn't saving energy.
     func keepHeard(_ track: Track) {
-        guard !track.isLocal, !track.isPodcastEpisode, !isDownloaded(track), !NetworkMonitor.shared.isExpensive, !NetworkMonitor.shared.isOffline,
-              EnergyPolicy.current.allowsSpeculativeWork else { return }
+        guard !track.isLocal, !track.isPodcastEpisode, !isDownloaded(track), canDownloadUnasked else { return }
+        download(track)
+    }
+
+    /// Whether a song nobody asked for now may download: not on a metered connection, nor while the device saves energy or
+    /// is almost full.
+    var canDownloadUnasked: Bool {
+        guard !NetworkMonitor.shared.isExpensive, !NetworkMonitor.shared.isOffline, EnergyPolicy.current.allowsSpeculativeWork else { return false }
         let free = (try? Storage.downloads.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
             .volumeAvailableCapacityForImportantUsage ?? 0
-        guard free > 1_000_000_000 else { return }
-        download(track)
+        return free > 1_000_000_000
     }
 
     private static func recordFormat(_ label: String, for videoId: String) {

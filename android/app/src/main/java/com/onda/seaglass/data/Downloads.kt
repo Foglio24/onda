@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -59,6 +60,8 @@ object Downloads {
     private val _items = MutableStateFlow<Map<String, Item>>(emptyMap())
     /** By video ID. */
     val items: StateFlow<Map<String, Item>> = _items
+    /** The downloads of the last time have been read. */
+    private val wasRead = MutableStateFlow(false)
 
     /** Read by the player's loading thread, to play a song from the phone. */
     private val completed = ConcurrentHashMap.newKeySet<String>()
@@ -123,6 +126,7 @@ object Downloads {
         completed.clear()
         map.values.filter { it.isComplete }.forEach { completed += it.track.videoId }
         _items.value = map
+        if (manager.isInitialized) wasRead.value = true
         handler.removeCallbacks(poll)
         if (map.values.any { it.isActive }) handler.postDelayed(poll, 500)
     }
@@ -152,11 +156,27 @@ object Downloads {
 
     /** Downloads [track], which was listened to, on Wi-Fi and while the phone has room ("Salva i brani che ascolti"). */
     fun keepHeard(track: Track) {
-        if (Network.isMetered || appContext.filesDir.usableSpace < ROOM_FOR_HEARD) return
-        download(listOf(track))
+        if (canDownloadUnasked) queue(listOf(track))
     }
 
+    /** Whether a song nobody asked for now may download. */
+    private val canDownloadUnasked get() = !Network.isMetered && appContext.filesDir.usableSpace >= ROOM_FOR_HEARD
+
+    /** What [NewSongDownloads] needs of the downloads here. */
+    val forNewSongs = object : NewSongDownloads.Store {
+        override val downloaded = combine(_items, wasRead) { items, read -> if (read) items.values.filter { it.isComplete }.mapTo(HashSet()) { it.track.videoId } else null }
+        override val mayDownload get() = canDownloadUnasked && Network.isOnline
+        override fun isLocal(track: Track) = LocalMusic.isLocal(track.videoId)
+        override fun queue(tracks: List<Track>) = Downloads.queue(tracks)
+    }
+
+    /** Downloads [tracks] as the user asked: a whole playlist then gets its new songs too. */
     fun download(tracks: List<Track>) {
+        NewSongDownloads.asked(tracks)
+        queue(tracks)
+    }
+
+    private fun queue(tracks: List<Track>) {
         // The phone's own songs are on the phone already (and aren't on YouTube).
         for (track in tracks.filterNot { LocalMusic.isLocal(it.videoId) }) {
             val existing = _items.value[track.videoId]
@@ -171,13 +191,19 @@ object Downloads {
         }
     }
 
-    fun remove(track: Track) = send({
+    fun remove(track: Track) {
+        NewSongDownloads.left(listOf(track))
+        delete(track)
+    }
+
+    private fun delete(track: Track) = send({
         DownloadService.sendRemoveDownload(appContext, SeaglassDownloadService::class.java, track.videoId, false)
     }) { manager.removeDownload(track.videoId) }
 
-    fun removeAll() = send({
-        DownloadService.sendRemoveAllDownloads(appContext, SeaglassDownloadService::class.java, false)
-    }) { manager.removeAllDownloads() }
+    fun removeAll() {
+        NewSongDownloads.left(null)
+        send({ DownloadService.sendRemoveAllDownloads(appContext, SeaglassDownloadService::class.java, false) }) { manager.removeAllDownloads() }
+    }
 
     /**
      * Through the download service, which keeps the downloads going with the app in the background; if
@@ -218,7 +244,8 @@ object Downloads {
 
     /** Stops the downloads of [tracks] that haven't finished (the playlist's "tocca per fermare"). */
     fun cancel(tracks: List<Track>) {
-        tracks.filter { _items.value[it.videoId]?.isActive == true }.forEach(::remove)
+        NewSongDownloads.left(tracks)
+        tracks.filter { _items.value[it.videoId]?.isActive == true }.forEach(::delete)
     }
 
     /** Space taken by the downloaded songs. */
