@@ -53,7 +53,7 @@ Out of scope:
     short links), when the user imports a playlist from a link, and with them Apple's public search service
     (`itunes.apple.com`) when the user pastes the link of one song in Search: only the song's number and country;
   - Spotify's own web player (`accounts.spotify.com`, `open.spotify.com` and the hosts its page
-    loads), only when the user imports from their Spotify account and, on iPhone, iPad and Mac,
+    loads), only when the user imports from their Spotify account and
     then to keep the playlists (and the liked songs) they chose to keep in sync, those imported from a
     public link too (see below); and
     Spotify's image servers (`*.scdn.co`, `*.spotifycdn.com`) for the picture of a playlist imported
@@ -119,7 +119,9 @@ Out of scope:
   and **Esci da Spotify** deletes its cookies and data. On Windows the page is a Microsoft Edge window
   with a profile of its own (never the user's), and Seaglass sends the player's queries itself, with
   its token, to `spotify.com` hosts only; the token stays in memory, and **Esci da Spotify** deletes the
-  profile. Both read the playlists the user ticks and nothing else, once: there is no sync.
+  profile. Both read the playlists the user ticks and nothing else, and keep them in sync as above, while Seaglass is
+  open: the public ones of up to 100 songs from Spotify's public page, the others only while the user is signed in to
+  Spotify there (no visitor's player, as on the iPhone). The links are kept in the same file and account record.
 - **Spotify listening history.** The recap can add the history files of Spotify's data download,
   which the user picks in the Files picker. They are read as untrusted data (JSON, loosely, only
   the song, artist, time and length of each play; files over 200 MB are skipped) and kept on the

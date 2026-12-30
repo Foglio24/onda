@@ -1,5 +1,16 @@
 # Changelog (Android)
 
+## 0.19.0 (2026-12-30)
+
+### Added
+- **Playlists imported from Spotify stay in step with it**, as on iPhone, iPad and Mac: a song added or removed on Spotify is added or removed here, and what you add yourself stays. It happens while Seaglass is open, and can be turned off when you import. The playlist's page says which Spotify playlist it follows and when it was last checked, and "Scollega da Spotify" stops it. With a Seaglass account the links are the same on all your devices.
+- **A pasted link finds its song.** Paste a link to one song from Spotify, Apple Music or YouTube in Cerca, and Seaglass finds it.
+- **Your music in a file.** One playlist, or the whole library, can be exported to a file and imported again, with the very same songs.
+
+### Fixed
+- **AutoMix looked chosen while every song crossfaded.** AutoMix is part of Premium: without it, or with the free trial over, the songs crossfade, but Impostazioni › Riproduzione still showed AutoMix as the choice. Now it shows what really plays, and says that AutoMix is part of Premium, as on the iPhone.
+- When AutoMix can't analyse two songs, "Ultimo passaggio AutoMix" says so, instead of looking like a crossfade AutoMix had chosen.
+
 ## 0.18.3 (2026-12-27)
 
 ### Fixed

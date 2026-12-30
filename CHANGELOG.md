@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.55.5 (2026-12-30)
+
+TestFlight's version (see 1.54.0) with everything new in 1.53.10.
+
+## 1.53.10 (2026-12-30)
+
+### Added
+- **Siri plays Seaglass.** "Riproduci musica su Seaglass" asks what you want to hear; you can also ask for one of your playlists by name, your Preferiti or your radio, or have it recognize a song. The same commands are in the Shortcuts app and in Spotlight, with nothing to set up.
+- **"Chiedi a Siri" in the car** (CarPlay, on TestFlight only: see 1.53.8): a row at the top asks Siri for a song, an artist or a playlist by voice.
+- **A pasted link finds its song.** Paste a link to one song from Spotify, Apple Music or YouTube in Cerca, and Seaglass finds it.
+- **Your music in a file.** One playlist, or the whole library, can be exported to a file and imported again, with the very same songs, on any of Seaglass's apps.
+
+### Changed
+- Playlists imported from Spotify stay in sync on Android (0.19.0) and Windows (1.20.0) too, and follow your account there as well.
+
 ## 1.55.4 (2026-12-28)
 
 TestFlight's version (see 1.54.0) with everything new in 1.53.9.

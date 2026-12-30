@@ -31,13 +31,34 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-28
+## 2. State on 2026-12-30
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.9 (build 144, with CarPlay on TestFlight) for everyone since 2026-12-28, on TestFlight for the internal testers too; 1.55.4 (145), on TestFlight only. The next free build is 146 | `v1.53.9`, the repository's "Latest"; AltStore source at 1.53.9 / 144 | `main` (it holds 1.55.4) |
-| Android | 0.18.3 (versionCode 30). Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.18.3` (not Latest) | `main`, `android/` |
-| Windows | 1.19.2 | `windows-v1.19.2` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.53.10 (build 146) for everyone since 2026-12-30, not on TestFlight; on TestFlight 1.53.9 (144, internal testers) and 1.55.4 (145). 1.55.5 (147) is ready on `main` and waits for Siri on the App ID. The next free build is 148 | `v1.53.10`, the repository's "Latest"; AltStore source at 1.53.10 / 146 | `main` (it holds 1.55.5) |
+| Android | 0.19.0 (versionCode 31). Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.19.0` (not Latest) | `main`, `android/` |
+| Windows | 1.20.0 | `windows-v1.20.0` (not Latest) | branch **`windows`**, `windows/` |
+
+**Round one of the twelve proposals (2026-12-30): Android 0.19.0, Windows 1.20.0, iPhone, iPad and Mac 1.53.10 and 1.55.5.**
+The owner chose "Tutte e 12", one round at a time. Round one: Siri and CarPlay's Siri row (iPhone, only in what Apple signs), Spotify's
+playlists kept in step on Android and Windows (`spotify/SpotifySync.kt`, `SpotifyLink.kt`, the same files on both), Windows' media
+panel, exporting to a file (`PlaylistExport`), a pasted song link (`SongLink`). Round two: automatic downloads of new songs in downloaded
+playlists, listening statistics, the list of recognized songs, a song's lyrics added or corrected, search in Settings. Round three:
+podcasts on Android and Windows, then Modalità serata and "Ordina per il mix" there. Left out on purpose: animated covers, SponsorBlock,
+a filter for AI music, video, Sonos. **Neither is on TestFlight yet: the App ID `com.onda.player` needs Siri turned on first** (the
+owner's developer account, Identifiers); `upload.sh` stops if it isn't. Nobody has tried Siri by voice, nor its row in a car.
+
+**"On Android AutoMix always crossfades" (2026-12-30).** Premium is on sale (`/v1/status`: `premiumEnabled`), and without it
+`Transitions.mode()` makes AutoMix a crossfade, for every song; the settings page showed AutoMix chosen all the same. CI never saw it:
+its scenes set `Account.screenshots`, which unlocks everything. `SongTransition.playing()` is now the one rule for the player and
+the settings. It isn't confirmed that this was the owner's case: ask whether that phone is signed in with Premium, and for
+"Ultimo passaggio AutoMix". **The planner wasn't the cause**: on the 132 passages between 12 well-known songs Android plans 24 on the
+beat, 54 cuts on a downbeat and 54 fades into a song's own fade-out; Windows, with its default options, 25 on the beat.
+
+**Windows' media panel (1.20.0).** `windows/media/media.cpp` (`seaglass-media.exe`, beside the app as `seaglass-nearby.exe` is) has the
+hidden window Windows asks for; `MediaPanel.kt` tells it the song and the position, line by line. With the panel Windows hands it the
+media keys too, which the keyboard hook has taken already: `hookTookAMediaKey()` keeps a press from counting twice. The name shown
+comes from `AppUserModelId\Seaglass.MediaPanel` in the registry (the installer writes it); nobody has looked at it on a real PC yet.
 
 **Two lines of the iPhone and Mac app (2026-12-26).** The owner: "pubblicale come versione 1.53.5 (versione con download e
 premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se è la versione legittima con la base della
@@ -640,6 +661,7 @@ Map (`windows/app/src/main/kotlin/com/onda/seaglass/`):
 | Path | What it does |
 | --- | --- |
 | `Main.kt` | Start-up order, tray icon, window, keyboard shortcuts |
+| `MediaPanel.kt` | The song in Windows' media panel, through `seaglass-media.exe` (`windows/media/media.cpp`) |
 | `WindowsIntegration.kt` | Single instance (loopback socket), start with Windows (registry), media keys (low-level keyboard hook) |
 | `SelfTest.kt` | `Seaglass.exe --self-test`: what CI runs after a real install |
 | `audio/Decoder.kt`, `ByteSource.kt` | FFmpeg decoding through custom I/O; output 48 kHz stereo float |
@@ -719,10 +741,7 @@ Port from the Android code when it exists (same Kotlin, same server formats), ot
 Each one: Premium-gated where it is on the iPhone, translated in all languages, with tests,
 released as a new `windows-v` minor version.
 
-1. **Windows media controls (SMTC).** The volume flyout / lock-screen media panel doesn't show
-   Seaglass; only the media keys work (keyboard hook). Needs the WinRT
-   `SystemMediaTransportControls` (via JNA/COM or a small native helper). iPhone counterpart:
-   `Seaglass/Player/SystemNowPlaying.swift`.
+1. **Windows media controls (SMTC).** Done in 1.20.0 (`windows/media`, `MediaPanel.kt`).
 2. **Karaoke AI** (Premium). Port `android/.../playback/karaoke/` (`MdxSeparator`, `KaraokeStems`,
    `KaraokeModel`, `KaraokeProcessor`, `Fft`, `Resample`) with ONNX Runtime for Java (already in
    `windows/gradle/libs.versions.toml`, unused so far). The model is downloaded on first use and its
@@ -908,7 +927,8 @@ on Android, nothing on Windows).
   albums and followed artists.
 
 **Windows** (from 1.5.4, on `windows`):
-- [ ] Windows media controls (SMTC), the lyrics' preview in the player.
+- [x] Windows media controls (SMTC).
+- [ ] The lyrics' preview in the player.
 - [x] Saved equalizer presets and the sound features (1.7.0, below).
 - [x] Interface styles: Seaglass, Classico (the old window) and Onda, each light and dark (1.6.0: `ui/Theme.kt`
   `Style`, `Palette`, `palette()`; `ui/StyleViews.kt`; stored as `app.style`, default "classic"; Nunito in

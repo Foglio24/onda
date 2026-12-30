@@ -35,7 +35,6 @@ struct PlaylistDetailView: View {
     @State private var showMix = false
     /// "Ordina per il mix" (see `MixOrderView`).
     @State private var showMixOrder = false
-    @State private var exported: ExportedFile?
     /// "Collega a Spotify" (see `SpotifyImportSheet.linking`).
     @State private var showSpotifyLink = false
     @ObservedObject private var account = AccountService.shared
@@ -72,6 +71,8 @@ struct PlaylistDetailView: View {
     /// The cover's colour, and how far the page is scrolled, for the background (see `CoverPageBackdrop`).
     @State private var tone: CoverTone?
     @State private var scroll = PageScroll()
+    /// "Esporta": the file, once written.
+    @State private var exported: ExportedFile?
 
     private var isEditing: Bool { editMode.isEditing }
 

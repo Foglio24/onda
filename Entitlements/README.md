@@ -11,7 +11,9 @@ app and its widgets need, so the signing tools can grant it:
 
 TestFlight's build (`testflight.yml`) is signed by Apple instead, with the same two files
 (`Tools/TestFlight/prepare.sh`): there the group is `group.com.onda.player` itself, registered on the
-owner's developer account.
+owner's developer account. It also gets `SeaglassTestFlight.entitlements`, what only Apple's signature can grant: CarPlay, and
+Siri for the car's "Ask Siri" row (SiriKit). Both must be on for `com.onda.player` in the developer account's Identifiers.
+Siri's shortcuts (`SiriShortcuts.swift`) need no entitlement and work in every version.
 
 The Mac app is signed by `Tools/MacSigning` with `SeaglassMac.entitlements`: what it uses (the microphone
 for recognizing songs, the approximate position for the concerts, the Photos for the monthly recap), which

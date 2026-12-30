@@ -61,7 +61,9 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - Download songs, albums and playlists for offline listening and check storage usage in settings.
 - Play your own songs: choose a folder on the device (Files, iCloud Drive, a USB drive) and its MP3, M4A, FLAC, WAV and AIFF files play where they are, with the queue, playlists, AutoMix (beta) and karaoke. Or copy them into **Files › On My iPhone › Seaglass › Musica**, which needs no permission, or add single files from the library page.
 - Import playlists from Spotify, Apple Music and YouTube links. If a song cannot be matched, review the import report and choose a suggested alternative.
-- A public Spotify playlist imported from its link is read whole, also over 100 songs, and stays in sync on its own while Seaglass is open: what you add on Spotify arrives here. On Android and Windows a link gives the first 100 songs, once: for longer playlists sign in to Spotify, or import a JSON or CSV file.
+- A Spotify playlist stays in sync on its own after the import, while Seaglass is open: what you add on Spotify arrives here. From its link a public one is read whole, also over 100 songs, on iPhone, iPad and Mac; on Android and Windows a link gives the first 100 songs, and the longer ones are kept in sync once you sign in to Spotify.
+- **Paste a link to one song** from Spotify, Apple Music or YouTube in the search, and Seaglass finds it.
+- **Export a playlist or the whole library to a file**, and import it again with the very same songs, on any of Seaglass's apps.
 - Import the playlists of your own YouTube account, your liked videos too: link it on your Seaglass account's page, then choose them in **Library → Import from your YouTube account**. Seaglass reads them through YouTube's official API and never changes your YouTube account; imported again, a playlist gets only its new songs.
 - Discover radio stations and personalised mixes; connect Last.fm or ListenBrainz for scrobbling.
 - **Listen together**: open a room and send its link, and everyone in it hears the same song at the same moment, on iPhone, iPad, Mac, Android and Windows together. The queue is one for everyone, and says who added each song. Invite with a link or a QR code, or let Seaglass find the rooms open next to you over Bluetooth (off until you turn it on); joining, choose whether the music plays on your device too. No account is needed, and the room keeps nothing once it closes.
@@ -206,6 +208,7 @@ Podcasts are coming next.
 - **Google Cast**: the music on a Chromecast, a television or a speaker of your home, with the phone (or the computer) as the remote. Songs follow one another plainly there, without AutoMix or the equaliser, and your own files stay on the device.
 - **Playlists from Spotify, Apple Music and YouTube**: from a link, from your Spotify or YouTube account, or from a file for the longest ones.
 - The **Seaglass account** keeps favourites, playlists and history the same as on your iPhone, iPad and Mac; **Last.fm** or **ListenBrainz** scrobbling.
+- The song, its cover and its buttons in **Windows' own media panel**, beside the volume.
 - The music goes on in the notification area with the window closed; the keyboard's media keys control it.
 
 1. Open the [Windows releases](https://github.com/Foglio24/onda/releases?q=windows-v&expanded=true) and download `Seaglass-Setup.exe` from the newest one.

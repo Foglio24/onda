@@ -54,3 +54,6 @@ asked, which is what the app must stay (<https://developer.apple.com/carplay/> â
 
 Since 1.55.4 the tabs are Home, Recents, Browse and Library: still lists and grids of pictures to choose what to play from, with
 the same templates, no video, no lyrics and nothing to type.
+
+Since 1.55.5 the Home tab has the system's "Ask Siri" row (`CPAssistantCellConfiguration`, `INPlayMediaIntent`), and Siri can be
+asked to play music, a playlist, the favorites or the radio, and to identify a song (App Shortcuts). Siri must be on for the App ID.
