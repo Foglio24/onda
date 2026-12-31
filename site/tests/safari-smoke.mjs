@@ -193,11 +193,11 @@ async function launchMac() {
 async function launchSimulator() {
   const { stdout } = await execute("xcrun", ["simctl", "list", "devices", "available", "-j"]);
   const runtime = Object.entries(JSON.parse(stdout).devices)
-    .filter(([name]) => name.includes(".iOS-")).sort(([left], [right]) => right.localeCompare(left, undefined, { numeric: true }))[0];
+    .filter(([name]) => name.includes("." + (process.env.ONDA_IOS_RUNTIME || "iOS-"))).sort(([left], [right]) => right.localeCompare(left, undefined, { numeric: true }))[0];
   const wanted = mode === "iphone" ? "iPhone" : "iPad";
   device = runtime?.[1].find(item => item.name.startsWith(wanted) && item.name.includes("Pro"))
     || runtime?.[1].find(item => item.name.startsWith(wanted));
-  assert(device, `No available ${wanted} Simulator`);
+  assert(device, `No available ${wanted} Simulator among ${Object.keys(JSON.parse(stdout).devices).join(", ")}`);
   engine = `Safari on ${device.name} (${runtime[0].split(".").at(-1)} Simulator)`;
   console.log("Booting:", engine);
   if (device.state !== "Booted") await execute("xcrun", ["simctl", "boot", device.udid]);
