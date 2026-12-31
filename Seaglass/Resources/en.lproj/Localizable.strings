@@ -1171,8 +1171,10 @@
 "Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "Drag a point to change this preset: changes are saved automatically.";
 "Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "Swipe left on a preset to rename or delete it.";
 "Il mio preset %lld" = "My preset %lld";
-"Nello stile Onda il colore è l'acquamarina." = "In the Wave style the colour is aquamarine.";
-"Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine, forme arrotondate e un mini player che galleggia." = "Wave has the same layout as Classic, with a look all its own: the colors of the sea (aquamarine, blue and violet), waves behind the pages, rounded shapes and a floating mini player.";
+"Il colore di Material You è il verde eucalipto." = "Material You uses eucalyptus green.";
+"Material You" = "Material You";
+"Material You usa superfici tonali e forme morbide, con una tavolozza verde eucalipto." = "Material You uses tonal surfaces, soft shapes and a eucalyptus-green palette.";
+"Automatica segue la modalità chiara o scura del dispositivo." = "Automatic follows the device’s light or dark mode.";
 "Aperitivo" = "Warm-up";
 "Pista" = "Dance floor";
 "Modalità serata" = "Party mode";

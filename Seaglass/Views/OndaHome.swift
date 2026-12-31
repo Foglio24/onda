@@ -1,67 +1,51 @@
 import SwiftUI
 
-// The pieces of Onda's Home: the day's first mix as a big card on the wave's colours, the other mixes
-// as round bubbles, the moods as capsules that wrap over as many lines as they need.
+// Home's tonal hero, compact mix cards, and wrapped category chips for Material You.
 
-/// The day's first mix, big: its name and artist on the aqua-blue-violet gradient, a wave of light
-/// across it, its covers fanned out on the right and a round play button.
 struct OndaMixHero: View {
     let mix: DailyMix
     let busy: Bool
     let action: () -> Void
 
-    private static let radius: CGFloat = 30
+    private static let radius = MaterialYou.extraLarge
 
     var body: some View {
         Button(action: action) {
             HStack(alignment: .center, spacing: 4) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Il tuo mix di oggi")
-                        .font(.caption.weight(.heavy))
-                        .tracking(1.1)
-                        .textCase(.uppercase)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(MaterialYou.onPrimaryContainer)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Text("Mix \(mix.number)")
-                        .font(.system(size: 34, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white)
+                        .font(.largeTitle.weight(.semibold))
+                        .foregroundStyle(MaterialYou.onPrimaryContainer)
                         .lineLimit(1)
                     Text("\(mix.artist) e simili")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.92))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(MaterialYou.onPrimaryContainer)
                         .lineLimit(2)
                     Spacer(minLength: 12)
                     ZStack {
-                        Circle().fill(OndaColors.ink)
+                        RoundedRectangle(cornerRadius: MaterialYou.medium).fill(MaterialYou.primary)
                         if busy {
-                            ProgressView().tint(.white)
+                            ProgressView().tint(MaterialYou.onPrimary)
                         } else {
                             Image(systemName: "play.fill")
                                 .font(.title2)
-                                .foregroundStyle(.white)
-                                .offset(x: 2)
+                                .foregroundStyle(MaterialYou.onPrimary)
+                                .offset(x: 1)
                         }
                     }
                     .frame(width: 54, height: 54)
-                    .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 fan
             }
             .padding(20)
             .frame(minHeight: 206)
-            .background {
-                ZStack {
-                    OndaColors.diagonal
-                    // A wave of light rising from the bottom.
-                    OndaWave(depth: 0.6, swell: 0.12, phase: 0.2)
-                        .fill(.white.opacity(0.13))
-                        .rotationEffect(.degrees(180))
-                }
-            }
-            .clipShape(.rect(cornerRadius: Self.radius, style: .continuous))
-            .shadow(color: OndaColors.blue.opacity(0.35), radius: 18, y: 10)
+            .background(MaterialYou.primaryContainer, in: .rect(cornerRadius: Self.radius))
             .contentShape(.rect(cornerRadius: Self.radius))
         }
         .buttonStyle(.plain)
@@ -79,8 +63,7 @@ struct OndaMixHero: View {
             ForEach(Array(covers.enumerated()), id: \.offset) { index, track in
                 let place = CGFloat(index) - middle
                 ArtworkView(track: track, size: 88, cornerRadius: 18)
-                    .shadow(color: .black.opacity(0.3), radius: 8, y: 5)
-                    .rotationEffect(.degrees(Double(place) * 13))
+                    .rotationEffect(.degrees(Double(place) * 8))
                     .offset(x: place * 28, y: abs(place) * 10)
                     .zIndex(place == 0 ? 1 : 0)
             }
@@ -90,8 +73,7 @@ struct OndaMixHero: View {
     }
 }
 
-/// One of the other daily mixes: its covers in a circle inside a ring of the wave's colours, its
-/// number and artist under it.
+/// One of the other daily mixes, with a square cover and its artist beneath it.
 struct OndaMixBubble: View {
     let mix: DailyMix
     let busy: Bool
@@ -99,13 +81,8 @@ struct OndaMixBubble: View {
     var body: some View {
         VStack(spacing: 8) {
             PlaylistArtwork(playlist: Playlist(id: UUID(), name: mix.artist, tracks: mix.covers, createdAt: .distantPast),
-                            size: 88, cornerRadius: 44)
-                .clipShape(.circle)
-                .padding(5)
-                .overlay {
-                    Circle().strokeBorder(AngularGradient(colors: OndaColors.wave + [OndaColors.aqua], center: .center),
-                                          lineWidth: 3)
-                }
+                            size: 92, cornerRadius: MaterialYou.medium)
+                .padding(4)
                 .overlay {
                     if busy {
                         ProgressView()
@@ -123,8 +100,10 @@ struct OndaMixBubble: View {
                 .foregroundStyle(ClassicPalette.secondaryText)
                 .lineLimit(1)
         }
-        .frame(width: 104)
-        .contentShape(.rect)
+        .padding(.vertical, 6)
+        .frame(width: 112)
+        .background(MaterialYou.surfaceLow, in: .rect(cornerRadius: MaterialYou.large))
+        .contentShape(.rect(cornerRadius: MaterialYou.large))
     }
 }
 
@@ -138,14 +117,13 @@ struct OndaMoodChip: View {
     var body: some View {
         HStack(spacing: 8) {
             ZStack {
-                Circle().fill(LinearGradient(colors: [tint, tint.mix(with: OndaColors.violet, by: 0.4)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                Circle().fill(MaterialYou.harmonized(MaterialYou.secondaryContainer, with: tint))
                 if busy {
-                    ProgressView().controlSize(.mini).tint(.white)
+                    ProgressView().controlSize(.mini).tint(MaterialYou.onSecondaryContainer)
                 } else {
                     Image(systemName: symbol)
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(MaterialYou.onSecondaryContainer)
                 }
             }
             .frame(width: 30, height: 30)
@@ -157,7 +135,8 @@ struct OndaMoodChip: View {
         .padding(.leading, 5)
         .padding(.trailing, 16)
         .padding(.vertical, 5)
-        .background(ClassicPalette.surface, in: .capsule)
+        .background(MaterialYou.surfaceContainer, in: .capsule)
+        .overlay { Capsule().strokeBorder(MaterialYou.outlineVariant, lineWidth: 1) }
         .contentShape(.capsule)
     }
 }

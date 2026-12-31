@@ -546,7 +546,7 @@ struct HomeView: View {
         // Onda's heart is the violet of its wave.
         case .liked: SymbolArtwork(symbol: "heart.fill",
                                    tint: style == .classic ? Color(red: 0.45, green: 0.20, blue: 0.85)
-                                       : style == .onda ? OndaColors.violet : .pink, large: large)
+                                       : style == .onda ? MaterialYou.tertiary : .pink, large: large)
         case .downloads: SymbolArtwork(symbol: large ? "arrow.down" : "arrow.down.circle.fill", tint: .blue, large: large)
         case .playlist(let playlist): PlaylistArtwork(playlist: playlist, cornerRadius: 0)
         }

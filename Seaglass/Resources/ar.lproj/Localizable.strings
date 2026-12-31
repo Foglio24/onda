@@ -1092,8 +1092,10 @@
 "Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "اسحب نقطة لتعديل هذا الإعداد المسبق: تُحفظ التغييرات تلقائيًا.";
 "Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "اسحب إعدادًا مسبقًا إلى اليسار لإعادة تسميته أو حذفه.";
 "Il mio preset %lld" = "إعدادي المسبق %lld";
-"Nello stile Onda il colore è l'acquamarina." = "في نمط موجة يكون اللون أزرق مخضرًا.";
-"Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine, forme arrotondate e un mini player che galleggia." = "لنمط موجة تخطيط الكلاسيكي نفسه، لكن بمظهر خاص به: ألوان البحر (الزبرجدي والأزرق والبنفسجي)، وموجات خلف الصفحات، وأشكال مستديرة، ومشغّل مصغّر عائم.";
+"Il colore di Material You è il verde eucalipto." = "يستخدم Material You أخضر الأوكالبتوس.";
+"Material You" = "Material You";
+"Material You usa superfici tonali e forme morbide, con una tavolozza verde eucalipto." = "يستخدم Material You أسطحًا متدرجة الألوان وأشكالًا ناعمة ولوحة بأخضر الأوكالبتوس.";
+"Automatica segue la modalità chiara o scura del dispositivo." = "يتبع الوضع التلقائي إعداد الوضع الفاتح أو الداكن في الجهاز.";
 "Aperitivo" = "الإحماء";
 "Pista" = "حلبة الرقص";
 "Modalità serata" = "وضع السهرة";

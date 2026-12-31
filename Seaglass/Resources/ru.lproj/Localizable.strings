@@ -1092,8 +1092,10 @@
 "Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "Перетащите точку, чтобы изменить этот пресет: изменения сохраняются автоматически.";
 "Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "Смахните пресет влево, чтобы переименовать или удалить его.";
 "Il mio preset %lld" = "Мой пресет %lld";
-"Nello stile Onda il colore è l'acquamarina." = "В стиле «Волна» цвет — аквамариновый.";
-"Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine, forme arrotondate e un mini player che galleggia." = "«Волна» устроена так же, как «Классический», но выглядит по-своему: цвета моря (аквамарин, синий и фиолетовый), волны за страницами, скруглённые формы и парящий мини-плеер.";
+"Il colore di Material You è il verde eucalipto." = "Material You использует эвкалиптовый зелёный цвет.";
+"Material You" = "Material You";
+"Material You usa superfici tonali e forme morbide, con una tavolozza verde eucalipto." = "Material You сочетает тональные поверхности, мягкие формы и эвкалиптово-зелёную палитру.";
+"Automatica segue la modalità chiara o scura del dispositivo." = "Автоматический режим следует светлой или тёмной теме устройства.";
 "Aperitivo" = "Разогрев";
 "Pista" = "Танцпол";
 "Modalità serata" = "Режим вечеринки";

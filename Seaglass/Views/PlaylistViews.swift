@@ -178,7 +178,7 @@ struct PlaylistDetailView: View {
                 ContentUnavailableView("Playlist eliminata", systemImage: "music.note.list")
             }
         }
-        .tint(style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color)
+        .tint(style == .onda ? MaterialYou.primary : (style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color))
         .background { CoverPageBackdrop(urls: library.playlist(playlistID)?.pageCoverURLs ?? [], scroll: scroll, tone: $tone) }
         // Onda's page never showed its name in the bar.
         .modifier(CoverPageTitle(title: style == .onda ? "" : library.playlist(playlistID)?.name ?? "", scroll: scroll))

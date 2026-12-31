@@ -1092,8 +1092,10 @@
 "Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "拖动一个点来修改此预设：更改会自动存储。";
 "Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "在预设上向左轻扫，即可重新命名或删除。";
 "Il mio preset %lld" = "我的预设 %lld";
-"Nello stile Onda il colore è l'acquamarina." = "在波浪风格中，主色为海蓝色。";
-"Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine, forme arrotondate e un mini player che galleggia." = "波浪与经典布局相同，但有自己的外观：大海的颜色（海蓝、蓝色和紫色）、页面背后的波浪、圆润的形状和悬浮的迷你播放器。";
+"Il colore di Material You è il verde eucalipto." = "Material You 使用桉叶绿。";
+"Material You" = "Material You";
+"Material You usa superfici tonali e forme morbide, con una tavolozza verde eucalipto." = "Material You 采用层次分明的色调、柔和的造型和桉叶绿配色。";
+"Automatica segue la modalità chiara o scura del dispositivo." = "自动模式会跟随设备的浅色或深色设置。";
 "Aperitivo" = "暖场";
 "Pista" = "舞池";
 "Modalità serata" = "派对模式";

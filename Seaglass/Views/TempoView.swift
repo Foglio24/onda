@@ -246,8 +246,7 @@ struct TempoView: View {
             if let bpm {
                 Text(verbatim: (bpm * (1 + player.songTempo)).formatted(.number.precision(.fractionLength(1))))
                     .font(.system(size: 44, weight: .semibold).monospacedDigit())
-                    // Onda writes the tempo in the wave's colours.
-                    .foregroundStyle(onda ? AnyShapeStyle(OndaColors.linear) : AnyShapeStyle(Color.primary))
+                    .foregroundStyle(onda ? AnyShapeStyle(MaterialYou.primary) : AnyShapeStyle(Color.primary))
                     .contentTransition(.numericText())
             } else if player.measuringBPM == player.current?.id {
                 // The song's BPM on its way (its analysis).
@@ -287,7 +286,7 @@ struct TempoView: View {
 private struct TempoFader: View {
     let value: Double
     let limit: Double
-    /// Onda's fader: the travel lit in the wave's colours from 0 to the handle, the handle on them.
+    /// Fill the travel from zero to the handle in Material You.
     var onda = false
     let onChange: (Double) -> Void
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
@@ -310,23 +309,23 @@ private struct TempoFader: View {
                         .position(x: width / 2, y: top + travel * CGFloat(notch) / 8)
                 }
                 Capsule()
-                    .fill(Color.black.opacity(onda ? 0.35 : 0.55))
+                    .fill(onda ? MaterialYou.outlineVariant : Color.black.opacity(0.55))
                     .frame(width: 7, height: travel + 6)
                     .position(x: width / 2, y: geometry.size.height / 2)
                 if onda {
                     // From 0, in the middle, to the handle.
                     let middle = geometry.size.height / 2
                     Capsule()
-                        .fill(OndaColors.diagonal)
+                        .fill(MaterialYou.primary)
                         .frame(width: 7, height: max(7, abs(position - middle) + 7))
                         .position(x: width / 2, y: (position + middle) / 2)
                 }
                 Capsule()
-                    .fill(onda ? AnyShapeStyle(OndaColors.diagonal) : AnyShapeStyle(Color.white.opacity(0.92)))
+                    .fill(onda ? AnyShapeStyle(MaterialYou.primaryContainer) : AnyShapeStyle(Color.white.opacity(0.92)))
                     .overlay {
-                        Capsule().fill(onda ? Color.white : accent.color).frame(width: 14, height: 4)
+                        Capsule().fill(onda ? MaterialYou.onPrimaryContainer : accent.color).frame(width: 14, height: 4)
                     }
-                    .shadow(color: onda ? OndaColors.blue.opacity(0.45) : .black.opacity(0.35), radius: onda ? 8 : 4, y: onda ? 3 : 2)
+                    .shadow(color: .black.opacity(onda ? 0 : 0.35), radius: 4, y: 2)
                     .frame(width: width * 0.72, height: handleHeight)
                     .position(x: width / 2, y: position)
             }

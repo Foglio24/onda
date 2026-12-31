@@ -26,8 +26,7 @@ struct SingControl: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Capsule().fill(Color.white.opacity(0.14))
-            // The voice that's left, from the bottom: white, or in Onda the wave's colours rising.
+            Capsule().fill(onda ? MaterialYou.surfaceHigh : Color.white.opacity(0.14))
             Capsule()
                 .fill(voiceFill)
                 .frame(height: max(Self.width, Self.height * level))
@@ -69,21 +68,21 @@ struct SingControl: View {
     private var onda: Bool { style == .onda }
 
     private var voiceFill: AnyShapeStyle {
-        if onda, player.karaokeMode != .off {
-            return AnyShapeStyle(LinearGradient(colors: OndaColors.wave, startPoint: .bottom, endPoint: .top))
+        if onda {
+            return AnyShapeStyle(player.karaokeMode == .off ? MaterialYou.surfaceHigh : MaterialYou.primary)
         }
         return AnyShapeStyle(Color.white.opacity(player.karaokeMode == .off ? 0.35 : 0.9))
     }
 
-    /// The symbol's colour over the fill: dark on white, white on Onda's colours.
     private var iconColor: Color {
-        player.karaokeMode == .off || onda ? .white : Color.black.opacity(0.75)
+        if onda { return player.karaokeMode == .off ? MaterialYou.onSurfaceVariant : MaterialYou.onPrimary }
+        return player.karaokeMode == .off ? .white : Color.black.opacity(0.75)
     }
 
     @ViewBuilder private var icon: some View {
         switch player.karaokeStatus {
         case .preparing:
-            ProgressView().controlSize(.small).tint(player.karaokeMode == .off || onda ? .white : .black)
+            ProgressView().controlSize(.small).tint(iconColor)
         case .failed:
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         case .ready, .idle:
@@ -144,10 +143,9 @@ struct KaraokePreparingCard: View {
     @EnvironmentObject private var player: PlayerController
     @Environment(\.interfaceStyle) private var style
 
-    /// The waves' colours: Seaglass's pink and violet, or Onda's wave.
-    private var colors: [Color] { style == .onda ? OndaColors.wave : [.pink, .purple] }
+    private var colors: [Color] { style == .onda ? [MaterialYou.primary, MaterialYou.tertiary] : [.pink, .purple] }
     /// The ring's colours, round its circle (the first again at the end, so it closes without a seam).
-    private var ringColors: [Color] { style == .onda ? OndaColors.wave + [OndaColors.aqua] : [.pink, .purple, .orange, .pink] }
+    private var ringColors: [Color] { style == .onda ? [MaterialYou.primary, MaterialYou.tertiary, MaterialYou.primary] : [.pink, .purple, .orange, .pink] }
 
     var body: some View {
         Group {
@@ -201,8 +199,9 @@ struct KaraokePreparingCard: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background {
-            // Onda's floating card: its pebble, very round, with its own soft shadow.
-            if style == .onda { OndaPebble(shape: RoundedRectangle(cornerRadius: 26, style: .continuous)) }
+            if style == .onda {
+                RoundedRectangle(cornerRadius: MaterialYou.large).fill(MaterialYou.surfaceHigh)
+            }
         }
         .modifier(SeaglassCardSurface(on: style != .onda))
         .padding(.horizontal, 16)

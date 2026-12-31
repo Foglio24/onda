@@ -27,9 +27,11 @@ struct NowPlayingView: View {
     /// The app's light or dark mode (the player sets its own for what's inside it).
     @Environment(\.colorScheme) private var appScheme
 
-    /// The classic style in the light mode: the player is light too, the cover's colour fading to white.
-    /// Not for Onda's lyrics, which sit on its deep sea whatever the mode (see `background`).
-    private var lightPlayer: Bool { style.isFlat && appScheme == .light && !(style == .onda && panel == .lyrics) }
+    private var lightPlayer: Bool { style.isFlat && appScheme == .light }
+    private var playerText: Color {
+        if style == .onda { return MaterialYou.onSurface }
+        return lightPlayer ? .black : .white
+    }
 
     private enum Panel { case artwork, lyrics, queue }
 
@@ -79,10 +81,8 @@ struct NowPlayingView: View {
             KaraokePreparingCard()
                 .padding(.top, 52)
         }
-        .foregroundStyle(lightPlayer ? Color.black : Color.white)
+        .foregroundStyle(playerText)
         .background { background }
-        // Dark on the cover's colours; in the classic style's light mode, light (the text and the
-        // controls follow it: they are drawn in the primary colour).
         .environment(\.colorScheme, lightPlayer ? .light : .dark)
         .environment(\.playerCovered, isCovered)
         .animation(.smooth(duration: 0.35), value: panel)
@@ -387,7 +387,6 @@ struct NowPlayingView: View {
                     .font(.caption)
                     .foregroundStyle(Color.primary.opacity(0.75))
                     .lineLimit(1)
-                if style == .onda { OndaTitleWave(width: 22).padding(.top, 2) }
             }
             Spacer(minLength: 8)
             // As wide as the chevron, so the two lines stay centred.
@@ -405,7 +404,6 @@ struct NowPlayingView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Prossimi brani")
                             .font(style == .onda ? .headline.weight(.heavy) : .headline.weight(.bold))
-                        if style == .onda { OndaTitleWave(width: 26) }
                     }
                     Spacer(minLength: 8)
                     Button { openClassicQueue() } label: {
@@ -547,38 +545,26 @@ struct NowPlayingView: View {
     // MARK: Pieces
 
     @ViewBuilder private var background: some View {
-        if style.isFlat {
-            // From the cover's colour at the top down, with nothing blurred behind.
+        if style == .onda {
+            MaterialYou.harmonized(panel == .lyrics ? MaterialYou.surfaceContainer : MaterialYou.surface,
+                                   with: player.artworkColor)
+                .ignoresSafeArea()
+                .animation(.easeInOut(duration: 0.8), value: player.artworkColor)
+        } else if style.isFlat {
             ZStack {
                 ClassicPalette.background
-                if panel == .lyrics, style == .onda {
-                    // Onda's deep sea, tinted by the cover from the top: the line being sung, in the
-                    // wave's colours, reads on it whatever the cover's colour.
-                    LinearGradient(colors: [player.artworkColor.mix(with: OndaColors.ink, by: 0.45),
-                                            player.artworkColor.mix(with: OndaColors.ink, by: 0.82), OndaColors.ink],
-                                   startPoint: .top, endPoint: .bottom)
-                } else if panel == .lyrics {
-                    // The lyrics sit on the cover's colour itself.
+                if panel == .lyrics {
                     player.artworkColor.mix(with: .black, by: 0.2)
                 } else if lightPlayer {
                     LinearGradient(colors: [player.artworkColor.mix(with: .white, by: 0.5),
-                                            player.artworkColor.mix(with: .white, by: style == .onda ? 0.85 : 0.72),
-                                            style == .onda ? Color.white : player.artworkColor.mix(with: .white, by: 0.88)],
-                                   startPoint: .top, endPoint: .bottom)
-                } else if style == .classic {
-                    // The cover's colour all the way down, darker and darker.
-                    LinearGradient(colors: [player.artworkColor.mix(with: .black, by: 0.12), player.artworkColor.mix(with: .black, by: 0.5),
-                                            player.artworkColor.mix(with: .black, by: 0.8)],
+                                            player.artworkColor.mix(with: .white, by: 0.72),
+                                            player.artworkColor.mix(with: .white, by: 0.88)],
                                    startPoint: .top, endPoint: .bottom)
                 } else {
-                    LinearGradient(colors: [player.artworkColor.mix(with: .black, by: 0.15), player.artworkColor.mix(with: .black, by: 0.6),
-                                            ClassicPalette.background],
+                    LinearGradient(colors: [player.artworkColor.mix(with: .black, by: 0.12),
+                                            player.artworkColor.mix(with: .black, by: 0.5),
+                                            player.artworkColor.mix(with: .black, by: 0.8)],
                                    startPoint: .top, endPoint: .bottom)
-                }
-                if style == .onda {
-                    // Behind the lyrics too, a little fainter, so the lines read over them.
-                    OndaPlayerWaves(tint: player.artworkColor)
-                        .opacity(panel == .lyrics ? 0.75 : 1)
                 }
             }
             .ignoresSafeArea()
@@ -714,7 +700,6 @@ struct NowPlayingView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Anteprima del testo")
                         .font(style == .onda ? .headline.weight(.heavy) : .headline.weight(.bold))
-                    if style == .onda { OndaTitleWave(width: 26) }
                 }
                 Spacer(minLength: 8)
                 Button {
@@ -728,7 +713,9 @@ struct NowPlayingView: View {
                     Image(systemName: "translate")
                         .font(.body.weight(.semibold))
                         .frame(width: 40, height: 40).contentShape(.rect)
-                        .background(Color.black.opacity(translateLyrics ? 0.45 : 0.22), in: .circle)
+                        .background(style == .onda
+                                    ? (translateLyrics ? MaterialYou.primaryContainer : MaterialYou.surfaceHigh)
+                                    : Color.black.opacity(translateLyrics ? 0.45 : 0.22), in: .circle)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(translateLyrics ? "Nascondi traduzione" : "Mostra traduzione")
@@ -737,40 +724,21 @@ struct NowPlayingView: View {
             ClassicLyricsPeek(lyrics: LaunchScene.playerPreviewLyrics.map { .synced($0) } ?? lyrics,
                               translates: translateLyrics && account.unlocks(.lyricsTranslation))
             Button { withAnimation { panel = .lyrics } } label: {
-                // Onda: white on the wave's gradient, as its play buttons.
                 Text("Mostra testo")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(style == .onda ? Color.white : Color.black)
+                    .foregroundStyle(style == .onda ? MaterialYou.onPrimary : Color.black)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 9)
-                    .background {
-                        if style == .onda {
-                            Capsule().fill(OndaColors.linear)
-                        } else {
-                            Capsule().fill(.white)
-                        }
-                    }
+                    .background(style == .onda ? MaterialYou.primary : Color.white, in: .capsule)
             }
             .buttonStyle(.plain)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(style == .onda ? MaterialYou.onTertiaryContainer : Color.white)
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: style.cardRadius, style: .continuous)
-                .fill(player.artworkColor.mix(with: .white, by: 0.08))
-                .overlay {
-                    // Onda: a wave of its colours rising from the card's foot, faint behind the lines.
-                    if style == .onda {
-                        OndaWave(depth: 0.55, swell: 0.12, phase: 0.3)
-                            .fill(OndaColors.diagonal)
-                            .opacity(0.16)
-                            .rotationEffect(.degrees(180))
-                            .clipShape(.rect(cornerRadius: style.cardRadius, style: .continuous))
-                            .accessibilityHidden(true)
-                    }
-                }
-        }
+        .background(style == .onda ? MaterialYou.harmonized(MaterialYou.tertiaryContainer, with: player.artworkColor)
+                                   : player.artworkColor.mix(with: .white, by: 0.08),
+                    in: .rect(cornerRadius: style.cardRadius))
         .contentShape(.rect(cornerRadius: style.cardRadius))
         .onTapGesture { withAnimation { panel = .lyrics } }
     }
@@ -782,7 +750,6 @@ struct NowPlayingView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Coda")
                     .font(style == .onda ? .title.weight(.heavy) : .title.bold())
-                if style == .onda { OndaTitleWave() }
                 Text("In riproduzione: **\(player.source)**")
                     .font(.subheadline)
                     .foregroundStyle(Color.primary.opacity(0.75))
@@ -817,12 +784,10 @@ struct NowPlayingView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
         }
-        .foregroundStyle(lightPlayer ? Color.black : Color.white)
+        .foregroundStyle(playerText)
         .environment(\.colorScheme, lightPlayer ? .light : .dark)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        // No background of its own in Classico: half open, the system's sheet is Liquid Glass over the
-        // player; extended, it turns opaque. Onda's is its sea, with the waves at the top.
         .modifier(OndaSheetBackground(onda: style == .onda))
         .premiumPaywall($queuePaywall)
     }
@@ -847,26 +812,22 @@ struct NowPlayingView: View {
 
     private func classicQueueAction(_ title: LocalizedStringKey, symbol: String, on: Bool) -> some View {
         let onda = style == .onda
-        let radius: CGFloat = onda ? 24 : 10
+        let radius: CGFloat = onda ? MaterialYou.large : 10
+        let color = onda ? (on ? MaterialYou.onSecondaryContainer : MaterialYou.onSurfaceVariant)
+                         : (on ? ClassicPalette.accent : Color.primary)
+        let background = onda ? (on ? MaterialYou.secondaryContainer : MaterialYou.surfaceHigh)
+                              : Color.primary.opacity(0.08)
         return VStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.title2)
-                .foregroundStyle(on ? (onda ? AnyShapeStyle(OndaColors.linear) : AnyShapeStyle(ClassicPalette.accent)) : AnyShapeStyle(Color.primary))
             Text(title)
                 .font(.footnote.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .foregroundStyle(on && !onda ? ClassicPalette.accent : Color.primary)
         }
+        .foregroundStyle(color)
         .frame(width: 112, height: 72)
-        .background(Color.primary.opacity(0.08), in: .rect(cornerRadius: radius, style: .continuous))
-        .overlay {
-            // Onda: a thin border of its gradient while on.
-            if onda && on {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(OndaColors.linear, lineWidth: 1.5)
-            }
-        }
+        .background(background, in: .rect(cornerRadius: radius, style: .continuous))
         .contentShape(.rect(cornerRadius: radius))
     }
 
@@ -1136,7 +1097,7 @@ struct NowPlayingView: View {
             ZStack {
                 if player.isLoading {
                     ProgressView().controlSize(.large)
-                        .tint(style.isFlat && style != .onda ? Color(uiColor: .systemBackground) : .white)
+                        .tint(style == .onda ? MaterialYou.onPrimary : (style.isFlat ? Color(uiColor: .systemBackground) : .white))
                 } else {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 44))
@@ -1545,19 +1506,18 @@ struct PlayerScrubber<Note: View>: View {
                 let width = max(geometry.size.width, 1)
                 let fraction = min(max(shown / duration, 0), 1)
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(classic ? 0.3 : 0.25))
+                    Capsule().fill(onda ? MaterialYou.outlineVariant : Color.primary.opacity(classic ? 0.3 : 0.25))
                         .frame(height: onda ? (isScrubbing ? 8 : 4) : nil)
                     transitionMarkView(width: width, duration: duration, shown: shown)
                     if onda {
                         // Still while paused or dragged; the wave itself doesn't travel, so nothing
                         // redraws between the position's updates.
-                        OndaSquiggle(amplitude: waving && !isScrubbing ? 3.5 : 0, wavelength: 16)
-                            .stroke(OndaColors.linear, style: StrokeStyle(lineWidth: isScrubbing ? 6 : 4, lineCap: .round))
+                        MaterialPlaybackWave(amplitude: waving && !isScrubbing ? 3.5 : 0, wavelength: 16)
+                            .stroke(MaterialYou.primary, style: StrokeStyle(lineWidth: isScrubbing ? 6 : 4, lineCap: .round))
                             .frame(width: max(8, width * CGFloat(fraction)), height: 14)
                             .animation(.spring(response: 0.5, dampingFraction: 0.6), value: waving)
                         Circle()
-                            .fill(.white)
-                            .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
+                            .fill(MaterialYou.primary)
                             .frame(width: isScrubbing ? 20 : 14, height: isScrubbing ? 20 : 14)
                             .offset(x: max(0, width * CGFloat(fraction) - (isScrubbing ? 10 : 7)))
                     } else {
@@ -1746,9 +1706,8 @@ private struct ClassicLyricsPeek: View {
                                 .opacity(0.8)
                         }
                     }
-                    // On the cover's colour in both modes: sung lines white, the next ones dark (in
-                    // Onda a see-through white, as on its lyrics page).
-                    .foregroundStyle(sung ? Color.white : (style == .onda ? Color.white.opacity(0.45) : Color.black.opacity(0.8)))
+                    .foregroundStyle(style == .onda ? MaterialYou.onTertiaryContainer.opacity(sung ? 1 : 0.78)
+                                                    : (sung ? Color.white : Color.black.opacity(0.8)))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -1761,12 +1720,12 @@ private struct ClassicLyricsPeek: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .loading, .idle:
             ProgressView()
-                .tint(.white)
+                .tint(style == .onda ? MaterialYou.onTertiaryContainer : Color.white)
                 .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         case .unavailable:
             Text("Testo non disponibile")
                 .font(.body.weight(.semibold))
-                .foregroundStyle(Color.white.opacity(0.7))
+                .foregroundStyle(style == .onda ? MaterialYou.onTertiaryContainer : Color.white.opacity(0.7))
                 .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         }
     }
@@ -1818,15 +1777,13 @@ private struct PlayButtonLook: ViewModifier {
 
     func body(content: Content) -> some View {
         if onda {
-            // Onda: white on the wave's gradient, glowing a little in its blue.
             content
-                .foregroundStyle(.white)
-                .tint(.white)
-                .scaleEffect(0.78)
+                .foregroundStyle(MaterialYou.onPrimary)
+                .tint(MaterialYou.onPrimary)
+                .scaleEffect(0.86)
                 .background {
-                    Circle()
-                        .fill(OndaColors.diagonal)
-                        .shadow(color: OndaColors.blue.opacity(0.45), radius: 14, y: 6)
+                    RoundedRectangle(cornerRadius: MaterialYou.extraLarge)
+                        .fill(MaterialYou.primary)
                         .padding(2)
                 }
         } else if classic {
@@ -1872,8 +1829,7 @@ struct LikeButtonLook: ViewModifier {
     }
 }
 
-/// A button of the player that is on (the tempo changed, the karaoke on): a faint disc behind it, or
-/// in Onda a disc of the wave's colours with the symbol white, as the queue's buttons that are on.
+/// Active player controls share the same selection treatment as the queue actions.
 private struct PlayerButtonOn: ViewModifier {
     let on: Bool
     let onda: Bool
@@ -1881,21 +1837,21 @@ private struct PlayerButtonOn: ViewModifier {
     func body(content: Content) -> some View {
         if onda, on {
             content
-                .foregroundStyle(.white)
-                .background(OndaColors.diagonal, in: .circle)
+                .foregroundStyle(MaterialYou.onPrimaryContainer)
+                .background(MaterialYou.primaryContainer, in: .capsule)
         } else {
             content.background(Color.primary.opacity(on ? 0.2 : 0), in: .circle)
         }
     }
 }
 
-/// Onda's sheets over the player: its sea with the waves at the top, instead of the system's glass.
+/// The player sheets use a raised tonal surface in Material You.
 private struct OndaSheetBackground: ViewModifier {
     let onda: Bool
 
     func body(content: Content) -> some View {
         if onda {
-            content.presentationBackground { OndaBackdrop(base: ClassicPalette.background) }
+            content.presentationBackground(MaterialYou.surfaceContainer)
         } else {
             content
         }
@@ -1906,9 +1862,12 @@ private struct OndaSheetBackground: ViewModifier {
 private struct MacPlayerChrome<S: Shape>: ViewModifier {
     let classic: Bool
     let shape: S
+    @Environment(\.interfaceStyle) private var style
 
     func body(content: Content) -> some View {
-        if classic {
+        if style == .onda {
+            content.background(MaterialYou.surfaceHigh, in: shape)
+        } else if classic {
             content.background(Color.primary.opacity(0.12), in: shape)
         } else {
             content.modifier(PlayerGlass(shape: shape))

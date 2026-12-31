@@ -6,6 +6,7 @@ struct LyricsView: View {
     @EnvironmentObject private var player: PlayerController
     @ObservedObject private var chooser = LyricsChooser.shared
     @Environment(\.playerTextScale) private var textScale
+    @Environment(\.interfaceStyle) private var interfaceStyle
 
     var body: some View {
         if let lines = LaunchScene.playerPreviewLyrics {
@@ -19,7 +20,7 @@ struct LyricsView: View {
         switch chooser.lyrics(for: player.current, player.lyrics) {
         case .idle, .loading:
             ProgressView()
-                .tint(.white)
+                .tint(interfaceStyle == .onda ? MaterialYou.primary : .white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .synced(let lines):
             LyricsClock(lines: lines, textScale: textScale)
@@ -175,15 +176,14 @@ private struct SyncedLyrics: View, Equatable {
                 VStack(alignment: .leading, spacing: 26 * textScale) {
                     ForEach(lines) { line in
                         let active = line.id == currentID
-                        // The flat styles: sung lines white, the ones to come dimmer, all sharp and the
-                        // same size, as the common streaming apps. Classico dims them to dark; Onda to a
-                        // see-through white, in its rounded type.
                         let sung = currentID.map { line.id <= $0 } ?? false
                         let classic = interfaceStyle.isFlat
-                        let design: Font.Design = interfaceStyle == .classic ? .default : .rounded
-                        let upcoming = interfaceStyle == .onda ? Color.white.opacity(0.42) : Color.black.opacity(0.55)
-                        // Onda sings the current line in the wave's colours.
-                        let onda = interfaceStyle == .onda && active
+                        let material = interfaceStyle == .onda
+                        let design: Font.Design = classic ? .default : .rounded
+                        let upcoming = material ? MaterialYou.onSurfaceVariant : Color.black.opacity(0.55)
+                        let color = material ? (active ? MaterialYou.onPrimaryContainer : upcoming)
+                                             : (classic ? (sung ? Color.white : upcoming)
+                                                        : Color.white.opacity(active ? 1 : inactiveOpacity))
                         VStack(alignment: .leading, spacing: 6) {
                             Group {
                                 if active, !line.words.isEmpty {
@@ -193,21 +193,23 @@ private struct SyncedLyrics: View, Equatable {
                                 }
                             }
                                 .font(.system(size: size.points * textScale, weight: .bold, design: design))
-                                .foregroundStyle(onda ? AnyShapeStyle(OndaColors.linear)
-                                                 : classic ? AnyShapeStyle(sung ? Color.white : upcoming)
-                                                 : AnyShapeStyle(Color.white.opacity(active ? 1 : inactiveOpacity)))
+                                .foregroundStyle(color)
                             if let sounds = latin[line.id] {
-                                underline(sounds, onda: onda, classic: classic, sung: sung, upcoming: upcoming, active: active, design: design)
+                                underline(sounds, color: color, material: material, classic: classic, active: active, design: design)
                             }
                             if let translated = translations[line.id] {
-                                underline(translated, onda: onda, classic: classic, sung: sung, upcoming: upcoming, active: active, design: design)
+                                underline(translated, color: color, material: material, classic: classic, active: active, design: design)
                             }
                         }
                         .blur(radius: !classic && style == .focus && !active ? 0.8 : 0)
                         .scaleEffect(classic || style == .fade || active ? 1 : 0.94, anchor: .leading)
                         .shadow(color: Color.white.opacity(!classic && style == .glow && active ? 0.75 : 0),
                                 radius: !classic && style == .glow && active ? 14 : 0)
+                        .padding(.horizontal, material ? 14 : 0)
+                        .padding(.vertical, material ? 8 : 0)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(material && active ? MaterialYou.primaryContainer : Color.clear,
+                                    in: .rect(cornerRadius: MaterialYou.large))
                         .contentShape(.rect)
                         .onTapGesture { PlayerController.shared.seek(to: max(0, line.time)) }
                         .animation(.spring(duration: 0.5, bounce: 0.2), value: active)
@@ -263,12 +265,10 @@ private struct SyncedLyrics: View, Equatable {
     }
 
     /// A line's translation, or how it sounds, under it.
-    private func underline(_ text: String, onda: Bool, classic: Bool, sung: Bool, upcoming: Color, active: Bool, design: Font.Design) -> some View {
+    private func underline(_ text: String, color: Color, material: Bool, classic: Bool, active: Bool, design: Font.Design) -> some View {
         Text(verbatim: text)
             .font(.system(size: size.points * textScale * 0.6, weight: .semibold, design: design))
-            .foregroundStyle(onda ? AnyShapeStyle(LinearGradient(colors: OndaColors.wave.map { $0.opacity(0.85) }, startPoint: .leading, endPoint: .trailing))
-                             : classic ? AnyShapeStyle(sung ? Color.white.opacity(0.8) : upcoming.opacity(0.8))
-                             : AnyShapeStyle(Color.white.opacity(active ? 0.7 : inactiveOpacity * 0.8)))
+            .foregroundStyle(material ? color : (classic ? color.opacity(0.8) : Color.white.opacity(active ? 0.7 : inactiveOpacity * 0.8)))
     }
 
     // MARK: Translation
@@ -343,6 +343,7 @@ private struct SungWords: View {
 /// is on the other pages.
 struct LyricsTranslateButton: View {
     var inHeader = false
+    @Environment(\.interfaceStyle) private var interfaceStyle
     @AppStorage(Preferences.lyricsTranslate) private var translateSetting = false
     @ObservedObject private var account = AccountService.shared
     @State private var paywall: PremiumFeature?
@@ -367,7 +368,11 @@ struct LyricsTranslateButton: View {
                 Image(systemName: "translate")
                     .font(.footnote.weight(.semibold))
                     .frame(width: 36, height: 36)
-                    .background(Color.white.opacity(isOn ? 0.3 : 0.12), in: .circle)
+                    .foregroundStyle(interfaceStyle == .onda ? (isOn ? MaterialYou.onSecondaryContainer : MaterialYou.onSurfaceVariant)
+                                                             : Color.primary)
+                    .background(interfaceStyle == .onda
+                                ? (isOn ? MaterialYou.secondaryContainer : MaterialYou.surfaceHigh)
+                                : Color.white.opacity(isOn ? 0.3 : 0.12), in: .circle)
                     .contentShape(.circle)
             }
         }
