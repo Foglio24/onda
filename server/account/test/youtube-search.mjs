@@ -30,7 +30,10 @@ test("public catalogue search uses only the configured key and returns bounded m
         { id: { videoId: "invalid" }, snippet: item.snippet },
         { id: { videoId: "Synthetic02" }, snippet: { ...item.snippet, liveBroadcastContent: "live" } },
         { id: { videoId: "Synthetic03" }, snippet: { ...item.snippet, title: "" } },
-        { id: { videoId: "Synthetic04" }, snippet: { ...item.snippet, thumbnails: { medium: { url: "https://unknown.test/file" } } } },
+        { id: { videoId: "Synthetic04" }, snippet: {
+          ...item.snippet, title: "Writer&#39;s Notes &amp; Generated Tones", channelTitle: "Test &quot;Artist&quot;",
+          thumbnails: { medium: { url: "https://unknown.test/file" } },
+        } },
       ],
       nextPageToken: "next_2",
     });
@@ -44,7 +47,7 @@ test("public catalogue search uses only the configured key and returns bounded m
   assert.deepEqual(await result.json(), {
     tracks: [
       { videoId: "Synthetic01", title: "Generated Tones", artist: "Test Artist", thumbnail: item.snippet.thumbnails.medium.url },
-      { videoId: "Synthetic04", title: "Generated Tones", artist: "Test Artist", thumbnail: null },
+      { videoId: "Synthetic04", title: "Writer's Notes & Generated Tones", artist: 'Test "Artist"', thumbnail: null },
     ],
     next: "next_2",
   });

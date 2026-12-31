@@ -307,8 +307,8 @@ export async function youtubeSearch(url, env, accountId) {
     const snippet = item?.snippet;
     if (typeof videoId !== "string" || !videoIdPattern.test(videoId) || seen.has(videoId) ||
         ["live", "upcoming"].includes(snippet?.liveBroadcastContent)) continue;
-    const title = text(snippet?.title, 200);
-    const owner = text(snippet?.channelTitle, 120);
+    const title = searchText(snippet?.title, 200);
+    const owner = searchText(snippet?.channelTitle, 120);
     if (!title || !owner) continue;
     seen.add(videoId);
     tracks.push({ videoId, ...songName(title, owner), thumbnail: thumbnail(snippet.thumbnails) });
@@ -362,6 +362,19 @@ export async function youtubePlaylistItems(url, env, accountId, playlistId) {
 }
 
 // MARK: YouTube's answers, read defensively
+
+const searchEntities = { amp: "&", apos: "'", gt: ">", lt: "<", quot: '"' };
+
+/** Search snippets can contain HTML-escaped punctuation even in a JSON response. */
+function searchText(value, max) {
+  if (typeof value !== "string") return null;
+  const decoded = value.replace(/&(amp|apos|gt|lt|quot|#\d{1,7}|#x[0-9a-f]{1,6});/gi, (original, entity) => {
+    if (!entity.startsWith("#")) return searchEntities[entity.toLowerCase()];
+    const code = Number(entity.replace(/^#x/i, "0x").replace(/^#/, ""));
+    return code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : original;
+  });
+  return text(decoded, max);
+}
 
 /** A string from the response: trimmed, without control characters, at most `max` characters. */
 function text(value, max) {
