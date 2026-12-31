@@ -9,6 +9,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 
@@ -19,7 +20,20 @@ internal fun materialYouColors(dark: Boolean): ColorScheme {
     val configuration = LocalConfiguration.current
     return remember(context, configuration, dark) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            val scheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            val pairs = listOf(
+                scheme.onSurface to scheme.surface, scheme.onSurfaceVariant to scheme.surfaceContainerHigh,
+                scheme.onPrimary to scheme.primary, scheme.onPrimaryContainer to scheme.primaryContainer,
+                scheme.onSecondaryContainer to scheme.secondaryContainer,
+                scheme.onTertiaryContainer to scheme.tertiaryContainer,
+            )
+            val minimum = pairs.minOf { (foreground, background) ->
+                val luminances = listOf(foreground.luminance(), background.luminance())
+                (luminances.max() + 0.05f) / (luminances.min() + 0.05f)
+            }
+            check(minimum >= 4.5) { "Insufficient Material You text contrast: $minimum" }
+            android.util.Log.i("MaterialContrast", "dynamic mode=${if (dark) "dark" else "light"} minContrast=$minimum")
+            scheme
         } else {
             materialYouFallback(dark)
         }
