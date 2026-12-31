@@ -209,6 +209,8 @@ class Transitions(
     private var active: TransitionPlan? = null
     private var incomingId = ""
     private var outgoingId = ""
+    /** A room has already switched to the incoming song in a plain fade. Do not send it back on a later stall. */
+    private var roomFadeAdvanced = false
     private var glideFrom = 1f
     private var glideStarted = 0L
     private var switching = false
@@ -547,6 +549,7 @@ class Transitions(
         Log.i(TAG, "Taking over within ${player.currentPosition + (faderOffset * 1000).toLong() - main.currentPosition} ms")
         active = plan
         outgoingId = outgoing
+        roomFadeAdvanced = false
         val gain = gainOf(outgoing)
         // The mix has the songs' volumes in it; the song itself plays at its volume.
         val full = if (rendered != null) 1f else gain
@@ -742,13 +745,24 @@ class Transitions(
         phase = Phase.IDLE
     }
 
-    /** A room has one current song. Give it the file's position, not the muted player's loading position. */
+    /** A room has one current song. Give it the position that is heard, even while the main player loads. */
     internal fun roomPosition(): Pair<Int, Double>? {
-        if (phase != Phase.MIXING || crossing != null) return null
+        if (crossing != null || phase != Phase.MIXING && phase != Phase.FADING) return null
         val player = fader?.takeIf { it.isPlaying } ?: return null
-        val mix = lockedMix ?: return null
-        val mixTime = player.currentPosition / 1000.0
-        val incoming = mixTime >= mix.incomingAt
+        val hiddenTime = player.currentPosition / 1000.0
+        val incoming: Boolean
+        val position: Double
+        if (phase == Phase.MIXING) {
+            val mix = lockedMix ?: return null
+            incoming = hiddenTime >= mix.incomingAt
+            position = if (incoming) mix.incomingTime(hiddenTime) else mix.start + hiddenTime
+        } else {
+            // The outgoing song is still heard while the muted player loads the next one.
+            if (moved && main.isPlaying && volumes.main > 0) roomFadeAdvanced = true
+            if (roomFadeAdvanced) return null
+            incoming = false
+            position = hiddenTime
+        }
         val index = if (incoming) {
             if (moved) main.currentMediaItemIndex else main.nextMediaItemIndex
         } else {
@@ -756,7 +770,7 @@ class Transitions(
         }
         val videoId = if (incoming) lockedNext else outgoingId
         if (index !in 0 until main.mediaItemCount || main.getMediaItemAt(index).mediaId != videoId) return null
-        return index to if (incoming) mix.incomingTime(mixTime) else mix.start + mixTime
+        return index to position
     }
 
     /** Room authority changed. A plan prepared for the previous authority cannot take over later. */
