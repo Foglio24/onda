@@ -5719,8 +5719,11 @@ extension PlayerController: RoomOutput {
 
     func roomLook() -> RoomPlayback {
         let place = pendingStartTime ?? takenOver?.at
-        let isPlayable = onEngine || player.currentItem?.status == .readyToPlay
-        let time = !hasSound ? progress.currentTime : onEngine ? engine?.time ?? 0 : player.currentTime().seconds - itemOffset
+        let engineTime = onEngine ? engine?.currentSongTime : nil
+        let isPlayable = onEngine ? engineTime != nil : player.currentItem?.status == .readyToPlay
+        // The engine reports the new track shortly after the audio takes it. Keep the last reading
+        // for the outgoing track until the engine can give us the new index and position together.
+        let time = !hasSound ? progress.currentTime : onEngine ? engineTime ?? progress.currentTime : player.currentTime().seconds - itemOffset
         return RoomPlayback(tracks: queue, revision: roomRevision, index: index,
                             position: max(0, place ?? (time.isFinite ? time : 0)), playing: playWhenReady,
                             ready: hasSound && isPlayable && !isLoading && place == nil && (isSounding || !playWhenReady),

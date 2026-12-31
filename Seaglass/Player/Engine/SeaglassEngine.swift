@@ -353,14 +353,17 @@ final class SeaglassEngine {
     }
 
     /// The song's own time, as it is heard now.
-    var time: Double {
+    var time: Double { currentSongTime ?? 0 }
+
+    /// There is no position for the published song once the audio has reached the next one.
+    var currentSongTime: Double? {
         settle()
         if let target = pending?.seek { return target }
-        guard let feed = feeds[currentID] else { return 0 }
+        guard let feed = feeds[currentID] else { return nil }
         // The audio thread takes a new feed with its next frames; until then this one is at its start.
         let frame = renderer.playingFeed == currentID ? feed.heard(latency: latencyFrames) : 0
-        guard let place = feed.place(at: frame) else { return 0 }
-        return place.song == turn ? place.time : 0
+        guard let place = feed.place(at: frame), place.song == turn else { return nil }
+        return place.time
     }
 
     /// The feed the audio thread went on to by itself (a change put ahead) is the current one.

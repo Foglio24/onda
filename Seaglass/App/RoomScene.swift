@@ -370,35 +370,43 @@ extension LaunchScene {
             print("room-scene: done")
             return
         }
-        defaults.set(AudioEngineKind.apple.rawValue, forKey: Preferences.audioEngine)
         defaults.set(true, forKey: Preferences.liveMix)
-        defaults.removeObject(forKey: Preferences.lastHandover)
         // A stored DJ tempo is suspended in a room and must not prevent the host from mixing.
         player.setSongTempo(0.08)
         player.chooseTransition(.autoMix)
-        room.forget()
-        room.appHolds = true
-        room.songs = [first, second]
-        together.join(DemoRoom.code, name: "Luca")
-        let hosting = await until(5) { together.inRoom && !together.follows && (together.room.info?.people.count ?? 0) > 1 }
-        expect(hosting, "the AutoMix host has connected guests")
-        if hosting {
-            player.play([first, second], source: "Host mix")
-            let playing = await until(10) { player.roomLook().ready && player.current?.videoId == first.videoId }
-            expect(playing, "the host's first song plays")
-            if playing {
-                player.seek(to: 40)
-                let mixed = await until(110) {
-                    let handover = defaults.string(forKey: Preferences.lastHandover) ?? ""
-                    let live = handover.contains(String(localized: "mix dal vivo")) && handover.contains("phase ")
-                    let rendered = handover.contains(String(localized: "mix preparato"))
-                    return room.told?.index == 1 && room.told?.playing == true && (live || rendered)
+        for engine in [AudioEngineKind.apple, .seaglass] {
+            defaults.set(engine.rawValue, forKey: Preferences.audioEngine)
+            defaults.removeObject(forKey: Preferences.lastHandover)
+            room.forget()
+            room.appHolds = true
+            room.songs = [first, second]
+            together.join(DemoRoom.code, name: "Luca")
+            let hosting = await until(5) { together.inRoom && !together.follows && (together.room.info?.people.count ?? 0) > 1 }
+            expect(hosting, "the AutoMix host has connected guests on \(engine.rawValue)")
+            if hosting {
+                player.play([first, second], source: "Host mix")
+                let playing = await until(10) { player.roomLook().ready && player.current?.videoId == first.videoId }
+                expect(playing, "the host's first song plays")
+                if playing {
+                    player.seek(to: 40)
+                    let sought = await until(5) { room.told?.index == 0 && (room.told?.position ?? 0) >= 39 }
+                    expect(sought, "the guests received the host's seek")
+                    var rewound = false
+                    let mixed = await until(110) {
+                        if let told = room.told, told.index == 0, told.position < 39 { rewound = true }
+                        let handover = defaults.string(forKey: Preferences.lastHandover) ?? ""
+                        let live = handover.contains(String(localized: "mix dal vivo")) && handover.contains("phase ")
+                        let rendered = handover.contains(String(localized: "mix preparato"))
+                        let engineMix = handover.contains(String(localized: "Motore Seaglass"))
+                        return room.told?.index == 1 && room.told?.playing == true && (live || rendered || engineMix)
+                    }
+                    expect(mixed, "AutoMix played on the host and the room was told the next song")
+                    expect(!rewound, "the room did not rewind the outgoing track during the mix")
                 }
-                expect(mixed, "AutoMix played on the host and the room was told the next song")
             }
+            together.leave()
+            player.pause()
         }
-        together.leave()
-        player.pause()
         player.setSongTempo(0)
 
         print(failed ? "room-scene: FAIL" : "room-scene: PASS")
