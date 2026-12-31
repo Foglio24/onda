@@ -1,0 +1,61 @@
+name: Apple Material You screenshots
+
+on:
+  push:
+    branches: [probe/apple-material-you]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-material-you-probe
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install fixture tools
+        run: |
+          brew install xcodegen
+          python3 -m venv "$RUNNER_TEMP/material-probe-python"
+          "$RUNNER_TEMP/material-probe-python/bin/python3" -m pip install Pillow==11.3.0
+      - uses: ./.github/actions/karaoke-model
+      - uses: ./.github/actions/beat-model
+      - name: Compile the iPhone app and check translations
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+          mkdir -p Support
+          xcodegen generate
+          xcodebuild -project Seaglass.xcodeproj -scheme Seaglass -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
+            -skipPackagePluginValidation -skipMacroValidation -quiet ARCHS=arm64 SEAGLASS_DISTRIBUTION=testflight \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_ENTITLEMENTS="$PWD/Entitlements/SeaglassTestFlight.entitlements" SWIFT_EMIT_LOC_STRINGS=YES build
+          python3 Tools/check_localization.py build-sim Seaglass/Resources/en.lproj/Localizable.strings \
+            build-sim/Build/Products/Debug-iphonesimulator/Seaglass.app
+      - name: Capture the iPhone interface using generated media
+        timeout-minutes: 10
+        run: |
+          bash Tools/Screenshots/run.sh build-sim/Build/Products/Debug-iphonesimulator/Seaglass.app material-iphone material-you
+      - name: Verify the new palette and rendered viewports
+        run: |
+          "$RUNNER_TEMP/material-probe-python/bin/python3" Tools/Screenshots/check-material-probe.py material-iphone
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Material-You-iPhone
+          path: material-iphone
+          retention-days: 7
+          if-no-files-found: warn

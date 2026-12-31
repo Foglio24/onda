@@ -252,6 +252,10 @@ enum LaunchScene {
         let value = parts.count > 1 ? parts[1] : ""
         let router = AppRouter.shared
         switch parts.first ?? "" {
+        case "material-home":
+            for track in previewTracks.reversed() { Library.shared.recordPlay(track) }
+            PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
+            select(.home)
         case "library", "storage":
             select(.library)
         case "profile":

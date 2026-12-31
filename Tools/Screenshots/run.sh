@@ -85,6 +85,23 @@ sys.exit(0 if max(seen) - min(seen) <= 24 else 1)
 PY
 }
 
+if [ "$kind" = "material-you" ]; then
+  set -e
+  for mode in light dark; do
+    # A new library for each appearance keeps the fixture playlist deterministic.
+    xcrun simctl uninstall "$device" com.onda.player
+    xcrun simctl install "$device" "$app"
+    shot "home-$mode" en 6 material-home -theme.style onda -theme.mode "$mode"
+    shot "library-$mode" en 5 library -theme.style onda -theme.mode "$mode"
+    shot "playlist-$mode" en 6 library-playlist -theme.style onda -theme.mode "$mode"
+    shot "settings-$mode" en 5 settings -theme.style onda -theme.mode "$mode"
+    shot "player-$mode" en 6 player-demo -theme.style onda -theme.mode "$mode"
+    shot "lyrics-$mode" en 6 player-demo -SeaglassPanel lyrics -theme.style onda -theme.mode "$mode"
+  done
+  xcrun simctl shutdown "$device" || true
+  exit 0
+fi
+
 # Focused smoke captures for the Seaglass browsing screens on each device size.
 if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
   set -e
