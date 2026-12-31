@@ -135,6 +135,7 @@ struct HomeView: View {
         let mixes = Recommendations.dailyMixes()
         let heroes = sizeClass == .regular ? 2 : 1
         return VStack(alignment: .leading, spacing: 28) {
+            savedPlaylists
             if !mixes.isEmpty { mixHeroes(Array(mixes.prefix(heroes)), margin: phoneMargin).browseAppear(0) }
             moodChips(margin: phoneMargin).browseAppear(1)
             coversRow
@@ -187,7 +188,7 @@ struct HomeView: View {
         }
     }
 
-    /// The song to carry on with, then favourites, the playlists in use and the downloads, as covers.
+    /// The song to carry on with, then favourites and downloads, as covers.
     @ViewBuilder private var coversRow: some View {
         let point = nowPlaying.isIdle ? player.resumePoint : nil
         let shortcuts = self.shortcuts
@@ -225,6 +226,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 26) {
             if homeFilter != .podcasts {
                 // Tutti and Musica share the music home; Podcast is its own page of followed shows.
+                savedPlaylists
                 let shortcuts = Array(self.shortcuts.prefix(8))
                 if !shortcuts.isEmpty {
                     tileGrid(shortcuts, columns: sizeClass == .regular ? 3 : 2, spacing: 8) { shortcutTile($0) }
@@ -304,6 +306,7 @@ struct HomeView: View {
                 classicPodcasts
             } else {
                 ondaWelcome
+                savedPlaylists
                 let mixes = Recommendations.dailyMixes()
                 if let first = mixes.first {
                     OndaMixHero(mix: first, busy: busyItem == first.id) { playMix(first) }
@@ -489,14 +492,64 @@ struct HomeView: View {
         }
     }
 
-    /// Favourites and the playlists opened most recently (see `PlaylistUsage`), then the downloads if
-    /// there is room: up to eight in the flat styles' grids, twelve in Seaglass's, whose row scrolls.
+    @ViewBuilder private var savedPlaylists: some View {
+        let playlists = library.playlists
+        let heading: LocalizedStringKey = "Le tue playlist"
+        if !playlists.isEmpty {
+            if Self.isMac {
+                MacShelf(title: heading, count: playlists.count, itemWidth: 180, margin: style.isFlat ? 16 : Self.macMargin) { index in
+                    let shortcut = HomeShortcut.playlist(playlists[index])
+                    shortcutLink(shortcut) {
+                        MacCoverCard(title: title(of: shortcut), subtitle: subtitle(of: shortcut), plays: false) {
+                            artwork(of: shortcut)
+                        }
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    if style.isFlat {
+                        ClassicSectionHeader(title: heading)
+                    } else {
+                        BrowseHeading(title: heading)
+                            .padding(.horizontal, phoneMargin)
+                    }
+                    ScrollView(.horizontal) {
+                        LazyHStack(alignment: .top, spacing: 14) {
+                            ForEach(playlists) { playlist in
+                                let shortcut = HomeShortcut.playlist(playlist)
+                                shortcutLink(shortcut) {
+                                    CoverCard(title: playlist.name, subtitle: subtitle(of: shortcut), size: 128) {
+                                        artwork(of: shortcut)
+                                            .overlay(alignment: .bottomTrailing) {
+                                                if style == .classic && isPlaying(shortcut) {
+                                                    Image(systemName: "waveform")
+                                                        .font(.footnote.weight(.bold))
+                                                        .foregroundStyle(Color.white)
+                                                        .padding(8)
+                                                        .background(Color.black.opacity(0.65), in: .circle)
+                                                        .symbolEffect(.variableColor.iterative, isActive: true)
+                                                        .padding(6)
+                                                        .accessibilityLabel(Text("In riproduzione"))
+                                                }
+                                            }
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.horizontal, phoneMargin)
+                    }
+                    .scrollIndicators(.hidden)
+                }
+            }
+        }
+    }
+
+    /// The other library destinations stay in Quick Access.
     private var shortcuts: [HomeShortcut] {
         var items: [HomeShortcut] = []
         if !library.liked.isEmpty { items.append(.liked) }
-        items += PlaylistUsage.sorted(library.playlists).map(HomeShortcut.playlist)
         if !library.downloads.isEmpty { items.append(.downloads) }
-        return Array(items.prefix(Self.isMac || !style.isFlat ? 12 : 8))
+        return items
     }
 
     /// A plain grid of tiles, in ordinary rows: they are few.
@@ -520,7 +573,7 @@ struct HomeView: View {
 
     private func shortcutTile(_ shortcut: HomeShortcut) -> some View {
         shortcutLink(shortcut) {
-            ShortcutTile(title: title(of: shortcut), busy: busyItem == shortcut.id, playing: isPlaying(shortcut)) {
+            ShortcutTile(title: title(of: shortcut), busy: busyItem == shortcut.id) {
                 artwork(of: shortcut)
             }
         }
@@ -702,6 +755,7 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 28) {
             macWelcome
                 .browseAppear(0)
+            savedPlaylists
             if !mixes.isEmpty { mixHeroes(Array(mixes.prefix(2)), margin: Self.macMargin).browseAppear(1) }
             moodChips(margin: Self.macMargin).browseAppear(1)
             if nowPlaying.isIdle, let point = player.resumePoint {
