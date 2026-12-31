@@ -499,11 +499,19 @@ private suspend fun handleLaunch(
             )
             Prefs.transition.set(SongTransition.AUTOMIX)
             Prefs.setAutoRadio(false)
+            Prefs.normalizeVolume.set(false)
             PlayerController.play(tracks, shuffle = false)
             withTimeoutOrNull(30_000) {
                 PlayerController.state.first { it.current?.id == ScreenshotAudio.firstMixId && it.isPlaying }
             } ?: return
-            delay(1_000)
+            ListenTogether.open("Synthetic host")
+            val room = withTimeoutOrNull(30_000) {
+                ListenTogether.state.first { state ->
+                    state.info?.let { info -> info.holds && info.people.any { it.here && it.id != info.me && it.listens } } == true
+                }
+            } ?: error("No listening guest joined the local test room")
+            android.util.Log.i("RoomProbe", "Host and a listening guest share room ${room.info?.code}")
+            delay(2_000)
             PlayerController.seek(((ScreenshotAudio.duration - 65) * 1000).toLong())
             app.openPlayer()
         }
