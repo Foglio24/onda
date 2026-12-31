@@ -3,7 +3,9 @@ package com.onda.seaglass.playback.automix
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.os.SystemClock
 import java.io.File
+import java.io.IOException
 import java.nio.ByteOrder
 
 /** Part of a song decoded to interleaved stereo samples (-1…1) at [rate], from [start] seconds of its time. */
@@ -14,6 +16,8 @@ class Pcm(val samples: FloatArray, val rate: Int, val start: Double) {
 
 /** Decodes part of an audio file (Opus in WebM, AAC in MP4) with the phone's own decoders. */
 internal object PcmDecoder {
+    private const val STALL_MS = 5_000L
+
     /**
      * Calls [sink] with each decoded frame from [from] seconds for [seconds]: its time, the frame's
      * samples as 16-bit values in [samples] at [offset] ([channels] of them) and the sample rate.
@@ -48,11 +52,13 @@ internal object PcmDecoder {
             var frame = ShortArray(0)
             var inputDone = false
             var outputDone = false
+            var lastProgress = SystemClock.elapsedRealtime()
             while (!outputDone) {
                 checkActive()
                 if (!inputDone) {
                     val index = codec.dequeueInputBuffer(10_000)
                     if (index >= 0) {
+                        lastProgress = SystemClock.elapsedRealtime()
                         val buffer = codec.getInputBuffer(index) ?: error("No input buffer")
                         val size = extractor.readSampleData(buffer, 0)
                         if (size < 0 || extractor.sampleTime > endUs + 500_000) {
@@ -67,6 +73,7 @@ internal object PcmDecoder {
                 val index = codec.dequeueOutputBuffer(info, 10_000)
                 when {
                     index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        lastProgress = SystemClock.elapsedRealtime()
                         val output = codec.outputFormat
                         rate = output.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                         channels = output.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
@@ -75,6 +82,7 @@ internal object PcmDecoder {
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
                         val buffer = codec.getOutputBuffer(index)?.order(ByteOrder.nativeOrder())
                         if (buffer != null && info.size > 0) {
+                            lastProgress = SystemClock.elapsedRealtime()
                             buffer.position(info.offset)
                             buffer.limit(info.offset + info.size)
                             val shorts = buffer.asShortBuffer()
@@ -96,6 +104,9 @@ internal object PcmDecoder {
                         codec.releaseOutputBuffer(index, false)
                     }
                 }
+                if (!outputDone && SystemClock.elapsedRealtime() - lastProgress >= STALL_MS) {
+                    throw IOException("The audio decoder stopped producing samples")
+                }
             }
         } finally {
             runCatching { codec?.stop() }
@@ -106,12 +117,13 @@ internal object PcmDecoder {
 
     /** [seconds] of the file from [from], in stereo at the file's own rate (a mono song in both channels). */
     fun stereo(file: File, from: Double, seconds: Double, checkActive: () -> Unit = {}): Pcm {
-        var data = FloatArray(1 shl 18)
+        var data = FloatArray(0)
         var size = 0
         var first = Double.NaN
         var sampleRate = 0
         decode(file, from, seconds, checkActive) { time, samples, offset, channels, rate ->
             if (first.isNaN()) first = time
+            if (size == 0) data = FloatArray(2 * (seconds * rate).toInt().coerceIn(1, 2_000_000))
             sampleRate = rate
             if (size + 2 > data.size) data = data.copyOf(data.size * 2)
             val left = samples[offset] / 32768f
@@ -120,6 +132,6 @@ internal object PcmDecoder {
             data[size++] = right
         }
         if (size == 0) error("No audio between $from s and ${from + seconds} s")
-        return Pcm(data.copyOf(size), sampleRate, first)
+        return Pcm(if (data.size == size) data else data.copyOf(size), sampleRate, first)
     }
 }
