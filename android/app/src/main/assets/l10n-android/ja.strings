@@ -119,9 +119,3 @@
 "Material You usa i colori del dispositivo, con superfici tonali e modalità chiara o scura." = "Material You は、端末の色を使った配色と、ライトまたはダークモードに対応しています。";
 "Material You segue i colori dello sfondo del dispositivo quando disponibili." = "Material You は、利用可能な場合に端末の壁紙の色を反映します。";
 "Automatica segue l'aspetto chiaro o scuro del dispositivo." = "自動は端末のライトまたはダークの外観に従います。";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "クイック再生";
-"Radio" = "ラジオ";
-"Ultima playlist" = "最後のプレイリスト";
-"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "Seaglassに同じ名前のプレイリストがあります：同じ曲が入っていれば、もう一度コピーせずにリンクします";
