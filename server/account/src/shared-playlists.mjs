@@ -154,7 +154,7 @@ export async function listSharedPlaylists(db, accountId) {
 export async function createSharedPlaylist(request, db, accountId) {
   const body = await readJson(request, maxPlaylistBytes);
   const operation = operationId(body.operationId);
-  const name = title(body.title, 240);
+  const name = title(body.title, 200);
   const tracks = trackArray(body.tracks ?? []).map(track);
   const fingerprint = await hash(JSON.stringify({ title: name, tracks }));
   const id = crypto.randomUUID();
@@ -191,7 +191,7 @@ export async function updateSharedPlaylist(request, db, accountId, id) {
   await requireRole(db, accountId, id, "owner", "editor");
   const body = await readJson(request, maxPlaylistBytes);
   const operation = operationId(body.operationId);
-  const name = title(body.title, 240);
+  const name = title(body.title, 200);
   const revision = body.revision;
   if (!Number.isSafeInteger(revision) || revision < 1) throw new HttpError(400, "invalid_revision");
   const edited = entries(body.entries);

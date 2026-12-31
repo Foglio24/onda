@@ -390,6 +390,13 @@ async function authenticatedFlows(browser, service, origin, owner, editor, suffi
     assert.equal(collaboratorEdit.playlist.revision, edited.playlist.revision + 1);
     await visitor.reload();
     await waitFor(main(visitor).getByRole("heading", { name: finalTitle }));
+    const recipient = await session({ cookies: editor });
+    await recipient.goto(origin + publicLink.link.path);
+    await requestByClick(recipient, "PUT", libraryPath, () => action(main(recipient), "copy-playlist").click());
+    await recipient.waitForURL(/\/play#personal\//);
+    const copy = await service.call("GET", "/v1/sync/library", { cookies: editor });
+    assert.deepEqual(copy.data.record.data.playlists.find(item => item.title === finalTitle)?.tracks.map(item => item.videoId),
+      [fixtures[0].id], "a recipient can save an independent copy to their synced library");
 
     await action(linkDialog, "close-dialog").click();
 
