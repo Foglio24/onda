@@ -52,6 +52,12 @@ jobs:
           ./gradlew assembleScreenshot --max-workers=2
           cp app/build/outputs/apk/screenshot/app-x86_64-screenshot.apk emulator.apk
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Home-Playlists-diagnostic-APK
+          path: android/emulator.apk
+          retention-days: 7
+
       - name: Install screenshot recognition tools
         run: |
           if ! command -v tesseract >/dev/null; then
