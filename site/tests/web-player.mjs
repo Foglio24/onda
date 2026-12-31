@@ -220,7 +220,7 @@ function playerState(page, videoId, state) {
     kind === "state" && id === videoId && value === state), [videoId, state]);
 }
 
-async function checkJam(host, guest, origin, browserName) {
+async function checkJam(host, guest, origin, label) {
   await host.bringToFront();
   await search(host);
   const first = fixtures[0].id;
@@ -268,8 +268,8 @@ async function checkJam(host, guest, origin, browserName) {
 
   if (process.env.ONDA_WEB_SHOTS) {
     mkdirSync(process.env.ONDA_WEB_SHOTS, { recursive: true });
-    await host.screenshot({ path: join(process.env.ONDA_WEB_SHOTS, `${browserName}-jam-desktop.png`) });
-    await guest.screenshot({ path: join(process.env.ONDA_WEB_SHOTS, `${browserName}-jam-phone.png`) });
+    await host.screenshot({ path: join(process.env.ONDA_WEB_SHOTS, `${label}-host.png`) });
+    await guest.screenshot({ path: join(process.env.ONDA_WEB_SHOTS, `${label}-guest.png`) });
   }
 
   // When the host allows everyone to choose, the existing room protocol forwards the request
@@ -408,8 +408,15 @@ async function authenticatedFlows(browser, service, origin, owner, editor, suffi
       await assertViewport(touch, origin, `${viewport.width}px touch`);
     }
 
-    const jamGuest = await session({ mobile: true, viewport: { width: 390, height: 844 } });
-    await checkJam(fresh, jamGuest, origin, suffix);
+    const phone = { mobile: true, viewport: { width: 390, height: 844 } };
+    const desktopGuest = await session(phone);
+    await checkJam(fresh, desktopGuest, origin, `${suffix}-jam-desktop-phone`);
+
+    const tabletHost = await session({ cookies: owner, mobile: true, viewport: { width: 768, height: 1024 } });
+    await tabletHost.goto(origin + "/play");
+    await waitFor(visible(tabletHost.locator("[data-account]").filter({ hasText: "Browser Owner" })));
+    const tabletGuest = await session(phone);
+    await checkJam(tabletHost, tabletGuest, origin, `${suffix}-jam-tablet-phone`);
 
     for (const { errors, unexpected } of sessions) {
       assert.deepEqual(errors, [], "player runs without uncaught errors");
@@ -435,7 +442,7 @@ try {
     const browser = await openBrowser(name);
     try {
       await authenticatedFlows(browser, service, origin, owner, editor, name);
-      console.log(`✓ ${name} ${browser.version()} · account, playback, library sync, shared playlist, Jam and viewports`);
+      console.log(`✓ ${name} ${browser.version()} · account, library sync, shared playlist and Jam (desktop–phone and tablet–phone)`);
     } finally {
       await browser.close();
     }
