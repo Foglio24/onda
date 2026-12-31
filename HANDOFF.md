@@ -35,7 +35,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.11 (152) on GitHub and AltStore Classic. Apple accepted 1.53.11 (152.75.1) for internal TestFlight. The TestFlight edition on main is 1.55.6 (153). | `v1.53.11`, the repository's "Latest" | Public release at its tag, TestFlight edition on `main` |
+| iPhone, iPad, Mac | 1.53.11 (152) on GitHub and AltStore Classic. Apple accepted 1.53.11 (152.75.1) for internal TestFlight. Apple also accepted the TestFlight edition on main, 1.55.6 (153.76.1). | `v1.53.11`, the repository's "Latest" | Public release at its tag, TestFlight edition on `main` |
 | Android | 0.21.0 (versionCode 33). Both APKs use the Seaglass release certificate. | `android-v0.21.0` | `main`, `android/` |
 | Windows | 1.22.0. The release includes the notes from 1.21.0. | `windows-v1.22.0` | `windows`, `windows/` |
 
