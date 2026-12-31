@@ -219,7 +219,8 @@ object AutoMixLibrary {
                 // When normalizing, the file and either player need the same gain at handovers.
                 if (Prefs.normalizeVolume.value) {
                     for (id in setOf(outgoingId, incomingId)) {
-                        if (Streams.loudness(id) != null) continue
+                        // An offline player uses the saved loudness, or its normal fallback.
+                        if (Streams.loudness(id) != null || Downloads.isComplete(id)) continue
                         try {
                             Streams.resolve(id)
                         } catch (cancelled: CancellationException) {
