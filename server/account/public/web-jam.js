@@ -111,7 +111,7 @@ function checkedAsk(value) {
 }
 
 function blank(status = "idle") {
-  return { status, code: null, link: null, connected: false, isHost: false, listening: false, open: false, people: [], queue: [], now: null };
+  return { status, code: null, link: null, connected: false, host: null, isHost: false, listening: false, open: false, people: [], queue: [], now: null };
 }
 
 /**
@@ -422,7 +422,7 @@ export function createWebJam({
         !Array.isArray(message.people)) return null;
     const list = message.people.slice(0, 100).filter((person) => person && personID(person.id) && typeof person.here === "boolean")
       .map((person) => ({ id: person.id, name: line(person.name, 40), here: person.here, listens: person.listens !== false }));
-    return { open: message.open, people: list, isHost: message.host === myID };
+    return { open: message.open, people: list, host: message.host, isHost: message.host === myID };
   }
 
   function becameHost(wasHost) {

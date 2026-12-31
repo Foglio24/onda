@@ -175,7 +175,7 @@ dialog::backdrop { background: #08060bb5; }
   .progress span { display: none; }
   .right-panel { display: none; position: fixed; z-index: 4; left: 8px; right: 8px; bottom: calc(119px + env(safe-area-inset-bottom)); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 45px #050409a0; max-height: calc(100dvh - 138px - env(safe-area-inset-bottom)); overflow: auto; }
   .right-panel.player-visible, .right-panel.queue-open { display: flex; }
-  .right-panel.player-visible .queue-panel { display: none; }
+  .right-panel.player-visible:not(.queue-open) .queue-panel { display: none; }
   .provider-panel { padding: 8px; }
   .provider-panel .panel-heading { margin-bottom: 3px; min-height: 34px; padding-inline: 3px; }
   .provider-panel .icon-button, .close-queue { min-height: 34px; min-width: 34px; display: inline-flex; }

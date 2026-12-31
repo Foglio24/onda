@@ -1,4 +1,4 @@
-import { AccountError, accountRequest, changeLibrary, coverURL, readLibrary, sameTrack, toLibraryTrack } from "./web-library.js";
+import { AccountError, accountRequest, changeLibrary, readLibrary, sameTrack, toLibraryTrack, trackCover } from "./web-library.js";
 import { createYouTubePlayback } from "./web-playback.js";
 import { createWebJam } from "./web-jam.js";
 
@@ -53,6 +53,7 @@ let activeTrack = null;
 let queueOpen = false;
 let videoOpen = false;
 let historyRecorded = null;
+let playerReadyVideo = null;
 let toastTimer;
 let submitDialog;
 let consentGesture = false;
@@ -90,7 +91,7 @@ function action(label, name, { glyph, value, primary = false, compact = false, d
 }
 
 function cover(tracks, alt = "") {
-  const pictures = [...new Set(tracks.map(track => coverURL(track?.artworkURL || track?.thumbnail || track?.artwork)).filter(Boolean))].slice(0, 4);
+  const pictures = [...new Set(tracks.map(trackCover).filter(Boolean))].slice(0, 4);
   if (pictures.length < 4) pictures.splice(1);
   return `<span class="cover${pictures.length === 4 ? " duo" : ""}">${pictures.length ? pictures.map((url, index) => `<img src="${h(url)}" alt="${index === 0 ? h(alt) : ""}" loading="lazy">`).join("") : icon("music")}</span>`;
 }
@@ -146,7 +147,7 @@ function renderNavigation() {
 
 function playlists(items, kind, compact = false) {
   return `<div class="${compact ? "compact-collection" : "collection"}">${items.map(item => {
-    const tracks = item.tracks || item.entries?.map(entry => entry.track) || [];
+    const tracks = item.tracks || item.entries?.map(entry => entry.track) || (item.coverTrack ? [item.coverTrack] : []);
     const count = item.trackCount ?? tracks.length;
     const path = `/play#${kind}/${h(item.id)}`;
     return `<a class="playlist-card" data-route="${path}" href="${path}">${cover(tracks)}
@@ -243,6 +244,8 @@ function selectedTracks() {
 
 function playlistHTML() {
   const back = `<div class="section-actions">${action("Libreria", "browse-library", { glyph: "back", quiet: true })}</div>`;
+  if (!account && sessionReady && ["personal", "shared"].includes(screen.page))
+    return back + empty("Accedi per aprire la playlist", "", signIn());
   if (selectionError) return back + empty("Playlist non disponibile", selectionError);
   if (!selected) return back + '<p class="notice" role="status">Caricamento della playlist…</p>';
   const items = selectedTracks();
@@ -291,7 +294,7 @@ function jamHTML() {
     ${state.isHost ? action("Chiudi la stanza", "close-jam", { quiet: true }) : ""}
     </div></section>
     <section class="jam-box"><h2>Partecipanti</h2>
-    ${state.people.length ? state.people.map(person => `<div class="dialog-row"><span>${h(person.name || "Ospite")}</span><span class="subtle">${person.id === state.host || person.host ? "Host" : person.here === false ? "Disconnesso" : person.listens === false ? "Silenzioso" : "In ascolto"}</span></div>`).join("") : '<p class="subtle">Connessione alla stanza…</p>'}</section>
+    ${state.people.length ? state.people.map(person => `<div class="dialog-row"><span>${h(person.name || "Ospite")}</span><span class="subtle">${person.id === state.host ? "Host" : person.here === false ? "Disconnesso" : person.listens === false ? "Silenzioso" : "In ascolto"}</span></div>`).join("") : '<p class="subtle">Connessione alla stanza…</p>'}</section>
     ${state.queue.length ? `<section class="jam-box"><h2>Coda della Jam</h2>${tracksHTML(state.queue, "jam")}</section>` : ""}
     </div>`;
 }
@@ -489,6 +492,10 @@ function renderFavorite() {
 function playerChanged(state) {
   renderPlayback(state);
   if (jam.view().isHost && activeTrack && state.track?.videoId === activeTrack.videoId) publish();
+  if (state.duration && state.track?.videoId !== playerReadyVideo) {
+    playerReadyVideo = state.track.videoId;
+    queueMicrotask(() => jam.markReady());
+  }
   if (state.playing && state.track?.videoId && historyRecorded !== state.track.videoId && account) {
     const item = toLibraryTrack(state.track);
     const key = historyRecorded = state.track.videoId;
@@ -505,6 +512,7 @@ function playAt(items, index, { userGesture = false, start = 0, shouldPlay = tru
   positionInQueue = index;
   activeTrack = queue[index];
   historyRecorded = null;
+  playerReadyVideo = null;
   setVideoVisible(true);
   playback.select(activeTrack, { autoplay: shouldPlay, userGesture, start });
 }
@@ -519,7 +527,7 @@ function playList(items, index) {
     else toast("L’host decide la coda della Jam.");
     return;
   }
-  playAt(jam.view().isHost ? playable.slice(0, 100) : playable, next, { userGesture: true });
+  playAt(playable, next, { userGesture: true });
 }
 
 function pick(value) {
@@ -546,26 +554,31 @@ function jump(index, userGesture) {
   playAt(queue, index, { userGesture });
 }
 
-function togglePlay() {
+function togglePlay(userGesture = true) {
   if (!activeTrack) return;
   if (jam.view().connected && !jam.view().isHost) {
     toggleRoomListening();
     return;
   }
-  if (playback.state().playing) playback.pause();
+  const state = playback.state();
+  if (state.track?.videoId !== activeTrack.videoId) playAt(queue, positionInQueue, { userGesture });
+  else if (state.playing) playback.pause();
   else {
     setVideoVisible(true);
-    playback.play({ userGesture: true });
+    if (!playback.play({ userGesture }) && userGesture && !state.needsGesture) {
+      toast("Tieni visibile il riquadro di YouTube e premi Riproduci.");
+    }
   }
 }
 
 function roomTrack(item) {
+  const artwork = trackCover(item);
   return {
     videoId: item.videoId,
     title: item.title,
     artists: item.artists || [item.artist || "YouTube"],
     ...(Number.isFinite(item.duration) ? { duration: item.duration } : {}),
-    ...(coverURL(item.artworkURL || item.artwork) ? { artwork: coverURL(item.artworkURL || item.artwork) } : {}),
+    ...(artwork ? { artwork } : {}),
   };
 }
 
@@ -574,10 +587,11 @@ function roomPlayback() {
   return { queue: queue.map(roomTrack), index: Math.max(0, positionInQueue), position: state.position || 0, playing: state.playing };
 }
 
-function publish(force = false) {
+function publish(force = false, position) {
   const room = jam.view();
   if (!room.connected || !room.isHost || !activeTrack || positionInQueue < 0) return;
   const state = roomPlayback();
+  if (Number.isFinite(position)) state.position = position;
   const tracks = state.queue.map(item => item.videoId).join(",");
   const key = `${state.index}:${state.playing}`;
   const now = performance.now();
@@ -586,6 +600,12 @@ function publish(force = false) {
   if (!changedQueue && !force) delete state.queue;
   jam.publish(state);
   lastPublished = { code: room.code, queue: tracks, playback: key, at: now };
+}
+
+function hostSeek(position) {
+  const { duration } = playback.state();
+  const target = Math.max(0, duration ? Math.min(position, duration) : position);
+  if (playback.seek(target)) publish(true, target);
 }
 
 function applyRemote(frame) {
@@ -599,7 +619,7 @@ function applyRemote(frame) {
   positionInQueue = frame.index;
   renderQueue();
   if (Math.abs(state.position - frame.position) > 1.15 && state.duration > 0) playback.seek(frame.position);
-  if (frame.playing && (!state.playing || state.needsGesture && consentGesture)) {
+  if (frame.playing && (!state.playing && state.status !== "buffering" || state.needsGesture && consentGesture)) {
     setVideoVisible(true);
     playback.play({ userGesture: consentGesture });
   } else if (!frame.playing && state.playing) {
@@ -624,17 +644,30 @@ function toggleRoomListening() {
 }
 
 function incomingAsk(request) {
-  if (request.do === "play") playback.play({ userGesture: false });
+  if (request.do === "play" && !playback.state().playing) togglePlay(false);
   if (request.do === "pause") playback.pause();
-  if (request.do === "seek") playback.seek(request.position);
+  if (request.do === "seek") hostSeek(request.position);
   if (request.do === "next") jump(positionInQueue + 1, false);
   if (request.do === "previous") jump(positionInQueue - 1, false);
   if (request.do === "jump" && queue[request.index]?.videoId === request.videoId) jump(request.index, false);
-  if (request.do === "add" && Array.isArray(request.tracks)) {
-    queue = [...queue, ...request.tracks].slice(0, 100);
-    publish(true);
-    renderQueue();
+  if (request.do === "start") playAt(request.tracks, request.index);
+  if (request.do === "add" || request.do === "playNext") {
+    const at = request.do === "add" ? queue.length : positionInQueue + 1;
+    queue.splice(at, 0, ...request.tracks);
+  } else if (request.do === "remove" && request.index !== positionInQueue && queue[request.index]?.videoId === request.videoId) {
+    queue.splice(request.index, 1);
+    if (request.index < positionInQueue) positionInQueue--;
+  } else if (request.do === "move" && queue[request.from]?.videoId === request.videoId && queue[request.to]) {
+    const [track] = queue.splice(request.from, 1);
+    queue.splice(request.to, 0, track);
+    if (request.from === positionInQueue) positionInQueue = request.to;
+    else if (request.from < positionInQueue && request.to >= positionInQueue) positionInQueue--;
+    else if (request.from > positionInQueue && request.to <= positionInQueue) positionInQueue++;
+  } else {
+    return;
   }
+  publish();
+  renderQueue();
 }
 
 const jam = createWebJam({
@@ -984,7 +1017,6 @@ const actions = {
       else playJam();
       return;
     }
-    if (jam.view().isHost && queue.length >= 100) throw new Error("La coda della Jam ha raggiunto 100 brani.");
     queue = [...queue, track];
     if (jam.view().isHost) publish(true);
     renderQueue();
@@ -1022,17 +1054,20 @@ const actions = {
   previous: () => jump(positionInQueue - 1, true),
   next: () => jump(positionInQueue + 1, true),
   "toggle-queue": () => { queueOpen = !queueOpen; renderQueue(); },
-  "dismiss-video": () => { playback.pause(); setVideoVisible(false); },
+  "dismiss-video": () => {
+    if (jam.view().connected && !jam.view().isHost) jam.setListening(false);
+    else playback.pause();
+    setVideoVisible(false);
+  },
   "close-dialog": () => dialog.close(),
   "open-jam": () => showDialog("Apri una Jam", field("Il tuo nome", "name", { value: account?.profile?.firstName, max: 40 }), "Apri stanza", async data => {
     if (!queue.length) return;
-    const tracks = queue.slice(0, 100);
-    const index = Math.max(0, Math.min(positionInQueue, tracks.length - 1));
+    const index = Math.max(0, positionInQueue);
     const state = playback.state();
-    queue = tracks;
     positionInQueue = index;
-    activeTrack = tracks[index];
-    const result = await jam.open({ name: String(data.get("name")).trim(), queue: tracks.map(roomTrack), index,
+    activeTrack = queue[index];
+    renderPlayback(state);
+    const result = await jam.open({ name: String(data.get("name")).trim(), queue: queue.map(roomTrack), index,
       position: state.track?.videoId === activeTrack.videoId ? state.position : 0, playing: false });
     if (!result) throw new Error("Non è stato possibile aprire la stanza.");
     go("jam");
@@ -1098,8 +1133,7 @@ $("#seek").addEventListener("change", event => {
     else toast("L’host controlla la riproduzione.");
     return;
   }
-  playback.seek(position);
-  publish(true);
+  hostSeek(position);
 });
 dialog.addEventListener("close", () => { if (!dialog.open) submitDialog = null; });
 window.addEventListener("popstate", () => loadRoute().catch(error => toast(message(error))));
