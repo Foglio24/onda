@@ -37,10 +37,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install fixture tools
-        run: |
-          brew install xcodegen
-          python3 -m venv "$RUNNER_TEMP/material-probe-python"
-          "$RUNNER_TEMP/material-probe-python/bin/python3" -m pip install Pillow==11.3.0
+        run: brew install xcodegen
       - uses: ./.github/actions/karaoke-model
       - uses: ./.github/actions/beat-model
       - name: Compile the iPhone app and check translations

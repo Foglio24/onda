@@ -19,14 +19,16 @@ try handler.perform([request])
 let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ").lowercased()
 
 let ready: Bool = switch scene {
-case "home": text.contains("moods") && text.contains("mix")
+case "home": text.contains("playlists") && text.contains("blue harbor") && text.contains("quiet days")
 case "library": text.contains("your library") && text.contains("liked songs")
 case "playlist": text.contains("coastal nights") && text.contains("neon coast")
-case "settings": text.contains("settings") && text.contains("material you")
+case "settings": text.contains("settings") && text.contains("appearance")
 case "player": text.contains("neon coast")
 case "lyrics":
     ["neon sky", "water glows", "becomes a rhythm", "lead us home", "city fade", "inside this song",
      "move together", "morning come"].contains(where: text.contains)
+case "room": text.contains("listen together") && text.contains("host")
+case "recognition": text.contains("recogniz") && (text.contains("microphone") || text.contains("tap"))
 default: false
 }
 

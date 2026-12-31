@@ -252,6 +252,17 @@ enum LaunchScene {
         let value = parts.count > 1 ? parts[1] : ""
         let router = AppRouter.shared
         switch parts.first ?? "" {
+        case "metrolist-home":
+            let names = ["Blue Harbor", "Night Walk", "Morning Mix", "After Hours", "Open Water", "Quiet Days"]
+            for (index, name) in names.enumerated().reversed() {
+                let playlist = Library.shared.playlists.first(where: { $0.name == name })
+                    ?? Library.shared.createPlaylist(named: name, tracks: previewTracks)
+                if let cover = previewCover(index: index) { Library.shared.setCover(cover, for: playlist.id) }
+                PlaylistUsage.noteOpened(playlist.id)
+            }
+            for track in previewTracks.reversed() { Library.shared.recordPlay(track) }
+            PlayerController.shared.cue(previewTracks, source: "Seaglass Demo")
+            select(.home)
         case "library", "storage":
             select(.library)
         case "profile":
