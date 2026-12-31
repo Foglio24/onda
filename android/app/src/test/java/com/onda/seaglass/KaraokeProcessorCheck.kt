@@ -72,7 +72,11 @@ class KaraokeProcessorCheck {
     @Test
     fun takesTheVoiceAwayFromAMonoStream() = takesTheVoiceAway(channels = 1)
 
-    private fun takesTheVoiceAway(channels: Int) {
+    @Test
+    fun alignsVocalsAcrossTwentyMillisecondMonoPackets() =
+        takesTheVoiceAway(channels = 1, packetFrames = 960, firstPackets = 4)
+
+    private fun takesTheVoiceAway(channels: Int, packetFrames: Int = 4096, firstPackets: Int = 1) {
         val frames = rate * 12
         val stems = KaraokeStems.open(folder(), "dQw4w9WgXcQ", rate, frames)
         for (k in 0 until stems.pieces) separate(stems, k)
@@ -116,8 +120,9 @@ class KaraokeProcessorCheck {
         }
 
         // Before the offset is confirmed, the song plays as it is (and a moment is captured to check).
-        val first = play(4096)
-        assertTrue("as it is before the check", voiceLeft(first, frame - 4096) > 0.95)
+        val first = FloatArray(packetFrames * firstPackets)
+        repeat(firstPackets) { packet -> play(packetFrames).copyInto(first, packet * packetFrames) }
+        assertTrue("as it is before the check", voiceLeft(first, start) > 0.95)
         assertEquals(KaraokeProcessor.Check.CAPTURED, processor.check.state)
         assertEquals(start.toLong(), processor.check.frame)
         // The check finds the player and the separation in step.
