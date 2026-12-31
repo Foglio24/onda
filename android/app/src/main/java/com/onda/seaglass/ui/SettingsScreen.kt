@@ -73,6 +73,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -96,6 +99,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -836,7 +840,22 @@ private fun AppearanceSettings() {
         tr("Automatica segue il dispositivo, chiara o scura. Il player resta scuro, sui colori della copertina.")
     }
     Group(tr("Modalità"), footer = modeDescription) {
-        Segmented(AppearanceMode.entries, mode, { it.title }, Modifier.padding(10.dp)) { Prefs.appearanceMode.set(it) }
+        if (style == InterfaceStyle.ONDA) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(10.dp)) {
+                AppearanceMode.entries.forEachIndexed { index, choice ->
+                    SegmentedButton(
+                        selected = mode == choice,
+                        onClick = { Prefs.appearanceMode.set(choice) },
+                        shape = SegmentedButtonDefaults.itemShape(index, AppearanceMode.entries.size),
+                        icon = {},
+                    ) {
+                        Text(choice.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        } else {
+            Segmented(AppearanceMode.entries, mode, { it.title }, Modifier.padding(10.dp)) { Prefs.appearanceMode.set(it) }
+        }
     }
     val flat = style.isFlat
     Group(
@@ -847,21 +866,32 @@ private fun AppearanceSettings() {
             else -> null
         },
     ) {
-        FlowRow(
-            Modifier.padding(16.dp).alpha(if (flat) 0.4f else 1f),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Accent.entries.forEach { choice ->
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(choice.color.gradient())
-                        .then(if (choice == accent) Modifier.border(2.dp, Ink, CircleShape) else Modifier)
-                        .clickable(enabled = !flat) { Prefs.setAccent(choice) },
-                    contentAlignment = Alignment.Center,
-                ) { if (choice == accent) Icon(Icons.Rounded.Check, choice.title, tint = Color.White, modifier = Modifier.size(18.dp)) }
+        if (style == InterfaceStyle.ONDA) {
+            val scheme = MaterialTheme.colorScheme
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp).height(32.dp).clip(MaterialTheme.shapes.large),
+            ) {
+                for (color in listOf(scheme.primary, scheme.primaryContainer, scheme.secondaryContainer, scheme.tertiaryContainer)) {
+                    Box(Modifier.weight(1f).fillMaxHeight().background(color))
+                }
+            }
+        } else {
+            FlowRow(
+                Modifier.padding(16.dp).alpha(if (flat) 0.4f else 1f),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Accent.entries.forEach { choice ->
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(choice.color.gradient())
+                            .then(if (choice == accent) Modifier.border(2.dp, Ink, CircleShape) else Modifier)
+                            .clickable(enabled = !flat) { Prefs.setAccent(choice) },
+                        contentAlignment = Alignment.Center,
+                    ) { if (choice == accent) Icon(Icons.Rounded.Check, choice.title, tint = Color.White, modifier = Modifier.size(18.dp)) }
+                }
             }
         }
     }

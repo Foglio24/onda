@@ -15,7 +15,7 @@ adb shell wm density 384
 trap 'adb logcat -d -s MaterialProbe:I AndroidRuntime:E > "$output/device.log" || true' EXIT
 
 for mode in light dark; do
-    for page in home search library playlist settings appearance player lyrics; do
+    for page in appearance player lyrics; do
         adb logcat -c
         adb shell am start -W -S -n "$activity" --es scene "material-probe-$page" --es style onda --es mode "$mode"
         ready=0

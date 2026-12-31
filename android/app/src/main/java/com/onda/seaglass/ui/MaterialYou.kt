@@ -23,6 +23,8 @@ internal fun materialYouColors(dark: Boolean): ColorScheme {
             val scheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             val pairs = listOf(
                 scheme.onSurface to scheme.surface, scheme.onSurfaceVariant to scheme.surfaceContainerHigh,
+                scheme.onSurfaceVariant to scheme.surfaceContainerLow,
+                (if (dark) Color.White else Color.Black) to scheme.surfaceContainerLow,
                 scheme.onPrimary to scheme.primary, scheme.onPrimaryContainer to scheme.primaryContainer,
                 scheme.onSecondaryContainer to scheme.secondaryContainer,
                 scheme.onTertiaryContainer to scheme.tertiaryContainer,
@@ -84,4 +86,3 @@ internal fun ColorScheme.musicPalette(dark: Boolean) = Palette(
     pill = surfaceContainerHigh, text = onSurface, secondary = onSurfaceVariant, separator = outlineVariant,
     accent = primary, field = surfaceContainerHighest, onAccent = onPrimary, dark = dark,
 )
-
