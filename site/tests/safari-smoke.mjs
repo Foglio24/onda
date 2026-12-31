@@ -199,9 +199,26 @@ async function launchSimulator() {
     || runtime?.[1].find(item => item.name.startsWith(wanted));
   assert(device, `No available ${wanted} Simulator`);
   engine = `Safari on ${device.name} (${runtime[0].split(".").at(-1)} Simulator)`;
+  console.log("Booting:", engine);
   if (device.state !== "Booted") await execute("xcrun", ["simctl", "boot", device.udid]);
+  const { stdout: developerDir } = await execute("xcode-select", ["-p"]);
+  await execute("/usr/bin/open", ["-a", join(developerDir.trim(), "Applications", "Simulator.app"), "--args", "-CurrentDeviceUDID", device.udid]);
   await execute("xcrun", ["simctl", "bootstatus", device.udid, "-b"], { timeout: 240_000 });
-  await execute("xcrun", ["simctl", "openurl", device.udid, pageURL]);
+  const safariBundle = "com.apple.mobilesafari";
+  const { stdout: bundlePath } = await execute("xcrun", ["simctl", "get_app_container", device.udid, safariBundle, "app"], { timeout: 30_000 });
+  console.log("Simulator Safari:", bundlePath.trim());
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const { stdout: process } = await execute("xcrun", ["simctl", "launch", device.udid, safariBundle], { timeout: 60_000 });
+      console.log("Simulator Safari process:", process.trim());
+      await execute("xcrun", ["simctl", "openurl", device.udid, pageURL], { timeout: 60_000 });
+      return;
+    } catch (error) {
+      console.error(`Simulator launch attempt ${attempt}:`, error.message);
+      if (attempt === 3) throw error;
+      await sleep(5000);
+    }
+  }
 }
 
 async function capture() {
