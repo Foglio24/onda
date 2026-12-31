@@ -302,6 +302,24 @@ func roomCases() {
         check(bruno.player.jumps == jumps && world.announced == said, "still: \(bruno.player.jumps - jumps) jumps, \(world.announced - said) said")
     }
 
+    section("only the holder chooses transitions while driving the room") {
+        let (world, anna, bruno) = aRoom()
+        check(anna.player.hostPlaybackChanges == [true] && !bruno.player.hostsPlayback,
+              "only the connected holder can mix, even with a guest listening here")
+        anna.player.go(3)
+        anna.player.position = 4
+        world.run(3)
+        check(bruno.player.index == 3 && drift(anna, bruno) <= together && bruno.player.hostPlaybackChanges.isEmpty,
+              "the guest follows the early entry and starts no mix of their own")
+        anna.pauseForMe(true)
+        check(!anna.player.hostsPlayback, "a host paused locally stops choosing transitions")
+        anna.pauseForMe(false)
+        world.run(9)
+        check(anna.player.hostsPlayback && drift(anna, bruno) <= together, "the host drives again on catching up")
+        anna.lose()
+        check(!anna.player.hostsPlayback, "the disconnected host loses this permission")
+    }
+
     section("songs follow one another for everyone") {
         let (world, anna, bruno) = aRoom()
         let jumps = bruno.player.jumps
@@ -493,6 +511,8 @@ func roomCases() {
         check(anna.brain.end == .left && !anna.player.inRoom, "left")
         world.run(3)
         check(bruno.brain.info?.holds == true && bruno.player.playing && carla.player.playing && bruno.player.jumps == jumps, "the music went on")
+        check(!anna.player.hostsPlayback && bruno.player.hostsPlayback && !carla.player.hostsPlayback,
+              "the host's transition permission moved too")
         // Now Bruno's player is the one the others follow.
         bruno.player.roomPerform(.next)
         world.run(8)

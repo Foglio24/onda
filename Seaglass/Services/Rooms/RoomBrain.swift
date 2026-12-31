@@ -33,9 +33,15 @@ protocol RoomOutput: AnyObject {
     func roomSetPlaying(_ playing: Bool)
     /// Does what someone asked, on the player of who holds the room.
     func roomPerform(_ ask: RoomAsk)
-    /// In a room there are no mixes or crossfades, no other speed and no repeat: they would part the devices.
+    /// While following a room, this player does not choose transitions, repeat or tempo.
     func roomEntered()
+    /// The holder's player may use their chosen transitions while it drives the room.
+    func roomHostPlayback(allowed: Bool)
     func roomLeft()
+}
+
+extension RoomOutput {
+    func roomHostPlayback(allowed: Bool) {}
 }
 
 /// The connection to the room, which answers through `RoomBrain.opened`, `heard` and `closed`.
@@ -159,6 +165,7 @@ final class RoomBrain {
     /// A pause asked of the holder is heard here at once: until this moment the room's "playing" is old news.
     private var hushedUntil = 0.0
     private var lastAsk: RoomAsk?
+    private var allowsHostPlayback = false
     private var pausedForMe = false
     /// Where the room was when the music stopped only here.
     private var leftAt: RoomNow?
@@ -256,6 +263,7 @@ final class RoomBrain {
         saidAt = -.infinity
         stalledAt = nil
         slightly = 0
+        allowsHostPlayback = false
         if inside { output.roomLeft() }
     }
 
@@ -300,6 +308,7 @@ final class RoomBrain {
         linked = false
         trying = false
         info?.connected = false
+        updateHostPlayback()
         retryAt = here + Self.waits[min(attempts, Self.waits.count - 1)]
         attempts += 1
         if givesUp(here) { finish(.lost) }
@@ -411,6 +420,7 @@ final class RoomBrain {
                 hearHere(true)
             }
         }
+        updateHostPlayback()
     }
 
     private func refused(_ error: String, _ here: Double) {
@@ -471,6 +481,7 @@ final class RoomBrain {
         returning = false
         startsOver()
         info?.pausedForMe = false
+        updateHostPlayback()
     }
 
     private func startsOver() {
@@ -487,6 +498,7 @@ final class RoomBrain {
         info?.pausedForMe = paused
         let alone = room.holds && !room.people.contains { $0.here && $0.id != room.me }
         if paused {
+            updateHostPlayback()
             leftAt = now
             output.roomSetPlaying(false)
         } else if alone, let now, now.playing, now == leftAt {
@@ -531,8 +543,16 @@ final class RoomBrain {
         act(here)
     }
 
+    private func updateHostPlayback() {
+        let allowed = info?.holds == true && info?.connected == true && !pausedForMe && !returning
+        guard allowed != allowsHostPlayback else { return }
+        allowsHostPlayback = allowed
+        output.roomHostPlayback(allowed: allowed)
+    }
+
     private func act(_ here: Double) {
         guard let room = info else { return }
+        updateHostPlayback()
         if !pausedForMe { if room.holds, !returning { announce(here) } else if listens { follow(here) } else { mirror(here) } }
         show(here)
     }
@@ -640,8 +660,9 @@ final class RoomBrain {
         if place.guessed, !returning, look.ready, abs(look.position - place.position) < 2 { return }
         if let jump = sync.step(here: here, expected: place.position, actual: look.ready ? look.position : nil) {
             if jump < (length ?? .infinity) - 0.5 { output.roomSeek(to: jump) }
-        } else if look.ready, abs(look.position - place.position) <= RoomSync.near {
+        } else if returning, look.ready, abs(look.position - place.position) <= RoomSync.near {
             returning = false
+            updateHostPlayback()
         }
     }
 

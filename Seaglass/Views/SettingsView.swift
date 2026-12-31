@@ -992,7 +992,7 @@ private struct RoomAtLaunchSection: View {
         } header: {
             Text("Ascolta insieme")
         } footer: {
-            Text("Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza.")
+            Text("Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo.")
         }
     }
 }

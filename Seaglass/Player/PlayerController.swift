@@ -420,9 +420,10 @@ final class PlayerController: ObservableObject {
     private var routeSettling = false
     /// The playlist the queue was started from, whose Mix then plays (see `playlistMix`).
     private var playlistContext: UUID?
-    /// "Ascolta insieme" moves this player (see `RoomOutput` below): no mixes, no other speed, no repeat, which
-    /// would part the devices. The settings stay as they are, and count again outside the room.
+    /// "Ascolta insieme" owns repeat, manual tempo and the transport while this player is in the room.
     private var isInRoom = false
+    /// The room follows this player's timeline. Followers leave transitions to the host.
+    private var usesHostTransitions = false
     /// Another number whenever the queue holds other songs, in a room.
     private var roomRevision = 0
     private var repeatOutsideRoom = RepeatMode.off
@@ -711,10 +712,13 @@ final class PlayerController: ObservableObject {
 
     /// The current item's speed: podcasts at theirs, songs at the tempo set.
     private var playbackRate: Float {
-        if isInRoom { return 1 }
+        if isInRoom {
+            // The host can keep a live mix's matched tempo. Manual tempo stays disabled for the room.
+            if usesHostTransitions, let live = liveSpeed, live.item === player.currentItem { return live.rate }
+            return 1
+        }
         if current?.isPodcastEpisode == true { return episodeSpeed }
-        // A song a live mix brought in keeps the matched speed until it returns to its own
-        // (fresh player after the window, or a pause/seek; see `liveSpeed`).
+        // A song a live mix brought in keeps its speed until the return on a fresh player or a pause/seek.
         if let live = liveSpeed, live.item === player.currentItem { return live.rate }
         return PlaybackTempo.rate
     }
@@ -2928,7 +2932,7 @@ final class PlayerController: ObservableObject {
 
     private var canCrossfade: Bool {
         nextIndex != nil && repeatMode != .one && sleepTimer != .endOfTrack && playWhenReady
-            && !involvesEpisode && (songTempo == 0 || onEngine)
+            && !involvesEpisode && (isInRoom || songTempo == 0 || onEngine)
     }
 
     /// An episode playing or next: no crossfade, no AutoMix (talk isn't mixed into music).
@@ -3044,8 +3048,7 @@ final class PlayerController: ObservableObject {
     /// The transitions that play: the setting, with a crossfade instead of AutoMix where AutoMix
     /// needs Premium and there is none.
     private var transitionSetting: SongTransition {
-        // (No device in a room may play a song's end over the next one's start: the others wouldn't be with it.)
-        if isInRoom { return .off }
+        if isInRoom && !usesHostTransitions { return .off }
         // Modalità serata is AutoMix pushed further: on, the transitions are AutoMix's whatever the setting.
         return TransitionRules.playing(chosen: Preferences.songTransitionSetting, partyOn: partyActive,
                                 autoMixUnlocked: AccountService.shared.unlocks(.autoMix))
@@ -3075,7 +3078,7 @@ final class PlayerController: ObservableObject {
     /// the tempo is the listener's, as in a DJ app when the fader is ridden by hand. Not on Seaglass's
     /// engine, which plays the songs already mixed faster or slower.
     private var mixesTransitions: Bool {
-        (transitionSetting == .autoMix || playlistMix != nil) && (songTempo == 0 || onEngine)
+        (transitionSetting == .autoMix || playlistMix != nil) && (isInRoom || songTempo == 0 || onEngine)
     }
 
     /// Modalità serata applies: turned on, and AutoMix unlocked (it is AutoMix pushed further), and not in a room.
@@ -5826,7 +5829,7 @@ extension PlayerController: RoomOutput {
         switch ask {
         case .play: startHere()
         case .pause: stopHere()
-        case .next: advance(reason: .skip)
+        case .next: if !mixSkip() { advance(reason: .skip) }
         case .previous: goBack()
         case .seek(let position): seekHere(to: position)
         case .jump(let place, _): jumpHere(to: place)
@@ -5879,13 +5882,14 @@ extension PlayerController: RoomOutput {
 
     func roomEntered() {
         guard !isInRoom else { return }
-        // A mix under way or prepared, a loop, another speed: all that would part the devices.
+        // Start on a single room timeline. The room then tells the player if it hosts.
         skipMixTask?.cancel()
         skipMixTask = nil
         endCrossfade()
         dropLiveSpeed()
         setLoop(nil)
         isInRoom = true
+        usesHostTransitions = false
         roomRevision += 1
         repeatOutsideRoom = repeatMode
         repeatMode = .off
@@ -5894,9 +5898,28 @@ extension PlayerController: RoomOutput {
         applyRate()
     }
 
+    func roomHostPlayback(allowed: Bool) {
+        guard isInRoom, usesHostTransitions != allowed else { return }
+        usesHostTransitions = allowed
+        if !allowed {
+            skipMixTask?.cancel()
+            skipMixTask = nil
+            // A follower needs the current song's own file and tempo, even if a rendered mix was active.
+            let inRenderedMix = mixItem.map { $0.item === player.currentItem && player.currentTime().seconds < $0.length } ?? false
+            if inRenderedMix || engineSong?.mix != nil {
+                seekHere(to: roomLook().position)
+            } else {
+                endCrossfade()
+                dropLiveSpeed()
+            }
+        }
+        applyTransitionPreference()
+    }
+
     func roomLeft() {
         guard isInRoom else { return }
         isInRoom = false
+        usesHostTransitions = false
         // (What was only shown isn't playing here.)
         if !hasSound, !isLoading { isPlaying = false }
         repeatMode = repeatOutsideRoom

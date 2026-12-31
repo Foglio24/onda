@@ -251,12 +251,12 @@ extension LaunchScene {
                 _ = try? DemoSongs.write(to: Storage.audioFile(for: id), bpm: 120, root: root, introBars: 0, seconds: 30)
             }
         }.value
-        defaults.set(SongTransition.autoMix.rawValue, forKey: Preferences.songTransition)
         player.autoRadio = false
 
         for engine in [AudioEngineKind.apple, .seaglass] {
             print("room-scene: on \(engine.rawValue)")
             defaults.set(engine.rawValue, forKey: Preferences.audioEngine)
+            player.chooseTransition(.autoMix)
             room.forget()
             room.songs = songs
 
@@ -309,7 +309,8 @@ extension LaunchScene {
             expect(over && player.isPlaying && abs(player.roomLook().position - at - 2) < 0.4, "the room over, the music goes on")
             player.pause()
 
-            // The app holds the room: it says what it plays.
+            // The app holds the room. When its setting is Off, songs still follow without a mix.
+            player.chooseTransition(.off)
             room.forget()
             room.appHolds = true
             player.play(songs, source: "Room demo")
@@ -355,6 +356,48 @@ extension LaunchScene {
             player.pause()
             await wait(0.5)
         }
+        // A host with AutoMix on plays a real mix. The virtual guests receive its next track and position.
+        // The only audio in this scene is made by DemoSongs.
+        let first = Track(videoId: "SeaglassM01", title: "Host mix A", artists: ["Seaglass Demo"], duration: 120)
+        let second = Track(videoId: "SeaglassM02", title: "Host mix B", artists: ["Seaglass Demo"], duration: 120)
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                _ = try DemoSongs.write(to: Storage.audioFile(for: "SeaglassM01"), bpm: 124, root: 57, introBars: 0, seconds: 120)
+                _ = try DemoSongs.write(to: Storage.audioFile(for: "SeaglassM02"), bpm: 126, root: 60, introBars: 4, seconds: 120)
+            }.value
+        } catch {
+            print("room-scene: FAIL could not generate host mix audio: \(error)")
+            print("room-scene: done")
+            return
+        }
+        defaults.set(AudioEngineKind.apple.rawValue, forKey: Preferences.audioEngine)
+        defaults.set(true, forKey: Preferences.liveMix)
+        defaults.removeObject(forKey: Preferences.lastHandover)
+        player.chooseTransition(.autoMix)
+        room.forget()
+        room.appHolds = true
+        room.songs = [first, second]
+        together.join(DemoRoom.code, name: "Luca")
+        let hosting = await until(5) { together.inRoom && !together.follows && (together.room.info?.people.count ?? 0) > 1 }
+        expect(hosting, "the AutoMix host has connected guests")
+        if hosting {
+            player.play([first, second], source: "Host mix")
+            let playing = await until(10) { player.roomLook().ready && player.current?.videoId == first.videoId }
+            expect(playing, "the host's first song plays")
+            if playing {
+                player.seek(to: 40)
+                let mixed = await until(110) {
+                    let handover = defaults.string(forKey: Preferences.lastHandover) ?? ""
+                    let live = handover.contains(String(localized: "mix dal vivo")) && handover.contains("phase ")
+                    let rendered = handover.contains(String(localized: "mix preparato"))
+                    return room.told?.index == 1 && room.told?.playing == true && (live || rendered)
+                }
+                expect(mixed, "AutoMix played on the host and the room was told the next song")
+            }
+        }
+        together.leave()
+        player.pause()
+
         print(failed ? "room-scene: FAIL" : "room-scene: PASS")
         print("room-scene: done")
     }

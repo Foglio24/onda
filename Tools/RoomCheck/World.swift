@@ -25,6 +25,8 @@ final class FakePlayer: RoomOutput {
     var playing = false
     var loading = 0.0
     var inRoom = false
+    var hostsPlayback = false
+    var hostPlaybackChanges: [Bool] = []
     var broken: Set<String> = []
     /// The next song isn't ready at once when this one ends, as on AVPlayer.
     var startsLate = 0.0
@@ -74,7 +76,11 @@ final class FakePlayer: RoomOutput {
 
     func roomSetPlaying(_ playing: Bool) { self.playing = playing }
     func roomEntered() { inRoom = true }
-    func roomLeft() { inRoom = false; shown = nil }
+    func roomHostPlayback(allowed: Bool) {
+        hostsPlayback = allowed
+        hostPlaybackChanges.append(allowed)
+    }
+    func roomLeft() { inRoom = false; hostsPlayback = false; shown = nil }
 
     func roomPerform(_ ask: RoomAsk) {
         switch ask {
