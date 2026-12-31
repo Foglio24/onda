@@ -114,7 +114,11 @@ struct SearchView: View {
             .overlay { overlay }
         }
         .classicHeader {
-            ClassicHeader(title: "Cerca") { RecognitionButton() }
+            if style == .onda {
+                MaterialPageHeader(title: "Cerca") { RecognitionButton() }
+            } else {
+                ClassicHeader(title: "Cerca") { RecognitionButton() }
+            }
         }
     }
 
@@ -185,7 +189,7 @@ struct SearchView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(MaterialYou.surfaceHigh, in: .capsule)
+        .background(MaterialYou.surfaceLow, in: .capsule)
         .overlay {
             Capsule()
                 .strokeBorder(MaterialYou.primary, lineWidth: 1.5)

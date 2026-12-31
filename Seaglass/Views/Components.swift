@@ -420,14 +420,15 @@ struct PlayShuffleButtons: View {
 
     /// As in the common streaming apps: shuffle as an icon and play as a big green circle.
     private var classic: some View {
-        HStack(spacing: 18) {
+        HStack(spacing: style == .onda ? 5 : 18) {
             if fillsWidth { Spacer(minLength: 0) }
             Button(action: shuffle) {
                 Image(systemName: "shuffle")
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(isShuffled ? (style == .onda ? MaterialYou.onSecondaryContainer : ClassicPalette.accent) : ClassicPalette.secondaryText)
                     .frame(width: 44, height: 44)
-                    .background(isShuffled && style == .onda ? MaterialYou.secondaryContainer : Color.clear, in: .capsule)
+                    .background(style == .onda ? MaterialYou.secondaryContainer : Color.clear,
+                                in: .rect(cornerRadius: MaterialYou.small))
                     .overlay(alignment: .bottom) {
                         if isShuffled, style == .classic {
                             Circle().fill(ClassicPalette.accent).frame(width: 5, height: 5)
@@ -440,7 +441,13 @@ struct PlayShuffleButtons: View {
             .accessibilityAddTraits(isShuffled ? .isSelected : [])
             Button(action: play) {
                 if style == .onda {
-                    OndaPlayDisc(size: 56)
+                    Image(systemName: showsPause ? "pause.fill" : "play.fill")
+                        .font(.title3.weight(.semibold))
+                        .contentTransition(.symbolEffect(.replace))
+                        .foregroundStyle(MaterialYou.onPrimary)
+                        .frame(width: 90, height: 44)
+                        .background(MaterialYou.primary, in: .capsule)
+                        .contentShape(.capsule)
                 } else {
                     Image(systemName: showsPause ? "pause.fill" : "play.fill")
                         .font(.title2)

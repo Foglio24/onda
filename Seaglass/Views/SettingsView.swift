@@ -109,7 +109,8 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Impostazioni")
-            .toolbarBackground(interfaceStyle.isFlat ? ClassicPalette.background : Color.clear, for: .navigationBar)
+            .toolbarBackground(interfaceStyle == .onda ? MaterialYou.surfaceLow
+                               : interfaceStyle.isFlat ? ClassicPalette.background : Color.clear, for: .navigationBar)
             // Opened directly only by the CI screenshots (see `LaunchScene`).
             .navigationDestination(isPresented: $showEqualizer) { EqualizerView() }
             .navigationDestination(isPresented: $showAccount) { AccountSettingsView() }
@@ -293,11 +294,9 @@ struct SettingsRow: View {
         HStack(spacing: 12) {
             if interfaceStyle == .onda {
                 Image(systemName: symbol)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(MaterialYou.onSecondaryContainer)
-                    .frame(width: 32, height: 32)
-                    .background(MaterialYou.harmonized(MaterialYou.secondaryContainer, with: tint),
-                                in: .rect(cornerRadius: MaterialYou.small))
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(MaterialYou.primary)
+                    .frame(width: 32, height: 44)
             } else {
                 Image(systemName: symbol)
                     .font(.callout.weight(.semibold))
@@ -328,13 +327,24 @@ private extension View {
         modifier(SettingsPageChrome(title: title))
     }
 
-    /// Flat grey cards for classic settings sections (root list and Form subpages).
-    @ViewBuilder func classicSettingsSection(_ classic: Bool) -> some View {
-        if classic {
-            listRowBackground(ClassicPalette.surface)
+    func classicSettingsSection(_ classic: Bool) -> some View {
+        modifier(SettingsSectionSurface(classic: classic))
+    }
+}
+
+private struct SettingsSectionSurface: ViewModifier {
+    let classic: Bool
+    @Environment(\.interfaceStyle) private var style
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if style == .onda {
+            content.listRowBackground(MaterialYou.surfaceLow)
+                .listRowSeparator(.hidden)
+        } else if classic {
+            content.listRowBackground(ClassicPalette.surface)
                 .listRowSeparatorTint(ClassicPalette.separator)
         } else {
-            self
+            content
         }
     }
 }
@@ -354,7 +364,8 @@ private struct SettingsPageChrome: ViewModifier {
                     BrowseBackground()
                 }
             }
-            .toolbarBackground(interfaceStyle.isFlat ? ClassicPalette.background : Color.clear, for: .navigationBar)
+            .toolbarBackground(interfaceStyle == .onda ? MaterialYou.surfaceLow
+                               : interfaceStyle.isFlat ? ClassicPalette.background : Color.clear, for: .navigationBar)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -1162,7 +1173,6 @@ private struct AppearanceSettingsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Classico è piatto, in verde, come le app di streaming più diffuse: sull'iPhone con Home, Cerca e La tua libreria e il mini player; sul Mac con la barra laterale e il player in basso.")
-                    Text("Material You usa superfici tonali e forme morbide, con una tavolozza verde eucalipto.")
                 }
             }
             .classicSettingsSection(style == .onda)
@@ -1213,7 +1223,6 @@ private struct AppearanceSettingsView: View {
                 Text("Colore del tema")
             } footer: {
                 if style == .classic { Text("Nello stile Classico il colore è il verde.") }
-                if style == .onda { Text("Il colore di Material You è il verde eucalipto.") }
             }
             .classicSettingsSection(style == .onda)
             .disabled(style.isFlat)

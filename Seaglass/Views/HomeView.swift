@@ -298,30 +298,24 @@ struct HomeView: View {
         .padding(.bottom, 16)
     }
 
-    /// Onda's Home: the day and the greeting, the day's first mix as a big card on the wave's colours,
-    /// the other mixes as round bubbles, the shortcuts as pebbles, the moods as capsules, the songs
-    /// played last in circles. The Tutti / Musica / Podcast filters are the header's, as in Classico.
+    /// Compact saved playlists come first, followed by the browsing shelves and shortcuts.
     private var ondaSections: some View {
         VStack(alignment: .leading, spacing: 28) {
             if homeFilter == .podcasts {
+                materialHomeFilters
                 classicPodcasts
             } else {
-                ondaWelcome
                 savedPlaylists
+                materialHomeFilters
+                ondaMoods
                 let mixes = Recommendations.dailyMixes()
-                if let first = mixes.first {
-                    OndaMixHero(mix: first, busy: busyItem == first.id) { playMix(first) }
-                        // A card, not a banner, on an iPad's or a Mac's wide page.
-                        .frame(maxWidth: 640, alignment: .leading)
-                        .padding(.horizontal, 16)
-                }
+                if !mixes.isEmpty { materialMixes(mixes) }
                 if nowPlaying.isIdle, let point = player.resumePoint {
                     ResumeCard(point: point, accent: accent.color) { player.continueListening(point) }
                         .frame(maxWidth: 640, alignment: .leading)
                         .padding(.horizontal, 16)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-                if mixes.count > 1 { ondaMixBubbles(Array(mixes.dropFirst())) }
                 let shortcuts = Array(self.shortcuts.prefix(6))
                 if !shortcuts.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
@@ -330,7 +324,6 @@ struct HomeView: View {
                             .padding(.horizontal, 16)
                     }
                 }
-                ondaMoods
                 if !quickPicks.isEmpty { classicQuickPicks.transition(.opacity) }
                 AutoMixDemoCard()
                     .padding(.horizontal, 16)
@@ -343,59 +336,45 @@ struct HomeView: View {
         .animation(.smooth(duration: 0.35), value: nowPlaying.isIdle)
     }
 
-    /// The day in aqua, small and spaced, over the greeting in big rounded type.
-    private var ondaWelcome: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            // The date as the system writes it in the user's language (no text of ours to translate).
-            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(.caption.weight(.heavy))
-                .tracking(1.2)
-                .textCase(.uppercase)
-                .foregroundStyle(ClassicPalette.accent)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(greeting)
-                .font(.system(.largeTitle, design: .rounded, weight: .heavy))
-                .foregroundStyle(ClassicPalette.primaryText)
-                .lineLimit(2)
-                .minimumScaleFactor(0.75)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.top, 6)
-    }
-
-    private func ondaMixBubbles(_ mixes: [DailyMix]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ClassicSectionHeader(title: "I tuoi mix del giorno")
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(mixes) { mix in
-                        Button { playMix(mix) } label: { OndaMixBubble(mix: mix, busy: busyItem == mix.id) }
-                            .buttonStyle(.browsePress)
-                    }
-                }
-                .padding(.horizontal, 16)
+    private var materialHomeFilters: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ClassicPill(title: "Tutti", selected: homeFilter == .all) { homeFilter = .all }
+                ClassicPill(title: "Musica", selected: homeFilter == .music) { homeFilter = .music }
+                ClassicPill(title: "Podcast", selected: homeFilter == .podcasts) { homeFilter = .podcasts }
             }
-            .scrollIndicators(.hidden)
+            .padding(.horizontal, 16)
         }
+        .scrollIndicators(.hidden)
     }
 
-    private var ondaMoods: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ClassicSectionHeader(title: "Mood")
-            OndaFlowLayout(spacing: 10) {
-                ForEach(orderedMoods) { mood in
-                    Button { playMood(mood) } label: {
-                        OndaMoodChip(title: mood.title, symbol: mood.symbol, tint: mood.tint, busy: busyItem == mood.id)
-                    }
-                    .buttonStyle(.browsePress)
+    private func materialMixes(_ mixes: [DailyMix]) -> some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: sizeClass == .regular ? 5 : 3)
+        return VStack(alignment: .leading, spacing: 10) {
+            ClassicSectionHeader(title: mixes.count == 1 ? "Il tuo mix di oggi" : "I tuoi mix del giorno")
+            LazyVGrid(columns: columns, spacing: 6) {
+                ForEach(mixes) { mix in
+                    Button { playMix(mix) } label: { OndaMixBubble(mix: mix, busy: busyItem == mix.id) }
+                        .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 16)
         }
+    }
+
+    private var ondaMoods: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(orderedMoods) { mood in
+                    Button { playMood(mood) } label: {
+                        OndaMoodChip(title: mood.title, busy: busyItem == mood.id)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .scrollIndicators(.hidden)
     }
 
     private var ondaRecent: some View {
@@ -881,7 +860,12 @@ private struct HomeHeader: ViewModifier {
     @ObservedObject private var account = AccountService.shared
 
     func body(content: Content) -> some View {
-        if style.isFlat {
+        if style == .onda {
+            content
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
+                .classicHeader { MaterialPageHeader(title: "Home") { EmptyView() } }
+        } else if style.isFlat {
             content
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)

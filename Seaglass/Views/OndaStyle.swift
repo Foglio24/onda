@@ -5,24 +5,26 @@ import UIKit
 // The stored style is still `onda` so existing selections stay in place.
 
 enum MaterialYou {
-    static let surface = adaptive(light: 0xF5FBF6, dark: 0x101613)
-    static let surfaceLow = adaptive(light: 0xEFF5EF, dark: 0x171F1A)
-    static let surfaceContainer = adaptive(light: 0xE9F0EA, dark: 0x1C2720)
-    static let surfaceHigh = adaptive(light: 0xE2EBE4, dark: 0x253229)
-    static let window = adaptive(light: 0xE3ECE5, dark: 0x0C120E)
-    static let onSurface = adaptive(light: 0x171D1A, dark: 0xDFE8E0)
-    static let onSurfaceVariant = adaptive(light: 0x405148, dark: 0xBCCBC0)
-    static let outlineVariant = adaptive(light: 0xBDCDC1, dark: 0x43554A)
-    static let primary = adaptive(light: 0x396A58, dark: 0x9DD0BA)
-    static let onPrimary = adaptive(light: 0xFFFFFF, dark: 0x073829)
-    static let primaryContainer = adaptive(light: 0xBCEFD8, dark: 0x23513F)
-    static let onPrimaryContainer = adaptive(light: 0x0B372A, dark: 0xBCEFD8)
-    static let secondaryContainer = adaptive(light: 0xD2E8DA, dark: 0x364D42)
-    static let onSecondaryContainer = adaptive(light: 0x12251C, dark: 0xD2E8DA)
-    static let tertiary = adaptive(light: 0x485F78, dark: 0xAAC9E5)
-    static let tertiaryContainer = adaptive(light: 0xD2E4FF, dark: 0x304960)
-    static let onTertiaryContainer = adaptive(light: 0x142C44, dark: 0xD2E4FF)
-    static let uiOnSurface = adaptiveUIColor(light: 0x171D1A, dark: 0xDFE8E0)
+    static let surface = adaptive(light: 0xFBFAFD, dark: 0x101011)
+    static let surfaceLow = adaptive(light: 0xF5F4F7, dark: 0x1B1B1D)
+    static let surfaceContainer = adaptive(light: 0xEFEEF2, dark: 0x222326)
+    static let surfaceHigh = adaptive(light: 0xE7E6ED, dark: 0x373940)
+    static let window = adaptive(light: 0xF1F1F6, dark: 0x1A1B20)
+    static let onSurface = adaptive(light: 0x191A20, dark: 0xE6E4EA)
+    static let onSurfaceVariant = adaptive(light: 0x464854, dark: 0xC0C1CB)
+    static let outlineVariant = adaptive(light: 0xC6C5CE, dark: 0x4B4C55)
+    static let primary = adaptive(light: 0x505878, dark: 0xC5C8DB)
+    static let onPrimary = adaptive(light: 0xFFFFFF, dark: 0x313442)
+    static let primaryContainer = adaptive(light: 0xDCE2FD, dark: 0x434658)
+    static let onPrimaryContainer = adaptive(light: 0x191E38, dark: 0xE3E5F5)
+    static let secondaryContainer = adaptive(light: 0xE2E2ED, dark: 0x3A3B40)
+    static let onSecondaryContainer = adaptive(light: 0x282932, dark: 0xDCDDE4)
+    static let tertiary = adaptive(light: 0x67597B, dark: 0xD0BFE5)
+    static let tertiaryContainer = adaptive(light: 0xECDEF6, dark: 0x4A4158)
+    static let onTertiaryContainer = adaptive(light: 0x302440, dark: 0xF0E2FA)
+    static let uiOnSurface = adaptiveUIColor(light: 0x191A20, dark: 0xE6E4EA)
+    static let playerControl = adaptive(light: 0x252631, dark: 0xFFFFFF)
+    static let onPlayerControl = adaptive(light: 0xFFFFFF, dark: 0x16161A)
 
     static let small: CGFloat = 12
     static let medium: CGFloat = 16
@@ -33,6 +35,14 @@ enum MaterialYou {
     /// the primary and secondary text roles from unusually bright or dark pictures.
     static func harmonized(_ surface: Color, with tint: Color) -> Color {
         surface.mix(with: tint, by: 0.12)
+    }
+
+    static func playbackGradient(artwork: Color, light: Bool) -> LinearGradient {
+        let base = light ? Color(red: 0.97, green: 0.97, blue: 0.99)
+                         : Color(red: 0.04, green: 0.05, blue: 0.07)
+        let top = base.mix(with: artwork, by: light ? 0.31 : 0.42)
+        let middle = base.mix(with: artwork, by: light ? 0.16 : 0.22)
+        return LinearGradient(colors: [top, middle, base], startPoint: .top, endPoint: .bottom)
     }
 
     private static func adaptive(light: UInt32, dark: UInt32) -> Color {
@@ -59,31 +69,39 @@ struct FlatBackground: View {
     }
 }
 
-/// A line that waves while it plays and lies flat when it stops: the player's progress for the part
-/// of a song already played. `amplitude` is in points; the line keeps to its frame's middle.
-struct MaterialPlaybackWave: Shape {
-    var amplitude: CGFloat
-    /// The length of one wave, in points.
-    var wavelength: CGFloat = 12
+/// The top app bar for Material You browsing screens.
+struct MaterialPageHeader<Actions: View>: View {
+    @EnvironmentObject private var router: AppRouter
+    @ObservedObject private var account = AccountService.shared
+    let title: LocalizedStringKey
+    @ViewBuilder let actions: Actions
 
-    var animatableData: CGFloat {
-        get { amplitude }
-        set { amplitude = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let middle = rect.midY
-        path.move(to: CGPoint(x: rect.minX, y: middle))
-        guard rect.width > 0 else { return path }
-        let step: CGFloat = 1.5
-        var x: CGFloat = 0
-        while x <= rect.width {
-            let y = middle + amplitude * sin(x / wavelength * 2 * .pi)
-            path.addLine(to: CGPoint(x: rect.minX + x, y: y))
-            x += step
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(title)
+                .font(.title2.weight(.medium))
+                .foregroundStyle(MaterialYou.onSurface)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            actions
+            if account.isAvailable {
+                Button { router.openRoom() } label: {
+                    Image(systemName: "person.2")
+                        .frame(width: 44, height: 44)
+                        .contentShape(.circle)
+                }
+                .accessibilityLabel(Text("Ascolta insieme"))
+            }
+            if !ProcessInfo.processInfo.isMacCatalystApp { ProfileButton() }
         }
-        return path
+        .font(.title3.weight(.medium))
+        .foregroundStyle(MaterialYou.onSurfaceVariant)
+        .buttonStyle(.plain)
+        .labelStyle(.iconOnly)
+        .padding(.horizontal, 16)
+        .frame(height: 56)
+        .background(MaterialYou.surfaceLow.ignoresSafeArea(edges: .top))
     }
 }
 
@@ -99,49 +117,61 @@ struct OndaBottomBar: View {
     static func reserved(hasSong: Bool) -> CGFloat { hasSong ? 146 : 78 }
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 9) {
             if player.current != nil {
                 OndaMiniPlayer { router.openPlayer() }
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 12)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                         router.miniPlayerFrame = frame
                     }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            HStack(spacing: 0) {
-                item(.home, title: "Home", symbol: "house", selected: "house.fill")
-                item(.search, title: "Cerca", symbol: "magnifyingglass", selected: "magnifyingglass")
-                item(.library, title: "La tua libreria", symbol: "square.grid.2x2", selected: "square.grid.2x2.fill")
+            HStack(spacing: 10) {
+                HStack(spacing: 2) {
+                    item(.home, title: "Home", symbol: "house.fill")
+                    item(.library, title: "Libreria", symbol: "square.stack.fill")
+                }
+                .padding(5)
+                .background(MaterialYou.surfaceLow, in: .capsule)
+                Button { selection = .search } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.title2.weight(.medium))
+                        .foregroundStyle(selection == .search ? MaterialYou.onSecondaryContainer : MaterialYou.onSurface)
+                        .frame(width: 60, height: 60)
+                        .background(selection == .search ? MaterialYou.secondaryContainer : MaterialYou.surfaceLow, in: .circle)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Cerca"))
+                .accessibilityAddTraits(selection == .search ? .isSelected : [])
             }
-            .frame(height: 62)
-            .padding(.horizontal, 8)
-            .background(MaterialYou.surfaceContainer, in: .rect(cornerRadius: MaterialYou.large))
-            .padding(.horizontal, 14)
+            .frame(maxWidth: 298)
+            .padding(.horizontal, 12)
         }
         .padding(.bottom, 6)
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: player.current == nil)
     }
 
-    private func item(_ tab: AppTab, title: LocalizedStringKey, symbol: String, selected: String) -> some View {
+    private func item(_ tab: AppTab, title: LocalizedStringKey, symbol: String) -> some View {
         let on = selection == tab
         return Button {
             selection = tab
         } label: {
-            VStack(spacing: 2) {
-                Image(systemName: on ? selected : symbol)
-                    .font(.system(size: 19, weight: on ? .semibold : .medium))
-                    .foregroundStyle(on ? MaterialYou.onSecondaryContainer : MaterialYou.onSurfaceVariant)
-                    .frame(width: 56, height: 29)
-                    .background(on ? MaterialYou.secondaryContainer : Color.clear, in: .capsule)
+            HStack(spacing: 7) {
+                if on {
+                    Image(systemName: symbol)
+                        .font(.body.weight(.medium))
+                }
                 Text(title)
-                    .font(.caption2.weight(on ? .semibold : .medium))
-                    .foregroundStyle(on ? MaterialYou.onSurface : MaterialYou.onSurfaceVariant)
+                    .font(.subheadline.weight(.medium))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.7)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(.rect)
-            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: on)
+            .foregroundStyle(on ? MaterialYou.onSecondaryContainer : MaterialYou.onSurfaceVariant)
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
+            .background(on ? MaterialYou.secondaryContainer : Color.clear, in: .capsule)
+            .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(title))
@@ -155,54 +185,66 @@ struct OndaMiniPlayer: View {
     let onOpen: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            ArtworkView(track: player.current, size: 44, cornerRadius: MaterialYou.small)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(player.current?.title ?? "")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(ClassicPalette.primaryText)
-                    .lineLimit(1)
-                Text(player.errorMessage ?? player.current?.artist ?? "")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(ClassicPalette.secondaryText)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            Button { player.togglePlayPause() } label: {
-                Group {
-                    if player.isLoading {
-                        ProgressView()
-                    } else {
-                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.title2)
-                            .contentTransition(.symbolEffect(.replace))
+        HStack(spacing: 6) {
+            Button(action: onOpen) {
+                HStack(spacing: 10) {
+                    ArtworkView(track: player.current, size: 40, cornerRadius: 20)
+                        .clipShape(.circle)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(player.current?.title ?? "")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(MaterialYou.onPrimaryContainer)
+                            .lineLimit(1)
+                        Text(player.errorMessage ?? player.current?.artist ?? "")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(MaterialYou.onPrimaryContainer.opacity(0.76))
+                            .lineLimit(1)
                     }
+                    Spacer(minLength: 0)
                 }
-                .frame(width: 44, height: 44)
-                .foregroundStyle(MaterialYou.onPrimaryContainer)
-                .background(MaterialYou.primaryContainer, in: .rect(cornerRadius: MaterialYou.medium))
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(player.isPlaying ? "Pausa" : "Riproduci"))
-            Button { player.next() } label: {
-                Image(systemName: "forward.end.fill")
-                    .font(.title3)
-                    .frame(width: 40, height: 44)
-                    .contentShape(.rect)
+            transport("backward.end.fill", label: "Brano precedente") { player.previous() }
+            Button { player.togglePlayPause() } label: {
+                Group {
+                    if player.isLoading {
+                        ProgressView().tint(MaterialYou.onPrimary)
+                    } else {
+                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.body.weight(.semibold))
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                }
+                .frame(width: 38, height: 38)
+                .foregroundStyle(MaterialYou.onPrimary)
+                .background(MaterialYou.primary, in: .circle)
+                .contentShape(.circle)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Brano successivo"))
+            .accessibilityLabel(Text(player.isPlaying ? "Pausa" : "Riproduci"))
+            transport("forward.end.fill", label: "Brano successivo") { player.next() }
         }
-        .foregroundStyle(ClassicPalette.primaryText)
-        .padding(.horizontal, 9)
+        .padding(.horizontal, 10)
         .frame(height: 62)
-        .background(MaterialYou.surfaceHigh, in: .rect(cornerRadius: MaterialYou.large))
-        .overlay(alignment: .bottom) {
-            MaterialMiniProgress().padding(.horizontal, MaterialYou.large).padding(.bottom, 3)
+        .background(MaterialYou.primaryContainer, in: .capsule)
+        .overlay(alignment: .top) {
+            MaterialMiniProgress().padding(.horizontal, 29)
         }
-        .contentShape(.rect(cornerRadius: MaterialYou.large))
-        .onTapGesture { onOpen() }
+    }
+
+    private func transport(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(MaterialYou.onPrimaryContainer)
+                .frame(width: 36, height: 36)
+                .background(MaterialYou.onPrimaryContainer.opacity(0.06), in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
     }
 }
 

@@ -343,15 +343,16 @@ struct PlaylistDetailView: View {
     private func ondaHeader(_ playlist: Playlist) -> some View {
         VStack(spacing: 16) {
             Button { showPhotoPicker = true } label: {
-                PlaylistArtwork(playlist: playlist, size: 232, cornerRadius: 4)
-                    .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+                PlaylistArtwork(playlist: playlist, size: 224, cornerRadius: MaterialYou.medium)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(Text("Cambia copertina"))
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(playlist.name)
-                    .font(.system(size: 24, weight: .bold))
+                    .font(.largeTitle.weight(.medium))
                     .multilineTextAlignment(.leading)
+                    .accessibilityAddTraits(.isHeader)
                 ownerRow
                 Text(summary(playlist))
                     .font(.footnote)
@@ -402,12 +403,11 @@ struct PlaylistDetailView: View {
         }
     }
 
-    /// Onda's: download, share and reorder on the left, shuffle and the green play on
-    /// the right. The Mix and the playlist's menu are the buttons at the top right, so not here again.
+    /// Material You puts playlist actions on the left and playback controls on the right.
     private func ondaActionRow(_ playlist: Playlist) -> some View {
         let status = downloads.status(of: playlist.tracks)
         let isComplete = status.total > 0 && status.saved == status.total
-        return HStack(spacing: 16) {
+        return HStack(spacing: 6) {
             if Distribution.current.allowsDownloads {
                 Button {
                     if status.inProgress > 0 { downloads.cancel(playlist.tracks) }
@@ -422,7 +422,8 @@ struct PlaylistDetailView: View {
                                 .foregroundStyle(isComplete ? ClassicPalette.accent : ClassicPalette.secondaryText)
                         }
                     }
-                    .frame(width: 36, height: 36)
+                    .frame(width: 36, height: 42)
+                    .background(MaterialYou.surfaceHigh, in: .rect(cornerRadius: MaterialYou.small))
                 }
                 .buttonStyle(.plain)
                 .disabled(playlist.tracks.isEmpty || (isComplete && status.inProgress == 0))
@@ -433,7 +434,8 @@ struct PlaylistDetailView: View {
                 Image(systemName: "square.and.arrow.up")
                     .font(.title2)
                     .foregroundStyle(ClassicPalette.secondaryText)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 36, height: 42)
+                    .background(MaterialYou.surfaceHigh, in: .rect(cornerRadius: MaterialYou.small))
             }
 
             if playlist.tracks.count >= 2 {
@@ -443,7 +445,8 @@ struct PlaylistDetailView: View {
                     Image(systemName: "line.3.horizontal")
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(isEditing ? ClassicPalette.accent : ClassicPalette.secondaryText)
-                        .frame(width: 36, height: 36)
+                        .frame(width: 36, height: 42)
+                        .background(MaterialYou.surfaceHigh, in: .rect(cornerRadius: MaterialYou.small))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Riordina i brani"))

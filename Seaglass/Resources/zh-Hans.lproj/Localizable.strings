@@ -1092,9 +1092,7 @@
 "Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "拖动一个点来修改此预设：更改会自动存储。";
 "Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "在预设上向左轻扫，即可重新命名或删除。";
 "Il mio preset %lld" = "我的预设 %lld";
-"Il colore di Material You è il verde eucalipto." = "Material You 使用桉叶绿。";
 "Material You" = "Material You";
-"Material You usa superfici tonali e forme morbide, con una tavolozza verde eucalipto." = "Material You 采用层次分明的色调、柔和的造型和桉叶绿配色。";
 "Automatica segue la modalità chiara o scura del dispositivo." = "自动模式会跟随设备的浅色或深色设置。";
 "Aperitivo" = "暖场";
 "Pista" = "舞池";
