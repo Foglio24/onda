@@ -1267,7 +1267,8 @@
 "Tutti possono scegliere la musica" = "Todos podem escolher a música";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "Desativado, só você pausa, pula e escolhe as músicas.";
 "In questa stanza la musica la sceglie solo %@." = "Nesta sala só %@ escolhe a música.";
-"In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "Em uma sala as músicas passam sem AutoMix nem crossfade, sem repetição e em velocidade normal, para os dispositivos ficarem juntos.";
+"Il dispositivo di chi ospita segue le sue impostazioni di AutoMix e dissolvenza. Gli altri dispositivi seguono il brano e la posizione della stanza." = "O dispositivo do anfitrião usa suas configurações de AutoMix e transição. Os outros dispositivos acompanham a faixa e a posição da reprodução na sala.";
+"Ospita" = "Hospedar";
 "Connessione alla stanza persa: sto riprovando." = "Conexão com a sala perdida: tentando de novo.";
 "Connessione alla stanza persa." = "Conexão com a sala perdida.";
 "In pausa solo per te: gli altri continuano." = "Em pausa só para você: os outros continuam.";

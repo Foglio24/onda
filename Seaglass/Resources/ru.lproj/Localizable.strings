@@ -1267,7 +1267,8 @@
 "Tutti possono scegliere la musica" = "Все могут выбирать музыку";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "Если выключено, ставить на паузу, переключать и выбирать песни можете только вы.";
 "In questa stanza la musica la sceglie solo %@." = "В этой комнате музыку выбирает только %@.";
-"In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "В комнате песни сменяются без AutoMix и плавных переходов, без повтора и на обычной скорости, чтобы устройства шли вместе.";
+"Il dispositivo di chi ospita segue le sue impostazioni di AutoMix e dissolvenza. Gli altri dispositivi seguono il brano e la posizione della stanza." = "На устройстве ведущего действуют его настройки AutoMix и плавных переходов. Остальные устройства следуют за треком и позицией воспроизведения в комнате.";
+"Ospita" = "Создать";
 "Connessione alla stanza persa: sto riprovando." = "Соединение с комнатой потеряно, пробую ещё раз.";
 "Connessione alla stanza persa." = "Соединение с комнатой потеряно.";
 "In pausa solo per te: gli altri continuano." = "Пауза только у вас: остальные продолжают.";

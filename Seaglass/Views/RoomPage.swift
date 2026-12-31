@@ -114,7 +114,7 @@ struct RoomPanel: View {
                     .roomRow(inset)
             }
             .onMove(perform: info.mayChoose ? { move($0, to: $1) } : nil)
-            Text("In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme.")
+            Text("Il dispositivo di chi ospita segue le sue impostazioni di AutoMix e dissolvenza. Gli altri dispositivi seguono il brano e la posizione della stanza.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.vertical, 12)
