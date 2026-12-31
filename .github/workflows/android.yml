@@ -147,6 +147,7 @@ jobs:
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: |
           python3 Tools/make_screenshot_audio.py app/src/screenshot/assets/ci-audio.webm
+          python3 Tools/make_screenshot_audio.py app/src/screenshot/assets/ci-audio-next.webm --bpm 132 --marker 2900
           ./gradlew assembleScreenshot --max-workers=2
           cp app/build/outputs/apk/screenshot/app-x86_64-screenshot.apk emulator.apk
 

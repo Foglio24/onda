@@ -77,13 +77,17 @@ import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.Podcasts
 import com.onda.seaglass.data.Prefs
+import com.onda.seaglass.data.SongTransition
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlaybackEvents
 import com.onda.seaglass.playback.PlayerController
+import com.onda.seaglass.playback.ScreenshotAudio
 import com.onda.seaglass.room.ListenTogether
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 
 private data class MenuRequest(val track: Track, val playlistId: String?, val playlistIndex: Int?)
@@ -488,15 +492,19 @@ private suspend fun handleLaunch(
             app.openPlayer()
         }
         "automix" -> {
-            // AutoMix on the emulator: a song into itself, from a minute before its end (the analysis
-            // and the mix's rendering have the time the song played before then).
-            val song = runCatching { InnerTube.radio(request.videoId ?: "dQw4w9WgXcQ").firstOrNull() }.getOrNull() ?: return
-            PlayerController.play(listOf(song, song))
-            delay(5_000)
-            val duration = if (com.onda.seaglass.BuildConfig.SCREENSHOT_AUDIO) {
-                com.onda.seaglass.playback.ScreenshotAudio.duration
-            } else song.duration ?: 213.0
-            PlayerController.seek(((duration - 60) * 1000).toLong())
+            if (!com.onda.seaglass.BuildConfig.SCREENSHOT_AUDIO) return
+            val tracks = listOf(
+                Track(ScreenshotAudio.firstMixId, "124 BPM test pulses", listOf("Seaglass"), duration = ScreenshotAudio.duration),
+                Track(ScreenshotAudio.nextMixId, "132 BPM test pulses", listOf("Seaglass"), duration = ScreenshotAudio.duration),
+            )
+            Prefs.transition.set(SongTransition.AUTOMIX)
+            Prefs.setAutoRadio(false)
+            PlayerController.play(tracks, shuffle = false)
+            withTimeoutOrNull(30_000) {
+                PlayerController.state.first { it.current?.id == ScreenshotAudio.firstMixId && it.isPlaying }
+            } ?: return
+            delay(1_000)
+            PlayerController.seek(((ScreenshotAudio.duration - 65) * 1000).toLong())
             app.openPlayer()
         }
         "download" -> {

@@ -12,6 +12,8 @@ import androidx.media3.datasource.ResolvingDataSource
 @OptIn(UnstableApi::class)
 internal object ScreenshotAudio {
     const val duration = 213.0
+    const val firstMixId = "AutoMixA124"
+    const val nextMixId = "AutoMixB132"
     private lateinit var context: Context
 
     fun init(application: Context) {
@@ -19,6 +21,7 @@ internal object ScreenshotAudio {
     }
 
     val source: DataSource.Factory = ResolvingDataSource.Factory({ AssetDataSource(context) }) { spec ->
-        spec.withUri(Uri.parse("asset:///ci-audio.webm"))
+        val file = if (spec.uri.host == nextMixId) "ci-audio-next.webm" else "ci-audio.webm"
+        spec.withUri(Uri.parse("asset:///$file"))
     }
 }
