@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// When each playlist was last opened, so the Home's quick access shows the ones in use.
+/// When each playlist was last opened on this device.
 enum PlaylistUsage {
     private static let key = "home.playlistOpened"
 
@@ -46,8 +46,6 @@ enum HomeShortcut: Identifiable {
 struct ShortcutTile<Artwork: View>: View {
     let title: String
     var busy = false
-    /// Its songs are the ones playing: the moving bars, in green (Classico).
-    var playing = false
     @ViewBuilder let artwork: Artwork
     @Environment(\.interfaceStyle) private var style
 
@@ -88,13 +86,6 @@ struct ShortcutTile<Artwork: View>: View {
             Spacer(minLength: 0)
             if busy {
                 ProgressView().controlSize(.small).padding(.trailing, 8)
-            } else if playing {
-                Image(systemName: "waveform")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(ClassicPalette.accent)
-                    .symbolEffect(.variableColor.iterative, isActive: playing)
-                    .padding(.trailing, 10)
-                    .accessibilityLabel(Text("In riproduzione"))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
