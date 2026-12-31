@@ -244,6 +244,7 @@ class RoomCheck {
         @set:JvmName("nowAt") var rate = 1.0
         var loading = 0.0
         var inRoom = false
+        val hostPlayback = mutableListOf<Boolean>()
         var broken = setOf<String>()
         /** Times the sound heard went to another place, songs following one another aside. */
         var jumps = 0
@@ -285,6 +286,7 @@ class RoomCheck {
 
         override fun setPlaying(playing: Boolean) { this.playing = playing }
         override fun setRate(rate: Double) { this.rate = rate }
+        override fun roomHostPlayback(allowed: Boolean) { hostPlayback += allowed }
         override fun entered() { inRoom = true }
         override fun left() { inRoom = false; shown = null }
 
@@ -503,6 +505,33 @@ class RoomCheck {
         world.run(15.0) { assertTrue("${drift(anna, bruno)} at ${world.time}", drift(anna, bruno) <= 0.06) }
         assertEquals(jumps, bruno.player.jumps)
         assertEquals(said, world.announced.size)
+    }
+
+    @Test
+    fun onlyTheHolderWithPlaybackAuthorityMayMix() {
+        val (world, anna, bruno) = room()
+        assertTrue("the guest is listening on their own device", bruno.brain.info!!.listens)
+        assertEquals(listOf(true), anna.player.hostPlayback)
+        assertTrue(bruno.player.hostPlayback.isEmpty())
+
+        anna.brain.pauseForMe(true, anna.mono)
+        assertEquals(listOf(true, false), anna.player.hostPlayback)
+        world.run(3.0)
+        anna.brain.pauseForMe(false, anna.mono)
+        assertFalse("the holder is still catching up", anna.player.hostPlayback.last())
+        world.run(15.0)
+        assertEquals(listOf(true, false, true), anna.player.hostPlayback)
+
+        anna.lose()
+        assertEquals(listOf(true, false, true, false), anna.player.hostPlayback)
+        anna.online = true
+        world.run(10.0)
+        assertEquals(listOf(true, false, true, false, true), anna.player.hostPlayback)
+
+        anna.brain.leave(anna.mono)
+        assertFalse(anna.player.hostPlayback.last())
+        world.run(3.0)
+        assertEquals(listOf(true), bruno.player.hostPlayback)
     }
 
     @Test
