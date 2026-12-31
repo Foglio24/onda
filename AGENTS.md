@@ -73,9 +73,9 @@ Other folders:
 ## Building and checking
 
 - **Android** (JDK 21, Android SDK platform 37 and build-tools 36), from `android/`:
-  - `./gradlew testDebugUnitTest` runs the unit tests in `app/src/test`. Some of them (catalog,
-    audio path, quality) talk to the real YouTube Music and skip themselves when YouTube refuses
-    the runner.
+  - `./gradlew testDebugUnitTest` runs the unit tests in `app/src/test`. The catalog and stream
+    metadata checks can talk to YouTube Music. Audio transport and analysis checks use generated
+    fixtures.
   - `./gradlew assembleRelease` builds the APKs, one per ABI.
 - **Account service** (Node 22), from `server/account/`: `npm ci`, then `npm test` runs the
   whole service end to end on a local copy.

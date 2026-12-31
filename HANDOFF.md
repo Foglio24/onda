@@ -31,13 +31,23 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-30
+## 2. State on 2026-12-31
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.10 (build 146) for everyone since 2026-12-30, not on TestFlight; on TestFlight 1.53.9 (144, internal testers) and 1.55.4 (145). 1.55.5 (147) is ready on `main` and waits for Siri on the App ID. The next free build is 148 | `v1.53.10`, the repository's "Latest"; AltStore source at 1.53.10 / 146 | `main` (it holds 1.55.5) |
-| Android | 0.19.0 (versionCode 31). Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.19.0` (not Latest) | `main`, `android/` |
-| Windows | 1.20.0 | `windows-v1.20.0` (not Latest) | branch **`windows`**, `windows/` |
+| iPhone, iPad, Mac | 1.53.11 (152) on GitHub and AltStore Classic. Apple accepted 1.53.11 (152.75.1) for internal TestFlight. The TestFlight edition on main is 1.55.6 (153). | `v1.53.11`, the repository's "Latest" | Public release at its tag, TestFlight edition on `main` |
+| Android | 0.21.0 (versionCode 33). Both APKs use the Seaglass release certificate. | `android-v0.21.0` | `main`, `android/` |
+| Windows | 1.22.0. The release includes the notes from 1.21.0. | `windows-v1.22.0` | `windows`, `windows/` |
+
+The previous intermediate versions 1.53.10, Android 0.19.0 and 0.20.0, and Windows 1.21.0 were carried
+into these public releases. The releases include those versions' changes, and there are no separate release
+tags for them. The next shared Apple build number is 154.
+
+The Android emulator rendered the monthly recap, yearly recap and listening statistics. Some podcast and
+mix-order captures were left on Home during live catalog lookups. The screenshot run reached its time limit
+during the last tablet scenes. CI verified the signed APKs, but those screens still need a device check.
+The Windows Google Cast test now accepts either event order for the same final queue. The shipping installer
+was checked on Windows before publication.
 
 **Round one of the twelve proposals (2026-12-30): Android 0.19.0, Windows 1.20.0, iPhone, iPad and Mac 1.53.10 and 1.55.5.**
 The owner chose "Tutte e 12", one round at a time. Round one: Siri and CarPlay's Siri row (iPhone, only in what Apple signs), Spotify's
@@ -45,11 +55,13 @@ playlists kept in step on Android and Windows (`spotify/SpotifySync.kt`, `Spotif
 panel, exporting to a file (`PlaylistExport`), a pasted song link (`SongLink`). Round two: automatic downloads of new songs in downloaded
 playlists, listening statistics, the list of recognized songs, a song's lyrics added or corrected, search in Settings. Round three:
 podcasts on Android and Windows, then Modalità serata and "Ordina per il mix" there. Left out on purpose: animated covers, SponsorBlock,
-a filter for AI music, video, Sonos. **Neither is on TestFlight yet: the App ID `com.onda.player` needs Siri turned on first** (the
-owner's developer account, Identifiers); `upload.sh` stops if it isn't. Nobody has tried Siri by voice, nor its row in a car.
+a filter for AI music, video, Sonos. Signing for TestFlight requires Siri on App ID `com.onda.player` in Apple Developer
+Identifiers. The upload verifies the signed entitlement before sending the archive. Voice Siri and the CarPlay row
+still need a check on a person's devices.
 
-**Round two (2026-12-30): iPhone, iPad and Mac 1.53.11 (build 148) and 1.55.6 (149), Android 0.20.0, Windows 1.21.0.**
-Written on `feature/round-two` and `feature/round-two-windows`; released after round one. New songs of a playlist that is on the device
+**Round two (2026-12-30): iPhone, iPad and Mac 1.53.11 (build 152) and 1.55.6 (153), Android 0.20.0, Windows 1.21.0.**
+Written on `feature/round-two` and `feature/round-two-windows`. The Android and Windows changes are included in
+0.21.0 and 1.22.0. New songs of a playlist that is on the device
 (`KeptPlaylists`, `NewSongDownloads`: only IDs, no timer, a song the user deletes doesn't come back); listening statistics
 (`ListeningStats`, opened from the recap); the recognized songs (`RecognizedList`; Windows has no recognition); the user's own lyrics
 (`LyricsEditing` puts the corrected words back on the old times, a second `SavedLyrics` keeps them in a folder that no download touches,
@@ -59,7 +71,7 @@ the choice's id is `own`); search in Settings (`SettingsSearch`): **a new settin
 Android and Windows.
 
 **Round three (2026-12-30): Android 0.21.0, Windows 1.22.0; nothing on iPhone, which had it all.**
-Written on `feature/round-three` and `feature/round-three-windows`; released after round two. **Podcasts**: `Podcasts` (reading YouTube
+Written on `feature/round-three` and `feature/round-three-windows`. **Podcasts**: `Podcasts` (reading YouTube
 Music's pages), `PodcastLibrary` (what is followed, each episode's place, kept on the device), `Track.podcastId` marks an episode, which
 stays out of history, statistics, radio, lyrics and AutoMix. **Modalità serata and "Ordina per il mix"**: `MixOrder` (tempo, key and
 energy of each song, and the order), `PartyMode` (the evening's arc and its order), `MixOrderModel`, `ui/MixOrderRows`: the same files on
@@ -94,8 +106,8 @@ comes from `AppUserModelId\Seaglass.MediaPanel` in the registry (the installer w
 premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se è la versione legittima con la base della
 1.54". So **1.53.x** is the whole app, for GitHub, AltStore and TestFlight's internal testers, and **1.54/1.55** is Apple's version
 (no downloads, nothing to buy), on TestFlight only. `main` holds the second. To release the first:
-1. `python3 Tools/whole_app_tree.py <a git worktree> <commit> 1.53.11 148` makes the whole app's tree from TestFlight's (`main` or the
-   working branch) and leaves it staged: commit it there, with the changelog of 1.53.x; the build numbers only grow, across both lines.
+1. `python3 Tools/whole_app_tree.py <a git worktree> <commit> <version> <build>` makes the whole app's tree from TestFlight's (`main` or the
+   working branch) and leaves it staged. Commit it there with the changelog of 1.53.x. Build numbers grow across both lines.
    It undoes the commit that last went back to TestFlight's version (`WHOLE, BACK` at its top: **after each whole-app release, put that
    release's two commits there**). **Android reads the same `Localizable.strings`**: a text that goes away with 1.54 and that Android
    uses goes into `l10n-android`; run Android's `L10nCheck` in that tree.
@@ -861,6 +873,11 @@ released as a new `windows-v` minor version.
   `Seaglass-Setup.exe` once.
 
 ## 7. Traps already hit (don't repeat them)
+
+- **Audio in automated checks.** Apple audio startup and screenshot playback use generated AAC and Opus over loopback HTTP.
+  Android checks byte ranges and offline cache against an in-process HTTP response, AutoMix against encoded generated
+  rhythms, and karaoke against synthesized speech and tones. The Android emulator APK uses a generated Opus asset in
+  the screenshot build type. The APKs distributed on GitHub use the release build type. Live catalog checks read metadata.
 
 - OkHttp 4's nullable body broke the shared Android code: use OkHttp 5.
 - `AVFMT_FLAG_CUSTOM_IO` isn't in the FFmpeg bindings: the value is `0x0080`.

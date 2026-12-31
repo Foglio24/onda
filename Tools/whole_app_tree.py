@@ -6,9 +6,9 @@ The worktree is reset to the source commit, and what comes out is staged there, 
 import os, re, subprocess, sys
 tree, source, version, build = sys.argv[1:]
 def git(*a, check=True): return subprocess.run(["git", "-C", tree, *a], check=check, capture_output=True, text=True).stdout
-# The last whole app (1.53.10) and the commit that went back from it to TestFlight's version. After each release of the whole
+# The last whole app (1.53.11) and the commit that went back from it to TestFlight's version. After each release of the whole
 # app, put its two commits here: the nearer they are, the less there is to settle below.
-WHOLE, BACK = "732b47d", "6bf1fb3"
+WHOLE, BACK = "73ef9cd", "b5ae116"
 git("reset", "-q", "--hard", source)
 git("revert", "-n", BACK, check=False)
 CONFLICT = re.compile(r"<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n", re.S)
@@ -33,10 +33,9 @@ for path in git("diff", "--name-only", "--diff-filter=U").split():
         sys.exit(f"conflict in {path}")
     assert "<<<<<<<" not in s and ">>>>>>>" not in s
     open(f"{tree}/{path}", "w").write(s)
-# This version always downloads: the code written since asks, and has one answer.
-p = f"{tree}/Seaglass/Services/Distribution.swift"; s = open(p).read()
-assert "allowsDownloads" not in s and s.endswith("}\n")
-open(p, "w").write(s[:-2] + "\n    /// Whether songs can be downloaded: always, but in TestFlight's version, whose tree is another.\n    var allowsDownloads: Bool { true }\n}\n")
+# Restoring the previous full edition must also restore its download policy.
+p = f"{tree}/Seaglass/Services/Distribution.swift"
+assert "var allowsDownloads: Bool { true }" in open(p).read()
 for path in git("ls-files", "Seaglass").split("\n"):
     if not path.endswith(".swift") or not os.path.exists(f"{tree}/{path}"): continue
     s = before = open(f"{tree}/{path}").read()
