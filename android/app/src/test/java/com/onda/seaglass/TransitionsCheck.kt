@@ -847,6 +847,57 @@ class TransitionsCheck {
     }
 
     @Test
+    fun removingTheNextSongWhilePausedStopsPreparation() {
+        var cancelled = false
+        val waiting = object : MixMaker by NoMixes {
+            override suspend fun plan(outgoing: String, incoming: String): TransitionPlan? {
+                try {
+                    awaitCancellation()
+                } finally {
+                    cancelled = true
+                }
+            }
+        }
+        stage(SongTransition.AUTOMIX, mixes = waiting)
+        run(2.0)
+        assertEquals("Preparazione del mix…", TransitionInfo.next.value)
+
+        main.pause()
+        main.removeMediaItems(1, main.mediaItemCount)
+        run(1.0)
+
+        assertTrue(cancelled)
+        assertNull(TransitionInfo.next.value)
+        assertNull(TransitionInfo.mark.value)
+    }
+
+    @Test
+    fun aSlowPlanStopsAtThePlaybackDeadlineAndTheCrossfadeStillPlays() {
+        var cancelled = false
+        val waiting = object : MixMaker by NoMixes {
+            override suspend fun plan(outgoing: String, incoming: String): TransitionPlan? {
+                if (outgoing != track(1).videoId) return null
+                try {
+                    awaitCancellation()
+                } finally {
+                    cancelled = true
+                }
+            }
+        }
+        stage(SongTransition.AUTOMIX, mixes = waiting)
+        run(2.0)
+        assertEquals("Preparazione del mix…", TransitionInfo.next.value)
+        run(35.0)
+
+        assertTrue(cancelled)
+        assertEquals(1, main.currentMediaItemIndex)
+        assertTrue(TransitionInfo.last.value.orEmpty().contains("Analisi non riuscita"))
+        assertTrue(report(), together() > 4)
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps())
+    }
+
+    @Test
     fun theMixesAfterTheFirst() {
         mixes = BeatMatched()
         stage(SongTransition.AUTOMIX, 30, mixes!!)

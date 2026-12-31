@@ -142,7 +142,7 @@ object Analyzer {
     /** How much the kick and the bass count in the onsets, beside the whole sound (as on the iPhone). */
     private const val LOW_WEIGHT = 0.5
 
-    fun analyze(samples: FloatArray, offset: Double): WindowAnalysis {
+    fun analyze(samples: FloatArray, offset: Double, checkActive: () -> Unit = {}): WindowAnalysis {
         val frames = max(0, (samples.size - FFT) / HOP)
         val duration = samples.size.toDouble() / SAMPLE_RATE
         if (frames < 200) return silent(offset, duration)
@@ -151,15 +151,15 @@ object Analyzer {
         val window = FloatArray(FFT) { (0.5 - 0.5 * cos(2 * PI * it / FFT)).toFloat() }
         val re = DoubleArray(FFT)
         val im = DoubleArray(FFT)
-        val bins = FFT / 2
         val maxBin = (4_000.0 * FFT / SAMPLE_RATE).toInt()
         val bassBin = (150.0 * FFT / SAMPLE_RATE).toInt()
-        var previous = DoubleArray(bins)
+        val previous = DoubleArray(maxBin)
         val flux = DoubleArray(frames)
         val bass = DoubleArray(frames)
         val bassPower = DoubleArray(frames)
         val levels = DoubleArray(frames)
         for (f in 0 until frames) {
+            if (f % 32 == 0) checkActive()
             val base = f * HOP
             var power = 0.0
             for (i in 0 until FFT) {
@@ -170,14 +170,13 @@ object Analyzer {
             }
             levels[f] = 10 * log10(power / HOP + 1e-10)
             fft(re, im)
-            val current = DoubleArray(bins)
             var total = 0.0
             var low = 0.0
             for (k in 1 until maxBin) {
                 val magnitude = ln(1 + 100 * sqrt(re[k] * re[k] + im[k] * im[k]))
-                current[k] = magnitude
                 if (k <= bassBin) bassPower[f] += re[k] * re[k] + im[k] * im[k]
                 val rise = magnitude - previous[k]
+                previous[k] = magnitude
                 if (rise > 0) {
                     total += rise
                     if (k <= bassBin) low += rise
@@ -185,7 +184,6 @@ object Analyzer {
             }
             flux[f] = total
             bass[f] = low
-            previous = current
         }
         val full = normalize(flux)
         val kick = normalize(bass)

@@ -119,11 +119,11 @@ interface MixMaker {
 
 private object AutoMixes : MixMaker {
     override suspend fun plan(outgoing: String, incoming: String): TransitionPlan? {
-        val out = AutoMixLibrary.analysis(outgoing) ?: return null
-        val into = AutoMixLibrary.analysis(incoming) ?: return null
+        val out = AutoMixLibrary.window(outgoing, tail = true) ?: return null
+        val into = AutoMixLibrary.window(incoming, tail = false) ?: return null
         val options = PartySession.phase()?.let(MixOptions::of)
             ?: MixOptions(Prefs.autoMixTempoBend.value.maxRateChange, Prefs.autoMixLength.value.maxBars, Prefs.autoMixBass.value)
-        return Planner.plan(out.tail, out.duration, into.head, options).also {
+        return Planner.plan(out.window, out.duration, into.window, options).also {
             Log.i("Transitions", "Plan $outgoing → $incoming: ${it.style} ${it.description}, out ${"%.2f".format(it.outStart)}–" +
                 "${"%.2f".format(it.outEnd)}, in ${"%.2f".format(it.inStart)}, rate ${"%.4f".format(it.incomingRate)}")
         }
@@ -192,6 +192,7 @@ class Transitions(
     private var plan: TransitionPlan? = null
     private var planFor: String? = null
     private var analysing: Job? = null
+    private var planExpiresAt = 0L
     /** A failed attempt can be tried once more while there is time for it. */
     private var retryPlanAt: Long? = null
     /** The beat-matched (or cut) plan's mix, once rendered. */
@@ -263,8 +264,7 @@ class Transitions(
 
     fun release() {
         loop?.cancel()
-        TransitionInfo.mark.value = null
-        analysing?.cancel()
+        clearUpcoming()
         main.removeListener(listener)
         fader?.release()
         fader = null
@@ -293,13 +293,7 @@ class Transitions(
                 moved = true
                 incomingId = lockedNext
             } else if (!switching && phase != Phase.GLIDING) stop()
-            plan = null
-            planFor = null
-            retryPlanAt = null
-            mix = null
-            missed = null
-            TransitionInfo.next.value = null
-            TransitionInfo.mark.value = null
+            clearUpcoming()
         }
     }
 
@@ -332,33 +326,42 @@ class Transitions(
         val choice = PlainCrossfade.Choice(mode, Prefs.crossfadeSeconds.value.toDouble())
         // Another transition (or other seconds) chosen after the hidden player was readied: readied again for it.
         if (!PlainCrossfade.keeps(lockedChoice, choice)) stop()
-        // No transition for this song (it just ends, or goes on as on its album): nothing on the bar. While
-        // it's paused, the mark stays as it was.
-        if (mode == SongTransition.OFF || current == null || key == null || key == gaveUp) return clearMark()
-        if (!main.isPlaying) return
-        if (main.repeatMode == Player.REPEAT_MODE_ONE || !main.hasNextMediaItem()) return clearMark()
+        // Check the queue and settings even while paused: the old pair may have gone away.
+        if (mode == SongTransition.OFF || current == null || key == null || key == gaveUp) return clearUpcoming()
+        if (main.repeatMode == Player.REPEAT_MODE_ONE || !main.hasNextMediaItem()) return clearUpcoming()
         val duration = main.duration
-        if (duration == C.TIME_UNSET || duration < 45_000) return clearMark()
+        if (duration == C.TIME_UNSET || duration < 45_000) return clearUpcoming()
         val nextIndex = main.nextMediaItemIndex
         val next = main.getMediaItemAt(nextIndex)
         if (PlainCrossfade.keepsAlbum(mode, sameAlbum(current, next)) && PartySession.leavesAlbums()) {
-            TransitionInfo.next.value = tr("come nell'album")
-            return clearMark()
+            clearUpcoming(tr("come nell'album"))
+            return
+        }
+        val target = if (mode == SongTransition.AUTOMIX) planTarget(key, next.mediaId) else null
+        if (planFor != null && planFor != target) clearUpcoming()
+        if (analysing?.isActive == true && SystemClock.elapsedRealtime() >= planExpiresAt) cancelPreparation()
+        if (!main.isPlaying) {
+            if (TransitionInfo.next.value == tr("Preparazione del mix…")) TransitionInfo.next.value = null
+            return
         }
         val position = main.currentPosition / 1000.0
         val seconds = duration / 1000.0
+        val simple = PlainCrossfade.plan(seconds, position, choice.seconds)
 
         // The plan: AutoMix's from the two songs' analyses (asked for well ahead), else a crossfade.
-        if (mode == SongTransition.AUTOMIX) {
-            val target = planTarget(key, next.mediaId)
-            val retryAt = retryPlanAt
-            val needBy = plan?.let { it.outStart - MixRenderer.BEFORE } ?: seconds
-            if (planFor != target) requestPlan(target, current.mediaId, next.mediaId)
-            else if (retryAt != null && position + PlainCrossfade.LEAD < needBy && SystemClock.elapsedRealtime() >= retryAt) {
-                requestPlan(target, current.mediaId, next.mediaId, retry = true)
+        if (target != null) {
+            val needBy = minOf(simple.outStart, plan?.outStart ?: simple.outStart)
+            if (position + PlainCrossfade.READY >= needBy) {
+                cancelPreparation()
+            } else if (planFor == null) {
+                requestPlan(target, current.mediaId, next.mediaId)
+            } else {
+                retryPlanAt?.let { retryAt ->
+                    if (position + PlainCrossfade.LEAD >= needBy) retryPlanAt = null
+                    else if (SystemClock.elapsedRealtime() >= retryAt) requestPlan(target, current.mediaId, next.mediaId, retry = true)
+                }
             }
         }
-        val simple = PlainCrossfade.plan(seconds, position, choice.seconds)
         val ready = choose(mode, simple, position)
         // Readied for another song than the one that comes now (the queue changed), or for a crossfade while the mix
         // was being made, and it's ready after all: readied again. Restarting a fade needs time to load and fall in step.
@@ -391,7 +394,19 @@ class Transitions(
         }
     }
 
-    private fun clearMark() {
+    private fun cancelPreparation() {
+        analysing?.cancel()
+        analysing = null
+        retryPlanAt = null
+    }
+
+    private fun clearUpcoming(description: String? = null) {
+        cancelPreparation()
+        plan = null
+        planFor = null
+        mix = null
+        missed = null
+        TransitionInfo.next.value = description
         TransitionInfo.mark.value = null
     }
 
@@ -449,8 +464,8 @@ class Transitions(
             plan = null
             mix = null
         }
-        retryPlanAt = null
-        analysing?.cancel()
+        cancelPreparation()
+        planExpiresAt = SystemClock.elapsedRealtime() + PLAN_LIMIT_MS
         analysing = scope.launch {
             val made = plan ?: mixes.plan(outgoing, incoming)
             if (!isActive || planFor != target) return@launch
@@ -776,16 +791,8 @@ class Transitions(
     /** Room authority changed. A plan prepared for the previous authority cannot take over later. */
     internal fun resetForRoom() {
         stop()
-        analysing?.cancel()
-        analysing = null
-        plan = null
-        planFor = null
-        retryPlanAt = null
-        mix = null
-        missed = null
+        clearUpcoming()
         gaveUp = null
-        TransitionInfo.next.value = null
-        clearMark()
     }
 
     private fun sameAlbum(a: MediaItem, b: MediaItem): Boolean {
@@ -797,6 +804,8 @@ class Transitions(
         const val TAG = "Transitions"
         /** Give the source a moment to recover before asking it for the same mix. */
         const val PLAN_RETRY_DELAY_MS = 3_000L
+        /** Backstop for a stalled source, even when the playback clock isn't moving. */
+        const val PLAN_LIMIT_MS = 150_000L
         /** Seconds the hidden player plays a song silently, to fall in step, before it takes it over. */
         const val SYNC = 5.0
         /** The shortest crossfade, when it has to wait for what it plays. */
