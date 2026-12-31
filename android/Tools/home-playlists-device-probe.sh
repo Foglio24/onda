@@ -14,7 +14,11 @@ adb shell cmd locale set-app-locales "$package" --locales it
 adb shell wm size 864x1920
 adb shell wm density 384
 adb shell settings put global hide_error_dialogs 1
-adb logcat -c -b all
+adb shell input keyevent KEYCODE_HOME
+sleep 20
+adb shell getprop ro.build.fingerprint > "$output/device-info.txt"
+adb shell cat /proc/loadavg >> "$output/device-info.txt"
+adb logcat -c -b all || true
 
 capture_diagnostics() {
     adb logcat -b all -d -v threadtime > "$output/device.log" 2>&1 || true
@@ -22,6 +26,7 @@ capture_diagnostics() {
     adb shell dumpsys activity exit-info "$package" > "$output/exit-info.txt" 2>&1 || true
     adb shell dumpsys dropbox --print data_app_native_crash > "$output/native-crashes.txt" 2>&1 || true
     adb shell dumpsys dropbox --print SYSTEM_TOMBSTONE > "$output/tombstones.txt" 2>&1 || true
+    adb shell dumpsys dropbox --print data_app_anr > "$output/app-anrs.txt" 2>&1 || true
 }
 trap capture_diagnostics EXIT
 
