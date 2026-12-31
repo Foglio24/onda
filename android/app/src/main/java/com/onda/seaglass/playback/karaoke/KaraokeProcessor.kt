@@ -114,9 +114,11 @@ class KaraokeProcessor : BaseAudioProcessor() {
             verified = false
             nextCheck = 0
         }
-        val wantsChange = song != null && !bypass && channels == 2 && song.rate == rate && start >= 0 &&
-            (vocalsGain != 1f || instrumentalGain != 1f)
-        if (!wantsChange || song == null) {
+        val vocals = vocalsGain
+        val instrumental = instrumentalGain
+        if (song == null || bypass || channels !in 1..2 || song.rate != rate || start < 0 ||
+            vocals == 1f && instrumental == 1f
+        ) {
             passThrough(inputBuffer, output)
             return
         }
@@ -131,17 +133,20 @@ class KaraokeProcessor : BaseAudioProcessor() {
         }
         val target = if (apply) 1f else 0f
         val step = 1f / (0.02f * rate)
-        val vocals = vocalsGain
-        val instrumental = instrumentalGain
         val input = inputBuffer.order(ByteOrder.nativeOrder())
         output.order(ByteOrder.nativeOrder())
         for (i in 0 until frames) {
             level = if (level < target) minOf(target, level + step) else maxOf(target, level - step)
             val at = (start + offset + i).toInt()
             val inside = at in 0 until song.frames
-            for (c in 0..1) {
+            for (c in 0 until channels) {
                 val x = input.getShort() / 32768f
-                val v = if (inside) (if (c == 0) song.left(at) else song.right(at)) else 0f
+                val v = when {
+                    !inside -> 0f
+                    channels == 1 -> (song.left(at) + song.right(at)) * 0.5f
+                    c == 0 -> song.left(at)
+                    else -> song.right(at)
+                }
                 // The song is vocals and the rest: each at its own volume.
                 val changed = instrumental * (x - v) + vocals * v
                 val y = x + (changed - x) * level
@@ -162,10 +167,13 @@ class KaraokeProcessor : BaseAudioProcessor() {
         val position = input.position()
         val shorts = input.order(ByteOrder.nativeOrder()).asShortBuffer()
         var loud = 0L
-        for (i in 0 until count * 2) {
-            val value = shorts.get(i)
-            check.samples[i] = value
-            loud += abs(value.toInt())
+        for (i in 0 until count) {
+            val left = shorts.get(i * channels)
+            // The decoder gives the separation two identical channels for a mono song.
+            val right = if (channels == 1) left else shorts.get(i * channels + 1)
+            check.samples[i * 2] = left
+            check.samples[i * 2 + 1] = right
+            loud += abs(left.toInt()) + abs(right.toInt())
         }
         input.position(position)
         // Quiet moments say nothing about the offset.
