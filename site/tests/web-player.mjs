@@ -16,7 +16,7 @@ const fixtures = [
 ];
 const cookieName = "__Host-seaglass-session";
 const timeout = 8_000;
-const tinyImage = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgAB48r8/AAAAABJRU5ErkJggg==", "base64");
+const tinyImage = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGO8sew9AwMDEwMDAwMDAwAdLwJxIlc9+QAAAABJRU5ErkJggg==", "base64");
 
 // Only the expected official JavaScript surface, with a static local iframe in place of media.
 const youtubeSDK = `
