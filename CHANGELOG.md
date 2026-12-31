@@ -4,6 +4,7 @@
 
 ### Changed
 - **Material You** is the third appearance, with light and dark tonal surfaces across the player, lyrics, library, playlists and Settings. If you had Onda selected, Material You opens next time.
+- **Saved playlists** open the Home feed in every appearance, with their covers and a direct link to each playlist. The first cards in CarPlay Home also show saved playlists.
 
 ## 1.53.12 (2026-12-31)
 
