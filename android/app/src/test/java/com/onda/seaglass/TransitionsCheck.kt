@@ -181,7 +181,9 @@ class TransitionsCheck {
     private class Cell(val code: Int, val timeUs: Long, val speed: Float)
 
     /** An audio output: it holds a quarter of a second ahead of what is heard, and tells the player's time by it. */
-    private inner class Speaker(private val waking: () -> Long) : BaseRenderer(C.TRACK_TYPE_AUDIO), MediaClock {
+    private inner class Speaker(
+        private val waking: () -> Long, private val mayOutput: () -> Boolean,
+    ) : BaseRenderer(C.TRACK_TYPE_AUDIO), MediaClock {
         private val buffer = DecoderInputBuffer(DecoderInputBuffer.BUFFER_REPLACEMENT_MODE_NORMAL)
         private val held = ArrayDeque<Cell>()
         private var pending: DecoderInputBuffer? = null
@@ -206,7 +208,7 @@ class TransitionsCheck {
         override fun getName() = "Speaker"
         override fun supportsFormat(format: Format) = RendererCapabilities.create(C.FORMAT_HANDLED)
         override fun getMediaClock() = this
-        override fun isReady() = held.isNotEmpty()
+        override fun isReady() = mayOutput() && held.isNotEmpty()
         override fun isEnded() = ended && held.isEmpty()
         override fun setPlaybackParameters(parameters: PlaybackParameters) { speed = parameters }
         override fun getPlaybackParameters() = speed
@@ -240,7 +242,7 @@ class TransitionsCheck {
 
         private fun advance() {
             val now = now()
-            var left = if (playing) (now - maxOf(clock, silentUntil)).toDouble() else 0.0
+            var left = if (playing && mayOutput()) (now - maxOf(clock, silentUntil)).toDouble() else 0.0
             clock = now
             while (left > 0) {
                 val cell = held.firstOrNull() ?: return
@@ -289,6 +291,7 @@ class TransitionsCheck {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var hiddenWaking = WAKING_MS
+    @Volatile private var mainBlockedUntil = 0L
     private var poorClock = false
     private val speakers = mutableListOf<Speaker>()
     private val players = mutableListOf<ExoPlayer>()
@@ -296,7 +299,10 @@ class TransitionsCheck {
     private lateinit var transitions: Transitions
 
     private fun player(hidden: Boolean): ExoPlayer {
-        val speaker = Speaker { if (hidden) hiddenWaking else WAKING_MS }
+        val speaker = Speaker(
+            waking = { if (hidden) hiddenWaking else WAKING_MS },
+            mayOutput = { hidden || now() >= mainBlockedUntil },
+        )
         speakers += speaker
         val sources = DefaultMediaSourceFactory(DefaultDataSource.Factory(app, DataSource.Factory { Net(hidden) }))
         return ExoPlayer.Builder(app, { _, _, _, _, _ -> arrayOf<Renderer>(speaker) }, sources)
@@ -774,6 +780,39 @@ class TransitionsCheck {
         assertNull(transitions.roomPosition())
         assertFalse(deck.permitsTransitions)
         assertEquals(1f, main.playbackParameters.speed, 0f)
+    }
+
+    @Test
+    fun aRoomFadeKeepsReportingTheOutgoingSongUntilTheNextSounds() {
+        var room: RoomDeck? = null
+        stage(SongTransition.AUTOMIX) { room?.permitsTransitions == true }
+        val deck = RoomDeck(main, onTransitionsStopped = transitions::resetForRoom, transitionPosition = transitions::roomPosition)
+        room = deck
+        deck.entered()
+        deck.roomHostPlayback(true)
+        main.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                if (main.currentMediaItemIndex == 1) mainBlockedUntil = now() + 650
+            }
+        })
+
+        val deadline = now() + 32_000L
+        while (main.currentMediaItemIndex == 0 && now() < deadline) run(0.1)
+        assertEquals(1, main.currentMediaItemIndex)
+        run(0.2)
+        assertFalse("the incoming player is still buffering", main.isPlaying)
+        val held = deck.look()
+        assertTrue("the outgoing song is still audible", held.playing && held.ready)
+        assertEquals(0, held.index)
+        assertTrue(held.position > 50)
+        assertTrue(moments.takeLast(10).any { 1 in it.songs })
+
+        run(6.0)
+        val settled = deck.look()
+        assertTrue(settled.playing && settled.ready)
+        assertEquals(1, settled.index)
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps())
     }
 
     @Test
