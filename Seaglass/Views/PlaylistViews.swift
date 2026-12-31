@@ -369,8 +369,7 @@ struct PlaylistDetailView: View {
         }
     }
 
-    /// Onda's: download, share and reorder on the left, shuffle and the green play on
-    /// the right. The Mix and the playlist's menu are the buttons at the top right, so not here again.
+    /// Material You puts playlist actions on the left and playback controls on the right.
     private func ondaActionRow(_ playlist: Playlist) -> some View {
         let status = downloads.status(of: playlist.tracks)
         let isComplete = status.total > 0 && status.saved == status.total
@@ -400,7 +399,7 @@ struct PlaylistDetailView: View {
                     .font(.title2)
                     .foregroundStyle(ClassicPalette.secondaryText)
                     .frame(width: 36, height: 42)
-                .background(MaterialYou.surfaceHigh, in: .rect(cornerRadius: MaterialYou.small))
+                    .background(MaterialYou.surfaceHigh, in: .rect(cornerRadius: MaterialYou.small))
             }
 
             if playlist.tracks.count >= 2 {
@@ -411,7 +410,7 @@ struct PlaylistDetailView: View {
                         .font(.title2.weight(.semibold))
                         .foregroundStyle(isEditing ? ClassicPalette.accent : ClassicPalette.secondaryText)
                         .frame(width: 36, height: 42)
-                .background(MaterialYou.surfaceHigh, in: .rect(cornerRadius: MaterialYou.small))
+                        .background(MaterialYou.surfaceHigh, in: .rect(cornerRadius: MaterialYou.small))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Riordina i brani"))
