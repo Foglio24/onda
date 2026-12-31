@@ -33,11 +33,20 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 ## 2. State on 2026-12-30
 
+The Windows entry below is current as of 2026-12-31. For current Apple and Android releases, read this file on `main`.
+
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.53.10 (build 146) for everyone since 2026-12-30, not on TestFlight; on TestFlight 1.53.9 (144, internal testers) and 1.55.4 (145). 1.55.5 (147) is ready on `main` and waits for Siri on the App ID. The next free build is 148 | `v1.53.10`, the repository's "Latest"; AltStore source at 1.53.10 / 146 | `main` (it holds 1.55.5) |
 | Android | 0.19.0 (versionCode 31). Signed with the new release key (below) from the `ANDROID_SIGNING_KEY` secret; 0.8.0 was the first with it, 0.4.4 to 0.7.0 were never published | `android-v0.19.0` (not Latest) | `main`, `android/` |
-| Windows | 1.20.0 | `windows-v1.20.0` (not Latest) | branch **`windows`**, `windows/` |
+| Windows | 1.22.1, published on 2026-12-31 | `windows-v1.22.1` (not Latest) | branch **`windows`**, `windows/` |
+
+**Windows 1.22.1 (2026-12-31): the room holder's transitions.** The connected holder applies AutoMix or crossfade on
+their own device while directing playback. Guests follow the holder's song and position through the existing v1
+messages, with their own transitions off. The player's room snapshot uses the engine deck for both the track and its
+clock, since the visible index can still be on the previous song at a handoff. `TogetherTest` exercised a beat-matched
+mix using two separate Windows app processes and a local Worker with generated audio. GitHub built, installed,
+checked and uninstalled the published installer in run `52960084292`.
 
 **Round one of the twelve proposals (2026-12-30): Android 0.19.0, Windows 1.20.0, iPhone, iPad and Mac 1.53.10 and 1.55.5.**
 The owner chose "Tutte e 12", one round at a time. Round one: Siri and CarPlay's Siri row (iPhone, only in what Apple signs), Spotify's
@@ -181,7 +190,8 @@ Metrolist list. Design and decisions: `docs/superpowers/specs/2026-12-26-listen-
   Change the three together, and never the messages in a way an older app wouldn't understand (4010 tells it to update).
 - **The player.** Every button that moves the music asks the room first (`ListenTogether.takes` / `forbids` on the iPhone);
   what the app does on its own (sleep timer, headphones, volume at zero, a call) stops only this device (`pauseHere`).
-  A new command or a new automatism must choose one of the two. In a room: no AutoMix, crossfade, repeat or other tempo.
+  A new command or a new automatism must choose one of the two. Repeat and changes to manual tempo stay off in a room.
+  Windows 1.22.1 lets only the connected holder's app apply its chosen transitions while it directs playback.
 - **Keeping together**: Android and Windows also nudge the speed for small differences; the iPhone only jumps, because changing
   AVPlayer's rate while it plays was heard as a 20-40 ms jump. So iPhones may stay up to about 6 hundredths apart.
 - `Tools/RoomScene` plays with a made-up room (`DemoRoom`) in the Mac app on both engines and measures the distance: 0.12 s at most
@@ -766,6 +776,8 @@ Releasing Windows:
    themselves within the hour or on the next start.
 
 ## 5. What's missing on Windows (the owner wants all of it), in order
+
+Room transitions are local to the holder. A hardware test with multiple audible devices is still outstanding.
 
 Port from the Android code when it exists (same Kotlin, same server formats), otherwise from Swift.
 Each one: Premium-gated where it is on the iPhone, translated in all languages, with tests,
