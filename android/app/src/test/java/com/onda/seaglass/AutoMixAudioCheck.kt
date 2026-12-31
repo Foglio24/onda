@@ -11,9 +11,13 @@ import com.onda.seaglass.playback.automix.SongAnalysis
 import com.onda.seaglass.playback.automix.WindowAnalysis
 import com.onda.seaglass.playback.automix.copyAudio
 import com.onda.seaglass.playback.automix.coversAudioWindow
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +49,7 @@ class AutoMixAudioCheck {
         private val bytes: ByteArray,
         private val reportedLength: Long,
         private val onRead: () -> Unit = {},
+        private val onOpen: () -> Unit = {},
     ) : DataSource {
         private var position = 0
         var reads = 0
@@ -53,7 +58,10 @@ class AutoMixAudioCheck {
             private set
 
         override fun addTransferListener(transferListener: TransferListener) = Unit
-        override fun open(dataSpec: DataSpec): Long = reportedLength
+        override fun open(dataSpec: DataSpec): Long {
+            onOpen()
+            return reportedLength
+        }
         override fun getUri(): Uri? = null
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
@@ -114,6 +122,22 @@ class AutoMixAudioCheck {
     }
 
     @Test
+    fun cancelsEvenWhileTheAudioSourceIsOpening() = runBlocking {
+        val opening = CompletableDeferred<Unit>()
+        val source = ByteSource(bytes, bytes.size.toLong(), onOpen = {
+            opening.complete(Unit)
+            Thread.sleep(8_000)
+        })
+        val copying = launch(Dispatchers.IO) { copyAudio(source, spec, tmp.newFile()) }
+        withTimeout(3_000) {
+            opening.await()
+            copying.cancelAndJoin()
+        }
+        assertTrue(source.closed)
+        assertEquals(0, source.reads)
+    }
+
+    @Test
     fun acceptsCodecPaddingButRejectsMissingSamplesOrTimestamps() {
         assertTrue(coversAudioWindow(120.0, 60.0, 120.02, 179.94, 59.92))
         assertFalse(coversAudioWindow(120.0, 60.0, 120.0, 149.0, 29.0))
@@ -149,5 +173,18 @@ class AutoMixAudioCheck {
         assertNull(SongAnalysis.fromJson(full.copy(head = window(0.0, 20.0)).toJson()))
         val short = SongAnalysis("fixture0002", 40.0, window(0.0, 40.0), window(0.0, 40.0))
         assertEquals(short, SongAnalysis.fromJson(short.toJson()))
+    }
+
+    @Test
+    fun servesEitherEndFromAnExistingAnalysisWithoutOpeningAudio() {
+        val context = RuntimeEnvironment.getApplication()
+        AutoMixLibrary.init(context)
+        val head = WindowAnalysis(0.0, 60.0, 124.0, emptyList(), emptyList(), 0.9, 0.0, 60.0, emptyList())
+        val tail = head.copy(start = 120.0, end = 180.0, soundStart = 120.0, soundEnd = 180.0, tempo = 128.0)
+        val full = SongAnalysis("fixture0009", 180.0, head, tail)
+        File(context.cacheDir, "automix/${full.videoId}.json").writeText(full.toJson().toString())
+
+        assertEquals(head, runBlocking { AutoMixLibrary.window(full.videoId, tail = false)?.window })
+        assertEquals(tail, runBlocking { AutoMixLibrary.window(full.videoId, tail = true)?.window })
     }
 }

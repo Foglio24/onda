@@ -182,7 +182,12 @@ class KaraokeStems private constructor(
                 meta.delete()
             }
             val channel = RandomAccessFile(file, "rw").channel
-            val mapped = channel.map(FileChannel.MapMode.READ_WRITE, 0, frames * 4L).order(ByteOrder.LITTLE_ENDIAN)
+            val mapped = try {
+                channel.map(FileChannel.MapMode.READ_WRITE, 0, frames * 4L).order(ByteOrder.LITTLE_ENDIAN)
+            } catch (failure: Throwable) {
+                runCatching { channel.close() }
+                throw failure
+            }
             val stems = KaraokeStems(videoId, rate, frames, Geometry(rate, frames), meta, channel, mapped.asShortBuffer())
             // The pieces done before.
             val doneBefore = previous?.optJSONArray("done")
@@ -195,11 +200,11 @@ class KaraokeStems private constructor(
         }
 
         /** Keeps the vocals of the newest [keep] songs. */
-        fun prune(folder: File, keep: Int, except: String?) {
+        fun prune(folder: File, keep: Int, except: Set<String>) {
             folder.listFiles { f -> f.name.endsWith(".vocals") }
-                ?.filter { it.nameWithoutExtension != except }
+                ?.filter { it.nameWithoutExtension !in except }
                 ?.sortedByDescending { it.lastModified() }
-                ?.drop(keep - 1)
+                ?.drop((keep - except.size).coerceAtLeast(0))
                 ?.forEach {
                     it.delete()
                     File(folder, "${it.nameWithoutExtension}.json").delete()

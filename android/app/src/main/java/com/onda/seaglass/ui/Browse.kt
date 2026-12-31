@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -141,9 +143,15 @@ fun BrowseHeading(title: String, modifier: Modifier = Modifier) {
 @Composable
 fun SymbolArtwork(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, large: Boolean = false) {
     // On a cover rather than a small tile: a bigger symbol, a deeper gradient.
-    val fill = if (large) Brush.linearGradient(listOf(mixBlack(tint, 0.12f), mix(tint, Color.White, 0.38f))) else tint.gradient()
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
+    val fill = when {
+        material -> SolidColor(colors.tertiaryContainer)
+        large -> Brush.linearGradient(listOf(mixBlack(tint, 0.12f), mix(tint, Color.White, 0.38f)))
+        else -> tint.gradient()
+    }
     Box(modifier.background(fill), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(if (large) 46.dp else 22.dp))
+        Icon(icon, null, tint = if (material) colors.onTertiaryContainer else Color.White, modifier = Modifier.size(if (large) 46.dp else 22.dp))
     }
 }
 
@@ -151,11 +159,14 @@ fun SymbolArtwork(icon: ImageVector, tint: Color, modifier: Modifier = Modifier,
 @Composable
 fun PlaylistArtwork(tracks: List<Track>, modifier: Modifier = Modifier, corner: Dp = 12.dp) {
     val covers = tracks.take(4)
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
+    val fill = if (material) SolidColor(colors.secondaryContainer) else Brush.linearGradient(listOf(SystemColors.purple, SystemColors.pink))
     val shape = RoundedCornerShape(corner)
     Box(
         modifier
             .clip(shape)
-            .background(Brush.linearGradient(listOf(SystemColors.purple, SystemColors.pink))),
+            .background(fill),
         contentAlignment = Alignment.Center,
     ) {
         when {
@@ -169,7 +180,7 @@ fun PlaylistArtwork(tracks: List<Track>, modifier: Modifier = Modifier, corner: 
                 }
             }
             covers.isNotEmpty() -> Artwork(covers.first().mediumArtwork, Modifier.fillMaxSize(), RoundedCornerShape(0.dp))
-            else -> Icon(Icons.Rounded.MusicNote, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(28.dp))
+            else -> Icon(Icons.Rounded.MusicNote, null, tint = if (material) colors.onSecondaryContainer else Color.White.copy(alpha = 0.9f), modifier = Modifier.size(28.dp))
         }
     }
 }
@@ -214,11 +225,11 @@ fun SettingsRow(title: String, icon: ImageVector, tint: Color, value: String? = 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when {
-            // Onda: the symbol in white on a round drop of the row's colour, leaning to violet.
+            // Material You uses a tonal icon container.
             style == InterfaceStyle.ONDA -> Box(
-                Modifier.size(30.dp).clip(CircleShape).background(Brush.linearGradient(listOf(tint, lerp(tint, OndaColors.violet, 0.35f)))),
+                Modifier.size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
-            ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(17.dp)) }
+            ) { Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(17.dp)) }
             // Classico: the symbol in the theme's green on a grey square.
             style.isFlat -> Box(
                 Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(palette.elevated),

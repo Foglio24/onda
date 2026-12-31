@@ -1,11 +1,13 @@
 package com.onda.seaglass.playback.karaoke
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.onda.seaglass.core.tr
@@ -18,7 +20,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,6 +77,7 @@ object Karaoke {
     /** Songs this long or longer (an hour-long mix) aren't separated. */
     private const val LENGTH_LIMIT = 15 * 60.0
     private const val KEEP_SONGS = 3
+    private const val LOW_MEMORY_BYTES = 4L * 1024 * 1024 * 1024
 
     private val _mode = MutableStateFlow(KaraokeMode.OFF)
     val mode: StateFlow<KaraokeMode> = _mode.asStateFlow()
@@ -90,19 +95,26 @@ object Karaoke {
     private var scope: CoroutineScope? = null
     private var job: Job? = null
     private var checker: Job? = null
+    private var prefetch: Job? = null
+    private var prefetchFor: String? = null
     private var stems: KaraokeStems? = null
     private var audio: File? = null
     private var separator: MdxSeparator? = null
     /** One piece at a time, on its own thread (the model uses several of its own). */
     private val work = Dispatchers.Default.limitedParallelism(1)
+    /** Native handles must close on that same lane even after the playback scope ends. */
+    private val cleanup = CoroutineScope(work)
     private var seenMismatches = 0
     private var secondsPerPiece: Double? = null
     private var lastJump = 0L
+    private var seekVersion = 0
 
     fun setMode(mode: KaraokeMode) {
+        val before = _mode.value
         _mode.value = mode
         applyGains()
-        restart()
+        val modeToggled = (before == KaraokeMode.OFF) != (mode == KaraokeMode.OFF)
+        if (modeToggled || _status.value is KaraokeStatus.Failed) restart()
     }
 
     fun setAmount(amount: Float) {
@@ -124,45 +136,63 @@ object Karaoke {
         this.scope = scope
         applyGains()
         player.addListener(listener)
-        checker = scope.launch { watch() }
         restart()
     }
 
     fun detach() {
         player?.removeListener(listener)
-        job?.cancel()
-        checker?.cancel()
-        processor?.stems = null
-        stems?.close()
-        stems = null
-        val old = separator
+        cancelSong()
+        closeLater(separator)
         separator = null
-        scope?.launch(work) { runCatching { old?.close() } }
         player = null
         processor = null
         scope = null
+        _status.value = KaraokeStatus.Idle
     }
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = restart()
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) = prefetchNext()
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = prefetchNext()
+        override fun onRepeatModeChanged(repeatMode: Int) = prefetchNext()
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = prefetchNext()
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK && kotlin.math.abs(newPosition.positionMs - oldPosition.positionMs) > 500) {
+                seekVersion++
+            }
+        }
+    }
+
+    private fun closeLater(resource: AutoCloseable?) {
+        if (resource != null) cleanup.launch { runCatching { resource.close() } }
+    }
+
+    private fun cancelSong() {
+        job?.cancel()
+        job = null
+        checker?.cancel()
+        checker = null
+        prefetch?.cancel()
+        prefetch = null
+        prefetchFor = null
+        processor?.stems = null
+        processor?.enabled = false
+        closeLater(stems)
+        stems = null
+        audio = null
+        secondsPerPiece = null
     }
 
     /** Starts (or stops) separating the playing song, as the mode and the song say. */
     private fun restart() {
         val player = player ?: return
         val scope = scope ?: return
-        job?.cancel()
-        processor?.stems = null
-        processor?.enabled = false
-        stems?.close()
-        stems = null
-        audio = null
+        cancelSong()
         if (_mode.value == KaraokeMode.OFF) {
             _status.value = KaraokeStatus.Idle
             // The model's memory is given back until karaoke is used again.
-            val old = separator
+            closeLater(separator)
             separator = null
-            scope.launch(work) { runCatching { old?.close() } }
             return
         }
         // (Talk has no music to take away.)
@@ -181,34 +211,40 @@ object Karaoke {
 
     private suspend fun separate(videoId: String) {
         try {
+            val file = AutoMixLibrary.songAudio(videoId) ?: throw KaraokeException(tr("Non riesco a leggere l'audio del brano."))
+            val opened = openStems(videoId, file)
+            stems = opened
+            audio = file
+            processor?.stems = opened
+            checker = scope?.launch { watch() }
+            report(opened, null)
+            if (opened.complete) {
+                prefetchNext()
+                return
+            }
             val model = if (KaraokeModel.isReady(context)) KaraokeModel.file(context) else {
                 _status.value = KaraokeStatus.Downloading(0.0)
                 KaraokeModel.ensure(context) { progress -> _status.value = KaraokeStatus.Downloading(progress) }
             }
-            _status.value = KaraokeStatus.Preparing(0.0, null)
-            val file = AutoMixLibrary.songAudio(videoId) ?: throw KaraokeException(tr("Non riesco a leggere l'audio del brano."))
-            val opened = withContext(work) {
-                // The rate the song decodes at (a song in HE-AAC says half of it), and its length.
-                val rate = runCatching { PcmDecoder.stereo(file, 0.0, 0.2).rate }.getOrNull()
-                    ?: throw KaraokeException(tr("Non riesco a leggere l'audio del brano."))
-                val duration = durationOf(file) ?: throw KaraokeException(tr("Non riesco a leggere l'audio del brano."))
-                if (duration > LENGTH_LIMIT) throw KaraokeException(tr("La separazione di voce e musica non è riuscita."))
-                val folder = File(context.cacheDir, "karaoke")
-                KaraokeStems.prune(folder, KEEP_SONGS, except = videoId)
-                KaraokeStems.open(folder, videoId, rate, (duration * rate).toInt())
-            }
-            stems = opened
-            audio = file
-            processor?.stems = opened
-            val separator = separator ?: withContext(work) {
-                MdxSeparator(model, Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
-            }.also { separator = it }
+            val separator = getSeparator(model)
             val started = SystemClock.elapsedRealtime()
             var made = 0
+            var slowStart: Int? = null
+            var seek = seekVersion
             secondsPerPiece = null
             report(opened, null)
             while (!opened.complete) {
-                val piece = nextPiece(opened)
+                val playing = player?.isPlaying == true
+                if (seek != seekVersion || !playing) {
+                    seek = seekVersion
+                    slowStart = null
+                }
+                val frame = playingFrame(opened)
+                val pace = separationPace(opened, secondsPerPiece)
+                if (playing && slowStart == null && pace != null && pace > 1) {
+                    slowStart = opened.pieceAt(slowStartFrame(frame, opened.frames, pace))
+                }
+                val piece = nextPiece(opened, max(opened.pieceAt(frame), slowStart ?: 0))
                 val pieceStarted = SystemClock.elapsedRealtime()
                 withContext(work) { separatePiece(separator, opened, file, piece) }
                 made++
@@ -219,16 +255,24 @@ object Karaoke {
             lastRun = "$made pieces in ${(SystemClock.elapsedRealtime() - started) / 1000} s"
             Log.i(TAG, "$videoId separated: $lastRun")
             report(opened, secondsPerPiece)
-            prepareNext(separator)
+            prefetchNext()
         } catch (e: CancellationException) {
             throw e
         } catch (e: OutOfMemoryError) {
+            currentCoroutineContext().ensureActive()
             Log.w(TAG, "Karaoke of $videoId ran out of memory", e)
+            closeLater(separator)
+            separator = null
+            checker?.cancel()
             _status.value = KaraokeStatus.Failed(tr("Memoria insufficiente per il karaoke: chiudi qualche app e riprova."))
         } catch (e: KaraokeException) {
+            currentCoroutineContext().ensureActive()
+            checker?.cancel()
             _status.value = KaraokeStatus.Failed(e.message ?: tr("La separazione di voce e musica non è riuscita."))
         } catch (e: Throwable) {
+            currentCoroutineContext().ensureActive()
             Log.w(TAG, "Karaoke of $videoId failed", e)
+            checker?.cancel()
             _status.value = KaraokeStatus.Failed(tr("La separazione di voce e musica non è riuscita."))
         }
     }
@@ -239,39 +283,100 @@ object Karaoke {
      * The next song in the queue separated now too, while this one plays, so its karaoke is ready from
      * its first note (on phones slower than the music, that's where it can start).
      */
-    private suspend fun prepareNext(separator: MdxSeparator) {
+    private fun prefetchNext() {
         val player = player ?: return
-        if (!player.hasNextMediaItem()) return
-        val videoId = player.getMediaItemAt(player.nextMediaItemIndex).takeUnless { it.isEpisode }?.mediaId ?: return
+        val current = stems?.takeIf { it.complete }
+        val next = if (current != null && player.playWhenReady && player.hasNextMediaItem()) {
+            player.getMediaItemAt(player.nextMediaItemIndex)
+                .takeUnless { it.isEpisode || it.mediaId == current.videoId }?.mediaId
+        } else null
+        if (next == prefetchFor) return
+        prefetch?.cancel()
+        prefetchFor = next
+        prefetch = next?.let { id -> scope?.launch { prepareNext(id) } }
+    }
+
+    private suspend fun prepareNext(videoId: String) {
+        if (!KaraokeModel.isReady(context)) return
         runCatching {
             val file = AutoMixLibrary.songAudio(videoId) ?: return
-            withContext(work) {
-                val rate = PcmDecoder.stereo(file, 0.0, 0.2).rate
-                val duration = durationOf(file) ?: return@withContext
-                if (duration > LENGTH_LIMIT) return@withContext
-                val folder = File(context.cacheDir, "karaoke")
-                KaraokeStems.prune(folder, KEEP_SONGS, except = videoId)
-                KaraokeStems.open(folder, videoId, rate, (duration * rate).toInt()).use { next ->
-                    for (k in 0 until next.pieces) {
-                        if (!next.isDone(k)) separatePiece(separator, next, file, k)
-                    }
+            openStems(videoId, file).use { next ->
+                if (next.complete) return
+                val separator = getSeparator(KaraokeModel.file(context))
+                for (k in 0 until next.pieces) {
+                    if (!next.isDone(k)) withContext(work) { separatePiece(separator, next, file, k) }
                 }
             }
             Log.i(TAG, "$videoId (next) separated")
         }.onFailure { if (it is CancellationException) throw it else Log.w(TAG, "Karaoke of the next song $videoId failed", it) }
     }
 
+    private suspend fun openStems(videoId: String, file: File): KaraokeStems {
+        var opening: KaraokeStems? = null
+        val keep = setOfNotNull(videoId, stems?.videoId)
+        try {
+            withContext(work) {
+                val context = currentCoroutineContext()
+                // HE-AAC can decode at twice its container's declared rate.
+                val rate = PcmDecoder.stereo(file, 0.0, 0.2, context::ensureActive).rate
+                val duration = durationOf(file) ?: throw KaraokeException(tr("Non riesco a leggere l'audio del brano."))
+                if (duration > LENGTH_LIMIT) throw KaraokeException(tr("La separazione di voce e musica non è riuscita."))
+                context.ensureActive()
+                val folder = File(this@Karaoke.context.cacheDir, "karaoke")
+                KaraokeStems.prune(folder, KEEP_SONGS, except = keep)
+                opening = KaraokeStems.open(folder, videoId, rate, (duration * rate).toInt())
+            }
+            return checkNotNull(opening).also { opening = null }
+        } finally {
+            closeLater(opening)
+        }
+    }
+
+    private suspend fun getSeparator(model: File): MdxSeparator {
+        separator?.let { return it }
+        var opening: MdxSeparator? = null
+        try {
+            val activity = context.getSystemService(ActivityManager::class.java)
+            val memory = ActivityManager.MemoryInfo()
+            activity?.getMemoryInfo(memory)
+            val lowRam = activity?.isLowRamDevice == true || memory.totalMem in 1L until LOW_MEMORY_BYTES
+            val threads = inferenceThreads(Runtime.getRuntime().availableProcessors(), lowRam)
+            Log.i(TAG, "Opening voice model with $threads worker(s), conserve memory: $lowRam")
+            withContext(work) { opening = MdxSeparator(model, threads, conserveMemory = lowRam) }
+            return checkNotNull(opening).also {
+                separator = it
+                opening = null
+            }
+        } finally {
+            closeLater(opening)
+        }
+    }
+
+    internal fun inferenceThreads(cpus: Int, lowRam: Boolean): Int =
+        (cpus - 1).coerceIn(1, if (lowRam) 2 else 4)
+
     /** The song's frame playing now (the separation's count). */
     private fun playingFrame(stems: KaraokeStems): Int =
         ((player?.currentPosition ?: 0L) / 1000.0 * stems.rate).toInt().coerceIn(0, stems.frames - 1)
 
-    /** The piece to separate next: the one playing (or the next after it) first, then the rest in order. */
-    private fun nextPiece(stems: KaraokeStems): Int {
-        // A piece's worth ahead of where it plays now, as playback moves on while it's separated.
-        val playing = stems.pieceAt(playingFrame(stems))
-        for (k in playing until stems.pieces) if (!stems.isDone(k)) return k
-        for (k in 0 until playing) if (!stems.isDone(k)) return k
-        return playing
+    /** A slow phone can finish a continuous stretch from here before playback reaches it. */
+    internal fun slowStartFrame(frame: Int, frames: Int, pace: Double): Int {
+        val work = pace * 1.1
+        val lead = (frames - frame) * work / (1 + work)
+        return (frame + lead.toInt()).coerceAtMost(frames - 1)
+    }
+
+    private fun nextPiece(stems: KaraokeStems, from: Int): Int {
+        for (k in from until stems.pieces) if (!stems.isDone(k)) return k
+        for (k in 0 until from) if (!stems.isDone(k)) return k
+        return from
+    }
+
+    private fun separationPace(stems: KaraokeStems, secondsPerPiece: Double?): Double? {
+        val frames = if (stems.pieces > 1) stems.modelStart(1) else stems.modelCount(0)
+        val speed = player?.playbackParameters?.speed ?: 1f
+        val seconds = frames.coerceAtLeast(1) / MdxSpectrogram.SAMPLE_RATE.toDouble()
+        return secondsPerPiece?.let { it / seconds * speed }
     }
 
     /**
@@ -295,6 +400,11 @@ object Karaoke {
      */
     private fun report(stems: KaraokeStems, secondsPerPiece: Double?) {
         val processor = processor ?: return
+        if (stems.complete) {
+            processor.enabled = true
+            _status.value = KaraokeStatus.Ready
+            return
+        }
         val frame = playingFrame(stems)
         // How far the separated part goes on, without a gap, from where it plays.
         var end = frame
@@ -302,9 +412,7 @@ object Karaoke {
         val ahead = (min(end, stems.frames) - frame).toDouble() / stems.rate
         val left = (stems.frames - min(end, stems.frames)).toDouble() / stems.rate
         // Seconds of work per second of music.
-        val pieceSeconds = (if (stems.pieces > 1) stems.modelStart(1) else stems.modelCount(0)).coerceAtLeast(1) /
-            MdxSpectrogram.SAMPLE_RATE.toDouble()
-        val pace = secondsPerPiece?.let { it / pieceSeconds }
+        val pace = separationPace(stems, secondsPerPiece)
         if (canPlay(ahead, left, pace) || processor.enabled && ahead > 0.5) {
             processor.enabled = true
             _status.value = KaraokeStatus.Ready
@@ -314,8 +422,7 @@ object Karaoke {
         val remaining = when {
             secondsPerPiece == null -> null
             pace != null && pace <= 1 -> secondsPerPiece * (stems.pieceAt(frame)..min(stems.pieces - 1, stems.pieceAt(frame) + 1)).count { !stems.isDone(it) }
-            // Slower than the music: it plays once the rest of the song is separated.
-            else -> secondsPerPiece * (0 until stems.pieces).count { !stems.isDone(it) }
+            else -> secondsPerPiece * (stems.pieceAt(frame) until stems.pieces).count { !stems.isDone(it) }
         }
         _status.value = KaraokeStatus.Preparing(stems.doneCount.toDouble() / stems.pieces, remaining)
     }
@@ -325,7 +432,8 @@ object Karaoke {
      * frame where the two rates meet, so nothing shifts by a fraction of a sample), separated, and the
      * vocals converted back and stored.
      */
-    private fun separatePiece(separator: MdxSeparator, stems: KaraokeStems, file: File, k: Int) {
+    private suspend fun separatePiece(separator: MdxSeparator, stems: KaraokeStems, file: File, k: Int) {
+        val context = currentCoroutineContext()
         val rate = stems.rate
         val common = gcd(rate, MdxSpectrogram.SAMPLE_RATE)
         val modelUnit = MdxSpectrogram.SAMPLE_RATE / common
@@ -333,7 +441,7 @@ object Karaoke {
         val margin = rate / 20
         val first = max(0, (stems.start(k) - margin) / songUnit * songUnit)
         val last = min(stems.frames, stems.end(k) + margin)
-        val pcm = PcmDecoder.stereo(file, first.toDouble() / rate - 0.005, (last - first).toDouble() / rate + 0.02)
+        val pcm = PcmDecoder.stereo(file, first.toDouble() / rate - 0.005, (last - first).toDouble() / rate + 0.02, context::ensureActive)
         // The decoded frames from `first` on (decoding may start a frame or so off).
         val firstDecoded = (pcm.start * rate).roundToLong().toInt()
         val song = FloatArray((last - first) * 2)
@@ -351,7 +459,9 @@ object Karaoke {
             val index = from * 2 + i
             if (index in atModelRate.indices) input[i] = atModelRate[index]
         }
+        context.ensureActive()
         val vocals = separator.vocals(input, 0, count)
+        context.ensureActive()
         val back = if (rate == MdxSpectrogram.SAMPLE_RATE) vocals else Resample.stereo(vocals, MdxSpectrogram.SAMPLE_RATE, rate)
         stems.write(k, back)
     }

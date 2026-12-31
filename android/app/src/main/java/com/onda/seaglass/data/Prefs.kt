@@ -41,19 +41,19 @@ enum class Accent(val key: String, val color: Color) {
  * How the whole app looks (Impostazioni › Aspetto › Stile dell'interfaccia), as on the iPhone. Seaglass:
  * glass and the theme's colour. Classico: flat and black (or white), in green, laid out as the most common
  * streaming apps (Home, Cerca and La tua libreria along the bottom, the mini player above them, Settings in
- * the profile menu). Onda: the same layout drawn its own way, in the colours of the sea at night.
+ * the profile menu). Material You: Android’s dynamic colors and tonal surfaces. Its saved key remains "onda".
  */
 enum class InterfaceStyle(val key: String) {
     SEAGLASS("seaglass"), CLASSIC("classic"), ONDA("onda");
 
-    /** Classico and Onda share the flat layout; only how they draw it differs. */
+    /** Classico and Material You share the flat layout; only how they draw it differs. */
     val isFlat: Boolean get() = this != SEAGLASS
 
     val title: String
         get() = when (this) {
             SEAGLASS -> tr("Seaglass")
             CLASSIC -> tr("Classico")
-            ONDA -> tr("Onda")
+            ONDA -> tr("Material You")
         }
 }
 

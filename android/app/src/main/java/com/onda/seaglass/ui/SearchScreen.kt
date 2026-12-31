@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -256,34 +257,39 @@ internal fun FlatSearchField(
     text: String, onChange: (String) -> Unit, onSearch: () -> Unit, placeholder: String = tr("Cosa vuoi ascoltare?"), onCancel: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val corner = if (LocalStyle.current == com.onda.seaglass.data.InterfaceStyle.ONDA) 12.dp else 8.dp
+    val material = LocalStyle.current == com.onda.seaglass.data.InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
+    val corner = if (material) 28.dp else 8.dp
+    val foreground = if (material) colors.onSurface else Color.Black
+    val hint = if (material) colors.onSurfaceVariant else Color.Black.copy(alpha = 0.5f)
+    val symbol = if (material) colors.onSurfaceVariant else Color.Black.copy(alpha = 0.7f)
     Row(
         Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
-            Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(corner)).background(palette.field).padding(start = 12.dp, end = 4.dp),
+            Modifier.weight(1f).height(if (material) 54.dp else 46.dp).clip(RoundedCornerShape(corner)).background(palette.field).padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.Search, null, tint = Color.Black.copy(alpha = 0.7f))
+            Icon(Icons.Rounded.Search, null, tint = symbol)
             Spacer(Modifier.width(8.dp))
             BasicTextField(
                 value = text,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = LocalTextStyle.current.merge(TextStyle(color = Color.Black, fontSize = 17.sp)),
+                textStyle = LocalTextStyle.current.merge(TextStyle(color = foreground, fontSize = 17.sp)),
                 cursorBrush = SolidColor(palette.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                 modifier = Modifier.weight(1f),
                 decorationBox = { field ->
-                    if (text.isEmpty()) Text(placeholder, color = Color.Black.copy(alpha = 0.5f), fontSize = 17.sp, maxLines = 1)
+                    if (text.isEmpty()) Text(placeholder, color = hint, fontSize = 17.sp, maxLines = 1)
                     field()
                 },
             )
             if (text.isNotEmpty()) {
-                IconButton(onClick = { onChange("") }) { Icon(Icons.Rounded.Close, tr("Svuota"), tint = Color.Black.copy(alpha = 0.5f)) }
+                IconButton(onClick = { onChange("") }) { Icon(Icons.Rounded.Close, tr("Svuota"), tint = hint) }
             }
         }
         if (text.isNotEmpty()) {

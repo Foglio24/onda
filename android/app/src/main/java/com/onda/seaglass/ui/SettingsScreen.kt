@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,6 +73,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -95,6 +99,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -659,7 +664,7 @@ private fun PlaybackSettings() {
     val roomAtLaunch by Prefs.roomAtLaunch.flow.collectAsStateWithLifecycle()
     Group(
         tr("Ascolta insieme"),
-        footer = tr("Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza."),
+        footer = tr("Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo."),
     ) {
         ToggleRow(tr("Apri una stanza all'avvio"), roomAtLaunch) { Prefs.roomAtLaunch.set(it) }
         if (roomAtLaunch) {
@@ -822,40 +827,71 @@ private fun AppearanceSettings() {
     Group(
         tr("Stile dell'interfaccia"),
         footer = tr("Classico è piatto, in verde, come le app di streaming più diffuse: Home, Cerca e La tua libreria in basso, con il mini player sopra e le impostazioni dietro il profilo.") +
-            "\n" + tr("Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine, forme arrotondate e un mini player che galleggia."),
+            "\n" + tr("Material You usa i colori del dispositivo, con superfici tonali e modalità chiara o scura."),
     ) {
         InterfaceStyle.entries.forEachIndexed { index, choice ->
             if (index > 0) Divider()
             ChoiceRow(choice.title, choice == style) { Prefs.interfaceStyle.set(choice) }
         }
     }
-    Group(tr("Modalità"), footer = tr("Automatica segue il dispositivo, chiara o scura. Il player resta scuro, sui colori della copertina.")) {
-        Segmented(AppearanceMode.entries, mode, { it.title }, Modifier.padding(10.dp)) { Prefs.appearanceMode.set(it) }
+    val modeDescription = if (style == InterfaceStyle.ONDA) {
+        tr("Automatica segue l'aspetto chiaro o scuro del dispositivo.")
+    } else {
+        tr("Automatica segue il dispositivo, chiara o scura. Il player resta scuro, sui colori della copertina.")
+    }
+    Group(tr("Modalità"), footer = modeDescription) {
+        if (style == InterfaceStyle.ONDA) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(10.dp)) {
+                AppearanceMode.entries.forEachIndexed { index, choice ->
+                    SegmentedButton(
+                        selected = mode == choice,
+                        onClick = { Prefs.appearanceMode.set(choice) },
+                        shape = SegmentedButtonDefaults.itemShape(index, AppearanceMode.entries.size),
+                        icon = {},
+                    ) {
+                        Text(choice.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        } else {
+            Segmented(AppearanceMode.entries, mode, { it.title }, Modifier.padding(10.dp)) { Prefs.appearanceMode.set(it) }
+        }
     }
     val flat = style.isFlat
     Group(
         tr("Colore del tema"),
         footer = when (style) {
             InterfaceStyle.CLASSIC -> tr("Nello stile Classico il colore è il verde.")
-            InterfaceStyle.ONDA -> tr("Nello stile Onda il colore è l'acquamarina.")
+            InterfaceStyle.ONDA -> tr("Material You segue i colori dello sfondo del dispositivo quando disponibili.")
             else -> null
         },
     ) {
-        FlowRow(
-            Modifier.padding(16.dp).alpha(if (flat) 0.4f else 1f),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Accent.entries.forEach { choice ->
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(choice.color.gradient())
-                        .then(if (choice == accent) Modifier.border(2.dp, Ink, CircleShape) else Modifier)
-                        .clickable(enabled = !flat) { Prefs.setAccent(choice) },
-                    contentAlignment = Alignment.Center,
-                ) { if (choice == accent) Icon(Icons.Rounded.Check, choice.title, tint = Color.White, modifier = Modifier.size(18.dp)) }
+        if (style == InterfaceStyle.ONDA) {
+            val scheme = MaterialTheme.colorScheme
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp).height(32.dp).clip(MaterialTheme.shapes.large),
+            ) {
+                for (color in listOf(scheme.primary, scheme.primaryContainer, scheme.secondaryContainer, scheme.tertiaryContainer)) {
+                    Box(Modifier.weight(1f).fillMaxHeight().background(color))
+                }
+            }
+        } else {
+            FlowRow(
+                Modifier.padding(16.dp).alpha(if (flat) 0.4f else 1f),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Accent.entries.forEach { choice ->
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(choice.color.gradient())
+                            .then(if (choice == accent) Modifier.border(2.dp, Ink, CircleShape) else Modifier)
+                            .clickable(enabled = !flat) { Prefs.setAccent(choice) },
+                        contentAlignment = Alignment.Center,
+                    ) { if (choice == accent) Icon(Icons.Rounded.Check, choice.title, tint = Color.White, modifier = Modifier.size(18.dp)) }
+                }
             }
         }
     }
@@ -1180,14 +1216,19 @@ private fun LastFMSettings() {
 
 @Composable
 internal fun Group(title: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
+    val shape = if (material) MaterialTheme.shapes.extraLarge else RoundedCornerShape(18.dp)
     Column(Modifier.padding(horizontal = 16.dp)) {
         if (title != null) {
-            Text(
-                title.uppercase(L10n.locale), fontSize = 13.sp, color = Secondary, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 16.dp, bottom = 6.dp, top = 8.dp),
-            )
+            val inset = Modifier.padding(start = 16.dp, bottom = 6.dp, top = 8.dp)
+            if (material) {
+                Text(title, inset, style = MaterialTheme.typography.titleSmall, color = colors.primary)
+            } else {
+                Text(title.uppercase(L10n.locale), inset, fontSize = 13.sp, color = Secondary, fontWeight = FontWeight.SemiBold)
+            }
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()), content = content)
+        Column(Modifier.fillMaxWidth().clip(shape).background(groupColor()), content = content)
         if (footer != null) {
             Text(footer, fontSize = 13.sp, color = Secondary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))
         }

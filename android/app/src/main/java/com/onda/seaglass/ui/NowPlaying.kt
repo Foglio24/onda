@@ -16,7 +16,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -31,7 +30,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -88,6 +86,8 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -109,7 +109,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -130,7 +129,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
-import coil3.compose.AsyncImage
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.Library
@@ -163,12 +161,15 @@ private enum class Panel { ARTWORK, LYRICS, QUEUE }
 
 /**
  * The player, full screen, with lyrics and the queue. Seaglass's is always dark, the artwork's colours
- * behind glass controls; the flat styles' follows the light or dark mode, from the cover's colour down
- * to the page's, as on the iPhone.
+ * behind glass controls; the flat styles' follows the light or dark mode, from the cover's colour in Classico and tonal containers in Material You.
  */
 @Composable
 fun NowPlayingScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
     val style = LocalStyle.current
+    if (style == InterfaceStyle.ONDA) {
+        PlayerScreen(startWithLyrics, onClose)
+        return
+    }
     val palette = LocalPalette.current
     val playerPalette = remember(style, palette) { if (style.isFlat) palette else Palettes.seaglass(true, palette.accent) }
     StyledTheme(style, playerPalette) { PlayerScreen(startWithLyrics, onClose) }
@@ -426,44 +427,44 @@ private fun PlayerBackground(haze: HazeState) {
 }
 
 /**
- * The flat styles' player background, nothing blurred: in Classico the cover's colour all the way down,
- * darker and darker (paler in the light mode); in Onda down to the page's colour; the lyrics on the cover's
- * colour itself; and in Onda its waves at the foot, in the cover's colour and the wave's.
+ * The flat styles' player background uses artwork in Classico and tonal theme surfaces in Material You.
  */
 @Composable
 private fun FlatPlayerBackground(lyrics: Boolean) {
     val palette = LocalPalette.current
+    if (LocalStyle.current == InterfaceStyle.ONDA) {
+        val scheme = MaterialTheme.colorScheme
+        val backdrop = if (lyrics) {
+            Brush.verticalGradient(listOf(scheme.surfaceContainerLow, scheme.surface))
+        } else {
+            Brush.verticalGradient(
+                0f to scheme.surfaceContainerLow,
+                0.30f to mix(scheme.surface, scheme.primaryContainer, 0.28f),
+                0.74f to scheme.surface,
+            )
+        }
+        Box(Modifier.fillMaxSize().background(backdrop))
+        return
+    }
     val cover by PlayerController.artworkColor.collectAsStateWithLifecycle()
     val color by animateColorAsState(cover ?: Color(0xFF5A5A62), tween(800), label = "player")
-    val onda = LocalStyle.current == InterfaceStyle.ONDA
     Box(
         Modifier.fillMaxSize().background(palette.background).background(
             when {
                 lyrics -> androidx.compose.ui.graphics.SolidColor(mixBlack(color, 0.2f))
-                palette.dark && !onda -> Brush.verticalGradient(listOf(mixBlack(color, 0.12f), mixBlack(color, 0.5f), mixBlack(color, 0.8f)))
-                !onda -> Brush.verticalGradient(listOf(mix(color, Color.White, 0.5f), mix(color, Color.White, 0.72f), mix(color, Color.White, 0.88f)))
-                palette.dark -> Brush.verticalGradient(listOf(mixBlack(color, 0.15f), mixBlack(color, 0.6f), palette.background))
-                else -> Brush.verticalGradient(listOf(mix(color, Color.White, 0.5f), mix(color, Color.White, 0.85f), Color.White))
+                palette.dark -> Brush.verticalGradient(listOf(mixBlack(color, 0.12f), mixBlack(color, 0.5f), mixBlack(color, 0.8f)))
+                else -> Brush.verticalGradient(listOf(mix(color, Color.White, 0.5f), mix(color, Color.White, 0.72f), mix(color, Color.White, 0.88f)))
             },
         ),
-    ) {
-        if (onda && !lyrics) {
-            Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp)) {
-                rotate(180f) {
-                    drawPath(ondaWave(size, 0.45f, 0.12f, 0.1f), color.copy(alpha = 0.22f))
-                    drawPath(ondaWave(size, 0.6f, 0.1f, 0.55f), Brush.linearGradient(OndaColors.wave, Offset.Zero, Offset(size.width, size.height)), alpha = 0.14f)
-                    drawPath(ondaWave(size, 0.75f, 0.08f, 0.85f), color.copy(alpha = 0.18f))
-                }
-            }
-        }
-    }
+    )
 }
 
 /** The player's buttons' surface: glass in Seaglass's style, a faint fill of the text's colour in the flat ones. */
 @Composable
 private fun PlayerChrome(modifier: Modifier, corner: Dp, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     if (LocalStyle.current.isFlat) {
-        Box(modifier.clip(RoundedCornerShape(corner)).background(Ink.copy(alpha = 0.12f)), content = content)
+        val tone = if (LocalStyle.current == InterfaceStyle.ONDA) MaterialTheme.colorScheme.surfaceContainerHigh else Ink.copy(alpha = 0.12f)
+        Box(modifier.clip(RoundedCornerShape(corner)).background(tone), content = content)
     } else {
         GlassSurface(modifier, corner = corner, content = content)
     }
@@ -490,7 +491,8 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
         } else {
             // What plays: the playlist, the album, the mix; a song on its own has only "In riproduzione".
             Text(
-                source.ifEmpty { tr("In riproduzione") }, Modifier.weight(1f), fontSize = 13.sp, color = Ink.copy(alpha = 0.8f),
+                source.ifEmpty { tr("In riproduzione") }, Modifier.weight(1f), fontSize = 13.sp,
+                color = if (LocalStyle.current == InterfaceStyle.ONDA) MaterialTheme.colorScheme.onSurfaceVariant else Ink.copy(alpha = 0.8f),
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
@@ -784,7 +786,7 @@ private fun FlatBarButton(icon: ImageVector, description: String, selected: Bool
 
 /**
  * Play and pause, large: glass in Seaglass's style; in Classico a flat disc of the text's colour with the
- * symbol in the page's; in Onda white on the wave's gradient, glowing a little in its blue.
+ * symbol in the page's color; a filled primary action in Material You.
  */
 @Composable
 internal fun PlayButton(playing: Boolean, buffering: Boolean) {
@@ -798,19 +800,11 @@ internal fun PlayButton(playing: Boolean, buffering: Boolean) {
         }
     }
     when (style) {
-        InterfaceStyle.ONDA -> {
-            val glow = OndaColors.blue.copy(alpha = 0.45f)
-            Box(
-                Modifier
-                    .size(80.dp)
-                    .padding(2.dp)
-                    .shadow(14.dp, CircleShape, ambientColor = glow, spotColor = glow)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(OndaColors.wave))
-                    .clickable(onClick = PlayerController::toggle),
-                contentAlignment = Alignment.Center,
-            ) { symbol(Color.White, 40.dp) }
-        }
+        InterfaceStyle.ONDA -> FilledIconButton(
+            onClick = PlayerController::toggle,
+            modifier = Modifier.size(80.dp),
+            shape = RoundedCornerShape(if (playing) 24.dp else 30.dp),
+        ) { symbol(palette.onAccent, 40.dp) }
         InterfaceStyle.CLASSIC -> Box(
             Modifier.size(80.dp).padding(4.dp).clip(CircleShape).background(palette.text).clickable(onClick = PlayerController::toggle),
             contentAlignment = Alignment.Center,
@@ -844,43 +838,34 @@ private fun PanelButton(icon: ImageVector, description: String, on: Boolean, onC
     }
 }
 
-/**
- * Onda's line: the part played in the wave's colours, waving while the song plays, still while it's paused
- * or dragged, with a white knob.
- */
+/** Material You's progress line uses a high-contrast seek thumb and highlights upcoming overlaps. */
 @Composable
-private fun OndaLine(fraction: Float, scrubbing: Boolean, mark: Pair<Float, Float>?, markAlpha: Float) {
-    val playing = PlayerController.state.collectAsStateWithLifecycle().value.isPlaying
-    val amplitude by animateFloatAsState(if (playing && !scrubbing) 3.5f else 0f, spring(dampingRatio = 0.6f, stiffness = 200f), label = "wave")
-    val track = Ink.copy(alpha = 0.25f)
-    val knob by animateDpAsState(if (scrubbing) 20.dp else 14.dp, label = "knob")
-    val stroke by animateDpAsState(if (scrubbing) 6.dp else 4.dp, label = "stroke")
-    Canvas(Modifier.fillMaxWidth().height(20.dp)) {
+private fun MaterialYouTrack(fraction: Float, scrubbing: Boolean, mark: Pair<Float, Float>?, markAlpha: Float) {
+    val scheme = MaterialTheme.colorScheme
+    val line by animateDpAsState(if (scrubbing) 8.dp else 6.dp, label = "track thickness")
+    Canvas(Modifier.fillMaxWidth().height(24.dp)) {
         val middle = size.height / 2
-        val trackHeight = (if (scrubbing) 8.dp else 4.dp).toPx()
-        drawRoundRect(
-            track, topLeft = Offset(0f, middle - trackHeight / 2), size = Size(size.width, trackHeight),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2),
-        )
-        mark?.let { (from, to) ->
-            val markHeight = 6.dp.toPx()
+        val thumbWidth = 4.dp.toPx()
+        val x = (size.width * fraction).coerceIn(thumbWidth / 2, maxOf(thumbWidth / 2, size.width - thumbWidth / 2))
+        val trackHeight = line.toPx()
+        fun segment(color: Color, from: Float, to: Float) {
+            if (to <= from) return
             drawRoundRect(
-                Brush.horizontalGradient(MarkColors, from * size.width, to * size.width),
-                topLeft = Offset(from * size.width, middle - markHeight / 2),
-                size = Size(maxOf(4.dp.toPx(), (to - from) * size.width), markHeight),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(markHeight / 2),
-                alpha = markAlpha,
+                color, topLeft = Offset(from, middle - trackHeight / 2), size = Size(to - from, trackHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2),
             )
         }
-        val played = (size.width * fraction).coerceAtLeast(8.dp.toPx())
-        squiggle(
-            Brush.horizontalGradient(OndaColors.wave, 0f, played), amplitude = amplitude.dp.toPx(), wavelength = 16.dp.toPx(),
-            width = played, strokeWidth = stroke.toPx(),
+        val gap = 5.dp.toPx()
+        segment(scheme.primary, 0f, x - gap)
+        segment(scheme.surfaceContainerHighest, x + gap, size.width)
+        mark?.let { (from, to) ->
+            segment(scheme.tertiary.copy(alpha = markAlpha), maxOf(x + gap, size.width * from), size.width * to)
+        }
+        val thumbHeight = (if (scrubbing) 24.dp else 18.dp).toPx()
+        drawRoundRect(
+            scheme.primary, topLeft = Offset(x - thumbWidth / 2, middle - thumbHeight / 2),
+            size = Size(thumbWidth, thumbHeight), cornerRadius = androidx.compose.ui.geometry.CornerRadius(thumbWidth / 2),
         )
-        val radius = knob.toPx() / 2
-        val x = (size.width * fraction).coerceIn(radius, size.width - radius)
-        drawCircle(Color.Black.copy(alpha = 0.3f), radius + 1.dp.toPx(), Offset(x, middle + 1.dp.toPx()))
-        drawCircle(Color.White, radius, Offset(x, middle))
     }
 }
 
@@ -940,7 +925,7 @@ internal fun Scrubber(positionOf: () -> Long, duration: Long, videoId: String) {
         contentAlignment = Alignment.CenterStart,
     ) {
         when (LocalStyle.current) {
-            InterfaceStyle.ONDA -> OndaLine(fraction, scrubbing = dragging != null, mark, markAlpha)
+            InterfaceStyle.ONDA -> MaterialYouTrack(fraction, scrubbing = dragging != null, mark, markAlpha)
             InterfaceStyle.CLASSIC -> {
                 // Classico: a thin line with a knob at where the song is.
                 val line by animateDpAsState(if (dragging != null) 12.dp else 4.dp, label = "line")
@@ -1091,25 +1076,33 @@ private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, latin
         LazyColumn(state = list, contentPadding = PaddingValues(top = maxHeight * 0.2f, bottom = maxHeight * 0.75f)) {
             itemsIndexed(lyrics.lines, key = { index, _ -> index }) { index, line ->
                 val active = index == current
+                val material = LocalStyle.current == InterfaceStyle.ONDA
+                val scheme = MaterialTheme.colorScheme
                 val alpha by animateFloatAsState(if (active) 1f else 0.35f, label = "line")
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(if (material) 20.dp else 12.dp))
+                        .then(if (material && active) Modifier.background(scheme.primaryContainer) else Modifier)
                         .clickable { PlayerController.seek((line.time * 1000).toLong().coerceAtLeast(0)) }
-                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                        .padding(vertical = 10.dp, horizontal = if (material) 14.dp else 4.dp),
                 ) {
                     Text(
                         if (active && line.words.isNotEmpty()) sungWords(line) else AnnotatedString(line.text.ifEmpty { "♪" }),
                         fontSize = 27.sp,
                         lineHeight = 34.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Ink.copy(alpha = alpha),
+                        color = if (material) {
+                            if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant
+                        } else Ink.copy(alpha = alpha),
                     )
                     listOfNotNull(latin?.getOrNull(index), translation?.getOrNull(index)).filter { it.isNotBlank() }.forEach {
                         Text(
                             it, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold,
-                            color = Ink.copy(alpha = alpha * 0.65f), modifier = Modifier.padding(top = 2.dp),
+                            color = if (material) {
+                                if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant
+                            } else Ink.copy(alpha = alpha * 0.65f),
+                            modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                 }

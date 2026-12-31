@@ -5,6 +5,8 @@ import com.onda.seaglass.core.Http
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -25,6 +27,7 @@ object KaraokeModel {
     const val SHA256 = "e411182ce2c53541fefdcc99a8f46f2fe03978eb22038b9497c1d9d95a00fad4"
     const val SIZE = 66_762_795L
     const val FILE_NAME = "UVR-MDX-NET-Voc_FT.onnx"
+    private val downloading = Mutex()
 
     fun file(context: Context): File = File(context.filesDir, "karaoke/$FILE_NAME")
 
@@ -35,7 +38,10 @@ object KaraokeModel {
      * A download cut off (a slow or dropped connection) is tried again from where it stopped, a few
      * times; the whole file's checksum is checked at the end.
      */
-    suspend fun ensure(context: Context, progress: (Double) -> Unit): File = withContext(Dispatchers.IO) {
+    suspend fun ensure(context: Context, progress: (Double) -> Unit): File =
+        downloading.withLock { downloadModel(context, progress) }
+
+    private suspend fun downloadModel(context: Context, progress: (Double) -> Unit): File = withContext(Dispatchers.IO) {
         val file = file(context)
         if (file.length() == SIZE) return@withContext file
         file.parentFile?.mkdirs()
@@ -93,6 +99,7 @@ object KaraokeModel {
                         coroutineContext.ensureActive()
                         val read = input.read(buffer)
                         if (read < 0) break
+                        coroutineContext.ensureActive()
                         output.write(buffer, 0, read)
                         done += read
                         if (done > SIZE) throw IOException("The model is larger than expected")

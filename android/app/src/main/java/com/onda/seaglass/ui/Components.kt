@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.model.MusicItem
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.formatDuration
@@ -98,16 +100,18 @@ fun Artwork(
     shape: Shape = RoundedCornerShape(8.dp),
     placeholder: ImageVector = Icons.Rounded.MusicNote,
 ) {
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
+    val fill = when {
+        material -> SolidColor(colors.secondaryContainer)
+        LocalPalette.current.dark -> Brush.linearGradient(listOf(Color(0xFF2B2B36), Color(0xFF1A1A22)))
+        else -> Brush.linearGradient(listOf(Color(0xFFE4E4EA), Color(0xFFD2D2DA)))
+    }
     Box(
-        modifier
-            .clip(shape)
-            .background(
-                if (LocalPalette.current.dark) Brush.linearGradient(listOf(Color(0xFF2B2B36), Color(0xFF1A1A22)))
-                else Brush.linearGradient(listOf(Color(0xFFE4E4EA), Color(0xFFD2D2DA))),
-            ),
+        modifier.clip(shape).background(fill),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(placeholder, null, tint = Ink.copy(alpha = 0.3f), modifier = Modifier.fillMaxSize(0.4f))
+        Icon(placeholder, null, tint = if (material) colors.onSecondaryContainer.copy(alpha = 0.65f) else Ink.copy(alpha = 0.3f), modifier = Modifier.fillMaxSize(0.4f))
         if (url != null) {
             AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }

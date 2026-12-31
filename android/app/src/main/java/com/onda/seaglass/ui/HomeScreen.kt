@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.semantics
@@ -59,6 +57,7 @@ import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Umbrella
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -77,7 +76,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -109,7 +107,7 @@ private object HomeModel {
 /**
  * The Home, laid out as the iPhone's. In Seaglass's style: the greeting, the day's mix across the page, the
  * moods, the song to carry on with among the covers in use, the other mixes, "Scelti per te" and what was
- * played lately. Classico and Onda have their own (see [classicHome], [ondaHome]).
+ * played lately. Classico and Material You have their own (see [classicHome], [materialYouHome]).
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -168,7 +166,7 @@ fun HomeScreen() {
                 InterfaceStyle.SEAGLASS -> tr("Preferiti") to SystemColors.pink
                 // The heart as the common streaming apps', violet.
                 InterfaceStyle.CLASSIC -> tr("Brani che ti piacciono") to Color(0.45f, 0.20f, 0.85f)
-                InterfaceStyle.ONDA -> tr("Preferiti") to OndaColors.violet
+                InterfaceStyle.ONDA -> tr("Preferiti") to MaterialTheme.colorScheme.tertiary
             }
             add(Shortcut("liked", title, liked.size, null, Icons.Rounded.Favorite, tint, state.plays(null, tr("Preferiti"))) { app.open("liked") })
         }
@@ -218,7 +216,7 @@ fun HomeScreen() {
                     contentPadding = PaddingValues(top = 4.dp, bottom = LocalBottomPadding.current),
                     verticalArrangement = Arrangement.spacedBy(if (style == InterfaceStyle.ONDA) 28.dp else 26.dp),
                 ) {
-                    if (style == InterfaceStyle.ONDA) ondaHome(home) else classicHome(home)
+                    if (style == InterfaceStyle.ONDA) materialYouHome(home) else classicHome(home)
                 }
             }
         }
@@ -413,10 +411,10 @@ private fun LazyListScope.classicHome(home: FlatHomeData) {
  * in circles.
  */
 @OptIn(ExperimentalLayoutApi::class)
-private fun LazyListScope.ondaHome(home: FlatHomeData) {
-    item { OndaWelcome() }
+private fun LazyListScope.materialYouHome(home: FlatHomeData) {
+    item { MaterialYouWelcome() }
     home.mixes.firstOrNull()?.let { first ->
-        item { OndaMixHero(first, busy = home.busy == first.id) { home.play(first) } }
+        item { MaterialYouMixHero(first, busy = home.busy == first.id) { home.play(first) } }
     }
     home.resume?.takeIf { it.track != null }?.let { resume ->
         item { ResumeCard(resume) { PlayerController.resume(resume) } }
@@ -427,7 +425,7 @@ private fun LazyListScope.ondaHome(home: FlatHomeData) {
                 ClassicSectionHeader(tr("I tuoi mix del giorno"))
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(home.mixes.drop(1), key = { it.id }) { mix ->
-                        OndaMixBubble(mix, busy = home.busy == mix.id) { home.play(mix) }
+                        MaterialYouMixBubble(mix, busy = home.busy == mix.id) { home.play(mix) }
                     }
                 }
             }
@@ -437,7 +435,7 @@ private fun LazyListScope.ondaHome(home: FlatHomeData) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ClassicSectionHeader(tr("Accesso rapido"))
-                TileGrid(home.shortcuts, if (isRegularWidth()) 3 else 2) { OndaShortcutTile(it, Modifier.weight(1f)) }
+                TileGrid(home.shortcuts, if (isRegularWidth()) 3 else 2) { MaterialYouShortcutTile(it, Modifier.weight(1f)) }
             }
         }
     }
@@ -451,7 +449,7 @@ private fun LazyListScope.ondaHome(home: FlatHomeData) {
             ) {
                 orderedMoods().forEach { mood ->
                     val id = mood.queries.first()
-                    OndaMoodChip(mood, busy = home.busy == id) { home.perform(id) { PlayerController.play(Recommendations.moodTracks(mood), source = mood.title) } }
+                    MaterialYouMoodChip(mood, busy = home.busy == id) { home.perform(id) { PlayerController.play(Recommendations.moodTracks(mood), source = mood.title) } }
                 }
             }
         }
@@ -670,9 +668,9 @@ private fun ClassicShortcutTile(shortcut: Shortcut, modifier: Modifier = Modifie
     }
 }
 
-/** Onda's shortcut: a pebble of the card colour, the cover rounded inside it. */
+/** A tonal shortcut with rounded cover art. */
 @Composable
-private fun OndaShortcutTile(shortcut: Shortcut, modifier: Modifier = Modifier) {
+private fun MaterialYouShortcutTile(shortcut: Shortcut, modifier: Modifier = Modifier) {
     Row(
         modifier.clip(RoundedCornerShape(22.dp)).background(LocalPalette.current.surface).pressable(onClick = shortcut.open).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -723,39 +721,32 @@ private fun ClassicResumeCard(point: PlayerController.ResumePoint, onResume: () 
     }
 }
 
-/** Onda's greeting: the day in aqua, small and spaced, over the greeting in big rounded type. */
+/** The local date and greeting. */
 @Composable
-private fun OndaWelcome() {
+private fun MaterialYouWelcome() {
     val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", L10n.locale))
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             date.uppercase(L10n.locale), color = LocalAccent.current, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
             letterSpacing = 1.2.sp, maxLines = 1,
         )
-        Text(greeting(), fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+        Text(greeting(), style = MaterialTheme.typography.displaySmall, maxLines = 2)
     }
 }
 
-/**
- * The day's first mix, big: its name and artist on the aqua-blue-violet gradient, a wave of light
- * across it, its covers fanned out on the right and a round play button.
- */
+/** A featured daily mix, with its covers and playback affordance. */
 @Composable
-private fun OndaMixHero(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
+private fun MaterialYouMixHero(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(30.dp)
-    val glow = OndaColors.blue.copy(alpha = 0.35f)
+    val colors = MaterialTheme.colorScheme
+    val foreground = colors.onPrimaryContainer
     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
         Row(
             Modifier
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
-                .shadow(18.dp, shape, ambientColor = glow, spotColor = glow)
                 .clip(shape)
-                .background(Brush.linearGradient(OndaColors.wave))
-                .drawBehind {
-                    // A wave of light rising from the bottom.
-                    rotate(180f) { drawPath(ondaWave(size, depth = 0.6f, swell = 0.12f, phase = 0.2f), Color.White.copy(alpha = 0.13f)) }
-                }
+                .background(colors.primaryContainer)
                 .pressable(onClick = onClick)
                 .heightIn(min = 206.dp)
                 .padding(20.dp)
@@ -764,20 +755,20 @@ private fun OndaMixHero(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    tr("Il tuo mix di oggi").uppercase(L10n.locale), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp,
+                    tr("Il tuo mix di oggi"), color = foreground, fontSize = 12.sp,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
-                Text(tr("Mix %lld", mix.number), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text(tr("Mix %lld", mix.number), color = foreground, style = MaterialTheme.typography.headlineLarge, maxLines = 1)
                 Spacer(Modifier.height(4.dp))
-                Text(tr("%@ e simili", mix.artist), color = Color.White.copy(alpha = 0.92f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(tr("%@ e simili", mix.artist), color = foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(16.dp))
                 Box(
-                    Modifier.shadow(8.dp, CircleShape).size(54.dp).clip(CircleShape).background(OndaColors.ink),
+                    Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(colors.primary),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (busy) CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.5.dp)
-                    else Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(30.dp))
+                    if (busy) CircularProgressIndicator(Modifier.size(24.dp), color = colors.onPrimary, strokeWidth = 2.5.dp)
+                    else Icon(Icons.Rounded.PlayArrow, null, tint = colors.onPrimary, modifier = Modifier.size(30.dp))
                 }
             }
             MixFan(mix.covers.take(3))
@@ -807,15 +798,16 @@ private fun MixFan(covers: List<Track>) {
     }
 }
 
-/** One of the other daily mixes: its covers in a circle inside a ring of the wave's colours, its number and artist under it. */
+/** A compact daily mix with circular covers. */
 @Composable
-private fun OndaMixBubble(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
+private fun MaterialYouMixBubble(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
+    val outline = MaterialTheme.colorScheme.outlineVariant
     Column(Modifier.width(104.dp).pressable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(98.dp), contentAlignment = Alignment.Center) {
             PlaylistArtwork(mix.covers, Modifier.size(88.dp).clip(CircleShape), corner = 44.dp)
             Canvas(Modifier.fillMaxSize()) {
                 val stroke = 3.dp.toPx()
-                drawCircle(Brush.sweepGradient(OndaColors.wave + OndaColors.aqua), radius = size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
+                drawCircle(outline, radius = size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
             }
             if (busy) BusyDisc(size = 44.dp)
         }
@@ -825,10 +817,10 @@ private fun OndaMixBubble(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** A mood in Onda: a capsule of the card colour with the mood's symbol in a little circle of its colour. */
+/** A tonal mood chip. */
 @Composable
-private fun OndaMoodChip(mood: Mood, busy: Boolean, onClick: () -> Unit) {
-    val tint = Color(mood.tint)
+private fun MaterialYouMoodChip(mood: Mood, busy: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Row(
         Modifier
             .clip(CircleShape)
@@ -839,11 +831,11 @@ private fun OndaMoodChip(mood: Mood, busy: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            Modifier.size(30.dp).clip(CircleShape).background(Brush.linearGradient(listOf(tint, mix(tint, OndaColors.violet, 0.4f)))),
+            Modifier.size(30.dp).clip(CircleShape).background(colors.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            if (busy) CircularProgressIndicator(Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
-            else Icon(moodIcon(mood), null, tint = Color.White, modifier = Modifier.size(16.dp))
+            if (busy) CircularProgressIndicator(Modifier.size(14.dp), color = colors.onSecondaryContainer, strokeWidth = 2.dp)
+            else Icon(moodIcon(mood), null, tint = colors.onSecondaryContainer, modifier = Modifier.size(16.dp))
         }
         Text(mood.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }

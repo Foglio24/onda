@@ -116,3 +116,8 @@
 "Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "高峰：最长 8 小节的短促有力的混音，前一首歌以滤波淡出；歌曲节奏相差太远无法对拍时，在强拍上直接切换。";
 "Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "像 DJ 打造一整晚那样推动 AutoMix：歌曲顺序和混音长度会随派对的阶段而变化。关闭时，AutoMix 保持原样；开启时，无论“过渡”中选择了什么，歌曲之间始终使用 AutoMix。";
 "I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "队列中的歌曲尚未分析：只会重新排列已下载的以及已用 AutoMix 听过的歌曲。";
+"Material You usa i colori del dispositivo, con superfici tonali e modalità chiara o scura." = "Material You 使用设备的配色，提供不同色调的界面和浅色或深色模式。";
+"Material You segue i colori dello sfondo del dispositivo quando disponibili." = "Material You 会在支持时采用设备壁纸的颜色。";
+"Automatica segue l'aspetto chiaro o scuro del dispositivo." = "自动模式跟随设备的浅色或深色外观。";
+"Material You" = "Material You";
+"Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo." = "打开 Seaglass 时会创建房间。你可以从播放器分享链接。主持人选择的过渡效果会在主持人的设备上播放。";

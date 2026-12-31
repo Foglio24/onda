@@ -23,8 +23,10 @@ class RoomDeck(
     private val player: Player,
     /** Android stopped the music of this phone only, or gave it back: the others in the room go on meanwhile. */
     private val pausesHere: (Boolean) -> Unit = {},
-    /** The room began: a mix under way or prepared stops. */
-    private val onEntered: () -> Unit = {},
+    /** Stops any transition when joining or losing control of the room's playback. */
+    private val onTransitionsStopped: () -> Unit = {},
+    /** The queue index and position heard in the rendered mix while the main player catches up. */
+    private val transitionPosition: () -> Pair<Int, Double>? = { null },
 ) : RoomOutput, Player.Listener {
     private companion object {
         /** Another app that plays, headphones pulled out, the sleep timer at the song's end. */
@@ -35,6 +37,9 @@ class RoomDeck(
     }
 
     private var repeatBefore = Player.REPEAT_MODE_OFF
+    private var inRoom = false
+    private var hostPlayback = false
+    internal val permitsTransitions: Boolean get() = !inRoom || hostPlayback
 
     init {
         player.addListener(this)
@@ -70,9 +75,14 @@ class RoomDeck(
     }
 
     override fun look(): RoomPlayback {
+        val tracks = queue()
+        heardMixPosition()?.let { (index, position) ->
+            // The audible file keeps playing while the main player, muted, seeks or buffers.
+            return RoomPlayback(tracks, index, position, playing = true, ready = true, duration = tracks.getOrNull(index)?.duration)
+        }
         val ended = player.playbackState == Player.STATE_ENDED
         return RoomPlayback(
-            queue(), player.currentMediaItemIndex, player.currentPosition / 1000.0,
+            tracks, player.currentMediaItemIndex, player.currentPosition / 1000.0,
             playing = player.playWhenReady && !ended, ready = (player.playbackState == Player.STATE_READY || ended) && !away,
             duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { it / 1000.0 }, failed = player.playerError != null,
         )
@@ -80,6 +90,8 @@ class RoomDeck(
 
     /** Another app has the sound for now: Android gives it back by itself. */
     private val away: Boolean get() = player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE
+
+    private fun heardMixPosition(): Pair<Int, Double>? = if (hostPlayback && !away) transitionPosition() else null
 
     override fun load(tracks: List<Track>, index: Int, position: Double, playing: Boolean) {
         val items = tracks.map { it.toMediaItem() }
@@ -137,7 +149,39 @@ class RoomDeck(
     }
 
     override fun seek(position: Double) {
-        player.seekTo((position * 1000).toLong())
+        val ms = (position * 1000).toLong()
+        val mixIndex = heardMixPosition()?.first
+        if (mixIndex == null) player.seekTo(ms) else player.seekTo(mixIndex, ms)
+    }
+
+    /** During a mix the muted player may already be on the song after the one reported to the room. */
+    private fun skip(next: Boolean) {
+        val heard = heardMixPosition()
+        if (heard == null) {
+            if (next) player.seekToNextMediaItem() else player.seekToPrevious()
+            return
+        }
+        val (index, position) = heard
+        val timeline = player.currentTimeline
+        val repeat = player.repeatMode
+        val shuffled = player.shuffleModeEnabled
+        if (next) {
+            val after = timeline.getNextWindowIndex(index, repeat, shuffled)
+            if (after != C.INDEX_UNSET) player.seekToDefaultPosition(after)
+        } else {
+            val before = timeline.getPreviousWindowIndex(index, repeat, shuffled)
+            val target = if (before == C.INDEX_UNSET || position * 1000 > player.maxSeekToPreviousPosition) index else before
+            player.seekToDefaultPosition(target)
+        }
+    }
+
+    private fun pause() {
+        val heard = heardMixPosition()
+        setPlaying(false)
+        if (heard == null || away) return
+        val (index, position) = heard
+        val ms = (position * 1000).toLong()
+        if (index != player.currentMediaItemIndex || abs(ms - player.currentPosition) > 100) player.seekTo(index, ms)
     }
 
     override fun setPlaying(playing: Boolean) {
@@ -157,9 +201,9 @@ class RoomDeck(
                 if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(0)
                 setPlaying(true)
             }
-            RoomAsk.Pause -> setPlaying(false)
-            RoomAsk.Next -> player.seekToNextMediaItem()
-            RoomAsk.Previous -> player.seekToPrevious()
+            RoomAsk.Pause -> pause()
+            RoomAsk.Next -> skip(next = true)
+            RoomAsk.Previous -> skip(next = false)
             is RoomAsk.Seek -> seek(ask.position)
             is RoomAsk.Jump -> PlayerController.skip(player, ask.index)
             is RoomAsk.Remove -> PlayerController.remove(player, ask.index)
@@ -178,13 +222,23 @@ class RoomDeck(
         player.play()
     }
 
+    override fun roomHostPlayback(allowed: Boolean) {
+        if (hostPlayback == allowed) return
+        hostPlayback = allowed
+        if (!allowed) onTransitionsStopped()
+    }
+
     override fun entered() {
-        onEntered()
+        inRoom = true
+        hostPlayback = false
+        onTransitionsStopped()
         repeatBefore = player.repeatMode
         player.repeatMode = Player.REPEAT_MODE_OFF
     }
 
     override fun left() {
+        inRoom = false
+        hostPlayback = false
         heardHere()
         player.repeatMode = repeatBefore
     }

@@ -67,12 +67,17 @@ class KaraokeProcessorCheck {
     }
 
     @Test
-    fun takesTheVoiceAwayOnceInStep() {
+    fun takesTheVoiceAwayOnceInStep() = takesTheVoiceAway(channels = 2)
+
+    @Test
+    fun takesTheVoiceAwayFromAMonoStream() = takesTheVoiceAway(channels = 1)
+
+    private fun takesTheVoiceAway(channels: Int) {
         val frames = rate * 12
         val stems = KaraokeStems.open(folder(), "dQw4w9WgXcQ", rate, frames)
         for (k in 0 until stems.pieces) separate(stems, k)
         val processor = KaraokeProcessor()
-        processor.configure(AudioProcessor.AudioFormat(rate, 2, C.ENCODING_PCM_16BIT))
+        processor.configure(AudioProcessor.AudioFormat(rate, channels, C.ENCODING_PCM_16BIT))
         val start = rate * 3
         processor.flush(AudioProcessor.StreamMetadata(start * 1_000_000L / rate))
         processor.stems = stems
@@ -82,11 +87,10 @@ class KaraokeProcessorCheck {
 
         var frame = start
         fun play(count: Int): FloatArray {
-            val input = ByteBuffer.allocateDirect(count * 4).order(ByteOrder.nativeOrder())
+            val input = ByteBuffer.allocateDirect(count * channels * 2).order(ByteOrder.nativeOrder())
             for (i in 0 until count) {
                 val x = ((voice(frame + i) + band(frame + i)) * 32767).toInt().toShort()
-                input.putShort(x)
-                input.putShort(x)
+                repeat(channels) { input.putShort(x) }
             }
             input.flip()
             processor.queueInput(input)
@@ -94,7 +98,7 @@ class KaraokeProcessorCheck {
             val left = FloatArray(count)
             for (i in 0 until count) {
                 left[i] = output.getShort() / 32768f
-                output.getShort()
+                if (channels == 2) output.getShort()
             }
             frame += count
             return left
@@ -158,6 +162,26 @@ class KaraokeProcessorCheck {
         assertTrue(karaoke.canPlay(ahead = 56.0, left = 100.0, pace = 1.5))
         // Everything to the end separated.
         assertTrue(karaoke.canPlay(ahead = 20.0, left = 0.0, pace = 3.0))
+    }
+
+    @Test
+    fun leavesCoresForPlaybackDuringInference() {
+        val karaoke = com.onda.seaglass.playback.karaoke.Karaoke
+        assertEquals(1, karaoke.inferenceThreads(cpus = 1, lowRam = true))
+        assertEquals(1, karaoke.inferenceThreads(cpus = 2, lowRam = true))
+        assertEquals(2, karaoke.inferenceThreads(cpus = 4, lowRam = true))
+        assertEquals(4, karaoke.inferenceThreads(cpus = 8, lowRam = false))
+    }
+
+    @Test
+    fun slowInferencePlansAContinuousStretchFarEnoughAhead() {
+        val karaoke = com.onda.seaglass.playback.karaoke.Karaoke
+        val now = 20 * rate
+        val end = 120 * rate
+        val pace = 1.6
+        val start = karaoke.slowStartFrame(now, end, pace)
+        assertTrue(start in (80 * rate)..(86 * rate))
+        assertTrue("compute can finish before playback gets there", start - now > pace * (end - start))
     }
 
     @Test

@@ -122,10 +122,13 @@ object MixRenderer {
      * plan's rate with its pitch kept; each song gets its gain ("Volume uniforme"), its volume curve,
      * its bass cut and, for the outgoing one, the high-pass, as the plan sets them along the mix.
      */
-    fun render(plan: TransitionPlan, outgoing: Pcm, incoming: Pcm, outgoingGain: Float, incomingGain: Float): RenderedMix {
+    fun render(
+        plan: TransitionPlan, outgoing: Pcm, incoming: Pcm, outgoingGain: Float, incomingGain: Float,
+        checkActive: () -> Unit = {},
+    ): RenderedMix {
         val rate = outgoing.rate
         val start = outgoing.start
-        val stretched = stretch(incoming, plan.incomingRate, rate)
+        val stretched = stretch(incoming, plan.incomingRate, rate, checkActive)
         // The decoded part of the next song may start a frame after the plan's point in it.
         val incomingAt = plan.outStart - start + (incoming.start - plan.inStart) / plan.incomingRate
         val incomingOffset = (incomingAt * rate).roundToInt()
@@ -138,6 +141,7 @@ object MixRenderer {
         val inState = DoubleArray(16)
         var block = 0
         while (block < frames) {
+            if (block % 4096 == 0) checkActive()
             val end = min(frames, block + BLOCK)
             val from = plan.levels(plan.progress(start + block.toDouble() / rate))
             val to = plan.levels(plan.progress(start + end.toDouble() / rate))
@@ -161,6 +165,7 @@ object MixRenderer {
             }
             block = end
         }
+        checkActive()
         limit(mix, rate)
         val samples = ShortArray(mix.size) { (mix[it].coerceIn(-1f, 1f) * 32767f).roundToInt().toShort() }
         return RenderedMix(plan, samples, rate, start, incomingAt)
@@ -170,7 +175,7 @@ object MixRenderer {
      * The next song at [speed] (its pitch kept) and at [outputRate], through Media3's Sonic, the same
      * time stretch the player uses for the glide back to the song's own tempo.
      */
-    fun stretch(pcm: Pcm, speed: Double, outputRate: Int): FloatArray {
+    fun stretch(pcm: Pcm, speed: Double, outputRate: Int, checkActive: () -> Unit = {}): FloatArray {
         if (abs(speed - 1) < 1e-6 && pcm.rate == outputRate) return pcm.samples
         val sonic = SonicAudioProcessor()
         sonic.setSpeed(speed.toFloat())
@@ -192,6 +197,7 @@ object MixRenderer {
         val chunk = ByteBuffer.allocateDirect(8192 * 4).order(ByteOrder.nativeOrder())
         var index = 0
         while (index < pcm.samples.size) {
+            checkActive()
             chunk.clear()
             while (index < pcm.samples.size && chunk.remaining() >= 2) {
                 chunk.putShort((pcm.samples[index++].coerceIn(-1f, 1f) * 32767f).roundToInt().toShort())
@@ -203,7 +209,10 @@ object MixRenderer {
             }
         }
         sonic.queueEndOfStream()
-        while (!sonic.isEnded) drain()
+        while (!sonic.isEnded) {
+            checkActive()
+            drain()
+        }
         sonic.reset()
         return out.copyOf(size - size % 2)
     }
