@@ -411,7 +411,7 @@ class ScreensCheck {
                     Prefs.appearanceMode.set(mode)
                     page.value = "library"
                 }
-                compose.onAllNodesWithText("La tua libreria").assertCountEquals(2)
+                compose.onAllNodesWithText(tr("Libreria")).assertCountEquals(2)
                 compose.onNodeWithText(playlist.name).assertIsDisplayed()
                 picture("material-library-${mode.key}")
                 compose.runOnUiThread { page.value = "playlist" }

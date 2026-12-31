@@ -181,11 +181,16 @@ fun TrackRow(
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
+    val material = LocalStyle.current == InterfaceStyle.ONDA
     Row(
         modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = SectionTitle, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            title, style = if (material) MaterialTheme.typography.headlineSmall else SectionTitle,
+            color = if (material) MaterialTheme.colorScheme.primary else Color.Unspecified,
+            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
         if (action != null && onAction != null) {
             TextButton(onClick = onAction) { Text(action, color = LocalAccent.current) }
         }

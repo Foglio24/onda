@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.font.FontFamily
@@ -155,14 +156,15 @@ fun SettingsScreen() {
     val shownTransition = SongTransition.playing(transition, unlocked, party)
     // In the flat styles the settings open from the profile menu, over a tab, with a way back.
     val pushed = style.isFlat
+    val material = style == InterfaceStyle.ONDA
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val side = readableInset(maxWidth)
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = side, end = side, top = top + (if (pushed) 52.dp else 0.dp), bottom = LocalBottomPadding.current),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = PaddingValues(start = side, end = side, top = top + (if (material) 72.dp else if (pushed) 52.dp else 0.dp), bottom = LocalBottomPadding.current),
+        verticalArrangement = Arrangement.spacedBy(if (material) 12.dp else 18.dp),
     ) {
-        item { ScreenTitle(tr("Impostazioni")) }
+        if (!material) item { ScreenTitle(tr("Impostazioni")) }
         item { SettingsSearchField(query) { query = it } }
         if (query.isNotBlank()) {
             item { SettingsResults(query) }
@@ -206,7 +208,8 @@ fun SettingsScreen() {
             }
         }
     }
-    if (pushed) GlassBackButton(Modifier.padding(top = top + 8.dp, start = 12.dp))
+    if (material) MaterialSettingsBar(tr("Impostazioni"), top)
+    else if (pushed) GlassBackButton(Modifier.padding(top = top + 8.dp, start = 12.dp))
     }
 }
 
@@ -258,11 +261,32 @@ private fun settingsPlaces(): List<Triple<String, String, List<String>>> = listO
 
 @Composable
 private fun SettingsSearchField(query: String, onChange: (String) -> Unit) {
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
     OutlinedTextField(
         query, onChange, Modifier.fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text(tr("Cerca nelle impostazioni"), maxLines = 1) },
         leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true, shape = CircleShape,
         trailingIcon = if (query.isEmpty()) null else ({ IconButton({ onChange("") }) { Icon(Icons.Rounded.Close, tr("Svuota")) } }),
+        colors = if (material) OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Color.Transparent,
+            unfocusedBorderColor = Color.Transparent,
+            focusedContainerColor = colors.surfaceContainerHigh,
+            unfocusedContainerColor = colors.surfaceContainerHigh,
+        ) else OutlinedTextFieldDefaults.colors(),
     )
+}
+
+@Composable
+private fun MaterialSettingsBar(title: String, top: androidx.compose.ui.unit.Dp) {
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(top = top)
+            .height(60.dp).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        GlassBackButton()
+        Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /** The settings that answer "Cerca nelle impostazioni", each opening the page it is on. */
@@ -310,6 +334,7 @@ private fun openLanguageSettings(context: android.content.Context) {
 @Composable
 fun SettingsPage(page: String) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val material = LocalStyle.current == InterfaceStyle.ONDA
     val title = when (page) {
         "audio" -> tr("Audio")
         "playback" -> tr("Riproduzione")
@@ -329,10 +354,10 @@ fun SettingsPage(page: String) {
         val side = readableInset(maxWidth)
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = side, end = side, top = top + 52.dp, bottom = LocalBottomPadding.current),
+            contentPadding = PaddingValues(start = side, end = side, top = top + (if (material) 70.dp else 52.dp), bottom = LocalBottomPadding.current),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { ScreenTitle(title) }
+            if (!material) item { ScreenTitle(title) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (page) {
@@ -353,7 +378,8 @@ fun SettingsPage(page: String) {
                 }
             }
         }
-        GlassBackButton(Modifier.padding(top = top + 8.dp, start = 12.dp))
+        if (material) MaterialSettingsBar(title, top)
+        else GlassBackButton(Modifier.padding(top = top + 8.dp, start = 12.dp))
     }
 }
 
@@ -1247,14 +1273,17 @@ internal fun groupColor(): Color {
 
 @Composable
 internal fun TopicRow(icon: ImageVector, title: String, summary: String = "", onClick: () -> Unit) {
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(LocalAccent.current),
+            Modifier.size(34.dp).clip(if (material) CircleShape else RoundedCornerShape(9.dp))
+                .background(if (material) colors.secondaryContainer else LocalAccent.current),
             contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+        ) { Icon(icon, null, tint = if (material) colors.onSecondaryContainer else Color.White, modifier = Modifier.size(20.dp)) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium)

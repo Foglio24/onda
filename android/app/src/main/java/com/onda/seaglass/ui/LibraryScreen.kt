@@ -428,7 +428,7 @@ private fun FlatLibrary(
     var ondaList by rememberSaveable { mutableStateOf(false) }
     val grid = if (onda) !ondaList else covers
     // Favourites use a distinct theme accent in Material You.
-    val likedTint = if (onda) MaterialTheme.colorScheme.tertiary else Color(0.45f, 0.20f, 0.85f)
+    val likedTint = if (onda) SystemColors.pink else Color(0.45f, 0.20f, 0.85f)
     val corner = RoundedCornerShape(if (onda) 12.dp else 8.dp)
     val local by com.onda.seaglass.data.LocalMusic.tracks.collectAsStateWithLifecycle()
     val podcasts by com.onda.seaglass.data.PodcastLibrary.state.collectAsStateWithLifecycle()
@@ -436,14 +436,26 @@ private fun FlatLibrary(
     val entries = buildList {
         add(
             LibraryEntry("liked", tr("Brani che ti piacciono"), tr("Playlist · %lld brani", liked.size), { app.open("liked") }, pinned = true) {
-                SymbolArtwork(Icons.Rounded.Favorite, likedTint, it, large = grid && !onda)
+                SymbolArtwork(Icons.Rounded.Favorite, likedTint, it, large = grid)
             },
         )
         fun collection(key: String, title: String, subtitle: String, route: String, icon: ImageVector, tint: Color) = add(
             LibraryEntry(key, title, subtitle, { app.open(route) }) { SymbolArtwork(icon, tint, it, large = grid) },
         )
+        fun savedPlaylists() {
+            playlists.forEach { playlist ->
+                add(
+                    LibraryEntry(playlist.id, playlist.name, tr("Playlist · %lld brani", playlist.tracks.size), { app.open("local/${playlist.id}") }) {
+                        PlaylistArtwork(playlist.tracks, it, corner = 0.dp)
+                    },
+                )
+            }
+        }
         if (everything) {
             collection("downloads", tr("Download"), count(downloads.values.count { it.isComplete }), "downloads", Icons.Rounded.DownloadForOffline, SystemColors.blue)
+        }
+        if (onda) savedPlaylists()
+        if (everything) {
             collection("history", tr("Cronologia"), count(history.size), "history", Icons.Rounded.Schedule, SystemColors.orange)
             collection("local", tr("File locali"), count(local.size), "device-music", Icons.Rounded.PhoneAndroid, SystemColors.green)
             collection("podcasts", tr("Podcast"), tr("%lld seguiti", podcasts.followed.size), "podcasts", Icons.Rounded.Mic, SystemColors.purple)
@@ -456,13 +468,7 @@ private fun FlatLibrary(
             collection("recap", tr("Riepilogo del mese"), tr("Scheda da salvare o condividere"), "recap", Icons.Rounded.BarChart, SystemColors.orange)
             collection("recap-year", tr("Il tuo anno"), tr("Scheda da salvare o condividere"), "recap-year", Icons.Rounded.EmojiEvents, SystemColors.purple)
         }
-        playlists.forEach { playlist ->
-            add(
-                LibraryEntry(playlist.id, playlist.name, tr("Playlist · %lld brani", playlist.tracks.size), { app.open("local/${playlist.id}") }) {
-                    PlaylistArtwork(playlist.tracks, it, corner = 0.dp)
-                },
-            )
-        }
+        if (!onda) savedPlaylists()
     }
 
     Column(Modifier.fillMaxSize()) {

@@ -581,15 +581,15 @@ private fun MaterialYouShufflePill(on: Boolean, modifier: Modifier, onClick: () 
         modifier
             .height(48.dp)
             .clip(CircleShape)
-            .background(colors.secondaryContainer)
+            .background(colors.primaryContainer)
             .clickable(onClick = onClick)
             .semantics { selected = true }
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(Icons.Rounded.Shuffle, null, tint = colors.onSecondaryContainer, modifier = Modifier.size(22.dp))
-        Text(tr("Casuale"), color = colors.onSecondaryContainer, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Icon(Icons.Rounded.Shuffle, null, tint = colors.onPrimaryContainer, modifier = Modifier.size(22.dp))
+        Text(tr("Casuale"), color = colors.onPrimaryContainer, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
