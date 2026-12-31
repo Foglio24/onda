@@ -36,7 +36,7 @@ Standing rules from the owner (on top of `AGENTS.md`):
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.53.11 (152) on GitHub and AltStore Classic. Apple accepted 1.53.11 (152.75.1) for internal TestFlight. Apple also accepted the TestFlight edition on main, 1.55.6 (153.76.1). | `v1.53.11`, the repository's "Latest" | Public release at its tag, TestFlight edition on `main` |
-| Android | 0.21.0 (versionCode 33). Both APKs use the Seaglass release certificate. | `android-v0.21.0` | `main`, `android/` |
+| Android | 0.21.1 (versionCode 34). Both APKs use the Seaglass release certificate. | `android-v0.21.1` | `main`, `android/` |
 | Windows | 1.22.0. The release includes the notes from 1.21.0. | `windows-v1.22.0` | `windows`, `windows/` |
 
 The previous intermediate versions 1.53.10, Android 0.19.0 and 0.20.0, and Windows 1.21.0 were carried
@@ -96,6 +96,17 @@ its scenes set `Account.screenshots`, which unlocks everything. `SongTransition.
 the settings. It isn't confirmed that this was the owner's case: ask whether that phone is signed in with Premium, and for
 "Ultimo passaggio AutoMix". **The planner wasn't the cause**: on the 132 passages between 12 well-known songs Android plans 24 on the
 beat, 54 cuts on a downbeat and 54 fades into a song's own fade-out; Windows, with its default options, 25 on the beat.
+
+**Android 0.21.1 AutoMix (2026-12-31).** A broken legacy analysis audio copy reproduced the reported
+fallback on the Android 15 emulator. AutoMix now checks transfers and decoded windows, ignores the old
+unverified audio files, and retries preparation once if there is time. The queue says the mix is being
+prepared while analysis or rendering is pending. The diagnostic uses two generated tracks at 124 and
+132 BPM and records the emulator's actual audio. A full playback from cold cache ran the eight-bar mix.
+Both marker trains ran at about 124 BPM during the overlap, with 95% of the measured onsets within 15 ms
+and the incoming song back at about 132 BPM after the handback. No anomalous transient was found around
+that handback. An earlier near-end seek left too little time and still faded. This covers the generated
+pair on the emulator. Other tracks and physical devices still need a playback check.
+[Device diagnostic](https://github.com/Foglio24/onda/actions/runs/52927391445)
 
 **Windows' media panel (1.20.0).** `windows/media/media.cpp` (`seaglass-media.exe`, beside the app as `seaglass-nearby.exe` is) has the
 hidden window Windows asks for; `MediaPanel.kt` tells it the song and the position, line by line. With the panel Windows hands it the
