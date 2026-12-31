@@ -116,7 +116,7 @@ class MdxSpectrogram {
  * The karaoke's vocal model, run by ONNX Runtime on the phone's processor: the vocals of a stereo
  * piece at 44.1 kHz. Not thread-safe: one piece at a time.
  */
-class MdxSeparator(model: File, threads: Int) : AutoCloseable {
+class MdxSeparator(model: File, threads: Int, conserveMemory: Boolean = false) : AutoCloseable {
     // No usage data to Microsoft (its starter is also left out of the app's manifest).
     private val environment = OrtEnvironment.getEnvironment().apply { runCatching { setTelemetry(false) } }
     private val spectrogram = MdxSpectrogram()
@@ -132,6 +132,12 @@ class MdxSeparator(model: File, threads: Int) : AutoCloseable {
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
             // Leave idle inference workers asleep between pieces so playback can use those cores.
             addConfigEntry("session.intra_op.allow_spinning", "0")
+            if (conserveMemory) {
+                // Free intermediate activations as they are consumed. It costs some throughput
+                // but avoids retaining a large native arena on phones with little memory.
+                setCPUArenaAllocator(false)
+                setMemoryPatternOptimization(false)
+            }
         }
         environment.createSession(model.path, options)
     }
