@@ -14,7 +14,7 @@ struct ArtworkView: View {
 
     var body: some View {
         Rectangle()
-            .fill(style == .onda ? AnyShapeStyle(MaterialYou.surfaceHigh) : AnyShapeStyle(.quaternary))
+            .fill(style == .onda ? AnyShapeStyle(MaterialYou.surfaceHigh) : AnyShapeStyle(HierarchicalShapeStyle.quaternary))
             .overlay { image }
             .aspectRatio(1, contentMode: .fit)
             .frame(width: size, height: size)

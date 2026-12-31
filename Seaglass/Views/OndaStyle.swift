@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Material You: an accessible tonal palette shared by the third appearance on Apple platforms.
 // The stored style is still `onda` so existing selections stay in place.
@@ -8,11 +9,9 @@ enum MaterialYou {
     static let surfaceLow = adaptive(light: 0xEFF5EF, dark: 0x171F1A)
     static let surfaceContainer = adaptive(light: 0xE9F0EA, dark: 0x1C2720)
     static let surfaceHigh = adaptive(light: 0xE2EBE4, dark: 0x253229)
-    static let surfaceHighest = adaptive(light: 0xDAE5DD, dark: 0x303E35)
     static let window = adaptive(light: 0xE3ECE5, dark: 0x0C120E)
     static let onSurface = adaptive(light: 0x171D1A, dark: 0xDFE8E0)
     static let onSurfaceVariant = adaptive(light: 0x405148, dark: 0xBCCBC0)
-    static let outline = adaptive(light: 0x6C7D72, dark: 0x899C90)
     static let outlineVariant = adaptive(light: 0xBDCDC1, dark: 0x43554A)
     static let primary = adaptive(light: 0x396A58, dark: 0x9DD0BA)
     static let onPrimary = adaptive(light: 0xFFFFFF, dark: 0x073829)
