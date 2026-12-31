@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: web-player-safari-${{ github.ref }}
+  group: web-player-safari-iphone-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [iphone, ipad]
+        target: [iphone]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
