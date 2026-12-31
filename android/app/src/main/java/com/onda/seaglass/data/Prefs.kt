@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import com.onda.seaglass.core.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONArray
 
 /** The theme colours of the iPhone app's "Colore del tema". */
 enum class Accent(val key: String, val color: Color) {
@@ -299,6 +300,11 @@ object Prefs {
     val accountWelcomeShown = Choice("account.welcomeShown", 0L, { it?.toLongOrNull() ?: 0L }, { it.toString() })
     /** The user's playlist played last, for "Ultima playlist" on the Home screen's widget and in the car. */
     val lastPlaylist = Choice("playback.lastPlaylist", "", { it ?: "" }, { it })
+    internal val lastOpenedPlaylists = Choice(
+        "home.playlistOpened", emptyList<String>(),
+        { text -> runCatching { JSONArray(text ?: "[]").let { ids -> List(ids.length(), ids::getString) } }.getOrDefault(emptyList()) },
+        { JSONArray(it).toString() },
+    )
     /** The name typed last to listen together with others. */
     val roomName = Choice("room.name", "", { it ?: "" }, { it })
     /** "Apri una stanza all'avvio" (see `RoomAtLaunch`): off until the user turns it on. */
@@ -361,7 +367,7 @@ object Prefs {
         this.prefs = prefs
         listOf(artworkColorsFlag, autoRadioFlag, skipLongMixesFlag, preferDolby, normalizeVolume, bitPerfect, lyricsInPlayer, transitionMark, keyLock, libraryGrid, spotifyKeepInSync, saveLyrics, latinLyrics, autoMixBass,
             pauseAtZeroVolume, stopWhenClosed, persistentShuffle, saveWhatPlays, newReleases, musicHaptics, systemEffects, roomNearby, roomAtLaunch, partyOn, partyAutomatic, partyReorder).forEach { it.load(prefs) }
-        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown, lastPlaylist, roomName, episodeSpeed, partyHours, partyPhase, partyStart).forEach { it.load(prefs) }
+        listOf(accentChoice, interfaceStyle, appearanceMode, wifiQuality, cellularQuality, downloadQuality, transition, autoMixTempoBend, translationTarget, updateMode, volumeLevel, lyricsSource, autoMixLength, accountWelcomeShown, lastPlaylist, lastOpenedPlaylists, roomName, episodeSpeed, partyHours, partyPhase, partyStart).forEach { it.load(prefs) }
         loadLyricsChoices(prefs.getString("lyrics.choices", null))
         LyricsDelays.load(prefs.getString("lyrics.delays", null)) { prefs.edit().putString("lyrics.delays", it).apply() }
         HiddenArtists.load(prefs.getString("recommendations.hiddenArtists", null)) { prefs.edit().putString("recommendations.hiddenArtists", it).apply() }
