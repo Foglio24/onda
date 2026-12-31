@@ -34,6 +34,12 @@ export function coverURL(value) {
   }
 }
 
+export function trackCover(item) {
+  if (!item) return null;
+  return coverURL(item.artworkURL || item.artwork || item.thumbnail) ||
+    (videoId.test(item.videoId || "") ? `https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg` : null);
+}
+
 export function toLibraryTrack(item) {
   const id = item?.videoId;
   if (!videoId.test(id || "")) return null;
@@ -46,7 +52,7 @@ export function toLibraryTrack(item) {
     primaryArtist: (item.primaryArtist || artist).slice(0, 255),
     album: item.album || null,
     duration: Number.isFinite(item.duration) ? item.duration : null,
-    artworkURL: coverURL(item.artworkURL || item.artwork || item.thumbnail),
+    artworkURL: trackCover(item),
     sourceIDs: item.sourceIDs || null,
     artistID: item.artistID || null,
     albumID: item.albumID || null,

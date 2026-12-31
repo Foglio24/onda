@@ -139,11 +139,16 @@ export async function listSharedPlaylists(db, accountId) {
       UNION ALL
       SELECT playlist_id, role FROM shared_playlist_members WHERE account_id = ?1
     )
-    SELECT p.id, p.title, p.revision, p.track_count, p.created_at, p.updated_at, membership.role
+    SELECT p.id, p.title, p.revision, p.track_count, p.created_at, p.updated_at, membership.role,
+           json_extract(p.entries, '$[0].track.videoId') AS cover_video_id,
+           json_extract(p.entries, '$[0].track.artworkURL') AS cover_artwork_url
       FROM membership JOIN shared_playlists p ON p.id = membership.id
      ORDER BY p.updated_at DESC, p.id
   `).bind(accountId).all();
-  return json({ playlists: results.map(playlistSummary) });
+  return json({ playlists: results.map(row => ({
+    ...playlistSummary(row),
+    coverTrack: row.cover_video_id ? { videoId: row.cover_video_id, artworkURL: row.cover_artwork_url } : null,
+  })) });
 }
 
 export async function createSharedPlaylist(request, db, accountId) {

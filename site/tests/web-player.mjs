@@ -2,9 +2,11 @@
 // From site/: node tests/web-player.mjs
 // ONDA_WEB_BROWSERS=chromium,webkit,chrome,edge selects installed browsers.
 // ONDA_CHROME_PATH, ONDA_EDGE_PATH and ONDA_WEBKIT_PATH may point to unpacked browser binaries.
+// ONDA_WEB_SHOTS=/path saves desktop and phone Jam screenshots.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { chromium, webkit } from "playwright";
 import { standIn, startService, text } from "../../server/account/test/local.mjs";
 
@@ -28,6 +30,7 @@ const youtubeSDK = `
       queueMicrotask(() => events.onReady({ target: this }));
     }
     emit(data) {
+      window.__testYouTube.calls.push(["state", this.videoId, data]);
       queueMicrotask(() => this.events.onStateChange({ data, target: this }));
     }
     loadVideoById({ videoId, startSeconds }) {
@@ -45,7 +48,10 @@ const youtubeSDK = `
     getVideoData() { return { video_id: this.videoId }; }
     getCurrentTime() { return this.position; }
     getDuration() { return 124; }
-    seekTo(position) { this.position = position; }
+    seekTo(position) {
+      this.position = position;
+      window.__testYouTube.calls.push(["seek", this.videoId, position]);
+    }
     playVideo() { this.emit(1); }
     pauseVideo() { this.emit(2); }
     destroy() { this.frame.remove(); }
@@ -126,11 +132,7 @@ async function newContext(browser, origin, { cookies, mobile = false, viewport =
   const context = await browser.newContext({
     ignoreHTTPSErrors: true, serviceWorkers: "block", locale: "it-IT", isMobile: mobile, hasTouch: mobile, viewport,
   });
-  if (cookies) {
-    await context.addCookies([{
-      name: cookieName, value: cookies.get(cookieName), url: origin + "/", secure: true, httpOnly: true, sameSite: "Lax",
-    }]);
-  }
+  if (cookies) await seedSession(context, origin, cookies);
   const unexpected = [];
   await context.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -153,6 +155,12 @@ async function newContext(browser, origin, { cookies, mobile = false, viewport =
     page.on("pageerror", (error) => errors.push(error.message));
   });
   return { context, unexpected, errors };
+}
+
+function seedSession(context, origin, cookies) {
+  return context.addCookies([{
+    name: cookieName, value: cookies.get(cookieName), url: origin + "/", secure: true, httpOnly: true, sameSite: "Lax",
+  }]);
 }
 
 const visible = (locator) => locator.filter({ visible: true }).first();
@@ -194,6 +202,84 @@ async function saveTitle(page, value, method, path) {
   await waitFor(dialog);
   await dialog.locator("input").fill(value);
   return requestByClick(page, method, path, () => dialog.locator('button[type="submit"]').click());
+}
+
+async function checkAccountReturn(page, origin, privateInvite, cookies) {
+  await page.goto(origin + privateInvite);
+  await main(page).getByRole("link", { name: "Accedi a Onda" }).click();
+  await waitFor(page.locator("#login-form"));
+  assert.equal(new URL(page.url()).searchParams.get("return"), privateInvite);
+  await seedSession(page.context(), origin, cookies);
+  await page.reload();
+  await page.waitForURL(origin + privateInvite);
+  await waitFor(action(main(page), "join-shared"));
+}
+
+function playerState(page, videoId, state) {
+  return page.waitForFunction(([videoId, state]) => window.__testYouTube?.calls.some(([kind, id, value]) =>
+    kind === "state" && id === videoId && value === state), [videoId, state]);
+}
+
+async function checkJam(host, guest, origin, browserName) {
+  await host.bringToFront();
+  await search(host);
+  const first = fixtures[0].id;
+  const second = fixtures[1].id;
+  await action(main(host), "play-track", "search:0").click();
+  await playerState(host, first, 1);
+  await nav(host, "jam").click();
+  await action(main(host), "open-jam").click();
+  const newRoom = host.locator("#dialog");
+  await newRoom.locator("input[name=name]").fill("Jam Host");
+  const { code } = await requestByClick(host, "POST", "/v1/rooms", () => newRoom.locator('button[type="submit"]').click());
+  await waitFor(main(host).getByText("Connesso", { exact: true }));
+  await action(main(host), "jam-invite").click();
+  const inviteField = host.locator("#dialog #share-url");
+  await waitFor(inviteField);
+  const link = await inviteField.inputValue();
+  assert.equal(link, origin + "/r/" + code);
+  await action(host.locator("#dialog"), "close-dialog").click();
+
+  await guest.goto(link);
+  await guest.locator("#join-web").click();
+  const joinForm = guest.locator("#jam-join");
+  assert.equal(await joinForm.locator("input[name=code]").inputValue(), code);
+  await joinForm.locator("input[name=name]").fill("Jam Guest");
+  await joinForm.locator('button[type="submit"]').click();
+  await waitFor(main(guest).getByText("Connesso", { exact: true }));
+  const hostGuest = main(host).locator(".dialog-row").filter({ hasText: "Jam Guest" });
+  await waitFor(hostGuest.getByText("Silenzioso"));
+  await waitFor(main(guest).locator(".dialog-row").filter({ hasText: "Jam Host" }).getByText("Host", { exact: true }));
+  assert.equal(await guest.locator("iframe.youtube-player-frame").count(), 0, "guest does not load YouTube before opting in");
+
+  await action(main(guest), "jam-listen").click();
+  await waitFor(hostGuest.getByText("In ascolto"));
+  await playerState(guest, first, 5);
+  await action(host, "toggle-play").click();
+  await playerState(guest, first, 1);
+
+  await host.locator("#seek").fill("42");
+  await guest.waitForFunction((id) => window.__testYouTube?.calls.some(([command, videoId, position]) =>
+    command === "seek" && videoId === id && Math.abs(position - 42) < 3), first);
+
+  await action(host, "next").click();
+  await playerState(guest, second, 1);
+  await waitFor(guest.locator("#now-track").getByText(fixtures[1].title, { exact: true }));
+
+  if (process.env.ONDA_WEB_SHOTS) {
+    mkdirSync(process.env.ONDA_WEB_SHOTS, { recursive: true });
+    await host.screenshot({ path: join(process.env.ONDA_WEB_SHOTS, `${browserName}-jam-desktop.png`) });
+    await guest.screenshot({ path: join(process.env.ONDA_WEB_SHOTS, `${browserName}-jam-phone.png`) });
+  }
+
+  // When the host allows everyone to choose, the existing room protocol forwards the request
+  // to the host, whose player appends it and republishes the queue to all participants.
+  await action(guest, "dismiss-video").click();
+  await action(main(guest), "enqueue", "jam:0").click();
+  await waitFor(action(main(host), "play-track", "jam:2").getByText(fixtures[0].title, { exact: true }));
+  await waitFor(action(main(guest), "play-track", "jam:2").getByText(fixtures[0].title, { exact: true }));
+  await action(main(host), "close-jam").click();
+  await waitFor(guest.locator("#jam-join"));
 }
 
 async function authenticatedFlows(browser, service, origin, owner, editor, suffix) {
@@ -246,7 +332,12 @@ async function authenticatedFlows(browser, service, origin, owner, editor, suffi
     const personal = sync.data.record.data.playlists.find(({ title }) => title === personalTitle);
     assert.deepEqual(personal?.tracks.map(({ videoId }) => videoId), [fixtures[0].id], "web edit is stored in the apps' native sync record");
     const fresh = await session({ cookies: owner });
-    await fresh.goto(origin + "/play#library");
+    await fresh.goto(origin + "/play");
+    const savedCover = main(fresh).locator(".compact-collection .playlist-card")
+      .filter({ hasText: personalTitle }).locator("img");
+    await waitFor(savedCover);
+    await savedCover.evaluate(image => image.decode());
+    await nav(fresh, "library").click();
     await waitFor(main(fresh).getByText(personalTitle, { exact: true }));
     await main(fresh).getByText(personalTitle, { exact: true }).click();
     await waitFor(main(fresh).getByText(fixtures[0].title, { exact: true }));
@@ -286,8 +377,8 @@ async function authenticatedFlows(browser, service, origin, owner, editor, suffi
     const invitation = await requestByClick(fresh, "POST", linksPath, () =>
       action(linkDialog, "make-link", `${created.playlist.id}:editor`).click());
     assert.match(invitation.link.path, /^\/s\//);
-    const collaborator = await session({ cookies: editor });
-    await collaborator.goto(origin + invitation.link.path);
+    const collaborator = await session();
+    await checkAccountReturn(collaborator, origin, invitation.link.path, editor);
     const joined = await requestByClick(collaborator, "POST", "/v1/shared-playlists/join", () =>
       action(main(collaborator), "join-shared").click());
     assert.equal(joined.playlist.role, "editor");
@@ -309,6 +400,9 @@ async function authenticatedFlows(browser, service, origin, owner, editor, suffi
       await waitFor(main(touch).getByRole("heading", { name: finalTitle }));
       await assertViewport(touch, origin, `${viewport.width}px touch`);
     }
+
+    const jamGuest = await session({ mobile: true, viewport: { width: 390, height: 844 } });
+    await checkJam(fresh, jamGuest, origin, suffix);
 
     for (const { errors, unexpected } of sessions) {
       assert.deepEqual(errors, [], "player runs without uncaught errors");
@@ -334,7 +428,7 @@ try {
     const browser = await openBrowser(name);
     try {
       await authenticatedFlows(browser, service, origin, owner, editor, name);
-      console.log(`✓ ${name} ${browser.version()} · account, playback, library sync, shared playlist and viewports`);
+      console.log(`✓ ${name} ${browser.version()} · account, playback, library sync, shared playlist, Jam and viewports`);
     } finally {
       await browser.close();
     }
