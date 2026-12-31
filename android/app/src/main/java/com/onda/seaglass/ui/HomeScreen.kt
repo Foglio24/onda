@@ -484,17 +484,18 @@ private fun LazyListScope.savedPlaylists(
         val spacing = if (style == InterfaceStyle.CLASSIC) 8.dp else 10.dp
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (style.isFlat) ClassicSectionHeader(title) else BrowseHeading(title)
-            Row(Modifier.fillMaxWidth().padding(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(spacing)) {
-                repeat(2) { column ->
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing)) {
-                        playlists.drop(column * 3).take(3).forEach { playlist ->
+            Column(Modifier.fillMaxWidth().padding(horizontal = inset), verticalArrangement = Arrangement.spacedBy(spacing)) {
+                playlists.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                        row.forEach { playlist ->
                             val tile = Shortcut(
                                 playlist.id, playlist.name, playlist.tracks.size, null, Color.Unspecified,
                                 playlist.id == playingPlaylist, artwork = playlist.tracks,
                             ) { onOpen(playlist) }
-                            if (style == InterfaceStyle.ONDA) MaterialYouShortcutTile(tile, Modifier.fillMaxWidth())
-                            else ClassicShortcutTile(tile, Modifier.fillMaxWidth())
+                            if (style == InterfaceStyle.ONDA) MaterialYouShortcutTile(tile, Modifier.weight(1f))
+                            else ClassicShortcutTile(tile, Modifier.weight(1f))
                         }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }

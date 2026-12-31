@@ -366,7 +366,7 @@ class ScreensCheck {
                 val firstCard = compose.onNodeWithText(first.name).assertIsDisplayed()
                 val secondCard = compose.onNodeWithText(second.name).assertIsDisplayed()
                 assertTrue(header.fetchSemanticsNode().positionInRoot.y < firstCard.fetchSemanticsNode().positionInRoot.y)
-                assertTrue(firstCard.fetchSemanticsNode().positionInRoot.y < secondCard.fetchSemanticsNode().positionInRoot.y)
+                assertTrue(firstCard.fetchSemanticsNode().positionInRoot.x < secondCard.fetchSemanticsNode().positionInRoot.x)
                 firstCard.performClick()
                 secondCard.performClick()
                 picture("home-playlists-${style.key}")
