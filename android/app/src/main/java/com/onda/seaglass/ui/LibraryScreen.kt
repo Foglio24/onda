@@ -43,7 +43,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import com.onda.seaglass.data.SmartCollections
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Schedule
@@ -51,8 +50,6 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.DownloadForOffline
-import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
@@ -64,9 +61,7 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -79,12 +74,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -114,7 +107,7 @@ private fun count(n: Int) = if (n == 1) tr("1 brano") else tr("%lld brani", n)
 
 /**
  * The library, as the iPhone's. In Seaglass's style: the user's own songs on four tiles of glass, then the
- * playlists or the smart collections as covers, in a grid or a list. Classico and Onda: see [FlatLibrary].
+ * playlists or the smart collections as covers, in a grid or a list. Classico and Material You: see [FlatLibrary].
  */
 @Composable
 fun LibraryScreen() {
@@ -403,16 +396,16 @@ private fun FlatLibrary(
     val app = LocalApp.current
     val onda = LocalStyle.current == InterfaceStyle.ONDA
     var playlistsOnly by rememberSaveable { mutableStateOf(false) }
-    // Classico shares Seaglass's choice; Onda has its own, until the app closes.
+    // Classico shares Seaglass's choice. Material You keeps its current view until the app closes.
     val covers by com.onda.seaglass.data.Prefs.libraryGrid.flow.collectAsStateWithLifecycle()
     var ondaList by rememberSaveable { mutableStateOf(false) }
     val grid = if (onda) !ondaList else covers
-    // Favourites' heart: violet as the common streaming apps' in Classico, the violet of the wave in Onda.
-    val likedTint = if (onda) OndaColors.violet else Color(0.45f, 0.20f, 0.85f)
+    // Favourites use a distinct theme accent in Material You.
+    val likedTint = if (onda) MaterialTheme.colorScheme.tertiary else Color(0.45f, 0.20f, 0.85f)
     val corner = RoundedCornerShape(if (onda) 18.dp else 8.dp)
     val local by com.onda.seaglass.data.LocalMusic.tracks.collectAsStateWithLifecycle()
     val podcasts by com.onda.seaglass.data.PodcastLibrary.state.collectAsStateWithLifecycle()
-    // Onda's grid is the playlists' alone; the rest is in its list.
+    // Material You's grid shows playlists. The list also shows other collections.
     val everything = !playlistsOnly && !(onda && grid)
     val entries = buildList {
         add(

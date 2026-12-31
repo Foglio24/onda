@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,7 +59,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -564,31 +564,32 @@ fun PlayShuffleButtons(
         }
         InterfaceStyle.ONDA -> Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PillButton(playTitle, playIcon, Modifier.weight(1f), filled = true, onClick = play)
-            OndaShufflePill(shuffled, Modifier.weight(1f), shuffle)
+            MaterialYouShufflePill(shuffled, Modifier.weight(1f), shuffle)
         }
     }
 }
 
-/** Onda's "Casuale": white on the wave's colours while it's on, as its player's play button. */
+/** Shuffle uses a selected tonal container when active. */
 @Composable
-private fun OndaShufflePill(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun MaterialYouShufflePill(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     if (!on) {
         PillButton(tr("Casuale"), Icons.Rounded.Shuffle, modifier, onClick = onClick)
         return
     }
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier
             .height(48.dp)
             .clip(CircleShape)
-            .background(Brush.linearGradient(OndaColors.wave, Offset.Zero, Offset.Infinite))
+            .background(colors.secondaryContainer)
             .clickable(onClick = onClick)
             .semantics { selected = true }
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(Icons.Rounded.Shuffle, null, tint = Color.White, modifier = Modifier.size(22.dp))
-        Text(tr("Casuale"), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Icon(Icons.Rounded.Shuffle, null, tint = colors.onSecondaryContainer, modifier = Modifier.size(22.dp))
+        Text(tr("Casuale"), color = colors.onSecondaryContainer, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

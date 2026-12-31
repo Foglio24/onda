@@ -79,8 +79,11 @@ import com.onda.seaglass.ui.HomeScreen
 import com.onda.seaglass.ui.InviteContent
 import com.onda.seaglass.ui.JoinContent
 import com.onda.seaglass.ui.LeaveContent
+import com.onda.seaglass.ui.LibraryScreen
 import com.onda.seaglass.ui.LocalApp
+import com.onda.seaglass.ui.LocalPlaylistScreen
 import com.onda.seaglass.ui.LyricsPanel
+import com.onda.seaglass.ui.MaterialYouBottomBar
 import com.onda.seaglass.ui.MonthlyRecapScreen
 import com.onda.seaglass.ui.NearbyPart
 import com.onda.seaglass.ui.PeopleContent
@@ -338,6 +341,54 @@ class ScreensCheck {
         for (name in listOf("recap", "lyrics", "settings")) {
             page.value = name
             picture("page-$name")
+        }
+    }
+
+    @Test
+    fun materialYouKeepsLibrarySettingsAndLyricsInBothModes() {
+        val playlist = Library.createPlaylist("Sessione di prova", listOf(song))
+        val page = androidx.compose.runtime.mutableStateOf("library")
+        val previousMode = Prefs.appearanceMode.value
+        assertEquals("onda", InterfaceStyle.ONDA.key)
+        try {
+            show(InterfaceStyle.ONDA) {
+                val scope = rememberCoroutineScope()
+                val holder = remember {
+                    PlayerLyrics(scope, song).apply {
+                        found = LyricsState.Synced(lines.mapIndexed { index, line -> LyricLine(index, index * 4.0, line) })
+                    }
+                }
+                when (page.value) {
+                    "appearance" -> SettingsPage("appearance")
+                    "playlist" -> LocalPlaylistScreen(playlist.id)
+                    "lyrics" -> Box(Modifier.padding(24.dp)) { LyricsPanel(holder) { 5_000 } }
+                    else -> Column {
+                        Box(Modifier.weight(1f)) { LibraryScreen() }
+                        MaterialYouBottomBar(page.value, 0.dp, { page.value = it }, {})
+                    }
+                }
+            }
+            for (mode in listOf(AppearanceMode.LIGHT, AppearanceMode.DARK)) {
+                compose.runOnUiThread {
+                    Prefs.appearanceMode.set(mode)
+                    page.value = "library"
+                }
+                compose.onAllNodesWithText("La tua libreria").assertCountEquals(2)
+                compose.onNodeWithText(playlist.name).assertIsDisplayed()
+                picture("material-library-${mode.key}")
+                compose.runOnUiThread { page.value = "playlist" }
+                compose.onNodeWithText(song.title).assertIsDisplayed()
+                picture("material-playlist-${mode.key}")
+                compose.runOnUiThread { page.value = "appearance" }
+                compose.onNodeWithText("Material You").assertIsDisplayed()
+                picture("material-appearance-${mode.key}")
+                compose.runOnUiThread { page.value = "lyrics" }
+                compose.onNodeWithText(lines.first()).assertIsDisplayed()
+                picture("material-lyrics-${mode.key}")
+            }
+        } finally {
+            Prefs.appearanceMode.set(previousMode)
+            Library.deletePlaylist(playlist.id)
         }
     }
 

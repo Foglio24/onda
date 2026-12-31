@@ -306,7 +306,7 @@ fun AppRoot(launch: State<Launch?>) {
                 if (style.isFlat) {
                     Box(Modifier.align(Alignment.BottomCenter).widthIn(max = 720.dp).fillMaxWidth()) {
                         if (style == InterfaceStyle.ONDA) {
-                            OndaBottomBar(tab, navBottom, switchTab) { lyricsFirst = false; playerOpen = true }
+                            MaterialYouBottomBar(tab, navBottom, switchTab) { lyricsFirst = false; playerOpen = true }
                         } else {
                             ClassicBottomBar(tab, navBottom, switchTab) { lyricsFirst = false; playerOpen = true }
                         }
