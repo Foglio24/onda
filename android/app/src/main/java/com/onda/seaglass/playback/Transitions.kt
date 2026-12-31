@@ -366,10 +366,16 @@ class Transitions(
         // Once the hidden player is readied for a transition, that's the one made.
         val chosen = locked ?: ready
         val rendered = if (locked != null) lockedMix else mix?.takeIf { it.plan == chosen }
-        TransitionInfo.next.value = if (mode == SongTransition.AUTOMIX) "${tr("AutoMix")} · ${chosen.description}" else chosen.description
+        val handover = handoverTime(chosen, rendered)
+        val preparingMix = mode == SongTransition.AUTOMIX && chosen != plan &&
+            (analysing?.isActive == true || retryPlanAt != null) && position < handover - SYNC
+        TransitionInfo.next.value = when {
+            preparingMix -> tr("Preparazione del mix…")
+            mode == SongTransition.AUTOMIX -> "${tr("AutoMix")} · ${chosen.description}"
+            else -> chosen.description
+        }
         // (An equal mark changes nothing, so the bar isn't redrawn at every tick.)
         TransitionInfo.mark.value = TransitionInfo.Mark(key, chosen.outStart, chosen.outEnd)
-        val handover = handoverTime(chosen, rendered)
         if (handover < position + 0.2 && phase == Phase.IDLE) {
             // Too late for this one (a seek near the end): the song ends as it is.
             if (position > handover + 1) gaveUp = key
