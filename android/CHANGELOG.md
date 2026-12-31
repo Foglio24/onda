@@ -5,14 +5,11 @@
 ### Changed
 - **Material You** is the third appearance, including the player, lyrics, library, playlists and Settings. It follows Android's system colors where supported and has its own light and dark palettes. If you had Onda selected, Material You opens next time.
 - **Karaoke** reuses its audio buffers, uses a lower-memory model session on devices with less RAM, and prepares a continuous stretch ahead of playback when separation takes longer.
+- **AutoMix and crossfade in Listen Together.** The host's device plays transitions according to their playback settings. Guests listening on their own devices follow the host's track and position.
 
 ### Fixed
 - **AutoMix preparation** analyzes the windows needed for the transition. Its status clears when the queue changes or when there's no longer time to prepare a mix.
-
-## 0.21.2 (2026-12-31)
-
-### Changed
-- **AutoMix and crossfade in Listen Together.** The host's device plays transitions according to their playback settings. Guests listening on their own devices follow the host's track and position.
+- **Karaoke** also works with mono audio streams.
 
 ## 0.21.1 (2026-12-31)
 
