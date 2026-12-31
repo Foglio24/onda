@@ -1,5 +1,10 @@
 # Changelog (Android)
 
+## 0.21.2 (2026-12-31)
+
+### Changed
+- **AutoMix and crossfade in Listen Together.** The host's device plays transitions according to their playback settings. Guests listening on their own devices follow the host's track and position.
+
 ## 0.21.1 (2026-12-31)
 
 ### Fixed
