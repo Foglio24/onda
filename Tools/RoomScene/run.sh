@@ -12,7 +12,7 @@ pkill -x Seaglass 2>/dev/null
 sleep 1
 NSUnbufferedIO=YES "$app/Contents/MacOS/Seaglass" -AppleLanguages "(en)" -SeaglassScene room >"$log" 2>&1 &
 pid=$!
-for _ in $(seq 1 480); do
+for _ in $(seq 1 540); do
   grep -q "^room-scene: done" "$log" && break
   kill -0 "$pid" 2>/dev/null || { echo "::error::The app quit during the scene"; break; }
   sleep 1

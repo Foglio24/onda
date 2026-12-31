@@ -388,12 +388,14 @@ extension LaunchScene {
                 let playing = await until(10) { player.roomLook().ready && player.current?.videoId == first.videoId }
                 expect(playing, "the host's first song plays")
                 if playing {
-                    player.seek(to: 40)
-                    let sought = await until(5) { room.told?.index == 0 && (room.told?.position ?? 0) >= 39 }
-                    expect(sought, "the guests received the host's seek")
+                    // Play from the start so analysis and rendering have the whole song to finish.
+                    var outgoing = 0.0
                     var rewound = false
-                    let mixed = await until(110) {
-                        if let told = room.told, told.index == 0, told.position < 39 { rewound = true }
+                    let mixed = await until(135) {
+                        if let told = room.told, told.index == 0 {
+                            if told.position + 1 < outgoing { rewound = true }
+                            outgoing = max(outgoing, told.position)
+                        }
                         let handover = defaults.string(forKey: Preferences.lastHandover) ?? ""
                         let live = handover.contains(String(localized: "mix dal vivo")) && handover.contains("phase ")
                         let rendered = handover.contains(String(localized: "mix preparato"))
@@ -401,6 +403,9 @@ extension LaunchScene {
                         return room.told?.index == 1 && room.told?.playing == true && (live || rendered || engineMix)
                     }
                     expect(mixed, "AutoMix played on the host and the room was told the next song")
+                    if !mixed {
+                        print("room-scene: plan \(defaults.string(forKey: Preferences.lastAutoMixChoice) ?? "-"); handover \(defaults.string(forKey: Preferences.lastHandover) ?? "-")")
+                    }
                     expect(!rewound, "the room did not rewind the outgoing track during the mix")
                 }
             }

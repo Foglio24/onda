@@ -2434,7 +2434,7 @@ final class PlayerController: ObservableObject {
         // With Tempo a stream can stall for good (faster than the song, it outruns YouTube, which
         // sends it at about its own speed): the file, which plays at any speed, takes over at once,
         // as it does after a seek, or when the stream has run out.
-        if requestedSeek != nil || songTempo != 0 || isStarved {
+        if requestedSeek != nil || (!isInRoom && songTempo != 0) || isStarved {
             localFile = nil
             switchItem(to: AVPlayerItem(url: url), label: label, track: track)
         } else {
