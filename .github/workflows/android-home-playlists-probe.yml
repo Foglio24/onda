@@ -1,0 +1,80 @@
+name: Android Home saved playlists proof
+
+on:
+  push:
+    branches: [probe/android-home-playlists]
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install compile SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+
+      - name: Build the diagnostic APK with generated artwork
+        working-directory: android
+        run: |
+          python3 - <<'PY'
+          import struct
+          import zlib
+          from pathlib import Path
+
+          width = height = 256
+          target = Path("app/src/screenshot/assets/home-playlist-fixture.png")
+          target.parent.mkdir(parents=True, exist_ok=True)
+
+          def chunk(name, data):
+              return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+
+          teal = bytes.fromhex("315f58")
+          apricot = bytes.fromhex("e0aa77")
+          row = b"\0" + teal * 120 + apricot * (width - 120)
+          data = chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 2, 0, 0, 0))
+          data += chunk(b"IDAT", zlib.compress(row * height))
+          data += chunk(b"IEND", b"")
+          target.write_bytes(b"\x89PNG\r\n\x1a\n" + data)
+          PY
+          ./gradlew assembleScreenshot --max-workers=2
+          cp app/build/outputs/apk/screenshot/app-x86_64-screenshot.apk emulator.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Check playlist order and tap through in all three styles
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash android/Tools/home-playlists-device-probe.sh android/emulator.apk home-playlists
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-Home-Playlists
+          path: home-playlists/
+          retention-days: 7
+          if-no-files-found: warn

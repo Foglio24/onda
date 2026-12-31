@@ -421,6 +421,18 @@ private suspend fun handleLaunch(
             request.query?.let(SearchModel::search)
         }
         "library", "home" -> tab(scene)
+        "home-playlists-probe" -> if (com.onda.seaglass.BuildConfig.SCREENSHOT_AUDIO) {
+            val library = com.onda.seaglass.data.Library
+            val track = Track(
+                "fixture-home-playlist", "Brezza di prova", listOf("Studio di prova"),
+                artworkUrl = "file:///android_asset/home-playlist-fixture.png",
+            )
+            if (library.playlists.value.none { it.name == "Prima sessione" }) library.createPlaylist("Prima sessione")
+            if (library.playlists.value.none { it.name == "Seconda sessione" }) library.createPlaylist("Seconda sessione", listOf(track))
+            if (!library.isLiked(track)) library.toggleLike(track)
+            library.recordPlay(track)
+            tab("home")
+        }
         "recap", "recap-year", "listening-stats", "recognize", "podcasts" -> {
             tab("library")
             nav.navigate(scene)
