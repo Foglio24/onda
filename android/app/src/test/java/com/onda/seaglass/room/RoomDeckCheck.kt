@@ -98,7 +98,10 @@ class RoomDeckCheck {
             .build()
         /** Times the music went to another place, songs following one another aside. */
         var jumps = 0
-        val deck: RoomDeck = RoomDeck(player, pausesHere = { brain.pauseForMe(it, here()) })
+        var audibleMixPosition: Pair<Int, Double>? = null
+        val deck: RoomDeck = RoomDeck(
+            player, pausesHere = { brain.pauseForMe(it, here()) }, transitionPosition = { audibleMixPosition },
+        )
         val brain: RoomBrain by lazy { RoomBrain(deck, this) }
         var id = 0
 
@@ -334,6 +337,27 @@ class RoomDeckCheck {
             val listener = request.javaClass.getDeclaredMethod("getOnAudioFocusChangeListener").invoke(request) as AudioManager.OnAudioFocusChangeListener
             listener.onAudioFocusChange(change)
         }
+    }
+
+    @Test
+    fun roomTransportUsesTheAudibleSongWhenTheMutedPlayerHasMoved() {
+        val (anna, bruno) = together()
+        // The rendered file still has song 1 while the muted player prepares song 2.
+        anna.player.seekTo(2, 500)
+        anna.audibleMixPosition = 1 to 58.0
+        assertEquals(1, anna.deck.look().index)
+        anna.brain.ask(RoomAsk.Next)
+        anna.audibleMixPosition = null
+        run(6.0)
+        assertEquals(2, anna.player.currentMediaItemIndex)
+        assertTogether(anna, bruno)
+
+        anna.audibleMixPosition = 1 to 58.0
+        anna.brain.ask(RoomAsk.Seek(24.0))
+        anna.audibleMixPosition = null
+        run(6.0)
+        assertEquals(1, anna.player.currentMediaItemIndex)
+        assertTogether(anna, bruno)
     }
 
     @Test
