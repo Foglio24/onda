@@ -55,12 +55,13 @@ enum CarMenu {
         case favourites, playlist(UUID), radio
     }
 
-    /// The liked songs, the playlists opened last, and a radio at the end.
+    /// Saved playlists come first. The liked songs and radio follow when there is room.
     static func cards(liked: Bool, playlists: [UUID], radio: Bool, most: Int) -> [Card] {
         guard most > 0 else { return [] }
-        let first: [Card] = liked ? [.favourites] : [], last: [Card] = radio ? [.radio] : []
-        let lists = playlists.prefix(max(0, most - first.count - last.count)).map { Card.playlist($0) }
-        return Array((first + lists + last).prefix(most))
+        var shortcuts: [Card] = liked ? [.favourites] : []
+        if radio { shortcuts.append(.radio) }
+        let lists = playlists.prefix(max(1, most - shortcuts.count)).map(Card.playlist)
+        return Array((lists + shortcuts).prefix(most))
     }
 
     /// A playlist whose page was opened, and when.
