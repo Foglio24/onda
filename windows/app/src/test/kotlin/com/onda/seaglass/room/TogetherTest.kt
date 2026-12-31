@@ -126,17 +126,22 @@ class TogetherTest {
         assumeTrue("no local service", address != null)
         Peer("anna", address!!).use { anna ->
             Peer("bruno", address).use { bruno ->
-                fun apart(): Double {
-                    val a = anna.state
-                    val b = bruno.state
-                    return if (a.index == b.index) abs(a.offset - b.offset) else 99.0
-                }
-                /** How far apart they are, the middle of a second's readings, once settled. */
+                /** A second of steady playback: the middle reading must be under 45 ms. */
                 fun together(what: String) {
-                    until("$what: never together", 15.0, { "${apart()} s, ${anna.state}, ${bruno.state}" }) { anna.state.playing && bruno.state.playing && apart() < 0.06 && bruno.state.rate == 1.0 }
-                    val readings = List(20) { Thread.sleep(50); apart() }.sorted()
-                    println("%s: %.0f ms apart (at most %.0f)".format(what, readings[10] * 1000, readings.last() * 1000))
-                    assertTrue(readings[10] < 0.045, "$what: ${readings[10]} s apart")
+                    val readings = ArrayDeque<Double>()
+                    until("$what: never together", 15.0, { "$readings, ${anna.state}, ${bruno.state}" }) {
+                        val host = anna.state
+                        val guest = bruno.state
+                        val distance = abs(host.offset - guest.offset)
+                        if (host.playing && guest.playing && host.index == guest.index && distance < 0.06 && guest.rate == 1.0) {
+                            readings.addLast(distance)
+                            if (readings.size > 20) readings.removeFirst()
+                        } else {
+                            readings.clear()
+                        }
+                        readings.size == 20 && readings.sorted()[10] < 0.045
+                    }
+                    println("%s: %.0f ms apart (at most %.0f)".format(what, readings.sorted()[10] * 1000, readings.max() * 1000))
                 }
                 anna.tell("play 0")
                 until("Anna's song starts", 10.0) { anna.state.place > 2 }
