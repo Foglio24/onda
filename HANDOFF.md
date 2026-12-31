@@ -35,13 +35,27 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
-| iPhone, iPad, Mac | 1.53.11 (152) on GitHub and AltStore Classic. Apple accepted 1.53.11 (152.75.1) for internal TestFlight. Apple also accepted the TestFlight edition on main, 1.55.6 (153.76.1). | `v1.53.11`, the repository's "Latest" | Public release at its tag, TestFlight edition on `main` |
-| Android | 0.21.1 (versionCode 34). Both APKs use the Seaglass release certificate. | `android-v0.21.1` | `main`, `android/` |
-| Windows | 1.22.0. The release includes the notes from 1.21.0. | `windows-v1.22.0` | `windows`, `windows/` |
+| iPhone, iPad, Mac | 1.53.14 (159) on GitHub and AltStore Classic. Apple accepted 1.53.14 (159.88.1) for internal TestFlight. Apple also accepted the TestFlight edition on main, 1.55.9 (160.89.1). | `v1.53.14`, the repository's "Latest" | Public release at its tag, TestFlight edition on `main` |
+| Android | 0.22.1 (versionCode 37). Both APKs use the Seaglass release certificate. | `android-v0.22.1` | `main`, `android/` |
+| Windows | 1.22.1. Room hosts keep their playback transition preferences. | `windows-v1.22.1` | `windows`, `windows/` |
 
 The previous intermediate versions 1.53.10, Android 0.19.0 and 0.20.0, and Windows 1.21.0 were carried
-into these public releases. The releases include those versions' changes, and there are no separate release
-tags for them. The next shared Apple build number is 154.
+into later public releases. The CarPlay artwork and room transition fixes in 1.53.12 first shipped in
+1.53.13. The next shared Apple build number is 161.
+
+**Material You (2026-12-31).** The third appearance uses Metrolist's public screenshots as a visual reference.
+The iPhone and Android layouts use Onda's native components. All three appearances put up to six recently
+opened saved playlists first on Home, in two columns with covers. iPhone preview run 52985721808 captured the
+new appearance in light and dark. Android run 52982349651 captured both Material You modes, and run
+52983943198 checked the compact Home grid in all three appearances.
+
+**Room transitions, CarPlay and Android playback (2026-12-31).** The host's device follows their AutoMix or
+crossfade setting while guests follow the host's track and position. The Android emulator recorded an
+eight-bar beat-matched transition with a median 9 ms phase error in run 52964454592. Karaoke attenuated the
+synthetic voice by 26.9 dB in run 52970404444 with two cores and 2.91 GiB of RAM. The first preparation
+remained slow on that configuration, and the short cold fixture did not finish in time. CarPlay showed
+the saved playlist covers with the phone's app inactive in run 52970432826. A passcode-locked physical
+iPhone and car have yet to be verified.
 
 The Android emulator rendered the monthly recap, yearly recap and listening statistics. Some podcast and
 mix-order captures were left on Home during live catalog lookups. The screenshot run reached its time limit

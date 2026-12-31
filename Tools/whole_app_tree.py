@@ -6,9 +6,9 @@ The worktree is reset to the source commit, and what comes out is staged there, 
 import os, re, subprocess, sys
 tree, source, version, build = sys.argv[1:]
 def git(*a, check=True): return subprocess.run(["git", "-C", tree, *a], check=check, capture_output=True, text=True).stdout
-# The last whole app (1.53.11) and the commit that went back from it to TestFlight's version. After each release of the whole
-# app, put its two commits here: the nearer they are, the less there is to settle below.
-WHOLE, BACK = "73ef9cd", "b5ae116"
+# The last whole app release and the commit that returned its tree to the TestFlight edition.
+# Update these after each whole app release.
+WHOLE, BACK = "3443e65", "76f8632"
 git("reset", "-q", "--hard", source)
 git("revert", "-n", BACK, check=False)
 CONFLICT = re.compile(r"<<<<<<< [^\n]*\n(.*?)=======\n(.*?)>>>>>>> [^\n]*\n", re.S)
