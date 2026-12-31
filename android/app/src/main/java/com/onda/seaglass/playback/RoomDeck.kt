@@ -23,8 +23,10 @@ class RoomDeck(
     private val player: Player,
     /** Android stopped the music of this phone only, or gave it back: the others in the room go on meanwhile. */
     private val pausesHere: (Boolean) -> Unit = {},
-    /** The room began: a mix under way or prepared stops. */
-    private val onEntered: () -> Unit = {},
+    /** Stops any transition when joining or losing control of the room's playback. */
+    private val onTransitionsStopped: () -> Unit = {},
+    /** The queue index and position heard in the rendered mix while the main player catches up. */
+    private val transitionPosition: () -> Pair<Int, Double>? = { null },
 ) : RoomOutput, Player.Listener {
     private companion object {
         /** Another app that plays, headphones pulled out, the sleep timer at the song's end. */
@@ -35,6 +37,9 @@ class RoomDeck(
     }
 
     private var repeatBefore = Player.REPEAT_MODE_OFF
+    private var inRoom = false
+    private var hostPlayback = false
+    internal val permitsTransitions: Boolean get() = !inRoom || hostPlayback
 
     init {
         player.addListener(this)
@@ -70,9 +75,14 @@ class RoomDeck(
     }
 
     override fun look(): RoomPlayback {
+        val tracks = queue()
+        if (hostPlayback && !away) transitionPosition()?.let { (index, position) ->
+            // The audible file keeps playing while the main player, muted, seeks or buffers.
+            return RoomPlayback(tracks, index, position, playing = true, ready = true, duration = tracks.getOrNull(index)?.duration)
+        }
         val ended = player.playbackState == Player.STATE_ENDED
         return RoomPlayback(
-            queue(), player.currentMediaItemIndex, player.currentPosition / 1000.0,
+            tracks, player.currentMediaItemIndex, player.currentPosition / 1000.0,
             playing = player.playWhenReady && !ended, ready = (player.playbackState == Player.STATE_READY || ended) && !away,
             duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { it / 1000.0 }, failed = player.playerError != null,
         )
@@ -178,13 +188,23 @@ class RoomDeck(
         player.play()
     }
 
+    override fun roomHostPlayback(allowed: Boolean) {
+        if (hostPlayback == allowed) return
+        hostPlayback = allowed
+        if (!allowed) onTransitionsStopped()
+    }
+
     override fun entered() {
-        onEntered()
+        inRoom = true
+        hostPlayback = false
+        onTransitionsStopped()
         repeatBefore = player.repeatMode
         player.repeatMode = Player.REPEAT_MODE_OFF
     }
 
     override fun left() {
+        inRoom = false
+        hostPlayback = false
         heardHere()
         player.repeatMode = repeatBefore
     }

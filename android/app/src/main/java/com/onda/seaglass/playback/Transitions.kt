@@ -742,6 +742,38 @@ class Transitions(
         phase = Phase.IDLE
     }
 
+    /** A room has one current song. Give it the file's position, not the muted player's loading position. */
+    internal fun roomPosition(): Pair<Int, Double>? {
+        if (phase != Phase.MIXING || crossing != null) return null
+        val player = fader?.takeIf { it.isPlaying } ?: return null
+        val mix = lockedMix ?: return null
+        val mixTime = player.currentPosition / 1000.0
+        val incoming = mixTime >= mix.incomingAt
+        val index = if (incoming) {
+            if (moved) main.currentMediaItemIndex else main.nextMediaItemIndex
+        } else {
+            if (moved) main.previousMediaItemIndex else main.currentMediaItemIndex
+        }
+        val videoId = if (incoming) lockedNext else outgoingId
+        if (index !in 0 until main.mediaItemCount || main.getMediaItemAt(index).mediaId != videoId) return null
+        return index to if (incoming) mix.incomingTime(mixTime) else mix.start + mixTime
+    }
+
+    /** Room authority changed. A plan prepared for the previous authority cannot take over later. */
+    internal fun resetForRoom() {
+        stop()
+        analysing?.cancel()
+        analysing = null
+        plan = null
+        planFor = null
+        retryPlanAt = null
+        mix = null
+        missed = null
+        gaveUp = null
+        TransitionInfo.next.value = null
+        clearMark()
+    }
+
     private fun sameAlbum(a: MediaItem, b: MediaItem): Boolean {
         val first = a.toTrack()?.albumId ?: return false
         return first == b.toTrack()?.albumId

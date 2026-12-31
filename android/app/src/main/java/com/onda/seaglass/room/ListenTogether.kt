@@ -69,6 +69,7 @@ object ListenTogether {
         override fun setPlaying(playing: Boolean) { deck?.setPlaying(playing) }
         override fun setRate(rate: Double) { deck?.setRate(rate) }
         override fun perform(ask: RoomAsk) { deck?.perform(ask) }
+        override fun roomHostPlayback(allowed: Boolean) { deck?.roomHostPlayback(allowed) }
         override fun entered() { deck?.entered() }
         override fun left() { deck?.left() }
     }
