@@ -1,0 +1,44 @@
+name: Onda web player Safari smoke
+
+on:
+  push:
+    branches: [probe/web-player-safari]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-player-safari-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  safari:
+    name: Safari · ${{ matrix.target }}
+    runs-on: macos-26
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [safari, iphone, ipad]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: maxim-lobanov/setup-xcode@v1
+        if: matrix.target != 'safari'
+        with:
+          xcode-version: latest-stable
+      - run: npm ci --prefix site
+      - name: Enable the system Safari WebDriver
+        if: matrix.target == 'safari'
+        continue-on-error: true
+        run: sudo -n /usr/bin/safaridriver --enable
+      - name: Test Safari with the localhost fixtures
+        run: node site/tests/safari-smoke.mjs "${{ matrix.target }}" "$RUNNER_TEMP/safari-smoke"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-player-${{ matrix.target }}
+          path: ${{ runner.temp }}/safari-smoke/
+          retention-days: 7
