@@ -41,6 +41,7 @@ class KaraokeProcessor : BaseAudioProcessor() {
         /** The song's frame (as the player counts) of its first sample, and the vocals it's for. */
         var frame = 0L
         var stems: KaraokeStems? = null
+        internal var version = 0
         /** Set by [Karaoke]: the offset to add to the player's frames, or null when they don't match. */
         var offset: Int? = null
         /** Set by [Karaoke] when the song couldn't be read to compare: tried again a little later. */
@@ -70,6 +71,10 @@ class KaraokeProcessor : BaseAudioProcessor() {
     private var offset = 0
     private var verified = false
     private var nextCheck = 0L
+    private var checkingFrom = 0L
+    private var checkingFrames = 0
+    private var checkingLevel = 0L
+    private var alignmentVersion = 0
     private var level = 0f
     private val continuity = StreamContinuity()
 
@@ -89,6 +94,8 @@ class KaraokeProcessor : BaseAudioProcessor() {
         // After a jump the offset is checked again before the vocals are used.
         verified = false
         nextCheck = 0
+        checkingFrames = 0
+        alignmentVersion++
         level = 0f
     }
 
@@ -96,6 +103,8 @@ class KaraokeProcessor : BaseAudioProcessor() {
         frame = -1
         matched = null
         verified = false
+        checkingFrames = 0
+        alignmentVersion++
         level = 0f
     }
 
@@ -113,6 +122,8 @@ class KaraokeProcessor : BaseAudioProcessor() {
             matched = song
             verified = false
             nextCheck = 0
+            checkingFrames = 0
+            alignmentVersion++
         }
         val vocals = vocalsGain
         val instrumental = instrumentalGain
@@ -163,35 +174,49 @@ class KaraokeProcessor : BaseAudioProcessor() {
 
     /** Copies a loud enough moment of the input for [Karaoke] to compare with the song. */
     private fun capture(input: ByteBuffer, start: Long, frames: Int, song: KaraokeStems) {
-        val count = minOf(frames, Check.FRAMES)
-        val position = input.position()
-        val shorts = input.order(ByteOrder.nativeOrder()).asShortBuffer()
-        var loud = 0L
-        for (i in 0 until count) {
-            val left = shorts.get(i * channels)
-            // The decoder gives the separation two identical channels for a mono song.
-            val right = if (channels == 1) left else shorts.get(i * channels + 1)
-            check.samples[i * 2] = left
-            check.samples[i * 2 + 1] = right
-            loud += abs(left.toInt()) + abs(right.toInt())
+        // A decoded Opus or AAC buffer can be less than half the frames the check needs.
+        // Gather consecutive buffers without allocating or moving the playback buffer's position.
+        if (checkingFrames == 0 || start != checkingFrom + checkingFrames) {
+            checkingFrom = start
+            checkingFrames = 0
+            checkingLevel = 0
         }
-        input.position(position)
+        val count = minOf(frames, Check.FRAMES - checkingFrames)
+        val position = input.position()
+        input.order(ByteOrder.nativeOrder())
+        for (i in 0 until count) {
+            val byteIndex = position + i * channels * Short.SIZE_BYTES
+            val left = input.getShort(byteIndex)
+            // The decoder gives the separation two identical channels for a mono song.
+            val right = if (channels == 1) left else input.getShort(byteIndex + Short.SIZE_BYTES)
+            val sample = (checkingFrames + i) * 2
+            check.samples[sample] = left
+            check.samples[sample + 1] = right
+            checkingLevel += abs(left.toInt()) + abs(right.toInt())
+        }
+        checkingFrames += count
+        if (checkingFrames < 2048) return
         // Quiet moments say nothing about the offset.
-        if (loud / (count * 2) < 300 || count < 2048) return
-        check.frames = count
-        check.frame = start
+        if (checkingLevel / (checkingFrames * 2) < 300) {
+            if (checkingFrames == Check.FRAMES) checkingFrames = 0
+            return
+        }
+        check.frames = checkingFrames
+        check.frame = checkingFrom
         check.stems = song
+        check.version = alignmentVersion
+        checkingFrames = 0
         check.state = Check.CAPTURED
-        nextCheck = start + rate * 5L
+        nextCheck = checkingFrom + rate * 5L
     }
 
     private fun readCheck(song: KaraokeStems) {
         if (check.state != Check.MEASURED) return
         val measured = check.offset
-        if (check.stems === song && check.inconclusive) {
-            nextCheck = check.frame + rate * 2L
-        } else if (check.stems === song) {
-            if (measured != null) {
+        if (check.stems === song && check.version == alignmentVersion) {
+            if (check.inconclusive) {
+                nextCheck = check.frame + rate * 2L
+            } else if (measured != null) {
                 offset = measured
                 verified = true
             } else {
