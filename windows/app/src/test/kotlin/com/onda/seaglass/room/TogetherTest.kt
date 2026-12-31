@@ -201,7 +201,8 @@ class TogetherTest {
                     anna.state.mix == "BEAT_MATCHED" && bruno.state.mix == "null"
                 }
                 until("only the holder plays the mix", RoomPeer.LENGTH, ::both) { anna.state.mixing && !bruno.state.mixing }
-                until("the guest follows the holder's next song and position", 16.0, ::both) {
+                until("the mix has handed off to the next song", RoomPeer.LENGTH, ::both) { anna.state.index == 1 }
+                until("the guest follows the holder's next song and position", 15.0, ::both) {
                     val host = anna.state
                     val guest = bruno.state
                     host.index == 1 && guest.index == 1 && abs(host.offset - guest.offset) < 0.15 && !guest.mixing

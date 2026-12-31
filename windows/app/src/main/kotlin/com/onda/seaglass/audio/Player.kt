@@ -725,10 +725,20 @@ object Player {
                 tracks = entries.map { it.track }
             }
             val deck = engine.current
+            // The engine hands the sound to the new deck before its event updates the UI's index.
+            // Tell the room the track and position from the same deck throughout the handoff.
+            val deckEntry = (deck?.tag as? QueueEntry)?.takeUnless { current.isLoading }
+            val index = if (deckEntry == null || entries.getOrNull(current.index)?.id == deckEntry.id) {
+                current.index
+            } else {
+                entries.indexOfFirst { it.id == deckEntry.id }.takeIf { it >= 0 } ?: current.index
+            }
+            val position = if (current.isLoading) loadingAt else deck?.let(engine::positionOf) ?: heard
+            val duration = if (index == current.index) current.duration else deck?.duration ?: 0.0
             return RoomPlayback(
-                tracks, current.index, if (current.isLoading) loadingAt else heard, current.isPlaying,
+                tracks, index, position, current.isPlaying,
                 ready = !current.isLoading && deck != null && !deck.seeking && (deck.ended || deck.buffered > 0) && engine.playing == current.isPlaying,
-                duration = current.duration.takeIf { it > 0 }, failed = current.error != null && !current.isPlaying,
+                duration = duration.takeIf { it > 0 }, failed = current.error != null && !current.isPlaying,
             )
         }
 

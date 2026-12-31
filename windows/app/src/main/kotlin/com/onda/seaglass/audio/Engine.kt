@@ -567,15 +567,17 @@ class Engine(private val sinkFactory: () -> AudioSink) : Closeable {
 
     /** Where the listener is in the playing song, in seconds (the output's delay subtracted). */
     val position: Double
-        get() {
-            val deck = current ?: return 0.0
-            // While a move is being served, where it goes: two quick skips are two, and the bar doesn't jump back.
-            deck.seekTarget?.let { return it }
-            val delay = (sink?.pendingFrames ?: 0) / Decoder.RATE.toDouble()
-            // What the stretcher has read ahead isn't heard yet either.
-            val ahead = if (stretchDeck === deck) stretch.ahead / Decoder.RATE.toDouble() else 0.0
-            return maxOf(0.0, deck.position - ahead - if (playing) delay else 0.0)
-        }
+        get() = current?.let(::positionOf) ?: 0.0
+
+    /** The clock of the very deck the room identified, even during a handoff. */
+    internal fun positionOf(deck: Deck): Double {
+        // While a move is being served, where it goes: two quick skips are two, and the bar doesn't jump back.
+        deck.seekTarget?.let { return it }
+        val delay = (sink?.pendingFrames ?: 0) / Decoder.RATE.toDouble()
+        // What the stretcher has read ahead isn't heard yet either.
+        val ahead = if (stretchDeck === deck) stretch.ahead / Decoder.RATE.toDouble() else 0.0
+        return maxOf(0.0, deck.position - ahead - if (playing) delay else 0.0)
+    }
 
     /** The output can't be opened (no device): the player says so. */
     val outputFailure: Exception? get() = sinkFailure
