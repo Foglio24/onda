@@ -525,11 +525,86 @@ class TransitionsCheck {
     /** AutoMix without the songs' analyses crossfades, and says that this is why. */
     @Test
     fun autoMixWithoutAnAnalysisSaysSo() {
-        stage(SongTransition.AUTOMIX)
+        var attempts = 0
+        val unavailable = object : MixMaker by NoMixes {
+            override suspend fun plan(outgoing: String, incoming: String): TransitionPlan? {
+                if (outgoing == track(1).videoId) attempts++
+                return null
+            }
+        }
+        stage(SongTransition.AUTOMIX, mixes = unavailable)
         run(45.0)
         println("AutoMix, no analysis: ${report()}")
+        assertEquals("one retry for the first pair", 2, attempts)
         assertEquals(1, main.currentMediaItemIndex)
         assertTrue(report(), TransitionInfo.last.value.orEmpty().contains("Analisi non riuscita"))
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps())
+    }
+
+    @Test
+    fun autoMixRecoversFromAnAnalysisFailure() {
+        val beatMatched = BeatMatched()
+        mixes = beatMatched
+        var attempts = 0
+        val recoverable = object : MixMaker by beatMatched {
+            override suspend fun plan(outgoing: String, incoming: String): TransitionPlan? {
+                if (outgoing == track(1).videoId && ++attempts == 1) return null
+                return beatMatched.plan
+            }
+        }
+        stage(SongTransition.AUTOMIX, mixes = recoverable)
+        run(32.0)
+        assertEquals("one retry for the first pair", 2, attempts)
+        assertEquals(1, main.currentMediaItemIndex)
+        assertEquals("AutoMix · ${beatMatched.plan.description}", TransitionInfo.last.value)
+        assertTrue(report(), together() > 9)
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps())
+    }
+
+    @Test
+    fun autoMixRetriesRenderingWithTheSamePlan() {
+        val beatMatched = BeatMatched()
+        mixes = beatMatched
+        var plans = 0
+        var renders = 0
+        val recoverable = object : MixMaker {
+            override suspend fun plan(outgoing: String, incoming: String): TransitionPlan {
+                if (outgoing == track(1).videoId) plans++
+                return beatMatched.plan
+            }
+
+            override suspend fun render(plan: TransitionPlan, outgoing: String, incoming: String, gainOf: (String) -> Float): MixInfo? {
+                if (outgoing == track(1).videoId && ++renders == 1) return null
+                return beatMatched.render(plan, outgoing, incoming, gainOf)
+            }
+        }
+        stage(SongTransition.AUTOMIX, at = 0, mixes = recoverable)
+        run(62.0)
+        assertEquals(1, plans)
+        assertEquals(2, renders)
+        assertEquals(1, main.currentMediaItemIndex)
+        assertEquals("AutoMix · ${beatMatched.plan.description}", TransitionInfo.last.value)
+        assertTrue(report(), together() > 9)
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps())
+    }
+
+    @Test
+    fun autoMixUsesItsLatePlanEvenWhenItDoesNotNeedRendering() {
+        val planned = TransitionPlan(TransitionPlan.Style.BLEND, outStart = 47.0, outEnd = 57.0, inStart = 0.0, incomingRate = 1.0)
+        val late = object : MixMaker by NoMixes {
+            override suspend fun plan(outgoing: String, incoming: String): TransitionPlan {
+                delay(8_000)
+                return planned
+            }
+        }
+        stage(SongTransition.AUTOMIX, mixes = late)
+        // The ordinary six-second crossfade prepares before the ten-second plan arrives.
+        run(45.0)
+        assertEquals(1, main.currentMediaItemIndex)
+        assertTrue(report(), together() > 8)
         assertTrue(report(), silence() < 0.1)
         assertEquals(emptyList<String>(), jumps())
     }
