@@ -347,6 +347,7 @@ struct PlayerSourceLabel: View {
     var weight: Font.Weight = .semibold
     /// Only the room, for a player whose header says nothing.
     var onlyRoom = false
+    var titleOutsideRoom: LocalizedStringKey? = nil
     @ObservedObject private var together = ListenTogether.shared
     @EnvironmentObject private var player: PlayerController
     @EnvironmentObject private var router: AppRouter
@@ -366,6 +367,8 @@ struct PlayerSourceLabel: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(Text("Ascolta insieme"))
+        } else if let titleOutsideRoom {
+            Text(titleOutsideRoom).font(.subheadline.weight(.semibold)).lineLimit(1)
         } else if !onlyRoom {
             Text(player.source).font(.footnote.weight(weight)).lineLimit(1)
         }

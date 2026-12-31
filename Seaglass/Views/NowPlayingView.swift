@@ -699,8 +699,7 @@ struct NowPlayingView: View {
                     .contentShape(.circle)
             }
             .accessibilityLabel(Text("Chiudi"))
-            Text("Stai ascoltando")
-                .font(.subheadline.weight(.semibold))
+            PlayerSourceLabel(titleOutsideRoom: "Stai ascoltando")
                 .frame(maxWidth: .infinity)
             AirPlayButton(activeTint: MaterialYou.primary, tint: MaterialYou.uiOnSurface)
                 .frame(width: 44, height: 44)
