@@ -30,6 +30,7 @@ import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.SongTransition
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.MixMaker
+import com.onda.seaglass.playback.RoomDeck
 import com.onda.seaglass.playback.TransitionInfo
 import com.onda.seaglass.playback.Transitions
 import com.onda.seaglass.playback.automix.MixFilter
@@ -41,10 +42,13 @@ import com.onda.seaglass.playback.toMediaItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -302,11 +306,13 @@ class TransitionsCheck {
     private fun track(song: Int) = Track("canzone000$song", "Brano $song", listOf("Artista $song"), duration = SONG_SECONDS.toDouble())
 
     /** The first song from [at] seconds, three more after it, with the transition chosen. */
-    private fun stage(mode: SongTransition, at: Int = 30, mixes: MixMaker = NoMixes) {
+    private fun stage(
+        mode: SongTransition, at: Int = 30, mixes: MixMaker = NoMixes, allowed: () -> Boolean = { true },
+    ) {
         Prefs.transition.set(mode)
         Prefs.setCrossfadeSeconds(6f)
         main = player(hidden = false)
-        transitions = Transitions(app, main, MixFilter(), scope, gainOf = { 1f }, allowed = { true }, hiddenPlayer = { player(hidden = true) }, mixes = mixes)
+        transitions = Transitions(app, main, MixFilter(), scope, gainOf = { 1f }, allowed = allowed, hiddenPlayer = { player(hidden = true) }, mixes = mixes)
         transitions.start()
         // As the service does: a song that can't be played leaves its place to the next one.
         main.addListener(object : Player.Listener {
@@ -734,6 +740,71 @@ class TransitionsCheck {
     fun aMixOnAGoodNetwork() {
         mixed("good network") { _, _, _ -> Line() }
         assertTrue(report(), together() > 9)
+    }
+
+    @Test
+    fun aRoomHostMixesAndReportsTheAudiblePosition() {
+        val beats = BeatMatched()
+        mixes = beats
+        var room: RoomDeck? = null
+        stage(SongTransition.AUTOMIX, mixes = beats) { room?.permitsTransitions == true }
+        val deck = RoomDeck(main, onTransitionsStopped = transitions::resetForRoom, transitionPosition = transitions::roomPosition)
+        room = deck
+        deck.entered()
+        run(2.0)
+        assertFalse(deck.permitsTransitions)
+        assertTrue("a guest did not prepare a mix", beats.made.isEmpty())
+
+        deck.roomHostPlayback(true)
+        run(20.0)
+        assertTrue(deck.permitsTransitions)
+        assertTrue("the holder's rendered mix is audible", together() > 5.0)
+        val mixPosition = requireNotNull(transitions.roomPosition())
+        val reported = deck.look()
+        assertTrue(reported.playing && reported.ready)
+        assertEquals(1, reported.index)
+        assertEquals(mixPosition.second, reported.position, 0.05)
+        val heard = moments.last().songs.getValue(2).first()
+        assertEquals("the report follows the heard file", heard, reported.position, 0.25)
+        assertTrue(report(), silence() < 0.1)
+        assertEquals(emptyList<String>(), jumps())
+
+        deck.roomHostPlayback(false)
+        assertFalse(transitions.fading)
+        assertNull(transitions.roomPosition())
+        assertFalse(deck.permitsTransitions)
+        assertEquals(1f, main.playbackParameters.speed, 0f)
+    }
+
+    @Test
+    fun losingTheRoomCancelsAnUnfinishedPlan() {
+        var started = false
+        var cancelled = false
+        val waiting = object : MixMaker {
+            override suspend fun plan(outgoing: String, incoming: String): TransitionPlan? {
+                started = true
+                try {
+                    awaitCancellation()
+                } finally {
+                    cancelled = true
+                }
+            }
+
+            override suspend fun render(plan: TransitionPlan, outgoing: String, incoming: String, gainOf: (String) -> Float) =
+                error("the plan is still waiting")
+        }
+        var room: RoomDeck? = null
+        stage(SongTransition.AUTOMIX, mixes = waiting) { room?.permitsTransitions == true }
+        val deck = RoomDeck(main, onTransitionsStopped = transitions::resetForRoom)
+        room = deck
+        deck.entered()
+        deck.roomHostPlayback(true)
+        run(2.0)
+        assertTrue(started)
+        deck.roomHostPlayback(false)
+        run(1.0)
+        assertTrue(cancelled)
+        assertNull(TransitionInfo.next.value)
     }
 
     @Test

@@ -152,7 +152,13 @@ class PlaybackService : MediaLibraryService() {
         own = player
         player.addListener(listener)
         GoogleCast.attach(casting)
-        ListenTogether.attach(RoomDeck(player, pausesHere = { ListenTogether.pausesHere(it) }, onEntered = { transitions?.stop() }))
+        val roomDeck = RoomDeck(
+            player,
+            pausesHere = { ListenTogether.pausesHere(it) },
+            onTransitionsStopped = { transitions?.resetForRoom() },
+            transitionPosition = { transitions?.roomPosition() },
+        )
+        ListenTogether.attach(roomDeck)
         SystemSound.opened(this, player.audioSessionId)
         scope.launch {
             Prefs.systemEffects.flow.collect { SystemSound.apply(this@PlaybackService) }
@@ -165,13 +171,12 @@ class PlaybackService : MediaLibraryService() {
                 SystemSound.apply(this@PlaybackService)
             }
         }
-        // Karaoke plays one song's parts, a changed tempo plays the songs one after the other, and a room's
-        // devices stay together only without mixes: transitions wait until they're off (as on the iPhone).
+        // Karaoke and manual tempo prevent transitions. In a room, only the host's own device makes them.
         transitions = Transitions(
             this, player, mainFilter, scope, gainOf = ::gainOf,
             allowed = {
-                this@PlaybackService.player !is CastDeck && !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF && PlaybackTempo.effective() == 0.0 && !ListenTogether.inRoom &&
-                    !player.involvesEpisode() &&
+                this@PlaybackService.player !is CastDeck && !BitPerfect.active && Karaoke.mode.value == KaraokeMode.OFF &&
+                    PlaybackTempo.effective() == 0.0 && roomDeck.permitsTransitions && !player.involvesEpisode() &&
                     !SleepTimer.atSongEnd.value && transitions?.volumes?.quiet == 1f
             },
         ).also { it.start() }
@@ -196,7 +201,7 @@ class PlaybackService : MediaLibraryService() {
                 if (!isEpisode) null else if (inRoom || bitPerfect is BitPerfect.Status.Active) 0.0 else speed - 1.0
             }
             combine(Prefs.tempo, Prefs.keyLock.flow, BitPerfect.status, premium, together) { tempo, keyLock, bitPerfect, unlocked, inRoom ->
-                (if (unlocked && !inRoom && bitPerfect !is BitPerfect.Status.Active) tempo else 0.0) to keyLock
+                (if (unlocked && !inRoom && bitPerfect !is BitPerfect.Status.Active) tempo else 0.0) to (inRoom || keyLock)
             }.combine(talk) { song, episode -> if (episode != null) episode to true else song }.distinctUntilChanged().collect { (tempo, keyLock) ->
                 if (tempo != 0.0) transitions?.stop()
                 val speed = (1 + tempo).toFloat()

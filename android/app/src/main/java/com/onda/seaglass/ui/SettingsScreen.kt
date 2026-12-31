@@ -659,7 +659,7 @@ private fun PlaybackSettings() {
     val roomAtLaunch by Prefs.roomAtLaunch.flow.collectAsStateWithLifecycle()
     Group(
         tr("Ascolta insieme"),
-        footer = tr("Ogni volta che apri Seaglass si apre una stanza: manda il link a chi vuoi dal player. Finché è aperta, i brani passano dall'uno all'altro senza AutoMix né dissolvenza."),
+        footer = tr("Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo."),
     ) {
         ToggleRow(tr("Apri una stanza all'avvio"), roomAtLaunch) { Prefs.roomAtLaunch.set(it) }
         if (roomAtLaunch) {
