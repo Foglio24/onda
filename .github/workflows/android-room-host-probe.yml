@@ -65,6 +65,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Capture the Android host with a local listening guest
+        if: ${{ !contains(github.event.head_commit.message, '[karaoke-only]') }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -78,7 +79,7 @@ jobs:
           script: bash android/Tools/automix-room-device-probe.sh android/emulator.apk room-device
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && !contains(github.event.head_commit.message, '[karaoke-only]') }}
         with:
           name: Android-room-host-audio
           path: room-device/
