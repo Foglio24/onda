@@ -503,8 +503,10 @@ private suspend fun handleLaunch(
             withTimeoutOrNull(30_000) {
                 PlayerController.state.first { it.current?.id == ScreenshotAudio.firstMixId && it.isPlaying }
             } ?: return
-            delay(1_000)
-            PlayerController.seek(((ScreenshotAudio.duration - 65) * 1000).toLong())
+            if (request.query != "natural") {
+                delay(1_000)
+                PlayerController.seek(((ScreenshotAudio.duration - 65) * 1000).toLong())
+            }
             app.openPlayer()
         }
         "download" -> {

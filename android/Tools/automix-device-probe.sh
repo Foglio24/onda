@@ -26,7 +26,7 @@ if [[ "$mode" == poisoned ]]; then
 fi
 
 "$ADB" logcat -c
-SDL_VIDEODRIVER=dummy "$SCRCPY" --no-window --no-video --no-playback --require-audio --audio-source=output --audio-codec=raw --record="$out/output.wav" --time-limit=155 > "$out/capture.log" 2>&1 &
+SDL_VIDEODRIVER=dummy "$SCRCPY" --no-window --no-video --no-playback --require-audio --audio-source=output --audio-codec=raw --record="$out/output.wav" --time-limit=330 > "$out/capture.log" 2>&1 &
 capture=$!
 finish() {
   kill -INT "$capture" 2>/dev/null || true
@@ -38,11 +38,12 @@ if ! kill -0 "$capture" 2>/dev/null; then
   cat "$out/capture.log" >&2
   exit 1
 fi
-"$ADB" shell am start -W -n "$pkg/.MainActivity" --es scene automix
-for _ in $(seq 1 54); do
+"$ADB" shell am start -W -n "$pkg/.MainActivity" --es scene automix --es query natural
+deadline=$((SECONDS + 298))
+while ((SECONDS < deadline)); do
   "$ADB" logcat -d -v epoch -s 'AutoMix:*' 'Transitions:*' 'AndroidRuntime:E' > "$out/player.log"
-  if rg -q 'Handing back|No plan for AutoMixA124' "$out/player.log"; then
-    sleep 22
+  if grep -q 'Handing back' "$out/player.log"; then
+    sleep 26
     break
   fi
   sleep 2
