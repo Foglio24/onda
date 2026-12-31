@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -47,13 +48,9 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,9 +67,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -97,7 +97,7 @@ val FlatTabs = listOf("home", "search", "library")
 
 /** The space the pages leave at their bottom for the flat styles' bar (and the mini player). */
 fun flatReserved(style: InterfaceStyle, hasSong: Boolean): Dp = when (style) {
-    InterfaceStyle.ONDA -> if (hasSong) 154.dp else 80.dp
+    InterfaceStyle.ONDA -> if (hasSong) 148.dp else 78.dp
     else -> if (hasSong) 122.dp else 58.dp
 }
 
@@ -277,66 +277,107 @@ fun mix(color: Color, other: Color, share: Float) = Color(
 @Composable
 fun MaterialYouBottomBar(selected: String, navBottom: Dp, onSelect: (String) -> Unit, onOpenPlayer: () -> Unit) {
     val state by PlayerController.state.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxWidth()) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = navBottom + 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         AnimatedVisibility(state.current != null, enter = fadeIn() + slideInVertically { it }, exit = fadeOut()) {
-            MaterialYouMiniPlayer(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), onOpenPlayer)
+            MaterialYouMiniPlayer(onOpenPlayer)
         }
-        NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            windowInsets = WindowInsets(bottom = navBottom),
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val tabs = listOf(
-                Triple("home", tr("Home"), Icons.Rounded.Home),
-                Triple("search", tr("Cerca"), Icons.Rounded.Search),
-                Triple("library", tr("La tua libreria"), Icons.Rounded.GridView),
-            )
-            for ((route, title, icon) in tabs) {
-                NavigationBarItem(
-                    selected = route == selected,
-                    onClick = { onSelect(route) },
-                    icon = { Icon(icon, null) },
-                    label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                )
+            Row(
+                Modifier.weight(1f, fill = false).height(60.dp).clip(CircleShape).background(colors.surfaceContainerHigh).padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                MaterialNavTab(tr("Home"), Icons.Rounded.Home, selected == "home", Modifier.weight(1f, fill = false)) { onSelect("home") }
+                MaterialNavTab(tr("Libreria"), Icons.Rounded.LibraryMusic, selected == "library", Modifier.weight(1f, fill = false)) { onSelect("library") }
+            }
+            val search = selected == "search"
+            Box(
+                Modifier.size(60.dp).clip(CircleShape)
+                    .background(if (search) colors.primaryContainer else colors.surfaceContainerHigh)
+                    .clickable(role = Role.Tab) { onSelect("search") }
+                    .semantics { this.selected = search },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Search, tr("Cerca"), tint = if (search) colors.onPrimaryContainer else colors.onSurface, modifier = Modifier.size(25.dp))
             }
         }
     }
 }
 
 @Composable
-private fun MaterialYouMiniPlayer(modifier: Modifier, onOpen: () -> Unit) {
+private fun MaterialNavTab(title: String, icon: ImageVector, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val foreground = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant
+    Row(
+        modifier.height(48.dp).clip(CircleShape)
+            .background(if (active) colors.secondaryContainer else Color.Transparent)
+            .clickable(role = Role.Tab, onClick = onClick).semantics { selected = active }
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (active) Icon(icon, null, tint = foreground, modifier = Modifier.size(21.dp))
+        Text(title, style = MaterialTheme.typography.labelLarge, color = foreground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun MaterialYouMiniPlayer(onOpen: () -> Unit) {
     val state by PlayerController.state.collectAsStateWithLifecycle()
     val track = state.current ?: return
     val progress by rememberSongProgress()
     val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .background(scheme.surfaceContainerHigh).clickable(onClick = onOpen).swipeUpToOpen(onOpen),
+    Row(
+        Modifier.fillMaxWidth().height(62.dp).clip(CircleShape)
+            .background(scheme.primaryContainer).clickable(onClick = onOpen).swipeUpToOpen(onOpen)
+            .padding(start = 7.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Box(
+            Modifier.size(49.dp).drawBehind {
+                val border = 3.dp.toPx()
+                val inset = Offset(border / 2f, border / 2f)
+                val ring = Size(size.width - border, size.height - border)
+                val stroke = Stroke(border, cap = StrokeCap.Round)
+                drawArc(scheme.onPrimaryContainer.copy(alpha = 0.22f), -90f, 360f, false, inset, ring, style = stroke)
+                if (progress > 0) drawArc(scheme.onPrimaryContainer, -90f, 360f * progress, false, inset, ring, style = stroke)
+            },
+            contentAlignment = Alignment.Center,
         ) {
-            Artwork(track.mediumArtwork, Modifier.size(44.dp), MaterialTheme.shapes.medium)
-            Column(Modifier.weight(1f)) {
-                Text(track.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.artist, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            FilledTonalIconButton(onClick = PlayerController::toggle) {
-                Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Riproduci o metti in pausa"))
-            }
-            IconButton(onClick = PlayerController::next) {
-                Icon(Icons.Rounded.SkipNext, tr("Brano successivo"))
-            }
+            Artwork(track.mediumArtwork, Modifier.size(39.dp), CircleShape)
         }
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(3.dp),
-            color = scheme.primary,
-            trackColor = scheme.surfaceContainerHighest,
-            gapSize = 0.dp,
-            drawStopIndicator = {},
+        Column(Modifier.weight(1f).padding(start = 10.dp, end = 4.dp)) {
+            Text(track.title, style = MaterialTheme.typography.titleSmall, color = scheme.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.artist, style = MaterialTheme.typography.bodySmall, color = scheme.onPrimaryContainer.copy(alpha = 0.76f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MaterialMiniControl(Icons.Rounded.SkipPrevious, tr("Brano precedente"), onClick = PlayerController::previous)
+        MaterialMiniControl(
+            if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            tr("Riproduci o metti in pausa"), primary = true, onClick = PlayerController::toggle,
         )
+        MaterialMiniControl(Icons.Rounded.SkipNext, tr("Brano successivo"), onClick = PlayerController::next)
+    }
+}
+
+@Composable
+private fun MaterialMiniControl(icon: ImageVector, title: String, primary: Boolean = false, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    IconButton(onClick, Modifier.size(44.dp)) {
+        Box(
+            Modifier.size(36.dp).clip(CircleShape)
+                .background(if (primary) colors.primary else colors.onPrimaryContainer.copy(alpha = 0.10f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, title, tint = if (primary) colors.onPrimary else colors.onPrimaryContainer, modifier = Modifier.size(21.dp))
+        }
     }
 }
 
@@ -409,6 +450,21 @@ fun ClassicHeader(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    if (LocalStyle.current == InterfaceStyle.ONDA && title != null) {
+        val colors = MaterialTheme.colorScheme
+        Row(
+            modifier.fillMaxWidth().background(colors.surfaceContainerLow).padding(top = top).heightIn(min = 60.dp)
+                .padding(start = 16.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            middle()
+            trailing()
+            ProfileButton()
+        }
+        return
+    }
     Row(
         modifier.fillMaxWidth().padding(top = top).height(56.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -427,21 +483,24 @@ fun ClassicHeader(
 /** A filter chip of the flat styles: the theme colour when on, the pill colour when off. */
 @Composable
 fun ClassicPill(title: String, selected: Boolean, onClick: () -> Unit) {
-    if (LocalStyle.current == InterfaceStyle.ONDA) {
-        FilterChip(selected = selected, onClick = onClick, label = { Text(title, maxLines = 1) })
-        return
-    }
     val palette = LocalPalette.current
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
+    val foreground = if (!material) {
+        if (selected) palette.onAccent else palette.text
+    } else if (selected) colors.onPrimaryContainer else colors.onSurface
     Text(
         title,
-        color = if (selected) palette.onAccent else palette.text,
+        color = foreground,
         fontSize = 14.sp,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
         modifier = Modifier
             .clip(CircleShape)
-            .background(if (selected) palette.accent else palette.pill)
-            .clickable(onClick = onClick)
+            .background(if (material) {
+                if (selected) colors.primaryContainer else colors.surfaceContainerHigh
+            } else if (selected) palette.accent else palette.pill)
+            .clickable(onClick = onClick, role = Role.Button)
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp, vertical = 8.dp),
     )
@@ -454,7 +513,7 @@ fun ClassicSectionHeader(title: String, modifier: Modifier = Modifier, showAll: 
     val onda = LocalStyle.current == InterfaceStyle.ONDA
     Row(modifier.fillMaxWidth().padding(horizontal = if (onda) 20.dp else 16.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (onda) Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (onda) Text(title, style = MaterialTheme.typography.headlineSmall, color = palette.accent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             else Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (showAll != null) {
