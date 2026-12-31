@@ -25,6 +25,15 @@
       ],
       "versions": [
         {
+          "version": "1.53.11",
+          "buildVersion": "152",
+          "date": "2026-12-31T00:40:07Z",
+          "localizedDescription": "1.53.11 (2026-12-30)\n\nFixed\n- Deleting a playlist from Recents now asks for confirmation by name and removes the selected playlist even when its position in the library has changed.\n\nAdded\n- New songs download by themselves. A song added to a playlist that is all on your device (by you, from another device, or by Spotify's sync) downloads on its own, on a connection that isn't metered and while there is room. The playlist's menu, or Preferiti's, has the switch, \"Scarica i nuovi brani\"; a song you delete isn't downloaded again.\n- Listening statistics. From the recap of your month: how much you listened each day, at what times, and on which days of the week. Touch a day to see its songs. All worked out on your device.\n- The songs you recognized, in a list, under the button of \"Riconosci un brano\": open one again, take it out, or clear them all. The list stays on your device.\n- Write or correct a song's lyrics, from \"Fonte del testo\". Change the words and the timing stays; or paste lyrics with their own timing (.lrc). Your version stays on this device, and you can go back to another at any time.\n- Search in the settings. Type \"bassi\" or \"AutoMix\", and go straight to that setting.\n- A room at every launch, if you like. Impostazioni › Riproduzione › \"Apri una stanza all'avvio\" (off until you turn it on) opens a room of Ascolta insieme each time you open Seaglass, ready for the link to be sent (iPhone and iPad). While a room is open the songs follow one another without AutoMix or a crossfade, as in any room. While you are alone in it, music stopped by a phone call or by headphones pulled out starts again from where it was.\n\n1.53.10 (2026-12-30)\n\nAdded\n- Siri plays Seaglass. \"Riproduci musica su Seaglass\" asks what you want to hear; you can also ask for one of your playlists by name, your Preferiti or your radio, or have it recognize a song. The same commands are in the Shortcuts app and in Spotlight, with nothing to set up.\n- \"Chiedi a Siri\" in the car (CarPlay, on TestFlight only: see 1.53.8): a row at the top asks Siri for a song, an artist or a playlist by voice.\n- A pasted link finds its song. Paste a link to one song from Spotify, Apple Music or YouTube in Cerca, and Seaglass finds it.\n- Your music in a file. One playlist, or the whole library, can be exported to a file and imported again, with the very same songs, on any of Seaglass's apps.\n\nChanged\n- Playlists imported from Spotify stay in sync on Android (0.19.0) and Windows (1.20.0) too, and follow your account there as well.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.53.11/Seaglass.ipa",
+          "size": 50511755,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.53.9",
           "buildVersion": "144",
           "date": "2026-12-28T06:57:18Z",
@@ -659,6 +668,17 @@
     }
   ],
   "news": [
+    {
+      "title": "Seaglass 1.53.11",
+      "identifier": "release-1.53.11",
+      "caption": "A new Seaglass update is available. Tap to see what's new.",
+      "date": "2026-12-31T00:40:07Z",
+      "tintColor": "#EC3F8E",
+      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
+      "notify": false,
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.53.11",
+      "appID": "com.onda.player"
+    },
     {
       "title": "Seaglass 1.53.9",
       "identifier": "release-1.53.9",
