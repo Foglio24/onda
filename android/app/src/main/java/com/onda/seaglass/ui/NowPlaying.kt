@@ -447,7 +447,10 @@ private fun FlatPlayerBackground(lyrics: Boolean) {
     if (LocalStyle.current == InterfaceStyle.ONDA) {
         val scheme = MaterialTheme.colorScheme
         val cover by PlayerController.artworkColor.collectAsStateWithLifecycle()
-        val tint by animateColorAsState(cover ?: scheme.primary, tween(650), label = "player cover tone")
+        val artworkColors by Prefs.artworkColors.collectAsStateWithLifecycle()
+        val tint by animateColorAsState(
+            (if (artworkColors) cover else null) ?: scheme.primary, tween(650), label = "player cover tone",
+        )
         val backdrop = Brush.verticalGradient(
             0f to mix(scheme.surfaceContainerHigh, tint, if (palette.dark) 0.42f else 0.23f),
             0.5f to mix(scheme.surface, tint, if (lyrics) 0.14f else 0.27f),
@@ -850,6 +853,7 @@ private fun MaterialPlayerControls(
     val repeatOn = state.repeatMode != Player.REPEAT_MODE_OFF
     val repeatIcon = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
     val episode = track.isPodcastEpisode
+    val showRepeat = !episode || repeatOn
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             Modifier.weight(1f).height(44.dp),
@@ -870,12 +874,15 @@ private fun MaterialPlayerControls(
             MaterialPlayerKey(
                 if (episode) Icons.AutoMirrored.Rounded.ListAlt else Icons.Rounded.Lyrics,
                 tr(if (episode) "Capitoli" else "Testi"), Modifier.weight(1f).fillMaxHeight(), active = panel == Panel.LYRICS,
+                shape = if (showRepeat) RoundedCornerShape(8.dp) else RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp),
             ) { onPanel(Panel.LYRICS) }
-            MaterialPlayerKey(
-                repeatIcon, tr("Ripeti"), Modifier.weight(1f).fillMaxHeight(),
-                shape = RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp), active = repeatOn,
-                onClick = PlayerController::cycleRepeat,
-            )
+            if (showRepeat) {
+                MaterialPlayerKey(
+                    repeatIcon, tr("Ripeti"), Modifier.weight(1f).fillMaxHeight(),
+                    shape = RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp), active = repeatOn,
+                    onClick = PlayerController::cycleRepeat,
+                )
+            }
         }
         if (episode) SpeedButton() else TempoButton(track)
         MaterialPlayerKey(Icons.Rounded.MoreHoriz, tr("Altro"), Modifier.size(44.dp), shape = CircleShape, onClick = onMenu)
