@@ -6,6 +6,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
+import com.onda.seaglass.playback.automix.AutoMixLibrary
 import com.onda.seaglass.playback.automix.SongAnalysis
 import com.onda.seaglass.playback.automix.WindowAnalysis
 import com.onda.seaglass.playback.automix.copyAudio
@@ -24,8 +25,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.EOFException
+import java.io.File
 
 /** Analysis copies must not survive truncated reads or be used with incomplete decode windows. */
 @UnstableApi
@@ -117,6 +120,21 @@ class AutoMixAudioCheck {
         assertFalse(coversAudioWindow(120.0, 60.0, 120.0, 180.0, 10.0))
         assertFalse(coversAudioWindow(120.0, 60.0, 142.0, 180.0, 60.0))
         assertFalse(coversAudioWindow(120.0, 60.0, Double.NaN, Double.NaN, 0.0))
+    }
+
+    @Test
+    fun unreadableAnalysisCopyIsDiscarded() {
+        val context = RuntimeEnvironment.getApplication()
+        AutoMixLibrary.init(context)
+        val audio = File(context.cacheDir, "automix")
+        val id = "fixture0003"
+        // A transfer with no declared length can produce a nonempty file that the decoder cannot use.
+        val current = File(audio, "$id-v2.audio").apply { writeBytes(bytes) }
+        val legacy = File(audio, "$id.audio").apply { writeBytes(bytes) }
+
+        assertNull(runBlocking { AutoMixLibrary.analysis(id) })
+        assertFalse(current.exists())
+        assertArrayEquals(bytes, legacy.readBytes())
     }
 
     @Test
