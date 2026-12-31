@@ -38,13 +38,14 @@ struct MacPlayerBar: View {
                 transport
                 HStack(spacing: 1) {
                     button("list.bullet", on: router.showMacQueuePanel) { router.toggleMacQueuePanel() }
+                        .disabled(player.current == nil)
                     button("quote.bubble") { router.openPlayer(on: .lyrics) }
+                        .disabled(player.current == nil)
                     AirPlayButton(activeTint: tint, tint: MaterialYou.uiOnSurface)
                         .frame(width: 38, height: 38)
                     MacVolumeControl(tint: MaterialYou.onSurface)
                         .frame(width: 96)
                 }
-                .disabled(player.current == nil)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }

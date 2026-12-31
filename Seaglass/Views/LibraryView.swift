@@ -895,7 +895,7 @@ struct LibraryView: View {
                 .padding(.horizontal, style == .onda ? 13 : 0)
                 .padding(.vertical, style == .onda ? 10 : 0)
                 .background(style == .onda ? MaterialYou.surfaceHigh : Color.clear, in: .capsule)
-            if style == .onda {
+            if style == .onda, !ProcessInfo.processInfo.isMacCatalystApp {
                 Button { router.pendingTab = .search } label: {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(MaterialYou.onSurfaceVariant)
