@@ -511,8 +511,6 @@ private suspend fun handleLaunch(
                 }
             } ?: error("No listening guest joined the local test room")
             android.util.Log.i("RoomProbe", "Host and a listening guest share room ${room.info?.code}")
-            delay(2_000)
-            PlayerController.seek(((ScreenshotAudio.duration - 65) * 1000).toLong())
             app.openPlayer()
         }
         "download" -> {

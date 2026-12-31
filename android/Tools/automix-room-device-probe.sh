@@ -43,16 +43,16 @@ done
 "$ADB" shell input keyevent 82
 "$ADB" logcat -c
 SDL_VIDEODRIVER=dummy "$SCRCPY" --no-window --no-video --no-playback --require-audio \
-  --audio-source=output --audio-codec=raw --record=output.wav --time-limit=190 > capture.log 2>&1 &
+  --audio-source=output --audio-codec=raw --record=output.wav --time-limit=330 > capture.log 2>&1 &
 capture=$!
 sleep 3
 if ! kill -0 "$capture" 2>/dev/null; then cat capture.log; exit 1; fi
 "$ADB" shell am start -W -n "$pkg/.MainActivity" --es scene automix --es query room-probe
-deadline=$((SECONDS + 165))
+deadline=$((SECONDS + 298))
 while ((SECONDS < deadline)); do
   "$ADB" logcat -d -v epoch -s 'RoomProbe:*' 'AutoMix:*' 'Transitions:*' 'AndroidRuntime:E' > player.log
   if grep -q 'Handing back' player.log; then
-    sleep 7
+    sleep 26
     break
   fi
   sleep 2
@@ -63,7 +63,10 @@ finish
 trap - EXIT
 ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,duration \
   -of default=noprint_wrappers=1 output.wav
-rg 'Host and a listening guest|BEAT_MATCHED|Taking over|Handing back' player.log
+grep -E 'Host and a listening guest|BEAT_MATCHED|Taking over|Handing back' player.log
+grep -q 'Host and a listening guest' player.log
+grep -q 'BEAT_MATCHED' player.log
+grep -q 'Handing back' player.log
 
 python3 - <<'CHECK'
 import json
@@ -72,7 +75,7 @@ from pathlib import Path
 messages = [json.loads(line) for line in Path('room.log').read_text().splitlines() if line.startswith('{')]
 assert any(m['kind'] == 'join' and m['identity'] == 2 and m['listened'] for m in messages), 'No listening guest entered'
 states = [m for m in messages if m['kind'] == 'guest-now']
-start = next(i for i, state in enumerate(states) if state['videoId'] == 'AutoMixA124' and state['position'] >= 150 and state['playing'])
+start = next(i for i, state in enumerate(states) if state['videoId'] == 'AutoMixA124' and state['playing'])
 first_incoming = next(i for i, state in enumerate(states) if state['videoId'] == 'AutoMixB132' and state['playing'])
 assert first_incoming > start
 assert all(state['playing'] for state in states[start:first_incoming + 1]), 'Host reported a pause during the mix'
