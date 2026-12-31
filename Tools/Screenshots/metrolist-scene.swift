@@ -23,7 +23,7 @@ case "lyrics":
     ["neon sky", "water glows", "becomes a rhythm", "lead us home", "city fade", "inside this song",
      "move together", "morning come"].contains(where: text.contains)
 case "room": text.contains("listen together") && text.contains("host")
-case "recognition": text.contains("recogniz") && (text.contains("microphone") || text.contains("tap"))
+case "recognition": text.contains("identify a song") && (text.contains("listen and identify") || text.contains("microphone"))
 default: false
 }
 
