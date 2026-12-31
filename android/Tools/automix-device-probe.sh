@@ -6,11 +6,28 @@ out="$2"
 mode="${3:-clean}"
 mkdir -p "$out"
 pkg=com.onda.seaglass
-serial="$("$ADB" get-serialno)"
+serial="${ANDROID_SERIAL:-$("$ADB" get-serialno)}"
 [[ "$serial" == emulator-* ]] || { echo "Use an isolated Android emulator." >&2; exit 1; }
 
-"$ADB" root
-"$ADB" wait-for-device
+# The emulator can restart its ADB transport shortly after the runner reports boot complete.
+# Wait through short disconnects and confirm the privileged shell before injecting the fixture.
+rooted=false
+for _ in $(seq 1 12); do
+  if timeout 8 "$ADB" wait-for-device; then
+    uid="$(timeout 5 "$ADB" shell id -u 2>/dev/null | tr -d '\r' || true)"
+    if [[ "$uid" == 0 ]]; then
+      rooted=true
+      break
+    fi
+    timeout 6 "$ADB" root || true
+  fi
+  sleep 4
+done
+if [[ "$rooted" != true ]]; then
+  "$ADB" devices -l >&2
+  echo "The isolated emulator did not provide a root shell." >&2
+  exit 1
+fi
 "$ADB" shell input keyevent 82
 "$ADB" install -r -g "$apk"
 "$ADB" shell pm clear "$pkg"
