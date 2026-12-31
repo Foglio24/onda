@@ -37,7 +37,9 @@ interface RoomOutput {
     fun setRate(rate: Double)
     /** Does what someone asked, on the player of who holds the room. */
     fun perform(ask: RoomAsk)
-    /** In a room there are no mixes or crossfades, no other speed and no repeat: they would part the devices. */
+    /** Only the device directing the room's playback may run its own transitions. */
+    fun roomHostPlayback(allowed: Boolean) {}
+    /** Stops any transition from before joining. Repeat and manual tempo stay off in a room. */
     fun entered()
     fun left()
 }
@@ -168,6 +170,7 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
     // Holding.
     /** The holder was away from their own room (a phone call) and gets back to it as a guest would. */
     private var returning = false
+    private var hostPlayback = false
     private var told: List<Track>? = null
     private var toldBy = listOf<Int?>()
     /** [told] has changed since the room was last given it. */
@@ -251,6 +254,7 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         saidAt = Double.NEGATIVE_INFINITY
         stalledAt = null
         slightly = 0
+        updateHostPlayback()
         if (inside) {
             output.setRate(1.0)
             output.left()
@@ -297,6 +301,7 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         linked = false
         trying = false
         info = info?.copy(connected = false)
+        updateHostPlayback()
         retryAt = here + WAITS[minOf(attempts, WAITS.lastIndex)]
         attempts++
         if (givesUp(here)) finish(RoomEnd.LOST)
@@ -404,6 +409,7 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
                 hearHere(true)
             }
         }
+        updateHostPlayback()
     }
 
     private fun refused(error: String, here: Double) {
@@ -461,6 +467,7 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         returning = false
         startsOver()
         info = room.copy(pausedForMe = false)
+        updateHostPlayback()
     }
 
     private fun startsOver() {
@@ -479,6 +486,7 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         val alone = room.holds && room.people.none { it.here && it.id != room.me }
         if (paused) {
             leftAt = now
+            updateHostPlayback()
             output.setRate(1.0)
             output.setPlaying(false)
         } else if (alone && now?.playing == true && now == leftAt) {
@@ -527,8 +535,17 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         act(here)
     }
 
+    private fun updateHostPlayback() {
+        val room = info
+        val allowed = room != null && room.connected && room.holds && !pausedForMe && !returning
+        if (allowed == hostPlayback) return
+        hostPlayback = allowed
+        output.roomHostPlayback(allowed)
+    }
+
     private fun act(here: Double) {
         val room = info ?: return
+        updateHostPlayback()
         if (!pausedForMe) if (room.holds && !returning) announce(here) else if (listens) follow(here) else mirror(here)
         show(here)
     }
@@ -616,7 +633,12 @@ class RoomBrain(private val output: RoomOutput, private val wire: RoomWire) {
         val step = sync.step(here, place.position, look.position.takeIf { look.ready })
         output.setRate(step.rate)
         step.jump?.let { if (length == null || it < length - 0.5) output.seek(it) }
-        if (step.jump == null && look.ready && abs(look.position - place.position) < SLIGHT) returning = false
+        if (returning && step.jump == null && look.ready && abs(look.position - place.position) < SLIGHT) {
+            // The holder is following the room to catch up. Imported drift must not become the next mix's speed.
+            output.setRate(1.0)
+            returning = false
+            updateHostPlayback()
+        }
     }
 
     private fun give(tracks: List<Track>, index: Int, position: Double, playing: Boolean, here: Double, untouched: Boolean) {
