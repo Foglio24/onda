@@ -234,13 +234,14 @@ object Karaoke {
             secondsPerPiece = null
             report(opened, null)
             while (!opened.complete) {
-                if (seek != seekVersion) {
+                val playing = player?.isPlaying == true
+                if (seek != seekVersion || !playing) {
                     seek = seekVersion
                     slowStart = null
                 }
                 val frame = playingFrame(opened)
-                val pace = secondsPerPiece?.let { it / pieceSeconds(opened) }
-                if (slowStart == null && pace != null && pace > 1) {
+                val pace = separationPace(opened, secondsPerPiece)
+                if (playing && slowStart == null && pace != null && pace > 1) {
                     slowStart = opened.pieceAt(slowStartFrame(frame, opened.frames, pace))
                 }
                 val piece = nextPiece(opened, max(opened.pieceAt(frame), slowStart ?: 0))
@@ -371,9 +372,12 @@ object Karaoke {
         return from
     }
 
-    private fun pieceSeconds(stems: KaraokeStems): Double =
-        (if (stems.pieces > 1) stems.modelStart(1) else stems.modelCount(0)).coerceAtLeast(1) /
-            MdxSpectrogram.SAMPLE_RATE.toDouble()
+    private fun separationPace(stems: KaraokeStems, secondsPerPiece: Double?): Double? {
+        val frames = if (stems.pieces > 1) stems.modelStart(1) else stems.modelCount(0)
+        val speed = player?.playbackParameters?.speed ?: 1f
+        val seconds = frames.coerceAtLeast(1) / MdxSpectrogram.SAMPLE_RATE.toDouble()
+        return secondsPerPiece?.let { it / seconds * speed }
+    }
 
     /**
      * Whether the karaoke can play without gaps from here: [ahead] seconds separated from where the song
@@ -408,7 +412,7 @@ object Karaoke {
         val ahead = (min(end, stems.frames) - frame).toDouble() / stems.rate
         val left = (stems.frames - min(end, stems.frames)).toDouble() / stems.rate
         // Seconds of work per second of music.
-        val pace = secondsPerPiece?.let { it / pieceSeconds(stems) }
+        val pace = separationPace(stems, secondsPerPiece)
         if (canPlay(ahead, left, pace) || processor.enabled && ahead > 0.5) {
             processor.enabled = true
             _status.value = KaraokeStatus.Ready
