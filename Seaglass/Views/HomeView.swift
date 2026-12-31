@@ -10,6 +10,7 @@ struct HomeView: View {
     @EnvironmentObject private var nowPlaying: NowPlayingState
     private var player: PlayerController { .shared }
     @EnvironmentObject private var library: Library
+    @ObservedObject private var playlistUsage = PlaylistUsage.shared
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
     /// The day's "Scelti per te"; shown without the artists hidden since (`quickPicks`).
@@ -493,55 +494,36 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var savedPlaylists: some View {
-        let playlists = library.playlists
+        let playlists = playlistUsage.recentPlaylists(in: library.playlists, limit: 6)
         let heading: LocalizedStringKey = "Le tue playlist"
+        let margin = style.isFlat ? 16 : Self.isMac ? Self.macMargin : phoneMargin
+        let spacing: CGFloat = style == .classic ? 8 : 10
         if !playlists.isEmpty {
-            if Self.isMac {
-                MacShelf(title: heading, count: playlists.count, itemWidth: 180, margin: style.isFlat ? 16 : Self.macMargin) { index in
-                    let shortcut = HomeShortcut.playlist(playlists[index])
-                    shortcutLink(shortcut) {
-                        MacCoverCard(title: title(of: shortcut), subtitle: subtitle(of: shortcut), plays: false) {
-                            artwork(of: shortcut)
-                        }
-                    }
+            VStack(alignment: .leading, spacing: 12) {
+                if style.isFlat {
+                    ClassicSectionHeader(title: heading)
+                } else if Self.isMac {
+                    macHeader(heading)
+                } else {
+                    BrowseHeading(title: heading)
+                        .padding(.horizontal, margin)
                 }
-            } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    if style.isFlat {
-                        ClassicSectionHeader(title: heading)
-                    } else {
-                        BrowseHeading(title: heading)
-                            .padding(.horizontal, phoneMargin)
-                    }
-                    ScrollView(.horizontal) {
-                        LazyHStack(alignment: .top, spacing: 14) {
-                            ForEach(playlists) { playlist in
-                                let shortcut = HomeShortcut.playlist(playlist)
-                                shortcutLink(shortcut) {
-                                    CoverCard(title: playlist.name, subtitle: subtitle(of: shortcut), size: 128) {
-                                        artwork(of: shortcut)
-                                            .overlay(alignment: .bottomTrailing) {
-                                                if style == .classic && isPlaying(shortcut) {
-                                                    Image(systemName: "waveform")
-                                                        .font(.footnote.weight(.bold))
-                                                        .foregroundStyle(Color.white)
-                                                        .padding(8)
-                                                        .background(Color.black.opacity(0.65), in: .circle)
-                                                        .symbolEffect(.variableColor.iterative, isActive: true)
-                                                        .padding(6)
-                                                        .accessibilityLabel(Text("In riproduzione"))
-                                                }
-                                            }
-                                    }
-                                }
-                            }
-                        }
-                        .padding(.horizontal, phoneMargin)
-                    }
-                    .scrollIndicators(.hidden)
+                HStack(alignment: .top, spacing: spacing) {
+                    savedPlaylistColumn(playlists.prefix(3), spacing: spacing)
+                    savedPlaylistColumn(playlists.dropFirst(3), spacing: spacing)
                 }
+                .padding(.horizontal, margin)
             }
         }
+    }
+
+    private func savedPlaylistColumn(_ playlists: ArraySlice<Playlist>, spacing: CGFloat) -> some View {
+        VStack(spacing: spacing) {
+            ForEach(playlists) { playlist in
+                shortcutTile(.playlist(playlist))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The other library destinations stay in Quick Access.
@@ -573,7 +555,7 @@ struct HomeView: View {
 
     private func shortcutTile(_ shortcut: HomeShortcut) -> some View {
         shortcutLink(shortcut) {
-            ShortcutTile(title: title(of: shortcut), busy: busyItem == shortcut.id) {
+            ShortcutTile(title: title(of: shortcut), busy: busyItem == shortcut.id, playing: isPlaying(shortcut)) {
                 artwork(of: shortcut)
             }
         }
@@ -601,7 +583,8 @@ struct HomeView: View {
                                    tint: style == .classic ? Color(red: 0.45, green: 0.20, blue: 0.85)
                                        : style == .onda ? MaterialYou.tertiary : .pink, large: large)
         case .downloads: SymbolArtwork(symbol: large ? "arrow.down" : "arrow.down.circle.fill", tint: .blue, large: large)
-        case .playlist(let playlist): PlaylistArtwork(playlist: playlist, cornerRadius: 0)
+        case .playlist(let playlist):
+            PlaylistArtwork(playlist: playlist, size: style == .onda ? 50 : 56, cornerRadius: 0)
         }
     }
 

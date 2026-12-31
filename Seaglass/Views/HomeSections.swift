@@ -1,13 +1,23 @@
+import Combine
 import SwiftUI
 
 /// When each playlist was last opened on this device.
-enum PlaylistUsage {
+final class PlaylistUsage: ObservableObject {
+    static let shared = PlaylistUsage()
     private static let key = "home.playlistOpened"
+    let objectWillChange = ObservableObjectPublisher()
+
+    private init() {}
 
     static func noteOpened(_ id: UUID) {
         var dates = UserDefaults.standard.dictionary(forKey: key) as? [String: Double] ?? [:]
         dates[id.uuidString] = Date.now.timeIntervalSince1970
+        shared.objectWillChange.send()
         UserDefaults.standard.set(dates, forKey: key)
+    }
+
+    func recentPlaylists(in playlists: [Playlist], limit: Int) -> ArraySlice<Playlist> {
+        Self.sorted(playlists).prefix(limit)
     }
 
     /// When its page was last opened, on this device.
@@ -42,10 +52,11 @@ enum HomeShortcut: Identifiable {
 
 /// A mix built from the user's own listening: one per most-played artist, starting each day
 /// from a different song of theirs, followed by YouTube Music's radio of similar songs.
-/// Compact quick access tile: artwork on the left, title on the right (Classico, Onda).
+/// Compact tile with artwork next to its title.
 struct ShortcutTile<Artwork: View>: View {
     let title: String
     var busy = false
+    var playing = false
     @ViewBuilder let artwork: Artwork
     @Environment(\.interfaceStyle) private var style
 
@@ -86,6 +97,13 @@ struct ShortcutTile<Artwork: View>: View {
             Spacer(minLength: 0)
             if busy {
                 ProgressView().controlSize(.small).padding(.trailing, 8)
+            } else if playing {
+                Image(systemName: "waveform")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(style.isFlat ? ClassicPalette.accent : Color.primary)
+                    .symbolEffect(.variableColor.iterative, isActive: playing)
+                    .padding(.trailing, 10)
+                    .accessibilityLabel(Text("In riproduzione"))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
