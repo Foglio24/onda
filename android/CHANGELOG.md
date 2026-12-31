@@ -4,6 +4,7 @@
 
 ### Changed
 - **Material You** is the third appearance, including the player, lyrics, library, playlists and Settings. It follows Android's system colors where supported and has its own light and dark palettes. If you had Onda selected, Material You opens next time.
+- **Saved playlists** appear first on Home in all three appearances, with their covers and direct access to the playlist.
 - **Karaoke** reuses its audio buffers, uses a lower-memory model session on devices with less RAM, and prepares a continuous stretch ahead of playback when separation takes longer.
 - **AutoMix and crossfade in Listen Together.** The host's device plays transitions according to their playback settings. Guests listening on their own devices follow the host's track and position.
 
