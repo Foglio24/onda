@@ -116,7 +116,6 @@
 "Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "Zirve: 8 ölçüye kadar kısa ve kararlı miksler; çıkan şarkı filtrelenir, şarkılar tempoda buluşamayacak kadar uzaksa ilk vuruşta kesilir.";
 "Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "AutoMix'i bütün bir geceyi kuran bir DJ gibi zorlar: şarkıların sırası ve mikslerin uzunluğu gecenin anına göre değişir. Kapalıyken AutoMix olduğu gibi kalır. Açıkken, Geçişler'de ne seçili olursa olsun şarkılar arasında her zaman AutoMix çalar.";
 "I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "Sıradaki şarkılar henüz analiz edilmedi: indirilenler ve daha önce AutoMix ile dinlenenler yeniden düzenlenir.";
-"Material You" = "Material You";
 "Material You usa i colori del dispositivo, con superfici tonali e modalità chiara o scura." = "Material You, tonlu yüzeyler ve açık veya koyu modla cihazının renklerini kullanır.";
 "Material You segue i colori dello sfondo del dispositivo quando disponibili." = "Material You, kullanılabiliyorsa cihazının duvar kâğıdı renklerini kullanır.";
 "Automatica segue l'aspetto chiaro o scuro del dispositivo." = "Otomatik mod, cihazının açık veya koyu görünümünü izler.";
