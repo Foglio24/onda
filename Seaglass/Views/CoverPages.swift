@@ -35,21 +35,23 @@ final class CoverTones {
 }
 
 private struct CoverToneReader: ViewModifier {
-    let url: URL?
+    let urls: [URL]
     @Binding var tone: CoverTone?
 
     func body(content: Content) -> some View {
-        content.task(id: url) {
+        content.task(id: urls) {
             // With "Colori dinamici" off the pages keep the theme's colour.
-            guard let url, Preferences.dynamicColorsEnabled else {
+            guard let preferred = urls.first, Preferences.dynamicColorsEnabled else {
                 tone = nil
                 return
             }
-            if let cached = CoverTones.shared.cached(url) {
+            if let cached = CoverTones.shared.cached(preferred) {
                 tone = cached
-            } else if let found = await CoverTones.shared.tone(of: url), !Task.isCancelled {
-                withAnimation(.easeOut(duration: 0.35)) { tone = found }
+                return
             }
+            let found = await ArtworkCandidates.first(from: urls) { await CoverTones.shared.tone(of: $0) }
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.35)) { tone = found?.image }
         }
     }
 }
@@ -57,7 +59,7 @@ private struct CoverToneReader: ViewModifier {
 extension View {
     /// Keeps `tone` as the colour of the cover at `url`.
     func coverTone(of url: URL?, into tone: Binding<CoverTone?>) -> some View {
-        modifier(CoverToneReader(url: url, tone: tone))
+        modifier(CoverToneReader(urls: url.map { [$0] } ?? [], tone: tone))
     }
 }
 
@@ -67,8 +69,11 @@ extension Track {
 }
 
 extension Playlist {
-    /// The one cover that fills the top of the playlist's page: the user's photo, or the first song's.
-    var pageCoverURL: URL? { customCoverURL ?? tracks.first?.coverURL }
+    /// The user's photo, then the first song's saved and online artwork.
+    var pageCoverURLs: [URL] {
+        let first = tracks.first
+        return [customCoverURL, first.flatMap { Storage.localArtwork(for: $0) }, first?.largeArtworkURL].compactMap { $0 }
+    }
 }
 
 // MARK: Following the page
@@ -152,7 +157,7 @@ struct CoverGlowBackdrop: View {
 /// Seaglass's page of a playlist, an album or an artist on a phone: the cover fills the top, melting into
 /// a dark (or, in the light mode, pale) shade of its own colour that fills the rest.
 private struct CoverFillBackdrop: View {
-    let url: URL?
+    let urls: [URL]
     let tint: Color
     let scroll: PageScroll
     @Environment(\.colorScheme) private var scheme
@@ -171,8 +176,8 @@ private struct CoverFillBackdrop: View {
                 LinearGradient(stops: [.init(color: base, location: 0), .init(color: base, location: 0.5),
                                        .init(color: end, location: 1)],
                                startPoint: .top, endPoint: .bottom)
-                if let url {
-                    CachedImage(url: url, pixels: 1080) { base }
+                if !urls.isEmpty {
+                    CachedImage(urls: urls, pixels: 1080, placeholder: { base })
                         .frame(width: width, height: height)
                         .clipped()
                         .overlay {
@@ -239,7 +244,7 @@ struct ClassicWash: View {
 
 /// The background of a page with a cover (a playlist, an album, an artist), each style's own.
 struct CoverPageBackdrop: View {
-    let url: URL?
+    let urls: [URL]
     let scroll: PageScroll
     @Binding var tone: CoverTone?
     @Environment(\.interfaceStyle) private var style
@@ -248,8 +253,18 @@ struct CoverPageBackdrop: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
+    init(url: URL?, scroll: PageScroll, tone: Binding<CoverTone?>) {
+        self.init(urls: url.map { [$0] } ?? [], scroll: scroll, tone: tone)
+    }
+
+    init(urls: [URL], scroll: PageScroll, tone: Binding<CoverTone?>) {
+        self.urls = urls
+        self.scroll = scroll
+        _tone = tone
+    }
+
     var body: some View {
-        content.coverTone(of: url, into: $tone)
+        content.modifier(CoverToneReader(urls: urls, tone: $tone))
     }
 
     @ViewBuilder private var content: some View {
@@ -272,7 +287,7 @@ struct CoverPageBackdrop: View {
                     CoverGlowBackdrop(image: tone?.backdrop, tint: tone?.tint ?? accent.color)
                 }
             } else {
-                CoverFillBackdrop(url: url, tint: tone?.tint ?? accent.color, scroll: scroll)
+                CoverFillBackdrop(urls: urls, tint: tone?.tint ?? accent.color, scroll: scroll)
             }
         }
     }

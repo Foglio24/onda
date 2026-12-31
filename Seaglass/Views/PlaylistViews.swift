@@ -179,7 +179,7 @@ struct PlaylistDetailView: View {
             }
         }
         .tint(style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color)
-        .background { CoverPageBackdrop(url: library.playlist(playlistID)?.pageCoverURL, scroll: scroll, tone: $tone) }
+        .background { CoverPageBackdrop(urls: library.playlist(playlistID)?.pageCoverURLs ?? [], scroll: scroll, tone: $tone) }
         // Onda's page never showed its name in the bar.
         .modifier(CoverPageTitle(title: style == .onda ? "" : library.playlist(playlistID)?.name ?? "", scroll: scroll))
         .onAppear {
@@ -296,7 +296,7 @@ struct PlaylistDetailView: View {
         if style == .onda {
             ondaHeader(playlist)
         } else {
-            CoverPageHeader(title: playlist.name, details: summary(playlist), hasCover: playlist.pageCoverURL != nil) { size in
+            CoverPageHeader(title: playlist.name, details: summary(playlist), hasCover: !playlist.pageCoverURLs.isEmpty) { size in
                 if style.isFlat {
                     Button { showPhotoPicker = true } label: { PlaylistArtwork(playlist: playlist, size: size, cornerRadius: 8) }
                         .buttonStyle(.plain)
