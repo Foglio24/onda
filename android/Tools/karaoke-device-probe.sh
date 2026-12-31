@@ -57,6 +57,7 @@ import subprocess
 from pathlib import Path
 
 log = Path("player.log").read_text()
+assert "1 worker(s), conserve memory: true" in log, "The constrained runtime profile did not activate"
 
 def timestamp(what):
     line = next((line for line in log.splitlines() if what in line), "")
