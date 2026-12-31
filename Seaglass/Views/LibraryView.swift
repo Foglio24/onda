@@ -84,7 +84,12 @@ struct LibraryView: View {
     /// it was too much for the compiler).
     private var page: some View {
         Group {
-            if classicPhone {
+            if style == .onda {
+                classicBody
+                    .classicHeader {
+                        MaterialPageHeader(title: "Libreria") { addMenu }
+                    }
+            } else if classicPhone {
                 classicBody
                     .classicHeader { classicHeaderView }
             } else {
@@ -556,6 +561,23 @@ struct LibraryView: View {
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
                         .padding(.bottom, 16)
+                    if style == .onda {
+                        Button {
+                            newName = ""
+                            showNewPlaylist = true
+                        } label: {
+                            Label("Nuova playlist", systemImage: "plus")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(MaterialYou.onPrimaryContainer)
+                                .padding(.horizontal, 16)
+                                .frame(height: 48)
+                                .background(MaterialYou.primaryContainer, in: .capsule)
+                        }
+                        .buttonStyle(.plain)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 16)
+                    }
                 }
             }
         } else {
@@ -692,11 +714,9 @@ struct LibraryView: View {
     }
 
     private var classicGrid: some View {
-        // Onda's covers are bigger, in cards: two to a row on the phone.
-        let count = style == .onda ? (sizeClass == .regular ? 4 : 2) : 3
-        let columns = style == .classic && wide
+        let columns = wide
             ? [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 16, alignment: .top)]
-            : Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: count)
+            : Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 3)
         return LazyVGrid(columns: columns,
                          spacing: style == .onda ? 12 : 16) {
             if shows(.playlists) {
@@ -809,31 +829,22 @@ struct LibraryView: View {
     }
 
     private func classicGridCell<Artwork: View>(title: String, subtitle: String, @ViewBuilder artwork: () -> Artwork) -> some View {
-        let onda = style == .onda
-        return VStack(alignment: .leading, spacing: onda ? 10 : 8) {
+        let material = style == .onda
+        return VStack(alignment: .leading, spacing: 7) {
             artwork()
                 .aspectRatio(1, contentMode: .fit)
-                .clipShape(.rect(cornerRadius: onda ? 18 : 8, style: .continuous))
+                .clipShape(.rect(cornerRadius: material ? MaterialYou.small : 8))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(onda ? .subheadline.weight(.bold) : .footnote.weight(.semibold))
+                    .font(material ? .subheadline.weight(.medium) : .footnote.weight(.semibold))
                     .foregroundStyle(ClassicPalette.primaryText)
-                    .padding(.horizontal, onda ? 4 : 0)
-                // Onda's cards say the name alone.
-                if !onda {
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(ClassicPalette.secondaryText)
-                }
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(ClassicPalette.secondaryText)
             }
             .lineLimit(1)
         }
-        .padding(onda ? 10 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Onda's cover sits in a card of its own.
-        .background {
-            if onda { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(ClassicPalette.surface) }
-        }
     }
 
     private var classicFilters: some View {
@@ -871,19 +882,56 @@ struct LibraryView: View {
             Label("Recenti", systemImage: "arrow.up.arrow.down")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(ClassicPalette.primaryText)
-            Spacer()
-            Button {
-                toggleGrid()
-            } label: {
-                Image(systemName: showsGrid ? "list.bullet" : "square.grid.2x2")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(ClassicPalette.primaryText)
+                .padding(.horizontal, style == .onda ? 13 : 0)
+                .padding(.vertical, style == .onda ? 10 : 0)
+                .background(style == .onda ? MaterialYou.surfaceHigh : Color.clear, in: .capsule)
+            if style == .onda {
+                Button { router.pendingTab = .search } label: {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(MaterialYou.onSurfaceVariant)
+                        .frame(width: 42, height: 42)
+                        .background(MaterialYou.surfaceHigh, in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Cerca"))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(showsGrid ? "Elenco" : "Griglia"))
+            Spacer(minLength: 4)
+            if style == .onda {
+                HStack(spacing: 2) {
+                    materialGridChoice(false, symbol: "list.bullet", title: "Elenco")
+                    materialGridChoice(true, symbol: "square.grid.2x2.fill", title: "Griglia")
+                }
+                .padding(3)
+                .background(MaterialYou.surfaceLow, in: .capsule)
+            } else {
+                Button {
+                    toggleGrid()
+                } label: {
+                    Image(systemName: showsGrid ? "list.bullet" : "square.grid.2x2")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(ClassicPalette.primaryText)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(showsGrid ? "Elenco" : "Griglia"))
+            }
         }
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+    }
+
+    private func materialGridChoice(_ grid: Bool, symbol: String, title: LocalizedStringKey) -> some View {
+        let selected = grid == showsGrid
+        return Button {
+            if !selected { toggleGrid() }
+        } label: {
+            Image(systemName: symbol)
+                .foregroundStyle(selected ? MaterialYou.onPrimary : MaterialYou.onSurfaceVariant)
+                .frame(width: 40, height: 36)
+                .background(selected ? MaterialYou.primary : Color.clear, in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var sortedPlaylists: [Playlist] {
