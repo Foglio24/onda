@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -822,14 +823,19 @@ private fun AppearanceSettings() {
     Group(
         tr("Stile dell'interfaccia"),
         footer = tr("Classico è piatto, in verde, come le app di streaming più diffuse: Home, Cerca e La tua libreria in basso, con il mini player sopra e le impostazioni dietro il profilo.") +
-            "\n" + tr("Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine, forme arrotondate e un mini player che galleggia."),
+            "\n" + tr("Material You usa i colori del dispositivo, con superfici tonali e modalità chiara o scura."),
     ) {
         InterfaceStyle.entries.forEachIndexed { index, choice ->
             if (index > 0) Divider()
             ChoiceRow(choice.title, choice == style) { Prefs.interfaceStyle.set(choice) }
         }
     }
-    Group(tr("Modalità"), footer = tr("Automatica segue il dispositivo, chiara o scura. Il player resta scuro, sui colori della copertina.")) {
+    val modeDescription = if (style == InterfaceStyle.ONDA) {
+        tr("Automatica segue l'aspetto chiaro o scuro del dispositivo.")
+    } else {
+        tr("Automatica segue il dispositivo, chiara o scura. Il player resta scuro, sui colori della copertina.")
+    }
+    Group(tr("Modalità"), footer = modeDescription) {
         Segmented(AppearanceMode.entries, mode, { it.title }, Modifier.padding(10.dp)) { Prefs.appearanceMode.set(it) }
     }
     val flat = style.isFlat
@@ -837,7 +843,7 @@ private fun AppearanceSettings() {
         tr("Colore del tema"),
         footer = when (style) {
             InterfaceStyle.CLASSIC -> tr("Nello stile Classico il colore è il verde.")
-            InterfaceStyle.ONDA -> tr("Nello stile Onda il colore è l'acquamarina.")
+            InterfaceStyle.ONDA -> tr("Material You segue i colori dello sfondo del dispositivo quando disponibili.")
             else -> null
         },
     ) {
@@ -1180,14 +1186,19 @@ private fun LastFMSettings() {
 
 @Composable
 internal fun Group(title: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
+    val shape = if (material) MaterialTheme.shapes.extraLarge else RoundedCornerShape(18.dp)
     Column(Modifier.padding(horizontal = 16.dp)) {
         if (title != null) {
-            Text(
-                title.uppercase(L10n.locale), fontSize = 13.sp, color = Secondary, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 16.dp, bottom = 6.dp, top = 8.dp),
-            )
+            val inset = Modifier.padding(start = 16.dp, bottom = 6.dp, top = 8.dp)
+            if (material) {
+                Text(title, inset, style = MaterialTheme.typography.titleSmall, color = colors.primary)
+            } else {
+                Text(title.uppercase(L10n.locale), inset, fontSize = 13.sp, color = Secondary, fontWeight = FontWeight.SemiBold)
+            }
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()), content = content)
+        Column(Modifier.fillMaxWidth().clip(shape).background(groupColor()), content = content)
         if (footer != null) {
             Text(footer, fontSize = 13.sp, color = Secondary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))
         }

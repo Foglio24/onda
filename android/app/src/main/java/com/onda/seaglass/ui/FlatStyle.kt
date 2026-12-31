@@ -3,15 +3,12 @@ package com.onda.seaglass.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -34,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,6 +47,13 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,20 +66,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -93,12 +86,10 @@ import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.playback.PlayerController
 import kotlinx.coroutines.delay
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.sin
 
-// The flat styles' own pieces, as on the iPhone (`InterfaceStyle.swift`, `OndaStyle.swift`): Classico's
-// bottom bar and mini player in the cover's colour, Onda's waves, floating dock and round mini player,
+// The flat styles' own pieces: Classico's
+// bottom bar and mini player in the cover's colour, Material You's tonal navigation and player,
 // and what both share: the header with the profile, the filter pills, the profile menu.
 
 /** The tabs of the flat styles, in the iPhone's order: the settings are behind the profile. */
@@ -106,108 +97,22 @@ val FlatTabs = listOf("home", "search", "library")
 
 /** The space the pages leave at their bottom for the flat styles' bar (and the mini player). */
 fun flatReserved(style: InterfaceStyle, hasSong: Boolean): Dp = when (style) {
-    InterfaceStyle.ONDA -> if (hasSong) 146.dp else 78.dp
+    InterfaceStyle.ONDA -> if (hasSong) 154.dp else 80.dp
     else -> if (hasSong) 122.dp else 58.dp
 }
 
 // MARK: Backgrounds
 
-/** The page behind everything: Seaglass's wash of the theme colour, Classico's plain colour, Onda's waves. */
+/** The page behind everything with the current appearance's background. */
 @Composable
 fun PageBackground(modifier: Modifier = Modifier) {
     if (LocalStyle.current.isFlat) FlatBackground(modifier) else BrowseBackground(modifier)
 }
 
-/** The flat styles' page: Classico's black (or white), or Onda's deep blue (or pearl) with its waves at the top. */
+/** The flat styles use their base surface beneath pages and dialogs. */
 @Composable
 fun FlatBackground(modifier: Modifier = Modifier) {
-    val palette = LocalPalette.current
-    if (LocalStyle.current == InterfaceStyle.ONDA) {
-        OndaBackdrop(palette.background, modifier)
-    } else {
-        Box(modifier.fillMaxSize().background(palette.background))
-    }
-}
-
-/**
- * Onda's page: its colour with three waves of the aqua-blue-violet gradient falling from the top of the
- * screen and fading out. Drawn once, still: nothing moves, so it costs nothing while it shows.
- */
-@Composable
-fun OndaBackdrop(base: Color, modifier: Modifier = Modifier) {
-    val strength = if (LocalPalette.current.dark) 1f else 0.8f
-    Box(modifier.fillMaxSize().background(base)) {
-        Canvas(
-            Modifier
-                .fillMaxWidth()
-                .height(420.dp)
-                // Its own layer, so the fade below takes the waves away and not the page.
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
-        ) {
-            val brush = Brush.linearGradient(OndaColors.wave, start = Offset.Zero, end = Offset(size.width, size.height))
-            drawPath(ondaWave(size, depth = 0.40f, swell = 0.14f, phase = 0f), brush, alpha = 0.22f * strength)
-            drawPath(ondaWave(size, depth = 0.56f, swell = 0.11f, phase = 0.35f), brush, alpha = 0.13f * strength)
-            drawPath(ondaWave(size, depth = 0.74f, swell = 0.09f, phase = 0.7f), brush, alpha = 0.08f * strength)
-            drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent)), blendMode = BlendMode.DstIn)
-        }
-    }
-}
-
-/**
- * A wave hanging from the top edge: filled from the top down to a line that rises and falls once and a
- * half across the width. [depth] is where the line runs (a share of the height), [swell] how far it
- * rises and falls, [phase] where along its course it starts.
- */
-fun ondaWave(size: Size, depth: Float, swell: Float, phase: Float): Path = Path().apply {
-    moveTo(0f, 0f)
-    lineTo(size.width, 0f)
-    val steps = 48
-    for (step in steps downTo 0) {
-        val share = step.toFloat() / steps
-        val angle = (share * 1.5f + phase) * 2f * PI.toFloat()
-        lineTo(size.width * share, size.height * (depth + swell * sin(angle)))
-    }
-    close()
-}
-
-/** A line that waves (or lies flat with no [amplitude]): the player's progress, the mark under Onda's tab. */
-fun DrawScope.squiggle(
-    brush: Brush,
-    amplitude: Float,
-    wavelength: Float,
-    width: Float = size.width,
-    strokeWidth: Float,
-    startX: Float = 0f,
-) {
-    if (width <= 0f) return
-    val middle = size.height / 2
-    val path = Path().apply {
-        moveTo(startX, middle)
-        var x = 0f
-        while (x <= width) {
-            lineTo(startX + x, middle + amplitude * sin(x / wavelength * 2f * PI.toFloat()))
-            x += 1.5f
-        }
-    }
-    drawPath(path, brush, style = Stroke(strokeWidth, cap = StrokeCap.Round))
-}
-
-/** Onda's titles' little wave of its colours. */
-@Composable
-fun OndaTitleWave(modifier: Modifier = Modifier) {
-    Canvas(modifier.width(30.dp).height(6.dp)) {
-        squiggle(Brush.horizontalGradient(OndaColors.wave), amplitude = 2.dp.toPx(), wavelength = 8.dp.toPx(), strokeWidth = 2.5.dp.toPx())
-    }
-}
-
-/** A floating surface of Onda: the page's card colour with a soft shadow (no rim, no glass). */
-@Composable
-fun Modifier.ondaPebble(shape: Shape = CircleShape): Modifier {
-    val palette = LocalPalette.current
-    val shadow = Color.Black.copy(alpha = if (palette.dark) 0.45f else 0.12f)
-    return this
-        .shadow(14.dp, shape, ambientColor = shadow, spotColor = shadow)
-        .background(palette.surface.copy(alpha = 1f), shape)
+    Box(modifier.fillMaxSize().background(Background))
 }
 
 /** Where the song is, 0 to 1, updated twice a second while it plays. */
@@ -314,11 +219,10 @@ fun ClassicMiniPlayer(modifier: Modifier = Modifier, onOpen: () -> Unit) {
     val cover by PlayerController.artworkColor.collectAsStateWithLifecycle()
     val color by animateColorAsState(mixBlack(cover ?: Color(0xFF5A5A62), 0.5f), tween(600), label = "mini")
     val progress by rememberSongProgress()
-    val corner = if (LocalStyle.current == InterfaceStyle.ONDA) 14.dp else 8.dp
     Box(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(corner))
+            .clip(RoundedCornerShape(8.dp))
             .background(color)
             .clickable(onClick = onOpen)
             .swipeUpToOpen(onOpen),
@@ -368,129 +272,71 @@ fun mix(color: Color, other: Color, share: Float) = Color(
     color.alpha,
 )
 
-// MARK: Onda's bottom
+// MARK: Material You navigation
 
-/** Onda's bottom: the mini player floating as a pebble, and under it the tabs in a floating capsule, symbols only. */
 @Composable
-fun OndaBottomBar(selected: String, navBottom: Dp, onSelect: (String) -> Unit, onOpenPlayer: () -> Unit) {
+fun MaterialYouBottomBar(selected: String, navBottom: Dp, onSelect: (String) -> Unit, onOpenPlayer: () -> Unit) {
     val state by PlayerController.state.collectAsStateWithLifecycle()
-    Column(
-        Modifier.fillMaxWidth().padding(bottom = navBottom + 6.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Column(Modifier.fillMaxWidth()) {
         AnimatedVisibility(state.current != null, enter = fadeIn() + slideInVertically { it }, exit = fadeOut()) {
-            OndaMiniPlayer(Modifier.padding(horizontal = 14.dp), onOpenPlayer)
+            MaterialYouMiniPlayer(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), onOpenPlayer)
         }
-        Row(
-            Modifier
-                .align(Alignment.CenterHorizontally)
-                .widthIn(max = 420.dp)
-                .padding(horizontal = 44.dp)
-                .fillMaxWidth()
-                .height(60.dp)
-                .ondaPebble(CircleShape)
-                .padding(horizontal = 8.dp),
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            windowInsets = WindowInsets(bottom = navBottom),
         ) {
-            OndaTab("home", tr("Home"), Icons.Outlined.Home, Icons.Rounded.Home, selected, onSelect)
-            OndaTab("search", tr("Cerca"), Icons.Rounded.Search, Icons.Rounded.Search, selected, onSelect)
-            OndaTab("library", tr("La tua libreria"), Icons.Outlined.GridView, Icons.Rounded.GridView, selected, onSelect)
-        }
-    }
-}
-
-@Composable
-private fun RowScope.OndaTab(
-    route: String,
-    title: String,
-    icon: ImageVector,
-    selectedIcon: ImageVector,
-    selected: String,
-    onSelect: (String) -> Unit,
-) {
-    val on = route == selected
-    val palette = LocalPalette.current
-    val wave by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 400f), label = "tab")
-    Column(
-        Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .clickable(remember { MutableInteractionSource() }, indication = null) { onSelect(route) }
-            .semantics {
-                contentDescription = title
-                this.selected = on
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(if (on) selectedIcon else icon, null, tint = if (on) palette.accent else palette.secondary, modifier = Modifier.size(25.dp))
-        Spacer(Modifier.height(4.dp))
-        Canvas(Modifier.width(24.dp).height(6.dp)) {
-            if (wave > 0.01f) {
-                squiggle(
-                    androidx.compose.ui.graphics.SolidColor(palette.accent.copy(alpha = wave)),
-                    amplitude = 2.dp.toPx() * wave, wavelength = 7.dp.toPx(), strokeWidth = 2.4.dp.toPx(),
+            val tabs = listOf(
+                Triple("home", tr("Home"), Icons.Rounded.Home),
+                Triple("search", tr("Cerca"), Icons.Rounded.Search),
+                Triple("library", tr("La tua libreria"), Icons.Rounded.GridView),
+            )
+            for ((route, title, icon) in tabs) {
+                NavigationBarItem(
+                    selected = route == selected,
+                    onClick = { onSelect(route) },
+                    icon = { Icon(icon, null) },
+                    label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
             }
         }
     }
 }
 
-/** Onda's mini player: the round cover inside a ring that fills as the song goes on, the song and its artist, play and next. */
 @Composable
-fun OndaMiniPlayer(modifier: Modifier = Modifier, onOpen: () -> Unit) {
+private fun MaterialYouMiniPlayer(modifier: Modifier, onOpen: () -> Unit) {
     val state by PlayerController.state.collectAsStateWithLifecycle()
     val track = state.current ?: return
-    val palette = LocalPalette.current
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(62.dp)
-            .ondaPebble(CircleShape)
-            .clip(CircleShape)
-            .clickable(onClick = onOpen)
-            .swipeUpToOpen(onOpen)
-            .padding(start = 7.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            OndaProgressRing(Modifier.fillMaxSize())
-            Artwork(track.mediumArtwork, Modifier.size(40.dp), CircleShape)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(track.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.artist, color = palette.secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = PlayerController::toggle), contentAlignment = Alignment.Center) {
-            Icon(
-                if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                tr("Riproduci o metti in pausa"), modifier = Modifier.size(30.dp),
-            )
-        }
-        Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = PlayerController::next), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.SkipNext, tr("Brano successivo"), modifier = Modifier.size(26.dp))
-        }
-    }
-}
-
-/** The ring around Onda's mini player's cover, in the wave's colours. */
-@Composable
-private fun OndaProgressRing(modifier: Modifier = Modifier) {
     val progress by rememberSongProgress()
-    val share by animateFloatAsState(progress, tween(500), label = "ring")
-    val track = LocalPalette.current.secondary.copy(alpha = 0.25f)
-    Canvas(modifier.padding(1.5.dp).rotate(-90f)) {
-        val stroke = 3.dp.toPx()
-        val inset = stroke / 2
-        val arcSize = Size(size.width - stroke, size.height - stroke)
-        drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-        if (share > 0f) {
-            drawArc(
-                Brush.sweepGradient(OndaColors.wave + OndaColors.aqua, center),
-                0f, 360f * share, false, Offset(inset, inset), arcSize,
-                style = Stroke(stroke, cap = StrokeCap.Round),
-            )
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+            .background(scheme.surfaceContainerHigh).clickable(onClick = onOpen).swipeUpToOpen(onOpen),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Artwork(track.mediumArtwork, Modifier.size(44.dp), MaterialTheme.shapes.medium)
+            Column(Modifier.weight(1f)) {
+                Text(track.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.artist, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            FilledTonalIconButton(onClick = PlayerController::toggle) {
+                Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Riproduci o metti in pausa"))
+            }
+            IconButton(onClick = PlayerController::next) {
+                Icon(Icons.Rounded.SkipNext, tr("Brano successivo"))
+            }
         }
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(3.dp),
+            color = scheme.primary,
+            trackColor = scheme.surfaceContainerHighest,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
     }
 }
 
@@ -519,18 +365,19 @@ fun ProfileButton() {
     val app = LocalApp.current
     val letter = profileLetter()
     val onda = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
     val description = tr("Profilo")
     Box(
         Modifier
             .size(if (onda) 34.dp else 32.dp)
             .clip(CircleShape)
-            .background(if (onda) Brush.linearGradient(OndaColors.wave) else androidx.compose.ui.graphics.SolidColor(avatarTint(letter)))
+            .background(if (onda) colors.tertiaryContainer else avatarTint(letter))
             .clickable { app.openProfile() }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            letter, color = if (onda) Color.White else Color.Black,
+            letter, color = if (onda) colors.onTertiaryContainer else Color.Black,
             fontSize = if (onda) 15.sp else 14.sp, fontWeight = if (onda) FontWeight.Black else FontWeight.Bold,
         )
     }
@@ -580,32 +427,35 @@ fun ClassicHeader(
 /** A filter chip of the flat styles: the theme colour when on, the pill colour when off. */
 @Composable
 fun ClassicPill(title: String, selected: Boolean, onClick: () -> Unit) {
+    if (LocalStyle.current == InterfaceStyle.ONDA) {
+        FilterChip(selected = selected, onClick = onClick, label = { Text(title, maxLines = 1) })
+        return
+    }
     val palette = LocalPalette.current
-    val onda = LocalStyle.current == InterfaceStyle.ONDA
     Text(
         title,
         color = if (selected) palette.onAccent else palette.text,
         fontSize = 14.sp,
-        fontWeight = if (onda) FontWeight.Bold else FontWeight.SemiBold,
+        fontWeight = FontWeight.SemiBold,
         maxLines = 1,
         modifier = Modifier
             .clip(CircleShape)
             .background(if (selected) palette.accent else palette.pill)
             .clickable(onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = if (onda) 16.dp else 14.dp, vertical = if (onda) 9.dp else 8.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }
 
-/** A section title of the flat styles: bold on the left (with Onda's little wave under it), "Mostra tutto" on the right. */
+/** A section title of the flat styles: the title on the left, "Mostra tutto" on the right. */
 @Composable
 fun ClassicSectionHeader(title: String, modifier: Modifier = Modifier, showAll: (() -> Unit)? = null) {
     val palette = LocalPalette.current
     val onda = LocalStyle.current == InterfaceStyle.ONDA
     Row(modifier.fillMaxWidth().padding(horizontal = if (onda) 20.dp else 16.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, fontSize = 22.sp, fontWeight = if (onda) FontWeight.ExtraBold else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (onda) OndaTitleWave()
+            if (onda) Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (showAll != null) {
             Text(

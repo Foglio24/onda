@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,11 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -151,7 +150,7 @@ fun TempoSheet(track: Track, onDismiss: () -> Unit) {
     val keyLock by Prefs.keyLock.flow.collectAsStateWithLifecycle()
     val bitPerfect by BitPerfect.status.collectAsStateWithLifecycle()
     val onda = LocalStyle.current == InterfaceStyle.ONDA
-    val tint = if (onda) OndaColors.aqua else LocalAccent.current
+    val tint = LocalAccent.current
     // The song's own tempo, from AutoMix's analysis: measured now (as on the iPhone) unless it was before.
     var bpm by remember(track.videoId) { mutableStateOf<Double?>(null) }
     var measuring by remember(track.videoId) { mutableStateOf(false) }
@@ -242,8 +241,8 @@ private fun TempoHeader(tempo: Double, limit: Double, bpm: Double?, measuring: B
             bpm != null -> Text(
                 String.format(com.onda.seaglass.core.L10n.locale, "%.1f", bpm * (1 + tempo)),
                 fontSize = 44.sp, fontWeight = FontWeight.SemiBold,
-                // Onda writes the tempo in the wave's colours.
-                style = if (onda) tabular.copy(brush = Brush.linearGradient(OndaColors.wave)) else tabular,
+                color = if (onda) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                style = tabular,
             )
             measuring -> Box(Modifier.height(52.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(24.dp), color = Ink, strokeWidth = 2.dp)
@@ -300,6 +299,7 @@ private fun NudgeButton(icon: androidx.compose.ui.graphics.vector.ImageVector, o
 private fun TempoFader(value: Double, limit: Double, onda: Boolean, modifier: Modifier, onChange: (Double) -> Unit) {
     val accent = LocalAccent.current
     val ink = Ink
+    val colors = MaterialTheme.colorScheme
     val current by rememberUpdatedState(value)
     val range by rememberUpdatedState(limit)
     val change by rememberUpdatedState(onChange)
@@ -343,27 +343,26 @@ private fun TempoFader(value: Double, limit: Double, onda: Boolean, modifier: Mo
         }
         val trackWidth = 7.dp.toPx()
         drawRoundRect(
-            Color.Black.copy(alpha = if (onda) 0.35f else 0.55f),
+            if (onda) colors.outlineVariant else Color.Black.copy(alpha = 0.55f),
             Offset((size.width - trackWidth) / 2, top - 3.dp.toPx()), Size(trackWidth, travel + 6.dp.toPx()),
             CornerRadius(trackWidth / 2),
         )
-        val wave = Brush.linearGradient(OndaColors.wave, Offset.Zero, Offset(size.width, size.height))
         if (onda) {
             // From 0, in the middle, to the handle.
             val from = minOf(y, middle) - trackWidth / 2
-            drawRoundRect(wave, Offset((size.width - trackWidth) / 2, from), Size(trackWidth, kotlin.math.abs(y - middle) + trackWidth), CornerRadius(trackWidth / 2))
+            drawRoundRect(accent, Offset((size.width - trackWidth) / 2, from), Size(trackWidth, kotlin.math.abs(y - middle) + trackWidth), CornerRadius(trackWidth / 2))
         }
         val handleWidth = size.width * 0.72f
         val handleTop = Offset((size.width - handleWidth) / 2, y - handle / 2)
         drawRoundRect(Color.Black.copy(alpha = 0.3f), handleTop + Offset(0f, 2.dp.toPx()), Size(handleWidth, handle), CornerRadius(handle / 2))
         if (onda) {
-            drawRoundRect(wave, handleTop, Size(handleWidth, handle), CornerRadius(handle / 2))
+            drawRoundRect(accent, handleTop, Size(handleWidth, handle), CornerRadius(handle / 2))
         } else {
             drawRoundRect(Color.White.copy(alpha = 0.92f), handleTop, Size(handleWidth, handle), CornerRadius(handle / 2))
         }
         val mark = Size(14.dp.toPx(), 4.dp.toPx())
         drawRoundRect(
-            if (onda) Color.White else accent,
+            if (onda) colors.onPrimary else accent,
             Offset((size.width - mark.width) / 2, y - mark.height / 2), mark, CornerRadius(mark.height / 2),
         )
     }

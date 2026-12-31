@@ -116,3 +116,7 @@
 "Picco: mix brevi e decisi, fino a 8 battute, con l'uscita filtrata e stacchi sul battere quando i brani sono troppo lontani per andare a tempo." = "الذروة: مزج قصير وحاسم حتى 8 مازورات، مع ترشيح الأغنية الخارجة وقطع على الضربة الأولى عندما تكون الأغاني متباعدة جدًا لمزامنة الإيقاع.";
 "Spinge AutoMix come un DJ che costruisce una serata intera: l'ordine dei brani e la durata dei mix cambiano con il momento della serata. Spenta, AutoMix resta com'è. Accesa, tra i brani suona sempre AutoMix, qualunque cosa sia scelta in Transizioni." = "يدفع AutoMix إلى أبعد كمنسّق أغانٍ يبني سهرة كاملة: ترتيب الأغاني وطول المزج يتغيران مع لحظة السهرة. عند إيقافه يبقى AutoMix كما هو، وعند تشغيله يعمل AutoMix دائمًا بين الأغاني، مهما كان الخيار في الانتقالات.";
 "I brani in coda non sono ancora analizzati: si riordinano quelli scaricati e quelli già ascoltati con AutoMix." = "الأغاني في قائمة الانتظار لم تُحلَّل بعد: يُعاد ترتيب الأغاني التي نزّلتها والتي استمعت إليها من قبل مع AutoMix.";
+"Material You" = "Material You";
+"Material You usa i colori del dispositivo, con superfici tonali e modalità chiara o scura." = "يستخدم Material You ألوان جهازك مع أسطح بدرجات لونية متناسقة ووضعَين فاتح وداكن.";
+"Material You segue i colori dello sfondo del dispositivo quando disponibili." = "يستخدم Material You ألوان خلفية جهازك عند توفرها.";
+"Automatica segue l'aspetto chiaro o scuro del dispositivo." = "يتّبع الوضع التلقائي المظهر الفاتح أو الداكن لجهازك.";

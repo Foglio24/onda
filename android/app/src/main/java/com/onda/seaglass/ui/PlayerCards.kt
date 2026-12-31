@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,12 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -336,20 +334,21 @@ internal fun PlayerLyricLines(lyrics: LyricsState?, position: () -> Long, onTap:
     }
 }
 
-/** A card under the classic player: very round in Onda, a faint fill of the text's colour. */
+/** A card under the flat player. */
 @Composable
 private fun cardShape(): RoundedCornerShape = RoundedCornerShape(if (LocalStyle.current == InterfaceStyle.ONDA) 26.dp else 12.dp)
 
 @Composable
-private fun Modifier.playerCard(): Modifier = fillMaxWidth().clip(cardShape()).background(Ink.copy(alpha = 0.1f))
+private fun Modifier.playerCard(): Modifier = fillMaxWidth().clip(cardShape()).background(
+    if (LocalStyle.current == InterfaceStyle.ONDA) MaterialTheme.colorScheme.surfaceContainer else Ink.copy(alpha = 0.1f),
+)
 
-/** A card's title; in Onda heavier, with its little wave under it. */
 @Composable
-private fun CardTitle(title: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, wave: Boolean = true) {
-    val onda = LocalStyle.current == InterfaceStyle.ONDA
-    Column(modifier) {
-        Text(title, fontSize = 17.sp, fontWeight = if (onda && wave) FontWeight.ExtraBold else FontWeight.Bold, color = color)
-        if (onda && wave) OndaTitleWave(Modifier.padding(top = 3.dp))
+private fun CardTitle(title: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
+    if (LocalStyle.current == InterfaceStyle.ONDA) {
+        Text(title, modifier, style = MaterialTheme.typography.titleMedium, color = color)
+    } else {
+        Text(title, modifier, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = color)
     }
 }
 
@@ -361,59 +360,57 @@ private fun CardTitle(title: String, modifier: Modifier = Modifier, color: Color
 @Composable
 internal fun LyricsPreviewCard(lyrics: PlayerLyrics, position: () -> Long, onOpen: () -> Unit) {
     val onda = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
+    val foreground = if (onda) colors.onTertiaryContainer else Color.White
     val cover by PlayerController.artworkColor.collectAsStateWithLifecycle()
-    val color by animateColorAsState(mix(cover ?: Color(0xFF5A5A62), Color.White, 0.08f), label = "lyricsCard")
+    val color by animateColorAsState(
+        if (onda) colors.tertiaryContainer else mix(cover ?: Color(0xFF5A5A62), Color.White, 0.08f),
+        label = "lyricsCard",
+    )
     Column(
         Modifier
             .fillMaxWidth()
             .clip(cardShape())
             .background(color)
-            .drawBehind {
-                // Onda: a wave of its colours rising from the card's foot, faint behind the lines.
-                if (onda) {
-                    rotate(180f) {
-                        drawPath(
-                            ondaWave(size, 0.55f, 0.12f, 0.3f),
-                            Brush.linearGradient(OndaColors.wave, Offset.Zero, Offset(size.width, size.height)),
-                            alpha = 0.16f,
-                        )
-                    }
-                }
-            }
             .clickable(onClick = onOpen)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CardTitle(tr("Anteprima del testo"), Modifier.weight(1f), color = Color.White)
+            CardTitle(tr("Anteprima del testo"), Modifier.weight(1f), color = foreground)
             if (lyrics.lines.any { it.isNotBlank() }) {
                 Spacer(Modifier.width(8.dp))
                 Box(
                     Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = if (lyrics.showTranslation) 0.45f else 0.22f))
+                        .background(
+                            if (onda) {
+                                if (lyrics.showTranslation) colors.tertiary else colors.surfaceContainerHigh
+                            } else {
+                                Color.Black.copy(alpha = if (lyrics.showTranslation) 0.45f else 0.22f)
+                            },
+                        )
                         .clickable { lyrics.toggle() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Rounded.Translate, tr(if (lyrics.showTranslation) "Nascondi traduzione" else "Mostra traduzione"),
-                        tint = Color.White, modifier = Modifier.size(20.dp),
+                        tint = if (onda && lyrics.showTranslation) colors.onTertiary else foreground, modifier = Modifier.size(20.dp),
                     )
                 }
             }
         }
-        lyrics.status?.let { Text(it, fontSize = 12.sp, color = Color.White.copy(alpha = 0.75f)) }
-        LyricsPeek(lyrics.lyrics, lyrics.latin, lyrics.shownTranslation, position)
-        // Onda: white on the wave's gradient, as its play buttons.
+        lyrics.status?.let { Text(it, fontSize = 12.sp, color = foreground.copy(alpha = 0.75f)) }
+        LyricsPeek(lyrics.lyrics, lyrics.latin, lyrics.shownTranslation, position, foreground)
         Text(
             tr("Mostra testo"),
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = if (onda) Color.White else Color.Black,
+            color = if (onda) colors.onTertiary else Color.Black,
             modifier = Modifier
                 .clip(CircleShape)
-                .background(if (onda) Brush.horizontalGradient(OndaColors.wave) else Brush.linearGradient(listOf(Color.White, Color.White)))
+                .background(if (onda) colors.tertiary else Color.White)
                 .clickable(onClick = onOpen)
                 .padding(horizontal = 16.dp, vertical = 9.dp),
         )
@@ -422,7 +419,7 @@ internal fun LyricsPreviewCard(lyrics: PlayerLyrics, position: () -> Long, onOpe
 
 /** The preview's lines, ticking with the song (only they redraw, not the player around them). */
 @Composable
-private fun LyricsPeek(lyrics: LyricsState?, latin: List<String>?, translation: List<String>?, position: () -> Long) {
+private fun LyricsPeek(lyrics: LyricsState?, latin: List<String>?, translation: List<String>?, position: () -> Long, foreground: Color) {
     val onda = LocalStyle.current == InterfaceStyle.ONDA
     when (lyrics) {
         is LyricsState.Synced -> {
@@ -435,10 +432,8 @@ private fun LyricsPeek(lyrics: LyricsState?, latin: List<String>?, translation: 
                 for (index in start until end) {
                     key(index) {
                         val sung = current >= 0 && index <= current
-                        // On the cover's colour in both modes: sung lines white, the next ones dark (in Onda a
-                        // see-through white, as on its lyrics page).
                         val color by animateColorAsState(
-                            if (sung) Color.White else if (onda) Color.White.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.8f),
+                            if (sung) foreground else if (onda) foreground.copy(alpha = 0.72f) else Color.Black.copy(alpha = 0.8f),
                             label = "peekLine",
                         )
                         Column {
@@ -452,14 +447,14 @@ private fun LyricsPeek(lyrics: LyricsState?, latin: List<String>?, translation: 
             }
         }
         is LyricsState.Plain -> Text(
-            lyrics.text, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, color = Color.White,
+            lyrics.text, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, color = foreground,
             maxLines = 5, overflow = TextOverflow.Ellipsis,
         )
         null, LyricsState.Loading -> Box(Modifier.fillMaxWidth().heightIn(min = 72.dp), contentAlignment = Alignment.CenterStart) {
-            CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.5.dp)
+            CircularProgressIndicator(Modifier.size(24.dp), color = foreground, strokeWidth = 2.5.dp)
         }
         LyricsState.Unavailable -> Box(Modifier.fillMaxWidth().heightIn(min = 72.dp), contentAlignment = Alignment.CenterStart) {
-            Text(tr("Testo non disponibile"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.7f))
+            Text(tr("Testo non disponibile"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = foreground.copy(alpha = 0.7f))
         }
     }
 }
@@ -532,7 +527,7 @@ internal fun SongCards(track: Track) {
             val names = artists.map { it.lowercase() }.toSet()
             Column(Modifier.playerCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CardTitle(tr("Riconoscimenti"), Modifier.weight(1f), wave = false)
+                    CardTitle(tr("Riconoscimenti"), Modifier.weight(1f))
                     if (!local) {
                         Text(
                             tr("Mostra tutto"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Ink.copy(alpha = 0.85f),
