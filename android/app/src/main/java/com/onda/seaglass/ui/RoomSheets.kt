@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.SpeakerGroup
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -76,6 +77,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.InnerTube
+import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.room.RoomGlimpse
 import com.onda.seaglass.room.RoomInfo
@@ -86,8 +88,9 @@ import kotlinx.coroutines.delay
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RoomSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val surface = if (LocalStyle.current == InterfaceStyle.ONDA) MaterialTheme.colorScheme.surface else DialogColor.copy(alpha = 0.97f)
     ModalBottomSheet(
-        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = DialogColor.copy(alpha = 0.97f),
+        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = surface,
     ) { content() }
 }
 

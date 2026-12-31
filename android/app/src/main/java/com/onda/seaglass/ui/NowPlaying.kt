@@ -282,15 +282,16 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
         CompositionLocalProvider(LocalHazeState provides haze) {
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
                 val wide = maxWidth > maxHeight && maxWidth >= 600.dp
-                val flat = LocalStyle.current.isFlat
-                // The flat styles' page scrolls down to the screen's very edge; everything else stops above
-                // the system's bar.
+                val style = LocalStyle.current
+                val flat = style.isFlat
+                // Classico can show the next card at the foot of the screen.
                 val foot = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
                 val scrolls = flat && !wide && panel == Panel.ARTWORK
+                val edgeToEdgePage = scrolls && style == InterfaceStyle.CLASSIC
                 // Upright on a tablet the player keeps a phone's proportions, centred, as on the iPad.
                 Column(
                     (if (wide) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 620.dp).fillMaxWidth().align(Alignment.TopCenter))
-                        .padding(bottom = if (scrolls) 0.dp else foot),
+                        .padding(bottom = if (edgeToEdgePage) 0.dp else foot),
                 ) {
                     // In the flat styles the lyrics and the queue have no button of their own to close them
                     // with: the chevron takes them back to the cover, as on the iPhone.
@@ -309,7 +310,8 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                             }
                         }
                     } else if (scrolls) {
-                        ClassicPlayerPage(track, position, state, lyrics, pullDown, foot, Modifier.weight(1f), onPanel, showMenu, showTimer)
+                        val scrollInset = if (edgeToEdgePage) foot else 0.dp
+                        ClassicPlayerPage(track, position, state, lyrics, pullDown, scrollInset, Modifier.weight(1f), onPanel, showMenu, showTimer)
                     } else {
                         // Over Seaglass's lyrics and queue the song is a small header, and the room is theirs.
                         val compact = !flat && panel != Panel.ARTWORK
@@ -1208,7 +1210,22 @@ private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, latin
         LaunchedEffect(current) {
             list.animateScrollToItem(maxOf(current, 0))
         }
-        LazyColumn(state = list, contentPadding = PaddingValues(top = maxHeight * (if (material) 0.34f else 0.2f), bottom = maxHeight * 0.75f)) {
+        val viewport = if (material) {
+            Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.verticalGradient(0f to Color.Transparent, 0.12f to Color.Black, 0.83f to Color.Black, 1f to Color.Transparent),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+        } else {
+            Modifier
+        }
+        LazyColumn(
+            modifier = viewport,
+            state = list,
+            contentPadding = PaddingValues(top = maxHeight * (if (material) 0.34f else 0.2f), bottom = maxHeight * 0.75f),
+        ) {
             itemsIndexed(lyrics.lines, key = { index, _ -> index }) { index, line ->
                 val active = index == current
                 val alpha by animateFloatAsState(if (active) 1f else if (material) 0.40f else 0.35f, label = "line")

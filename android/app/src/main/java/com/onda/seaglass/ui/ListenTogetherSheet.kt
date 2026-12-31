@@ -40,6 +40,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -335,6 +336,8 @@ private fun Outside(state: RoomState, name: String, onOpen: (String) -> Unit, on
     if (!material || joining) {
         OutlinedTextField(
             link, { link = it.take(200) }, label = { Text(tr("Codice o link di una stanza")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            shape = if (material) RoundedCornerShape(16.dp) else OutlinedTextFieldDefaults.shape,
+            colors = roomFieldColors(),
             isError = link.trim().length >= RoomMessages.CODE && code == null,
             supportingText = { Text(tr("Solo per entrare in una stanza già aperta.")) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Go),
@@ -377,11 +380,26 @@ private fun RoomEntryOptions(joining: Boolean, onSelect: (Boolean) -> Unit) {
 
 @Composable
 internal fun NameField(name: String, onChange: (String) -> Unit) {
+    val material = LocalStyle.current == InterfaceStyle.ONDA
     OutlinedTextField(
         name, { onChange(it.take(RoomMessages.NAME)) }, label = { Text(tr("Il tuo nome")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        shape = if (material) RoundedCornerShape(16.dp) else OutlinedTextFieldDefaults.shape,
+        colors = roomFieldColors(),
         supportingText = { Text(tr("È quello che vedono gli altri nella stanza.")) },
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done),
     )
+}
+
+@Composable
+private fun roomFieldColors() = if (LocalStyle.current == InterfaceStyle.ONDA) {
+    val surface = MaterialTheme.colorScheme.surfaceContainerHigh
+    OutlinedTextFieldDefaults.colors(
+        unfocusedBorderColor = Color.Transparent,
+        focusedContainerColor = surface,
+        unfocusedContainerColor = surface,
+    )
+} else {
+    OutlinedTextFieldDefaults.colors()
 }
 
 /** "Dispositivi vicini": the switch, and what keeps it from working. */
