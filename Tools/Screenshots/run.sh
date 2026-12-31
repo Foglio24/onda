@@ -87,16 +87,33 @@ PY
 
 if [ "$kind" = "material-you" ]; then
   set -e
+  recognizer="$screenshot_audio_dir/material-scene"
+  swiftc -O Tools/Screenshots/material-scene.swift -o "$recognizer"
+  capture_material_scene() {
+    local name="$1" scene="$2"
+    shift 2
+    shot "$name-$mode" en 6 "$scene" -theme.style onda -theme.mode "$mode" "$@"
+    local screenshot="$out/$name-$mode.png"
+    for attempt in $(seq 1 9); do
+      if "$recognizer" "$name" "$screenshot"; then
+        echo "Verified visible $name in $mode mode"
+        return 0
+      fi
+      sleep 3
+      xcrun simctl io "$device" screenshot "$screenshot" >/dev/null
+    done
+    echo "::error::The $name scene in $mode mode did not show its expected content"
+    return 1
+  }
   for mode in light dark; do
-    # A new library for each appearance keeps the fixture playlist deterministic.
     xcrun simctl uninstall "$device" com.onda.player
     xcrun simctl install "$device" "$app"
-    shot "home-$mode" en 6 material-home -theme.style onda -theme.mode "$mode"
-    shot "library-$mode" en 5 library -theme.style onda -theme.mode "$mode"
-    shot "playlist-$mode" en 6 library-playlist -theme.style onda -theme.mode "$mode"
-    shot "settings-$mode" en 5 settings -theme.style onda -theme.mode "$mode"
-    shot "player-$mode" en 6 player-demo -theme.style onda -theme.mode "$mode"
-    shot "lyrics-$mode" en 6 player-demo -SeaglassPanel lyrics -theme.style onda -theme.mode "$mode"
+    capture_material_scene home material-home
+    capture_material_scene library library
+    capture_material_scene playlist library-playlist
+    capture_material_scene settings settings
+    capture_material_scene player player-demo
+    capture_material_scene lyrics player-demo -SeaglassPanel lyrics
   done
   xcrun simctl shutdown "$device" || true
   exit 0
