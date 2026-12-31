@@ -21,14 +21,13 @@ struct ArtworkView: View {
             .clipShape(.rect(cornerRadius: exactRadius ? cornerRadius : style.coverRadius(cornerRadius), style: .continuous))
     }
 
-    private var url: URL? {
-        guard let track else { return nil }
-        if let local = Storage.localArtwork(for: track) { return local }
-        return highRes ? track.largeArtworkURL : track.mediumArtworkURL
+    private var urls: [URL] {
+        guard let track else { return [] }
+        return [Storage.localArtwork(for: track), highRes ? track.largeArtworkURL : track.mediumArtworkURL].compactMap { $0 }
     }
 
     private var image: some View {
-        CachedImage(url: url, pixels: pixels) { placeholder }
+        CachedImage(urls: urls, pixels: pixels, placeholder: { placeholder })
     }
 
     /// Three pixels per point, the iPhone's screen scale; sizeless covers fill most of the width.
@@ -53,34 +52,42 @@ struct PlaylistArtwork: View {
     @Environment(\.interfaceStyle) private var style
 
     var body: some View {
-        let covers = Array(playlist.tracks.prefix(4))
         Rectangle()
             .fill(LinearGradient(colors: [.purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing))
             .overlay {
                 if let custom = playlist.customCoverURL {
-                    CachedImage(url: custom, pixels: Int((size ?? 300) * 3)) { Color.clear }
-                } else if covers.count == 4 {
-                    Grid(horizontalSpacing: 0, verticalSpacing: 0) {
-                        GridRow {
-                            ArtworkView(track: covers[0], cornerRadius: 0)
-                            ArtworkView(track: covers[1], cornerRadius: 0)
-                        }
-                        GridRow {
-                            ArtworkView(track: covers[2], cornerRadius: 0)
-                            ArtworkView(track: covers[3], cornerRadius: 0)
-                        }
-                    }
-                } else if let first = covers.first {
-                    ArtworkView(track: first, cornerRadius: 0)
+                    CachedImage(urls: [custom], pixels: Int((size ?? 300) * 3), unavailable: { failed in
+                        if failed { trackCovers } else { Color.clear }
+                    })
                 } else {
-                    Image(systemName: "music.note.list")
-                        .font(.system(size: (size ?? 160) * 0.32, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.9))
+                    trackCovers
                 }
             }
             .aspectRatio(1, contentMode: .fit)
             .frame(width: size, height: size)
             .clipShape(.rect(cornerRadius: style.coverRadius(cornerRadius)))
+    }
+
+    @ViewBuilder private var trackCovers: some View {
+        let covers = Array(playlist.tracks.prefix(4))
+        if covers.count == 4 {
+            Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+                GridRow {
+                    ArtworkView(track: covers[0], cornerRadius: 0)
+                    ArtworkView(track: covers[1], cornerRadius: 0)
+                }
+                GridRow {
+                    ArtworkView(track: covers[2], cornerRadius: 0)
+                    ArtworkView(track: covers[3], cornerRadius: 0)
+                }
+            }
+        } else if let first = covers.first {
+            ArtworkView(track: first, cornerRadius: 0)
+        } else {
+            Image(systemName: "music.note.list")
+                .font(.system(size: (size ?? 160) * 0.32, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.9))
+        }
     }
 }
 

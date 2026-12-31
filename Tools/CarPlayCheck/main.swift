@@ -3,6 +3,9 @@
 import CoreGraphics
 #endif
 import Foundation
+#if canImport(ImageIO)
+import ImageIO
+#endif
 
 var checks = 0
 func expect(_ condition: @autoclosure () -> Bool, _ message: String) {
@@ -57,6 +60,46 @@ expect(CarMenu.recent([song(1), episode, song(2), song(1), song(3)], most: 2).ma
 expect(CarMenu.covers([song(1), song(2), song(3), song(4), song(5)]).count == 4, "a mosaic of four")
 expect(CarMenu.covers([song(1), song(2)]).map(\.id) == [song(1).id], "one cover")
 expect(CarMenu.covers([]).isEmpty, "no covers")
+
+#if canImport(ImageIO)
+func generatedCover(at url: URL, width: Int) throws {
+    guard let context = CGContext(data: nil, width: width, height: 12, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+    else { throw CocoaError(.fileWriteUnknown) }
+    context.setFillColor(red: 0.1, green: 0.5, blue: 0.8, alpha: 1)
+    context.fill(CGRect(x: 0, y: 0, width: width, height: 12))
+    guard let image = context.makeImage(),
+          let file = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)
+    else { throw CocoaError(.fileWriteUnknown) }
+    CGImageDestinationAddImage(file, image, nil)
+    guard CGImageDestinationFinalize(file) else { throw CocoaError(.fileWriteUnknown) }
+}
+
+func decodeCover(at url: URL) async -> CGImage? {
+    guard let data = try? Data(contentsOf: url), let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+    return CGImageSourceCreateImageAtIndex(source, 0, nil)
+}
+
+let artworkDir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+try FileManager.default.createDirectory(at: artworkDir, withIntermediateDirectories: true)
+let selectedCover = artworkDir.appending(path: "selected.png")
+let songCover = artworkDir.appending(path: "song.png")
+try generatedCover(at: songCover, width: 12)
+
+let missingCover = await ArtworkCandidates.first(from: [selectedCover], load: decodeCover(at:))
+expect(missingCover == nil, "a missing custom cover is unavailable, so the playlist can show its songs")
+let missingPreferred = await ArtworkCandidates.first(from: [selectedCover, songCover], load: decodeCover(at:))
+expect(missingPreferred?.url == songCover && missingPreferred?.image.width == 12, "an unreadable preferred file falls back to the song image")
+
+try Data("not an image".utf8).write(to: selectedCover)
+let corruptPreferred = await ArtworkCandidates.first(from: [selectedCover, songCover], load: decodeCover(at:))
+expect(corruptPreferred?.url == songCover, "existing bytes that do not decode do not prevent fallback")
+
+try generatedCover(at: selectedCover, width: 18)
+let restoredPreferred = await ArtworkCandidates.first(from: [selectedCover, songCover], load: decodeCover(at:))
+expect(restoredPreferred?.url == selectedCover && restoredPreferred?.image.width == 18, "once it is readable, retry prefers the custom cover again")
+try FileManager.default.removeItem(at: artworkDir)
+#endif
 
 // A video's wide cover fills its square: its sides are cut, never squashed or left with empty bands.
 let whole = CGRect(x: 0, y: 0, width: 100, height: 100), corner = CGRect(x: 50, y: 0, width: 50, height: 50)

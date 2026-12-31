@@ -55,9 +55,9 @@ extension CarScreen {
     /// The Home's compact cards: a small cover and a name.
     private func cards(_ cards: [CarMenu.Card], in draft: inout Draft) -> CPListImageRowItem {
         let side = CPListImageRowItemCondensedElement.maximumImageSize.width
-        var elements: [CPListImageRowItemCondensedElement] = []
+        var entries: [(card: CarMenu.Card, title: String, image: UIImage, urls: ArtworkLinks)] = []
         for card in cards {
-            var title = "", image = Self.picture("music.note.list"), urls: [URL] = []
+            var title = "", image = Self.picture("music.note.list"), urls = ArtworkLinks()
             switch card {
             case .favourites:
                 title = String(localized: "Preferiti")
@@ -70,15 +70,19 @@ extension CarScreen {
                 title = String(localized: "Radio")
                 image = Self.picture("dot.radiowaves.left.and.right", on: UIColor(red: 0.05, green: 0.42, blue: 0.48, alpha: 1))
             }
-            let element = CPListImageRowItemCondensedElement(image: image, imageShape: .roundedRectangle, title: title, subtitle: nil,
-                                                             accessorySymbolName: nil)
-            if !urls.isEmpty { draft.covers.append(Cover(urls: urls, side: side) { [weak element] in element?.image = $0 }) }
-            elements.append(element)
+            entries.append((card, title, image, urls))
         }
-        let row = CPListImageRowItem(text: nil, condensedElements: elements, allowsMultipleLines: true)
+        let row = CPListImageRowItem(text: nil, condensedElements: entries.map { Self.cardElement($0.title, image: $0.image) },
+                                     allowsMultipleLines: true)
+        for (place, entry) in entries.enumerated() {
+            Self.loadCover(entry.urls, at: place, in: row, side: side, draft: &draft) { [title = entry.title] in
+                Self.cardElement(title, image: $0)
+            }
+        }
+        let shownCards = entries.map { $0.card }
         row.listImageRowHandler = { [weak self] _, place, done in
-            guard let self, cards.indices.contains(place) else { return done() }
-            switch cards[place] {
+            guard let self, shownCards.indices.contains(place) else { return done() }
+            switch shownCards[place] {
             case .favourites:
                 self.openFavourites()
                 done()
@@ -94,6 +98,11 @@ extension CarScreen {
             }
         }
         return row
+    }
+
+    private static func cardElement(_ title: String, image: UIImage) -> CPListImageRowItemCondensedElement {
+        CPListImageRowItemCondensedElement(image: image, imageShape: .roundedRectangle, title: title,
+                                           subtitle: nil, accessorySymbolName: nil)
     }
 
     // MARK: Recenti
@@ -312,7 +321,7 @@ extension CarScreen {
                         draft.add(rows, title: String(localized: "Brani più ascoltati"))
                         draft.add(shelves.map { shelf in
                             screen.tiles(shelf.title, shelf.albums.map { album in
-                                Tile(title: album.title, detail: album.subtitle, symbol: "square.stack", urls: album.artworkURL.map { [$0.artwork(pixels: 544)] } ?? [],
+                                Tile(title: album.title, detail: album.subtitle, symbol: "square.stack", urls: ArtworkLinks(album.artworkURL?.artwork(pixels: 544)),
                                      opens: true) { [weak screen] in await screen?.openAlbum(album.id) }
                             }, in: &draft)
                         })
@@ -379,7 +388,7 @@ extension CarScreen {
     }
 
     /// A row with a cover. `opens`: a page, whose arrow it has.
-    private func row(_ title: String, detail: String? = nil, urls: [URL], symbol: String, isRound: Bool = false, opens: Bool = false,
+    private func row(_ title: String, detail: String? = nil, urls: ArtworkLinks, symbol: String, isRound: Bool = false, opens: Bool = false,
                      in draft: inout Draft, touched: @escaping @MainActor (CarScreen) async -> Void) -> CPListItem {
         let item = CPListItem(text: title, detailText: detail, image: Self.picture(symbol, isRound: isRound), accessoryImage: nil,
                               accessoryType: opens ? .disclosureIndicator : .none)
@@ -435,7 +444,7 @@ extension CarScreen {
         let title: String
         var detail: String?
         let symbol: String
-        let urls: [URL]
+        let urls: ArtworkLinks
         var isRound = false
         /// It opens a page; what plays shows Now Playing instead.
         var opens = false
@@ -459,13 +468,16 @@ extension CarScreen {
         let shown = Array(tiles.prefix(Int(CPMaximumNumberOfGridImages)))
         let side = CPListImageRowItemRowElement.maximumImageSize.width
         let elements = shown.map { tile in
-            let element = CPListImageRowItemRowElement(image: Self.picture(tile.symbol, isRound: tile.isRound), title: tile.title, subtitle: tile.detail)
-            if !tile.urls.isEmpty {
-                draft.covers.append(Cover(urls: tile.urls, side: side, isRound: tile.isRound) { [weak element] in element?.image = $0 })
-            }
-            return element
+            CPListImageRowItemRowElement(image: Self.picture(tile.symbol, isRound: tile.isRound),
+                                         title: tile.title, subtitle: tile.detail)
         }
         let row = CPListImageRowItem(text: title, elements: elements, allowsMultipleLines: false)
+        for (place, tile) in shown.enumerated() {
+            Self.loadCover(tile.urls, at: place, in: row, side: side, isRound: tile.isRound, draft: &draft) {
+                [title = tile.title, detail = tile.detail] in
+                CPListImageRowItemRowElement(image: $0, title: title, subtitle: detail)
+            }
+        }
         row.listImageRowHandler = { [weak self] _, place, done in
             guard shown.indices.contains(place) else { return done() }
             Task {
@@ -513,18 +525,33 @@ extension CarScreen {
 
     // MARK: Covers
 
-    private static func urls(of playlist: Playlist) -> [URL] {
-        playlist.customCoverURL.map { [$0] } ?? urls(CarMenu.covers(playlist.tracks))
+    private static func loadCover(_ urls: ArtworkLinks, at place: Int, in row: CPListImageRowItem, side: CGFloat,
+                                  isRound: Bool = false, draft: inout Draft,
+                                  make: @escaping @MainActor (UIImage) -> CPListImageRowItemElement) {
+        guard !urls.isEmpty else { return }
+        draft.covers.append(Cover(urls: urls, side: side, isRound: isRound) { [weak row] image in
+            guard let row else { return }
+            var elements = row.elements
+            guard elements.indices.contains(place) else { return }
+            // CarPlay redraws a list image row when its elements are assigned. Updating the
+            // original element alone can leave the car displaying the initial placeholder.
+            elements[place] = make(image)
+            row.elements = elements
+        })
     }
 
-    private static func urls(of page: CarMenu.Page) -> [URL] { page.artwork.map { [$0.artwork(pixels: 544)] } ?? [] }
+    private static func urls(of playlist: Playlist) -> ArtworkLinks {
+        urls(CarMenu.covers(playlist.tracks), custom: playlist.customCoverURL)
+    }
 
-    private static func urls(of show: PodcastShow) -> [URL] { show.artworkURL.map { [$0.artwork(pixels: 544)] } ?? [] }
+    private static func urls(of page: CarMenu.Page) -> ArtworkLinks { ArtworkLinks(page.artwork?.artwork(pixels: 544)) }
+
+    private static func urls(of show: PodcastShow) -> ArtworkLinks { ArtworkLinks(show.artworkURL?.artwork(pixels: 544)) }
 
     /// All that a playlist's row or card shows of it.
     private static func look(of playlist: Playlist) -> String {
         "\(playlist.id) \(playlist.name) \(playlist.tracks.count) \(playlist.coverFile ?? "") "
-            + CarMenu.covers(playlist.tracks).map(\.id).joined(separator: " ")
+            + CarMenu.covers(playlist.tracks).map { "\($0.id) \($0.artworkURL?.absoluteString ?? "")" }.joined(separator: " ")
     }
 }
 #endif

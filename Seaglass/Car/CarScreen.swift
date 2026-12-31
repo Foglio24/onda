@@ -26,6 +26,8 @@ final class CarScreen: NSObject {
     private var watching: Set<AnyCancellable> = []
     /// Each page's covers on their way.
     private var covers: [ObjectIdentifier: Task<Void, Never>] = [:]
+    /// Covers whose preferred image was unavailable while the page was written.
+    private var failedCovers: [ObjectIdentifier: [Cover]] = [:]
     /// Each page's rows that may be what plays, to mark them.
     private var marks: [ObjectIdentifier: [Mark]] = [:]
     /// What each page shows: made again, a page goes back to its top, so only when something changed.
@@ -83,6 +85,7 @@ final class CarScreen: NSObject {
         picksTask?.cancel()
         for task in covers.values { task.cancel() }
         covers = [:]
+        failedCovers = [:]
         marks = [:]
         refreshes = [:]
         CPNowPlayingTemplate.shared.remove(self)
@@ -116,6 +119,11 @@ final class CarScreen: NSObject {
                 guard let self, self.controller.topTemplate === self.queue else { return }
                 self.showQueue()
             }
+            .store(in: &watching)
+        // A cover read while protected data was unavailable can be tried when iOS opens it again.
+        NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.retryCovers() }
             .store(in: &watching)
         // The music doesn't start, or stops: whoever drives isn't looking at the iPhone, which says why.
         player.$errorMessage.dropFirst().compactMap { $0 }
@@ -163,8 +171,23 @@ final class CarScreen: NSObject {
         marks[id] = draft.marks
         page.updateSections(draft.sections)
         markPlaying()
-        covers[id]?.cancel()
-        covers[id] = load(draft.covers)
+        loadCovers(draft.covers, for: id)
+    }
+
+    private func loadCovers(_ wanted: [Cover], for id: ObjectIdentifier) {
+        covers.removeValue(forKey: id)?.cancel()
+        failedCovers[id] = nil
+        guard !wanted.isEmpty else { return }
+        covers[id] = load(wanted) { [weak self] retry in
+            self?.covers[id] = nil
+            if !retry.isEmpty { self?.failedCovers[id] = retry }
+        }
+    }
+
+    /// Retry after the car's scene comes back or the phone's data becomes readable.
+    func retryCovers() {
+        let failed = failedCovers
+        for (id, wanted) in failed { loadCovers(wanted, for: id) }
     }
 
     /// Opens a page over the ones there are. `write` fills it, and again each time the library changes.
@@ -180,6 +203,7 @@ final class CarScreen: NSObject {
     private func forget(_ id: ObjectIdentifier) {
         refreshes[id] = nil
         covers.removeValue(forKey: id)?.cancel()
+        failedCovers[id] = nil
         marks[id] = nil
         shown[id] = nil
     }

@@ -4,46 +4,87 @@ import UIKit
 
 /// The pictures of the car's rows and cards: covers filling a square or a circle, and symbols on a colour.
 extension CarScreen {
+    /// One image per tile, with its local and network candidates in preference order.
+    struct ArtworkLinks: Sendable {
+        let custom: URL?
+        let tiles: [[URL]]
+
+        init(tiles: [[URL]] = [], custom: URL? = nil) {
+            self.custom = custom
+            self.tiles = tiles.filter { !$0.isEmpty }
+        }
+
+        init(_ url: URL?) { self.init(tiles: url.map { [[$0]] } ?? []) }
+
+        var isEmpty: Bool { custom == nil && tiles.isEmpty }
+    }
+
     /// A cover on its way to its row.
     struct Cover {
-        let urls: [URL]
+        let urls: ArtworkLinks
         /// How big it's drawn there, in points.
         let side: CGFloat
         var isRound = false
         let show: @MainActor (UIImage) -> Void
     }
 
-    static func urls(_ tracks: [Track]) -> [URL] {
-        tracks.compactMap { Storage.localArtwork(for: $0) ?? $0.artwork(pixels: 544) }
+    static func urls(_ tracks: [Track], custom: URL? = nil) -> ArtworkLinks {
+        ArtworkLinks(tiles: tracks.map { [Storage.localArtwork(for: $0), $0.artwork(pixels: 544)].compactMap { $0 } },
+                     custom: custom)
     }
 
     /// A few at a time, from the top, and not beyond what anyone scrolls to while driving.
-    func load(_ wanted: [Cover]) -> Task<Void, Never> {
+    func load(_ wanted: [Cover], finished: @escaping @MainActor ([Cover]) -> Void) -> Task<Void, Never> {
         let scale = max(2, controller.carTraitCollection.displayScale)
         return Task {
-            for start in stride(from: 0, to: min(wanted.count, 120), by: 6) {
-                await withTaskGroup(of: (Int, UIImage?).self) { group in
-                    for place in start..<min(start + 6, wanted.count) {
+            var retry: [Cover] = []
+            let count = min(wanted.count, 120)
+            for start in stride(from: 0, to: count, by: 6) {
+                await withTaskGroup(of: (Int, CoverResult).self) { group in
+                    for place in start..<min(start + 6, count) {
                         let cover = wanted[place]
                         let urls = cover.urls, isRound = cover.isRound, pixels = Int(max(cover.side, 44) * scale)
                         group.addTask { (place, await Self.image(urls, pixels: pixels, isRound: isRound)) }
                     }
-                    for await (place, image) in group {
-                        if let image, !Task.isCancelled { wanted[place].show(image) }
+                    for await (place, result) in group {
+                        guard !Task.isCancelled else { continue }
+                        if let image = result.image { wanted[place].show(image) }
+                        if result.needsRetry { retry.append(wanted[place]) }
                     }
                 }
                 if Task.isCancelled { return }
             }
+            if !Task.isCancelled { finished(retry) }
         }
     }
 
-    /// A cover, or four of them, filling a square; an artist's in a circle.
-    nonisolated static func image(_ urls: [URL], pixels: Int, isRound: Bool) async -> UIImage? {
-        var images: [UIImage] = []
-        for url in urls {
-            guard let image = await ImageCache.shared.image(for: url, pixels: urls.count == 4 ? pixels / 2 : pixels) else { continue }
-            images.append(image)
+    private struct CoverResult: Sendable {
+        let image: UIImage?
+        let needsRetry: Bool
+    }
+
+    /// A usable custom photo is preferred, while an unavailable one leaves the songs' artwork
+    /// showing. Try the local and network candidates separately for each song in that artwork.
+    private nonisolated static func image(_ urls: ArtworkLinks, pixels: Int, isRound: Bool) async -> CoverResult {
+        if let custom = urls.custom, let image = await ImageCache.shared.image(for: custom, pixels: pixels) {
+            return CoverResult(image: draw([image], pixels: pixels, isRound: isRound), needsRetry: false)
         }
+        let tileSize = urls.tiles.count == 4 ? pixels / 2 : pixels
+        var images: [UIImage] = []
+        var needsRetry = urls.custom != nil
+        for candidates in urls.tiles {
+            if let cover = await ImageCache.shared.image(for: candidates, pixels: tileSize) {
+                images.append(cover.image)
+                if cover.url != candidates.first { needsRetry = true }
+            } else {
+                needsRetry = true
+            }
+        }
+        return CoverResult(image: draw(images, pixels: pixels, isRound: isRound), needsRetry: needsRetry)
+    }
+
+    /// A cover, or four of them, filling a square; an artist's in a circle.
+    private nonisolated static func draw(_ images: [UIImage], pixels: Int, isRound: Bool) -> UIImage? {
         guard let first = images.first else { return nil }
         if images.count < 4, !isRound, first.size.width == first.size.height { return first }
         let side = CGFloat(pixels), half = side / 2, whole = CGRect(x: 0, y: 0, width: side, height: side)

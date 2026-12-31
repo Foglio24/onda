@@ -18,6 +18,10 @@ final class CarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
         screen = CarScreen(interfaceController)
     }
 
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        screen?.retryCovers()
+    }
+
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
         screen?.close()
