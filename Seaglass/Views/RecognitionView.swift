@@ -50,6 +50,7 @@ struct RecognitionView: View {
     @EnvironmentObject private var downloads: DownloadManager
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.interfaceStyle) private var style
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
     @ObservedObject private var recognized = RecognizedSongs.shared
@@ -67,7 +68,7 @@ struct RecognitionView: View {
                 .padding(24)
                 .frame(maxWidth: .infinity)
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .background((style == .onda ? MaterialYou.surface : Color(.systemGroupedBackground)).ignoresSafeArea())
             .navigationTitle("Riconosci un brano")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -79,7 +80,7 @@ struct RecognitionView: View {
                 }
             }
         }
-        .tint(accent.color)
+        .tint(style == .onda ? MaterialYou.primary : accent.color)
         .presentationDetents([.large])
         .sheet(item: $playlistTrack) { track in
             AddToPlaylistSheet(track: track).appEnvironment()
@@ -136,9 +137,11 @@ struct RecognitionView: View {
 
     private var introduction: some View {
         VStack(spacing: 24) {
-            Text("Avvicina il dispositivo alla musica, poi tocca il pulsante.")
-                .font(.title3.weight(.semibold))
-                .multilineTextAlignment(.center)
+            if style != .onda {
+                Text("Avvicina il dispositivo alla musica, poi tocca il pulsante.")
+                    .font(.title3.weight(.semibold))
+                    .multilineTextAlignment(.center)
+            }
             Button { recognizer.start() } label: {
                 VStack(spacing: 18) {
                     RecognitionOrb(listening: false, waiting: false)
@@ -148,10 +151,17 @@ struct RecognitionView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            if style == .onda {
+                Text("Avvicina il dispositivo alla musica, poi tocca il pulsante.")
+                    .font(.subheadline)
+                    .foregroundStyle(MaterialYou.onSurfaceVariant)
+                    .multilineTextAlignment(.center)
+            }
             disclosure
             if !recognized.list.entries.isEmpty { recognizedSongs }
         }
         .padding(.vertical, 28)
+        .padding(.top, style == .onda ? 56 : 0)
     }
 
     /// "Brani riconosciuti": a tap opens the song's page again.
@@ -342,7 +352,13 @@ struct RecognitionView: View {
             .font(.subheadline)
             .padding(16)
             .frame(maxWidth: .infinity)
-            .background(.thinMaterial, in: .rect(cornerRadius: 16))
+            .background {
+                if style == .onda {
+                    RoundedRectangle(cornerRadius: 16).fill(MaterialYou.surfaceContainer)
+                } else {
+                    RoundedRectangle(cornerRadius: 16).fill(.thinMaterial)
+                }
+            }
         }
     }
 }
@@ -352,9 +368,45 @@ private struct RecognitionOrb: View {
     let listening: Bool
     let waiting: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.interfaceStyle) private var style
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
     var body: some View {
+        Group {
+            if style == .onda { materialOrb } else { standardOrb }
+        }
+        .frame(width: 210, height: 210)
+        .accessibilityHidden(true)
+    }
+
+    private var materialOrb: some View {
+        ZStack {
+            Circle()
+                .fill(MaterialYou.primaryContainer)
+                .frame(width: 192, height: 192)
+            if listening, !reduceMotion {
+                Circle()
+                    .stroke(MaterialYou.primary.opacity(0.5), lineWidth: 2)
+                    .frame(width: 192, height: 192)
+                    .phaseAnimator([false, true]) { ring, expanded in
+                        ring.scaleEffect(expanded ? 1.08 : 0.94).opacity(expanded ? 0.2 : 1)
+                    } animation: { _ in .easeInOut(duration: 1.1) }
+            }
+            Circle()
+                .fill(MaterialYou.primary)
+                .frame(width: 128, height: 128)
+            if waiting {
+                ProgressView().controlSize(.large).tint(MaterialYou.onPrimary)
+            } else {
+                Image(systemName: listening ? "waveform" : "mic.fill")
+                    .font(.system(size: 36, weight: .semibold))
+                    .foregroundStyle(MaterialYou.onPrimary)
+                    .symbolEffect(.variableColor.iterative, isActive: listening && !reduceMotion)
+            }
+        }
+    }
+
+    private var standardOrb: some View {
         ZStack {
             if listening, !reduceMotion {
                 Circle()
@@ -379,7 +431,5 @@ private struct RecognitionOrb: View {
                     .symbolEffect(.variableColor.iterative, isActive: listening && !reduceMotion)
             }
         }
-        .frame(width: 210, height: 210)
-        .accessibilityHidden(true)
     }
 }

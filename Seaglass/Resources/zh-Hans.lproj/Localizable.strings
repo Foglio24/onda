@@ -1283,7 +1283,8 @@
 "Tutti possono scegliere la musica" = "所有人都能选歌";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "关闭后，只有你能暂停、切歌和选歌。";
 "In questa stanza la musica la sceglie solo %@." = "在这个房间里，只有 %@ 能选歌。";
-"In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "在房间里，切歌时没有 AutoMix 和淡入淡出，不循环，并以正常速度播放，好让各设备保持同步。";
+"Il dispositivo di chi ospita segue le sue impostazioni di AutoMix e dissolvenza. Gli altri dispositivi seguono il brano e la posizione della stanza." = "房主的设备使用自己的 AutoMix 和淡入淡出设置。其他设备跟随房间当前的曲目和播放位置。";
+"Ospita" = "主持";
 "Connessione alla stanza persa: sto riprovando." = "与房间的连接已断开，正在重试。";
 "Connessione alla stanza persa." = "与房间的连接已断开。";
 "In pausa solo per te: gli altri continuano." = "仅你已暂停：其他人仍在播放。";

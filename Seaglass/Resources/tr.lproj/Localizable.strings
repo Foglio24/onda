@@ -1283,7 +1283,8 @@
 "Tutti possono scegliere la musica" = "Müziği herkes seçebilir";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "Kapalıyken yalnızca sen duraklatır, atlar ve şarkı seçersin.";
 "In questa stanza la musica la sceglie solo %@." = "Bu odada müziği yalnızca %@ seçiyor.";
-"In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "Odada cihazlar birlikte kalsın diye şarkılar AutoMix, geçiş ve tekrar olmadan, normal hızda çalar.";
+"Il dispositivo di chi ospita segue le sue impostazioni di AutoMix e dissolvenza. Gli altri dispositivi seguono il brano e la posizione della stanza." = "Ev sahibinin cihazı kendi AutoMix ve geçiş ayarlarını kullanır. Diğer cihazlar odadaki parçayı ve oynatma konumunu takip eder.";
+"Ospita" = "Oda aç";
 "Connessione alla stanza persa: sto riprovando." = "Odayla bağlantı koptu: yeniden deneniyor.";
 "Connessione alla stanza persa." = "Odayla bağlantı koptu.";
 "In pausa solo per te: gli altri continuano." = "Yalnızca senin için duraklatıldı: diğerleri devam ediyor.";

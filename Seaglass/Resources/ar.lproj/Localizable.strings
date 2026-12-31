@@ -1283,7 +1283,8 @@
 "Tutti possono scegliere la musica" = "يمكن للجميع اختيار الموسيقى";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "عند الإيقاف، أنت وحدك من يوقف مؤقتًا ويتخطى ويختار الأغاني.";
 "In questa stanza la musica la sceglie solo %@." = "في هذه الغرفة، %@ وحده من يختار الموسيقى.";
-"In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "في الغرفة تتوالى الأغاني بلا AutoMix ولا تلاشٍ ولا تكرار وبالسرعة العادية، لتبقى الأجهزة معًا.";
+"Il dispositivo di chi ospita segue le sue impostazioni di AutoMix e dissolvenza. Gli altri dispositivi seguono il brano e la posizione della stanza." = "يتّبع جهاز المضيف إعداداته في AutoMix والتلاشي. وتتابع الأجهزة الأخرى المقطع وموضع التشغيل في الغرفة.";
+"Ospita" = "استضف";
 "Connessione alla stanza persa: sto riprovando." = "انقطع الاتصال بالغرفة: جارٍ إعادة المحاولة.";
 "Connessione alla stanza persa." = "انقطع الاتصال بالغرفة.";
 "In pausa solo per te: gli altri continuano." = "متوقف مؤقتًا لديك فقط: الآخرون يواصلون.";

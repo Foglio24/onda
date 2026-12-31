@@ -1283,7 +1283,8 @@
 "Tutti possono scegliere la musica" = "Alle dürfen die Musik auswählen";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "Aus: Nur du pausierst, überspringst und wählst die Titel.";
 "In questa stanza la musica la sceglie solo %@." = "In diesem Raum wählt nur %@ die Musik aus.";
-"In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "In einem Raum wechseln die Titel ohne AutoMix und Überblendung, ohne Wiederholung und in normaler Geschwindigkeit, damit die Geräte zusammenbleiben.";
+"Il dispositivo di chi ospita segue le sue impostazioni di AutoMix e dissolvenza. Gli altri dispositivi seguono il brano e la posizione della stanza." = "Auf dem Gerät des Gastgebers gelten seine Einstellungen für AutoMix und Überblendungen. Die anderen Geräte folgen dem Titel und der Wiedergabeposition im Raum.";
+"Ospita" = "Hosten";
 "Connessione alla stanza persa: sto riprovando." = "Verbindung zum Raum verloren: neuer Versuch läuft.";
 "Connessione alla stanza persa." = "Verbindung zum Raum verloren.";
 "In pausa solo per te: gli altri continuano." = "Nur für dich pausiert: Die anderen hören weiter.";
