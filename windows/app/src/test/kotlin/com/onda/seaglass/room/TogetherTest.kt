@@ -19,17 +19,18 @@ import kotlin.test.assertTrue
  * Without that address the check is skipped.
  */
 class TogetherTest {
-    private class Peer(val name: String, address: String) : AutoCloseable {
+    private class Peer(val name: String, address: String, rhythms: Boolean = false) : AutoCloseable {
         private val home = Files.createTempDirectory("seaglass-$name").toFile()
         private val process = ProcessBuilder(
             File(System.getProperty("java.home"), "bin/java").path, "-cp", System.getProperty("java.class.path"), "-Djava.awt.headless=true",
             "-Dseaglass.home=$home", "-Dseaglass.headless=true", "-Dseaglass.rooms=$address", "com.onda.seaglass.room.RoomPeer",
+            if (rhythms) "rhythms" else "tones",
         ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
         private val output: BufferedReader = process.inputStream.bufferedReader()
         private val input: BufferedWriter = process.outputStream.bufferedWriter()
 
         init {
-            while (output.readLine() != "ready") Unit
+            while (checkNotNull(output.readLine()) { "$name ended before ready" } != "ready") Unit
         }
 
         fun tell(text: String): State {
@@ -37,10 +38,11 @@ class TogetherTest {
             input.flush()
             while (true) {
                 val words = output.readLine()?.split(' ') ?: error("$name ended")
-                if (words.size == 14) return State(
+                if (words.size == 16) return State(
                     words[0].toInt(), words[1].toDouble(), words[2].toDouble(), words[3] == "true", words[4], words[5] == "true", words[6].toIntOrNull() ?: 0,
                     words[7] == "true", words[8].toInt(), words[9], words[10].toDouble(),
                     words[11] == "true", words[12], words[13],
+                    words[14], words[15] == "true",
                 )
             }
         }
@@ -60,6 +62,7 @@ class TogetherTest {
         val connected: Boolean, val queue: Int, val end: String, val rate: Double,
         /** A song is open to be heard; the queue's songs; who added each. */
         val sounds: Boolean, val songs: String, val by: String,
+        val mix: String, val mixing: Boolean,
     )
 
     private fun until(what: String, seconds: Double, now: () -> Any = {}, condition: () -> Boolean) {
@@ -172,6 +175,32 @@ class TogetherTest {
                 until("Anna is back", 6.0) { anna.state.people == 2 }
                 assertTrue(!anna.state.holds)
                 together("the other way round")
+            }
+        }
+    }
+
+    @Test
+    fun theHolderMixesWhileAnAudibleGuestFollowsTheSong() {
+        val address = System.getenv("SEAGLASS_ROOMS")
+        assumeTrue("no local service", address != null)
+        Peer("anna-mix", address!!, rhythms = true).use { anna ->
+            Peer("bruno-mix", address, rhythms = true).use { bruno ->
+                fun both() = "${anna.state}, ${bruno.state}"
+                anna.tell("play 0")
+                until("Anna's song starts", 10.0, ::both) { anna.state.place > 1.0 }
+                anna.tell("open Anna")
+                until("Anna holds the room", 10.0, ::both) { anna.state.holds }
+                bruno.tell("join ${anna.state.code} Bruno")
+                until("both have music", 10.0, ::both) { bruno.state.people == 2 && bruno.state.sounds && bruno.state.playing }
+                until("only the holder plans an AutoMix transition", 14.0, ::both) {
+                    anna.state.mix == "BEAT_MATCHED" && bruno.state.mix == "null"
+                }
+                until("only the holder plays the mix", RoomPeer.LENGTH, ::both) { anna.state.mixing && !bruno.state.mixing }
+                until("the guest follows the holder's next song and position", 16.0, ::both) {
+                    val host = anna.state
+                    val guest = bruno.state
+                    host.index == 1 && guest.index == 1 && abs(host.offset - guest.offset) < 0.15 && !guest.mixing
+                }
             }
         }
     }

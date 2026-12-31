@@ -1,5 +1,10 @@
 # Seaglass for Windows changelog
 
+## 1.22.1 (2026-12-31)
+
+### Changed
+- **AutoMix and crossfade in Ascolta insieme.** The host's device plays the transition chosen in its settings. Guests listening on their own devices follow the room's song and position, with their own transitions off.
+
 ## 1.22.0 (2026-12-30)
 
 ### Added

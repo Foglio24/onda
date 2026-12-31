@@ -168,7 +168,7 @@ fun RoomPanel(info: RoomInfo, actions: RoomActions, light: Boolean = false) {
         }
         item(key = "note") {
             Text(
-                tr("In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme."),
+                tr("Le transizioni di chi ospita si sentono sul suo dispositivo. Gli altri seguono il brano e la posizione della stanza."),
                 color = ink.dim, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 16.dp),
             )
         }

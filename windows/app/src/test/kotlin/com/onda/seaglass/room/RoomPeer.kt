@@ -23,14 +23,22 @@ object RoomPeer {
 
     fun song(index: Int) = Track("roomsong%03d".format(index), "Song $index", listOf("Seaglass"), duration = LENGTH)
 
-    private fun wav(seconds: Double, note: Double): ByteArray {
+    private fun wav(seconds: Double, note: Double, bpm: Double? = null): ByteArray {
         val rate = 48_000
         val frames = (seconds * rate).toInt()
         val data = ByteBuffer.allocate(44 + frames * 4).order(ByteOrder.LITTLE_ENDIAN)
         data.put("RIFF".toByteArray()).putInt(36 + frames * 4).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(2)
             .putInt(rate).putInt(rate * 4).putShort(4).putShort(16).put("data".toByteArray()).putInt(frames * 4)
         for (i in 0 until frames) {
-            val value = (0.3 * sin(2 * PI * note * i / rate) * 32767).toInt().toShort()
+            val time = i.toDouble() / rate
+            val click = if (bpm == null) 0.0 else {
+                val beat = time * bpm / 60
+                val within = (beat % 1) * 60 / bpm
+                val frequency = if (beat.toInt() % 4 == 0) 60.0 else 2000.0
+                if (within < 0.03) 0.55 * sin(2 * PI * frequency * within) * (1 - within / 0.03) else 0.0
+            }
+            val tone = (if (bpm == null) 0.3 else 0.05) * sin(2 * PI * note * time)
+            val value = ((click + tone) * 32767).toInt().toShort()
             data.putShort(value).putShort(value)
         }
         return data.array()
@@ -43,7 +51,11 @@ object RoomPeer {
         Player.init()
         Prefs.autoRadio.value = false
         Prefs.transition.value = "automix"
-        repeat(4) { SongCache.store(song(it).videoId, "wav", wav(LENGTH, 220.0 + 40 * it)) }
+        val rhythms = args.firstOrNull() == "rhythms"
+        repeat(4) {
+            val bpm = if (rhythms) 120.0 + 4 * it else null
+            SongCache.store(song(it).videoId, "wav", wav(LENGTH, 220.0 + 40 * it, bpm))
+        }
         println("ready")
         for (line in generateSequence(::readLine)) {
             val words = line.split(' ')
@@ -72,6 +84,7 @@ object RoomPeer {
                         state.index, "%.4f".format(java.util.Locale.ROOT, place - System.currentTimeMillis() % 100_000_000 / 1000.0), "%.3f".format(java.util.Locale.ROOT, place),
                         state.isPlaying, room.info?.code, room.info?.holds, room.info?.people?.count { it.here }, room.info?.connected, state.queue.size, room.end, Player.engine.trim,
                         Player.engine.current != null, state.queue.joinToString(",") { it.track.videoId.takeLast(1) }, room.info?.by?.joinToString(",") { "${it ?: "-"}" }?.ifEmpty { "-" },
+                        Player.engine.nextTransition?.plan?.style, Player.engine.mixing,
                     ).joinToString(" ")
                 }
             }

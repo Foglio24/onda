@@ -199,7 +199,7 @@ object Player {
         if (engine.fading) return
         _state.value = _state.value.copy(nextMix = null)
         if (_state.value.current == null) return
-        if (engine.nextTransition != null) engine.queue(null)
+        if (engine.nextTransition != null || !localTransitions) engine.queue(null)
         _mixMark.value = null
         preparedFor = -1
         prepareNext()
@@ -216,7 +216,7 @@ object Player {
             return current.current?.isPodcastEpisode == true || next?.track?.isPodcastEpisode == true
         }
 
-    private fun crossfadeSeconds(): Double = if (inRoom || involvesEpisode) 0.0 else when (PartySession.transition) {
+    private fun crossfadeSeconds(): Double = if (!localTransitions || involvesEpisode) 0.0 else when (PartySession.transition) {
         "crossfade" -> Prefs.crossfadeSeconds.value.coerceIn(1.0, 12.0)
         // AutoMix without a plan (a song it couldn't analyse): a plain crossfade. Without Premium it is a crossfade, of the
         // seconds the settings show.
@@ -231,7 +231,9 @@ object Player {
     }
 
     /** AutoMix is on (and unlocked: a Premium feature, as on the iPhone). */
-    private val autoMix: Boolean get() = !inRoom && !casting && !involvesEpisode && PartySession.transition == "automix" && com.onda.seaglass.account.Account.unlocks()
+    private val autoMix: Boolean
+        get() = localTransitions && !casting && !involvesEpisode && PartySession.transition == "automix" &&
+            com.onda.seaglass.account.Account.unlocks()
 
     // MARK: Playing
 
@@ -448,7 +450,7 @@ object Player {
     private fun skipWithMix(): Boolean {
         val mode = Prefs.skipMix.value
         val current = _state.value
-        if (!autoMix || mode == "cut" || !current.isPlaying || current.repeat == Repeat.ONE || engine.fading) return false
+        if (!autoMix || mode == "cut" || !current.isPlaying || repeat == Repeat.ONE || engine.fading) return false
         val targetIndex = current.index + 1
         val target = current.queue.getOrNull(targetIndex) ?: return false
         val playing = current.queue.getOrNull(current.index) ?: return false
@@ -708,6 +710,8 @@ object Player {
     // MARK: In a room ("Ascolta insieme")
 
     @Volatile private var inRoom = false
+    @Volatile private var roomMayMix = false
+    private val localTransitions: Boolean get() = !inRoom || roomMayMix
 
     /** This player as a room moves it ([com.onda.seaglass.room.RoomBrain]). All on the main thread. */
     object RoomDeck : RoomOutput {
@@ -733,6 +737,7 @@ object Player {
             val before = _state.value
             val here = if (before.isLoading) loadingAt else engine.position
             val goesOn = before.current?.videoId == tracks[index].videoId && before.error == null &&
+                (!engine.fading || roomMayMix) &&
                 (before.isLoading || engine.current != null) && Math.abs(here - position) < 1.5
             // Entries of the same songs stay: what is playing, and the next one already opened.
             val queue = tracks.mapIndexed { at, track ->
@@ -814,8 +819,19 @@ object Player {
             transitionChosen()
         }
 
+        override fun roomHostPlayback(allowed: Boolean) {
+            if (roomMayMix == allowed) return
+            roomMayMix = allowed
+            if (!allowed) {
+                skipJob?.cancel()
+                skipJob = null
+            }
+            transitionChosen()
+        }
+
         override fun left() {
             inRoom = false
+            roomMayMix = false
             if (elsewhere != null) {
                 // What was only shown isn't playing here.
                 elsewhere = null
