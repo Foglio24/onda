@@ -1,0 +1,58 @@
+name: Apple room host probe
+
+on:
+  push:
+    branches: [probe/apple-room-host]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-room-host-probe
+  cancel-in-progress: true
+
+jobs:
+  room:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - uses: ./.github/actions/karaoke-model
+      - uses: ./.github/actions/beat-model
+
+      - name: Build and ad-hoc sign Mac Catalyst
+        run: |
+          xcodebuild -version
+          mkdir -p Support
+          xcodegen generate
+          /usr/libexec/PlistBuddy -c "Set :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes true" Support/Info.plist
+          xcodebuild -project Seaglass.xcodeproj -scheme Seaglass -configuration Release \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' -derivedDataPath build-mac \
+            -skipPackagePluginValidation -skipMacroValidation -quiet ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          bash Tools/MacSigning/codesign.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app
+
+      - name: Check both room-host engines using generated audio
+        timeout-minutes: 12
+        run: |
+          mkdir -p apple-room-proof
+          bash Tools/RoomScene/run.sh build-mac/Build/Products/Release-maccatalyst/Seaglass.app \
+            2>&1 | tee apple-room-proof/room.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Apple-room-host-proof
+          path: apple-room-proof
+          retention-days: 7
+          if-no-files-found: warn
