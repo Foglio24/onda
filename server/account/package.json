@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "migrate:local": "wrangler d1 migrations apply DB --local",
-    "test": "node test/all.mjs"
+    "test": "node test/all.mjs",
+    "test:live-youtube": "node test/live-youtube.mjs"
   },
   "devDependencies": {
     "wrangler": "4.151.3"

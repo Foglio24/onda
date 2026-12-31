@@ -148,6 +148,11 @@ Google account through the account page. Restrict the key to YouTube Data API v3
 Each search page consumes 100 units of the Google project's daily quota. The IFrame Player
 can also open a supported YouTube video link without using catalogue search.
 
+To check the real catalogue without deploying, run the **Account service** workflow for the
+candidate branch with `live_youtube=true` and `deploy=false`. The check needs the
+`YOUTUBE_DATA_API_KEY` secret. It makes one authenticated search from an isolated local
+Worker and checks the metadata response. It loads no YouTube player or media.
+
 ### Premium for life
 
 An account can have Premium without Patreon (the creator's): set `premium_lifetime` in the

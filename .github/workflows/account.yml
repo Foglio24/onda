@@ -21,6 +21,10 @@ on:
         description: "Deploy to Cloudflare (from main only)"
         type: boolean
         default: true
+      live_youtube:
+        description: "Check live YouTube Data API catalogue metadata"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,6 +55,12 @@ jobs:
           for file in src/*.mjs scripts/*.mjs test/*.mjs public/*.js; do node --check "$file"; done
       - name: Sign-up, sign-in, sync, Patreon, YouTube and deletion, on a local copy of the service
         run: npm test
+      - name: Search the live YouTube catalogue from a local Worker
+        if: inputs.live_youtube
+        env:
+          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+          YOUTUBE_OAUTH_CONFIGURED: ${{ secrets.GOOGLE_CLIENT_ID != '' && secrets.GOOGLE_CLIENT_SECRET != '' }}
+        run: npm run test:live-youtube
 
   deploy:
     needs: test
