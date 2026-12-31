@@ -1,0 +1,73 @@
+name: Android AutoMix device probe
+
+on:
+  push:
+    branches: [probe/android-automix-device]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install audio fixture tools and Android 17 SDK
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+
+      - name: Download verified scrcpy
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/scrcpy.tar.gz" https://github.com/Genymobile/scrcpy/releases/download/v5.2/scrcpy-linux-x86_64-v5.2.tar.gz
+          echo "b5a13b73dd82d39dd2816b68e28c2f1ef8944d116b29b21b7f0ffd4cda174a9d  $RUNNER_TEMP/scrcpy.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/scrcpy.tar.gz" -C "$RUNNER_TEMP"
+          echo "SCRCPY=$RUNNER_TEMP/scrcpy-linux-x86_64-v5.2/scrcpy" >> "$GITHUB_ENV"
+          echo "ADB=$ANDROID_HOME/platform-tools/adb" >> "$GITHUB_ENV"
+
+      - name: Build the diagnostic APK with generated audio
+        working-directory: android
+        run: |
+          python3 Tools/make_screenshot_audio.py app/src/screenshot/assets/ci-audio.webm
+          python3 Tools/make_screenshot_audio.py app/src/screenshot/assets/ci-audio-next.webm --bpm 132 --marker 2900
+          ./gradlew assembleScreenshot --max-workers=2
+          cp app/build/outputs/apk/screenshot/app-x86_64-screenshot.apk emulator.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Reproduce with an interrupted audio cache
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          script: bash android/Tools/automix-device-probe.sh android/emulator.apk automix-device poisoned
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AutoMix-device-diagnostic
+          path: automix-device/
+          retention-days: 7
+          if-no-files-found: warn
