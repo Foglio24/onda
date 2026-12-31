@@ -8,24 +8,41 @@ import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.MixFeatures
+import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.data.SongEnd
 import com.onda.seaglass.data.Streams
 import com.onda.seaglass.playback.audioDataSourceFactory
 import com.onda.seaglass.playback.streamUri
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.EOFException
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+
+private const val WINDOW = 60.0
+private const val MIN_LENGTH = 30.0
+private const val LENGTH_LIMIT = 15 * 60.0
+/** The container's duration and decoded timestamps can differ a little at codec boundaries. */
+private const val WINDOW_TOLERANCE = 1.0
+
+/** Whether the decoder delivered the requested time range as well as enough samples within it. */
+internal fun coversAudioWindow(
+    from: Double, seconds: Double, first: Double, end: Double, sampledSeconds: Double,
+): Boolean = (first - from) in -WINDOW_TOLERANCE..WINDOW_TOLERANCE &&
+    end >= from + seconds - WINDOW_TOLERANCE && sampledSeconds >= seconds - WINDOW_TOLERANCE
 
 /** A song's two ends as AutoMix needs them: its first and last minute. */
 data class SongAnalysis(val videoId: String, val duration: Double, val head: WindowAnalysis, val tail: WindowAnalysis) {
@@ -48,7 +65,14 @@ data class SongAnalysis(val videoId: String, val duration: Double, val head: Win
             SongAnalysis(
                 json.getString("videoId"), json.getDouble("duration"),
                 WindowAnalysis.fromJson(json.getJSONObject("head")), WindowAnalysis.fromJson(json.getJSONObject("tail")),
-            )
+            ).takeIf { analysis ->
+                val length = analysis.duration
+                if (length !in MIN_LENGTH..LENGTH_LIMIT) return@takeIf false
+                val seconds = minOf(WINDOW, length)
+                fun covers(window: WindowAnalysis, from: Double) =
+                    coversAudioWindow(from, seconds, window.start, window.end, window.end - window.start)
+                covers(analysis.head, 0.0) && covers(analysis.tail, length - seconds)
+            }
         }.getOrNull()
     }
 }
@@ -61,12 +85,11 @@ data class SongAnalysis(val videoId: String, val duration: Double, val head: Win
  */
 @OptIn(UnstableApi::class)
 object AutoMixLibrary {
-    private const val WINDOW = 60.0
     private const val TAG = "AutoMix"
     /** How many songs' analyses stay, a few kilobytes each. */
     private const val KEPT = 5_000
-    /** Hour-long mixes aren't analysed. */
-    private const val LENGTH_LIMIT = 15 * 60.0
+    /** Legacy .audio files could have been kept after a premature end of the stream. */
+    private const val AUDIO_CACHE_VERSION = 2
 
     private lateinit var folder: File
     private val memory = ConcurrentHashMap<String, SongAnalysis>()
@@ -95,9 +118,23 @@ object AutoMixLibrary {
         val lock = locks.getOrPut(videoId) { Mutex() }
         return lock.withLock {
             known(videoId) ?: withContext(Dispatchers.IO) {
-                runCatching { analyze(videoId, audio(videoId)) }
-                    .onFailure { Log.w(TAG, "Analysis of $videoId failed", it) }
-                    .getOrNull()
+                try {
+                    val file = audio(videoId)
+                    try {
+                        analyze(videoId, file)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        // This copy could be unreadable even if the transfer had the expected length.
+                        file.delete()
+                        throw failure
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    Log.w(TAG, "Analysis of $videoId failed", failure)
+                    null
+                }
             }?.also { keep(it) }
         }
     }
@@ -143,16 +180,28 @@ object AutoMixLibrary {
     suspend fun render(plan: TransitionPlan, outgoingId: String, incomingId: String, gainOf: (String) -> Float): MixInfo? {
         if (!isVideoId(outgoingId) || !isVideoId(incomingId)) return null
         return withContext(Dispatchers.IO) {
-            runCatching {
+            try {
+                val context = currentCoroutineContext()
                 val started = SystemClock.elapsedRealtime()
                 val outgoingFile = locks.getOrPut(outgoingId) { Mutex() }.withLock { audio(outgoingId) }
                 val incomingFile = locks.getOrPut(incomingId) { Mutex() }.withLock { audio(incomingId) }
-                // The volumes come with the songs' links: make sure both are known.
-                for (id in listOf(outgoingId, incomingId)) if (Streams.loudness(id) == null) runCatching { Streams.resolve(id) }
+                // When normalizing, the file and either player need the same gain at handovers.
+                if (Prefs.normalizeVolume.value) {
+                    for (id in setOf(outgoingId, incomingId)) {
+                        if (Streams.loudness(id) != null) continue
+                        try {
+                            Streams.resolve(id)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // The normal player uses the same gain fallback while loudness is unknown.
+                        }
+                    }
+                }
                 val from = maxOf(0.0, plan.outStart - MixRenderer.BEFORE)
-                val outgoing = PcmDecoder.stereo(outgoingFile, from, plan.outEnd - from + 0.2)
+                val outgoing = PcmDecoder.stereo(outgoingFile, from, plan.outEnd - from + 0.2, context::ensureActive)
                 val incomingSeconds = (plan.outEnd - plan.outStart + MixRenderer.AFTER) * plan.incomingRate + 0.5
-                val incoming = PcmDecoder.stereo(incomingFile, plan.inStart, incomingSeconds)
+                val incoming = PcmDecoder.stereo(incomingFile, plan.inStart, incomingSeconds, context::ensureActive)
                 val mix = withContext(Dispatchers.Default) {
                     MixRenderer.render(plan, outgoing, incoming, gainOf(outgoingId), gainOf(incomingId))
                 }
@@ -162,18 +211,25 @@ object AutoMixLibrary {
                 Log.i(TAG, "Mix $outgoingId → $incomingId rendered in ${SystemClock.elapsedRealtime() - started} ms: " +
                     "${"%.1f".format(info.length)} s, the next song at ${"%.2f".format(info.incomingAt)} s")
                 info
-            }.onFailure { Log.w(TAG, "Mix of $outgoingId → $incomingId failed", it) }.getOrNull()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                Log.w(TAG, "Mix of $outgoingId → $incomingId failed", failure)
+                null
+            }
         }
     }
 
     private suspend fun analyze(videoId: String, file: File): SongAnalysis? = coroutineScope {
-        val duration = durationOf(file) ?: return@coroutineScope null
-        if (duration > LENGTH_LIMIT || duration < 30) return@coroutineScope null
-        val head: Deferred<WindowAnalysis> = async(Dispatchers.Default) {
-            Analyzer.analyze(decode(file, 0.0, WINDOW), 0.0)
+        val duration = durationOf(file) ?: throw IOException("The audio has no duration")
+        // Hour-long mixes and very short tracks aren't analysed.
+        if (duration !in MIN_LENGTH..LENGTH_LIMIT) return@coroutineScope null
+        val seconds = minOf(WINDOW, duration)
+        val head = async(Dispatchers.Default) { Analyzer.analyze(decode(file, 0.0, seconds), 0.0) }
+        val tailStart = duration - seconds
+        val tail = if (tailStart == 0.0) head else async(Dispatchers.Default) {
+            Analyzer.analyze(decode(file, tailStart, seconds), tailStart)
         }
-        val tailStart = maxOf(0.0, duration - WINDOW)
-        val tail = async(Dispatchers.Default) { Analyzer.analyze(decode(file, tailStart, WINDOW), tailStart) }
         SongAnalysis(videoId, duration, head.await(), tail.await()).also {
             Log.i(TAG, "$videoId: ${"%.1f".format(it.head.tempo)}/${"%.1f".format(it.tail.tempo)} BPM, " +
                 "confidence ${"%.2f".format(it.head.confidence)}/${"%.2f".format(it.tail.confidence)}")
@@ -190,15 +246,16 @@ object AutoMixLibrary {
      * The song's audio, as the player plays it: kept for the newest few songs (the mix is made from
      * it), otherwise read again. Call with the song's lock held.
      */
-    private fun audio(videoId: String): File {
-        val file = File(folder, "$videoId.audio")
+    private suspend fun audio(videoId: String): File {
+        val file = File(folder, "$videoId-v$AUDIO_CACHE_VERSION.audio")
         if (file.length() > 0) {
             file.setLastModified(System.currentTimeMillis())
             return file
         }
-        val part = File(folder, "$videoId.part")
+        val part = File(folder, "$videoId-v$AUDIO_CACHE_VERSION.part")
         try {
             fetch(videoId, part)
+            currentCoroutineContext().ensureActive()
             if (!part.renameTo(file)) error("Couldn't keep the audio of $videoId")
         } finally {
             part.delete()
@@ -219,22 +276,8 @@ object AutoMixLibrary {
     private fun isVideoId(id: String) = id.length == 11 && id.all { it.isLetterOrDigit() && it.code < 128 || it == '-' || it == '_' }
 
     /** The whole file, through the player's data source (1 MB ranges, or the phone's copy). */
-    private fun fetch(videoId: String, file: File) {
-        val source = audioDataSourceFactory().createDataSource()
-        try {
-            source.open(DataSpec(streamUri(videoId)))
-            file.outputStream().use { out ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val read = source.read(buffer, 0, buffer.size)
-                    if (read == C.RESULT_END_OF_INPUT) break
-                    out.write(buffer, 0, read)
-                }
-            }
-        } finally {
-            source.close()
-        }
-    }
+    private suspend fun fetch(videoId: String, file: File) =
+        copyAudio(audioDataSourceFactory().createDataSource(), DataSpec(streamUri(videoId)), file)
 
     private fun durationOf(file: File): Double? {
         val extractor = MediaExtractor()
@@ -251,14 +294,23 @@ object AutoMixLibrary {
     }
 
     /** [seconds] of the file from [from], as mono samples at the analyser's rate. */
-    private fun decode(file: File, from: Double, seconds: Double): FloatArray {
+    private suspend fun decode(file: File, from: Double, seconds: Double): FloatArray {
+        val context = currentCoroutineContext()
         val out = Resampler(Analyzer.SAMPLE_RATE)
-        PcmDecoder.decode(file, from, seconds) { _, samples, offset, channels, rate ->
+        var first = Double.NaN
+        var end = Double.NaN
+        PcmDecoder.decode(file, from, seconds, context::ensureActive) { time, samples, offset, channels, rate ->
+            if (first.isNaN()) first = time
+            end = time + 1.0 / rate
             var sum = 0f
             for (c in 0 until channels) sum += samples[offset + c]
             out.add(sum / channels / 32768f, rate)
         }
-        return out.samples()
+        val samples = out.samples()
+        if (!coversAudioWindow(from, seconds, first, end, samples.size.toDouble() / Analyzer.SAMPLE_RATE)) {
+            throw EOFException("Audio did not cover the analysis window at $from s for $seconds s")
+        }
+        return samples
     }
 
     /** Keeps the analyses used last: many more than a playlist put in order has songs, or each visit would make them again. */
@@ -291,5 +343,33 @@ object AutoMixLibrary {
         }
 
         fun samples(): FloatArray = data.copyOf(size)
+    }
+}
+
+/** Writes an analysis copy to a temporary file. The caller promotes it only after this succeeds. */
+@OptIn(UnstableApi::class)
+internal suspend fun copyAudio(source: DataSource, spec: DataSpec, file: File) {
+    val context = currentCoroutineContext()
+    try {
+        context.ensureActive()
+        val expected = source.open(spec)
+        var copied = 0L
+        file.outputStream().use { out ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                context.ensureActive()
+                val read = source.read(buffer, 0, buffer.size)
+                if (read == C.RESULT_END_OF_INPUT) break
+                if (read <= 0) throw IOException("The audio transfer stopped making progress")
+                out.write(buffer, 0, read)
+                copied += read
+            }
+        }
+        context.ensureActive()
+        if (copied == 0L || expected != C.LENGTH_UNSET.toLong() && copied != expected) {
+            throw EOFException("Incomplete audio copy: read $copied bytes, expected $expected")
+        }
+    } finally {
+        source.close()
     }
 }

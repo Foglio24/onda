@@ -1,0 +1,135 @@
+package com.onda.seaglass
+
+import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.TransferListener
+import com.onda.seaglass.playback.automix.SongAnalysis
+import com.onda.seaglass.playback.automix.WindowAnalysis
+import com.onda.seaglass.playback.automix.copyAudio
+import com.onda.seaglass.playback.automix.coversAudioWindow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.EOFException
+
+/** Analysis copies must not survive truncated reads or be used with incomplete decode windows. */
+@UnstableApi
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class AutoMixAudioCheck {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private val spec = DataSpec(Uri.parse("seaglass://fixture0001"))
+    private val bytes = ByteArray(150_000) { (it % 251).toByte() }
+
+    private class ByteSource(
+        private val bytes: ByteArray,
+        private val reportedLength: Long,
+        private val onRead: () -> Unit = {},
+    ) : DataSource {
+        private var position = 0
+        var reads = 0
+            private set
+        var closed = false
+            private set
+
+        override fun addTransferListener(transferListener: TransferListener) = Unit
+        override fun open(dataSpec: DataSpec): Long = reportedLength
+        override fun getUri(): Uri? = null
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            reads++
+            onRead()
+            if (position == bytes.size) return C.RESULT_END_OF_INPUT
+            val count = minOf(length, bytes.size - position)
+            bytes.copyInto(buffer, offset, position, position + count)
+            position += count
+            return count
+        }
+
+        override fun close() {
+            closed = true
+        }
+    }
+
+    @Test
+    fun rejectsPrematureEofAndClosesTheStream() {
+        val source = ByteSource(bytes, bytes.size.toLong() + 1_000)
+        assertThrows(EOFException::class.java) {
+            runBlocking { copyAudio(source, spec, tmp.newFile()) }
+        }
+        assertTrue(source.closed)
+    }
+
+    @Test
+    fun acceptsCompleteReadsAndRejectsAnEmptyUnspecifiedLength() {
+        val unknownLength = C.LENGTH_UNSET.toLong()
+        for (length in listOf(bytes.size.toLong(), unknownLength)) {
+            val file = tmp.newFile()
+            val source = ByteSource(bytes, length)
+            runBlocking { copyAudio(source, spec, file) }
+            assertArrayEquals(bytes, file.readBytes())
+            assertTrue(source.closed)
+        }
+        val empty = ByteSource(ByteArray(0), unknownLength)
+        assertThrows(EOFException::class.java) {
+            runBlocking { copyAudio(empty, spec, tmp.newFile()) }
+        }
+        assertTrue(empty.closed)
+    }
+
+    @Test
+    fun cancelsBetweenReadsAndClosesTheStream() {
+        lateinit var source: ByteSource
+        runBlocking {
+            val copying = launch {
+                val job = coroutineContext.job
+                source = ByteSource(bytes, bytes.size.toLong(), onRead = { job.cancel() })
+                copyAudio(source, spec, tmp.newFile())
+            }
+            copying.join()
+            assertTrue(copying.isCancelled)
+        }
+        assertEquals(1, source.reads)
+        assertTrue(source.closed)
+    }
+
+    @Test
+    fun acceptsCodecPaddingButRejectsMissingSamplesOrTimestamps() {
+        assertTrue(coversAudioWindow(120.0, 60.0, 120.02, 179.94, 59.92))
+        assertFalse(coversAudioWindow(120.0, 60.0, 120.0, 149.0, 29.0))
+        assertFalse(coversAudioWindow(120.0, 60.0, 120.0, 180.0, 10.0))
+        assertFalse(coversAudioWindow(120.0, 60.0, 142.0, 180.0, 60.0))
+        assertFalse(coversAudioWindow(120.0, 60.0, Double.NaN, Double.NaN, 0.0))
+    }
+
+    @Test
+    fun keepsCompleteSavedAnalysesAndRejectsShortWindows() {
+        fun window(from: Double, end: Double) = WindowAnalysis(
+            start = from, end = end, tempo = 0.0, beats = emptyList(), downbeats = emptyList(),
+            confidence = 0.0, soundStart = from, soundEnd = end, energy = emptyList(),
+        )
+        val full = SongAnalysis("fixture0001", 180.0, window(0.0, 60.0), window(120.0, 180.0))
+        assertEquals(full, SongAnalysis.fromJson(full.toJson()))
+        assertNull(SongAnalysis.fromJson(full.copy(tail = window(120.0, 121.0)).toJson()))
+        assertNull(SongAnalysis.fromJson(full.copy(head = window(0.0, 20.0)).toJson()))
+        val short = SongAnalysis("fixture0002", 40.0, window(0.0, 40.0), window(0.0, 40.0))
+        assertEquals(short, SongAnalysis.fromJson(short.toJson()))
+    }
+}

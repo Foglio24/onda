@@ -21,8 +21,10 @@ internal object PcmDecoder {
      */
     fun decode(
         file: File, from: Double, seconds: Double,
+        checkActive: () -> Unit = {},
         sink: (time: Double, samples: ShortArray, offset: Int, channels: Int, rate: Int) -> Unit,
     ) {
+        checkActive()
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -47,6 +49,7 @@ internal object PcmDecoder {
             var inputDone = false
             var outputDone = false
             while (!outputDone) {
+                checkActive()
                 if (!inputDone) {
                     val index = codec.dequeueInputBuffer(10_000)
                     if (index >= 0) {
@@ -102,12 +105,12 @@ internal object PcmDecoder {
     }
 
     /** [seconds] of the file from [from], in stereo at the file's own rate (a mono song in both channels). */
-    fun stereo(file: File, from: Double, seconds: Double): Pcm {
+    fun stereo(file: File, from: Double, seconds: Double, checkActive: () -> Unit = {}): Pcm {
         var data = FloatArray(1 shl 18)
         var size = 0
         var first = Double.NaN
         var sampleRate = 0
-        decode(file, from, seconds) { time, samples, offset, channels, rate ->
+        decode(file, from, seconds, checkActive) { time, samples, offset, channels, rate ->
             if (first.isNaN()) first = time
             sampleRate = rate
             if (size + 2 > data.size) data = data.copyOf(data.size * 2)
