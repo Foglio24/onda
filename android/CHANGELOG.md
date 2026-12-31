@@ -1,5 +1,11 @@
 # Changelog (Android)
 
+## 0.22.1 (2026-12-31)
+
+### Changed
+- **Material You** follows Metrolist's layout, with floating Home and Library navigation, a separate Search button, compact library tiles, and controls and lyrics arranged around the cover's colors.
+- **Listen Together and recognition** use tonal surfaces, with separate host and join forms and a centered listening button. The room explains how the host's AutoMix and crossfade settings apply.
+
 ## 0.22.0 (2026-12-31)
 
 ### Changed
