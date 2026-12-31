@@ -1092,8 +1092,10 @@
 "Trascina un punto per modificare questo preset: le modifiche vengono salvate da sole." = "Bu ön ayarı değiştirmek için bir noktayı sürükle: değişiklikler kendiliğinden kaydedilir.";
 "Scorri a sinistra su un preset per rinominarlo o eliminarlo." = "Yeniden adlandırmak ya da silmek için bir ön ayarı sola kaydır.";
 "Il mio preset %lld" = "Ön ayarım %lld";
-"Nello stile Onda il colore è l'acquamarina." = "Dalga stilinde renk akuamarindir.";
-"Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine, forme arrotondate e un mini player che galleggia." = "Dalga, Klasik ile aynı düzene sahiptir ama kendine özgü bir görünümü vardır: denizin renkleri (akuamarin, mavi ve mor), sayfaların arkasında dalgalar, yuvarlak şekiller ve yüzen bir mini oynatıcı.";
+"Il colore di Material You è il verde eucalipto." = "Material You okaliptüs yeşilini kullanır.";
+"Material You" = "Material You";
+"Material You usa superfici tonali e forme morbide, con una tavolozza verde eucalipto." = "Material You, tonlu yüzeyler, yumuşak şekiller ve okaliptüs yeşili bir palet kullanır.";
+"Automatica segue la modalità chiara o scura del dispositivo." = "Otomatik mod cihazın açık veya koyu modunu izler.";
 "Aperitivo" = "Isınma";
 "Pista" = "Pist";
 "Modalità serata" = "Parti modu";

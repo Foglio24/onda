@@ -102,7 +102,7 @@ struct RootView: View {
         // The Spotify web player, unseen, while the sync reads the linked playlists (see `SpotifySync`).
         .background { SpotifySyncHost() }
         // Outermost, so the player and sheets presented above inherit it too.
-        .tint(accent.color)
+        .tint(style == .onda ? MaterialYou.primary : accent.color)
         .downloadErrorAlert(isActive: !router.showPlayer)
         // An update found meanwhile waits for the welcome screen to close.
         .appUpdatePresentation(isActive: !router.showPlayer && !router.showAccountWelcome)
@@ -413,10 +413,12 @@ private struct MacClassicSidebar: View {
         } label: {
             Text(title)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(on ? Color.black : ClassicPalette.primaryText)
+                .foregroundStyle(on ? (style == .onda ? MaterialYou.onSecondaryContainer : Color.black)
+                                    : ClassicPalette.primaryText)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(on ? ClassicPalette.accent : ClassicPalette.elevated, in: .capsule)
+                .background(on ? (style == .onda ? MaterialYou.secondaryContainer : ClassicPalette.accent)
+                               : ClassicPalette.elevated, in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -432,7 +434,7 @@ private struct MacClassicSidebar: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(ClassicPalette.panel, in: .rect(cornerRadius: style == .onda ? 12 : 8))
+            .background(ClassicPalette.panel, in: .rect(cornerRadius: style == .onda ? MaterialYou.large : 8))
 
             VStack(alignment: .leading, spacing: 0) {
                 Button { selection = .library } label: {
@@ -443,9 +445,14 @@ private struct MacClassicSidebar: View {
                             .font(.headline.weight(.bold))
                         Spacer(minLength: 0)
                     }
-                    .foregroundStyle(selection == .library ? ClassicPalette.primaryText : ClassicPalette.secondaryText)
+                    .foregroundStyle(selection == .library
+                                     ? (style == .onda ? MaterialYou.onSecondaryContainer : ClassicPalette.primaryText)
+                                     : ClassicPalette.secondaryText)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
+                    .background(style == .onda && selection == .library ? MaterialYou.secondaryContainer : Color.clear,
+                                in: .rect(cornerRadius: MaterialYou.medium))
+                    .padding(.horizontal, style == .onda ? 8 : 0)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -497,7 +504,7 @@ private struct MacClassicSidebar: View {
                 .scrollIndicators(.never)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(ClassicPalette.panel, in: .rect(cornerRadius: style == .onda ? 12 : 8))
+            .background(ClassicPalette.panel, in: .rect(cornerRadius: style == .onda ? MaterialYou.large : 8))
         }
         .frame(width: width)
         .foregroundStyle(ClassicPalette.primaryText)
@@ -515,9 +522,12 @@ private struct MacClassicSidebar: View {
                     .font(.headline.weight(.bold))
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(on ? ClassicPalette.primaryText : ClassicPalette.secondaryText)
+            .foregroundStyle(on ? (style == .onda ? MaterialYou.onSecondaryContainer : ClassicPalette.primaryText)
+                                : ClassicPalette.secondaryText)
             .padding(.horizontal, 6)
             .padding(.vertical, 10)
+            .background(on && style == .onda ? MaterialYou.secondaryContainer : Color.clear,
+                        in: .rect(cornerRadius: MaterialYou.medium))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -537,10 +547,17 @@ private struct MacClassicSidebar: View {
     private func tile(_ symbol: String, colors: [Color]) -> some View {
         Image(systemName: symbol)
             .font(.title3.weight(.semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(style == .onda ? MaterialYou.onTertiaryContainer : Color.white)
             .frame(width: 48, height: 48)
-            .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: .rect(cornerRadius: 4))
+            .background {
+                if style == .onda {
+                    RoundedRectangle(cornerRadius: MaterialYou.small)
+                        .fill(MaterialYou.harmonized(MaterialYou.tertiaryContainer, with: colors[0]))
+                } else {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+            }
     }
 }
 
@@ -564,7 +581,8 @@ private struct MacClassicLibraryRow<Artwork: View>: View {
                         if let verbatim { Text(verbatim: verbatim) } else { Text(title) }
                     }
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(selected ? ClassicPalette.accent : ClassicPalette.primaryText)
+                    .foregroundStyle(selected ? (style == .onda ? MaterialYou.onSecondaryContainer : ClassicPalette.accent)
+                                              : ClassicPalette.primaryText)
                     .lineLimit(1)
                     Text(subtitle)
                         .font(.subheadline)
@@ -575,8 +593,13 @@ private struct MacClassicLibraryRow<Artwork: View>: View {
             }
             .padding(8)
             .background {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(ClassicPalette.primaryText.opacity(selected ? 0.1 : (hovering ? 0.06 : 0)))
+                if style == .onda {
+                    RoundedRectangle(cornerRadius: MaterialYou.medium)
+                        .fill(selected ? MaterialYou.secondaryContainer : (hovering ? MaterialYou.surfaceHigh : .clear))
+                } else {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(ClassicPalette.primaryText.opacity(selected ? 0.1 : (hovering ? 0.06 : 0)))
+                }
             }
             .contentShape(.rect)
         }

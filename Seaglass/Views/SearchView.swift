@@ -165,8 +165,7 @@ struct SearchView: View {
         .background(ClassicPalette.field, in: .rect(cornerRadius: 8))
     }
 
-    /// Onda's field: a pebble of its card colour in the page's own mode, the glass in aqua, ringed with
-    /// the wave's gradient while typing.
+    /// A filled search field with a focus outline.
     private var ondaSearchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
@@ -186,10 +185,10 @@ struct SearchView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background { OndaPebble(shape: Capsule()) }
+        .background(MaterialYou.surfaceHigh, in: .capsule)
         .overlay {
             Capsule()
-                .strokeBorder(OndaColors.linear, lineWidth: 1.5)
+                .strokeBorder(MaterialYou.primary, lineWidth: 1.5)
                 .opacity(classicSearchFocused ? 1 : 0)
         }
         .animation(.easeInOut(duration: 0.2), value: classicSearchFocused)
@@ -764,14 +763,7 @@ private struct BrowseTileView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if style == .onda {
-                // The genre's colour drawn into the sea: from it to a deeper mix with the wave's blue and
-                // violet, with a wave of light rising from the foot.
-                LinearGradient(colors: [tile.tint.mix(with: OndaColors.blue, by: 0.18),
-                                        tile.tint.mix(with: OndaColors.violet, by: 0.35).mix(with: OndaColors.ink, by: 0.25)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                OndaWave(depth: 0.42, swell: 0.16, phase: tile.query.count.isMultiple(of: 2) ? 0.2 : 0.65)
-                    .fill(.white.opacity(0.13))
-                    .rotationEffect(.degrees(180))
+                MaterialYou.harmonized(MaterialYou.tertiaryContainer, with: tile.tint)
             } else if style.isFlat {
                 tile.tint
             } else {
@@ -781,14 +773,14 @@ private struct BrowseTileView: View {
             }
             Image(systemName: tile.symbol)
                 .font(.system(size: 46, weight: .bold))
-                .foregroundStyle(.white.opacity(0.85))
-                .rotationEffect(.degrees(25))
-                .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+                .foregroundStyle(style == .onda ? MaterialYou.onTertiaryContainer : Color.white.opacity(0.85))
+                .rotationEffect(.degrees(style == .onda ? 0 : 25))
+                .shadow(color: .black.opacity(style == .onda ? 0 : 0.25), radius: 6, y: 2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .offset(x: 10, y: 6)
             Text(tile.title)
                 .font(.headline.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(style == .onda ? MaterialYou.onTertiaryContainer : Color.white)
                 .lineLimit(2)
                 .padding(12)
         }

@@ -189,7 +189,7 @@ struct ArtistView: View {
             }
         }
         .tracksPageScroll(scroll)
-        .tint(style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color)
+        .tint(style == .onda ? MaterialYou.primary : (style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color))
         .background { CoverPageBackdrop(url: page?.artworkURL, scroll: scroll, tone: $tone) }
         .modifier(CoverPageTitle(title: page?.name ?? name, scroll: scroll))
         .task { await load() }
@@ -370,7 +370,7 @@ struct AlbumView: View {
             }
         }
         .tracksPageScroll(scroll)
-        .tint(style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color)
+        .tint(style == .onda ? MaterialYou.primary : (style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color))
         .background { CoverPageBackdrop(url: page?.artworkURL, scroll: scroll, tone: $tone) }
         .modifier(CoverPageTitle(title: page?.title ?? "", scroll: scroll))
         .toolbar {
@@ -552,7 +552,7 @@ struct RemotePlaylistView: View {
             }
         }
         .tracksPageScroll(scroll)
-        .tint(style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color)
+        .tint(style == .onda ? MaterialYou.primary : (style == .seaglass ? tone?.accent(scheme) ?? accent.color : accent.color))
         .background { CoverPageBackdrop(url: tracks?.first?.coverURL, scroll: scroll, tone: $tone) }
         .modifier(CoverPageTitle(title: loadedTitle ?? title, scroll: scroll))
         .task {

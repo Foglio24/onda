@@ -38,8 +38,6 @@ struct QueueView: View {
             if classic && !macSidePanel {
                 classicNowPlayingRow
             }
-            // Onda puts AutoMix back in the flat queue, in its own gradient (Classico has none, as the
-            // common streaming apps' queue).
             if style == .onda {
                 ondaAutoMixCard
             }
@@ -143,7 +141,6 @@ struct QueueView: View {
     }
 
     private var classicSectionHeader: some View {
-        // Onda's title is heavier, with its little wave under it (as its pages' sections).
         VStack(alignment: .leading, spacing: 3) {
             Label {
                 Text(player.shuffleEnabled ? "Riproduzione casuale da:" : "Prossimi brani")
@@ -152,7 +149,6 @@ struct QueueView: View {
             }
             .font(style == .onda ? .headline.weight(.heavy) : .subheadline.weight(.semibold))
             .foregroundStyle(style == .onda ? ClassicPalette.primaryText : ClassicPalette.secondaryText)
-            if style == .onda { OndaTitleWave(width: 26) }
         }
             .frame(maxWidth: .infinity, alignment: .leading)
             .listRowBackground(Color.clear)
@@ -219,8 +215,7 @@ struct QueueView: View {
         .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
     }
 
-    /// Onda's AutoMix card: the switch and what the next mix will do, on a very round card a step lighter
-    /// than the page, in a thin border of AutoMix's gradient (faint while AutoMix is off).
+    /// Tonal AutoMix card with the current transition details.
     private var ondaAutoMixCard: some View {
         let on = autoMix.wrappedValue
         return VStack(alignment: .leading, spacing: 6) {
@@ -246,12 +241,8 @@ struct QueueView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .background(ClassicPalette.surface.opacity(0.86), in: .rect(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(AutoMixGradient.linear, lineWidth: 1.5)
-                .opacity(on ? 1 : 0.35)
-        }
+        .background(on ? MaterialYou.secondaryContainer : MaterialYou.surfaceHigh,
+                    in: .rect(cornerRadius: MaterialYou.large))
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))

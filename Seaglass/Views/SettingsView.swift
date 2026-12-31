@@ -109,7 +109,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Impostazioni")
-            .toolbarBackground(interfaceStyle == .classic ? ClassicPalette.background : Color.clear, for: .navigationBar)
+            .toolbarBackground(interfaceStyle.isFlat ? ClassicPalette.background : Color.clear, for: .navigationBar)
             // Opened directly only by the CI screenshots (see `LaunchScene`).
             .navigationDestination(isPresented: $showEqualizer) { EqualizerView() }
             .navigationDestination(isPresented: $showAccount) { AccountSettingsView() }
@@ -292,14 +292,12 @@ struct SettingsRow: View {
     var body: some View {
         HStack(spacing: 12) {
             if interfaceStyle == .onda {
-                // Onda: the symbol in white on a round drop of the row's colour, leaning to violet.
                 Image(systemName: symbol)
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(LinearGradient(colors: [tint, tint.mix(with: OndaColors.violet, by: 0.35)],
-                                               startPoint: .topLeading, endPoint: .bottomTrailing),
-                                in: .circle)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(MaterialYou.onSecondaryContainer)
+                    .frame(width: 32, height: 32)
+                    .background(MaterialYou.harmonized(MaterialYou.secondaryContainer, with: tint),
+                                in: .rect(cornerRadius: MaterialYou.small))
             } else {
                 Image(systemName: symbol)
                     .font(.callout.weight(.semibold))
@@ -356,7 +354,7 @@ private struct SettingsPageChrome: ViewModifier {
                     BrowseBackground()
                 }
             }
-            .toolbarBackground(interfaceStyle == .classic ? ClassicPalette.background : Color.clear, for: .navigationBar)
+            .toolbarBackground(interfaceStyle.isFlat ? ClassicPalette.background : Color.clear, for: .navigationBar)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -1148,6 +1146,7 @@ private struct AppearanceSettingsView: View {
                     Text("Ingrandisce o riduce testi e pulsanti, come su Spotify. Anche con ⌘+, ⌘− e ⌘0.")
                 }
             }
+            .classicSettingsSection(style == .onda)
             Section {
                 Picker(selection: $style) {
                     ForEach(InterfaceStyle.allCases) { choice in
@@ -1163,9 +1162,10 @@ private struct AppearanceSettingsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Classico è piatto, in verde, come le app di streaming più diffuse: sull'iPhone con Home, Cerca e La tua libreria e il mini player; sul Mac con la barra laterale e il player in basso.")
-                    Text("Onda ha la stessa disposizione di Classico, con un aspetto tutto suo: i colori del mare (acquamarina, blu e viola), onde dietro le pagine, forme arrotondate e un mini player che galleggia.")
+                    Text("Material You usa superfici tonali e forme morbide, con una tavolozza verde eucalipto.")
                 }
             }
+            .classicSettingsSection(style == .onda)
             Section {
                 Picker(selection: $mode) {
                     ForEach(AppearanceMode.allCases) { choice in
@@ -1178,8 +1178,13 @@ private struct AppearanceSettingsView: View {
             } header: {
                 Text("Modalità")
             } footer: {
-                Text("Automatica segue il dispositivo, chiara o scura. Il player resta scuro, sui colori della copertina.")
+                if style == .onda {
+                    Text("Automatica segue la modalità chiara o scura del dispositivo.")
+                } else {
+                    Text("Automatica segue il dispositivo, chiara o scura. Il player resta scuro, sui colori della copertina.")
+                }
             }
+            .classicSettingsSection(style == .onda)
             Section {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 6), spacing: 12) {
                     ForEach(AccentChoice.allCases) { choice in
@@ -1208,8 +1213,9 @@ private struct AppearanceSettingsView: View {
                 Text("Colore del tema")
             } footer: {
                 if style == .classic { Text("Nello stile Classico il colore è il verde.") }
-                if style == .onda { Text("Nello stile Onda il colore è l'acquamarina.") }
+                if style == .onda { Text("Il colore di Material You è il verde eucalipto.") }
             }
+            .classicSettingsSection(style == .onda)
             .disabled(style.isFlat)
 
             Section {
@@ -1222,6 +1228,7 @@ private struct AppearanceSettingsView: View {
             } footer: {
                 Text("La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace.")
             }
+            .classicSettingsSection(style == .onda)
         }
         .settingsPage("Aspetto")
         .onChange(of: dynamicColors) { _, _ in player.applyThemePreference() }

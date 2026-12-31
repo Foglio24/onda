@@ -14,7 +14,7 @@ struct ArtworkView: View {
 
     var body: some View {
         Rectangle()
-            .fill(.quaternary)
+            .fill(style == .onda ? AnyShapeStyle(MaterialYou.surfaceHigh) : AnyShapeStyle(.quaternary))
             .overlay { image }
             .aspectRatio(1, contentMode: .fit)
             .frame(width: size, height: size)
@@ -53,7 +53,9 @@ struct PlaylistArtwork: View {
 
     var body: some View {
         Rectangle()
-            .fill(LinearGradient(colors: [.purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .fill(style == .onda
+                  ? AnyShapeStyle(MaterialYou.tertiaryContainer)
+                  : AnyShapeStyle(LinearGradient(colors: [.purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing)))
             .overlay {
                 if let custom = playlist.customCoverURL {
                     CachedImage(urls: [custom], pixels: Int((size ?? 300) * 3), unavailable: { failed in
@@ -86,7 +88,7 @@ struct PlaylistArtwork: View {
         } else {
             Image(systemName: "music.note.list")
                 .font(.system(size: (size ?? 160) * 0.32, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.9))
+                .foregroundStyle(style == .onda ? MaterialYou.onTertiaryContainer : Color.white.opacity(0.9))
         }
     }
 }
@@ -98,9 +100,7 @@ struct AmbientBackground: View {
 
     var body: some View {
         if style.isFlat {
-            // Without the cover's colour, as the common streaming apps' pages: a wash of it showed as a
-            // band under the pinned header, in the light mode above all. Classico's page is plain;
-            // Onda's has its waves, which stay the same whatever plays. On a Mac, the page's panel.
+            // Use the page surface on mobile and the panel surface on the Mac.
             FlatBackground(mac: ProcessInfo.processInfo.isMacCatalystApp)
         } else {
             seaglass
@@ -425,11 +425,9 @@ struct PlayShuffleButtons: View {
             Button(action: shuffle) {
                 Image(systemName: "shuffle")
                     .font(.title2.weight(.semibold))
-                    .foregroundStyle(isShuffled ? (style == .onda ? Color.white : ClassicPalette.accent) : ClassicPalette.secondaryText)
+                    .foregroundStyle(isShuffled ? (style == .onda ? MaterialYou.onSecondaryContainer : ClassicPalette.accent) : ClassicPalette.secondaryText)
                     .frame(width: 44, height: 44)
-                    // On: Onda's disc of the wave's colours, or Classico's green with a dot under it,
-                    // as in their players.
-                    .background { if isShuffled, style == .onda { Circle().fill(OndaColors.diagonal) } }
+                    .background(isShuffled && style == .onda ? MaterialYou.secondaryContainer : Color.clear, in: .capsule)
                     .overlay(alignment: .bottom) {
                         if isShuffled, style == .classic {
                             Circle().fill(ClassicPalette.accent).frame(width: 5, height: 5)
@@ -442,7 +440,6 @@ struct PlayShuffleButtons: View {
             .accessibilityAddTraits(isShuffled ? .isSelected : [])
             Button(action: play) {
                 if style == .onda {
-                    // Onda: white on the wave's gradient, as its player's play button.
                     OndaPlayDisc(size: 56)
                 } else {
                     Image(systemName: showsPause ? "pause.fill" : "play.fill")

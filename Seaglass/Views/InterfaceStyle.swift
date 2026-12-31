@@ -1,13 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// How the whole app looks, chosen in Settings › Aspetto. Seaglass: Liquid Glass, the theme's colour and
-/// the cover's colours behind every page. Classico: black and flat, in green, laid out as the most common
-/// streaming apps are (on the phone: Home, Cerca and La tua libreria along the bottom with the mini player
-/// above them; on the Mac: the same look for the sidebar and the player bar). Onda: the sea at night (or
-/// a pearl white by day), waves of aqua, blue and violet at the top of its pages, rounded type and very
-/// round shapes, the tabs and the mini player floating as pebbles, a Home of its own and a player whose
-/// line waves while it plays. The same app, features and pages in all three; only how they look changes.
+/// The whole app's appearance, chosen in Settings. Each style shares the same features and pages.
 enum InterfaceStyle: String, CaseIterable, Identifiable {
     case seaglass, classic, onda
 
@@ -17,12 +11,11 @@ enum InterfaceStyle: String, CaseIterable, Identifiable {
         switch self {
         case .seaglass: return String(localized: "Seaglass")
         case .classic: return String(localized: "Classico")
-        case .onda: return String(localized: "Onda")
+        case .onda: return String(localized: "Material You")
         }
     }
 
-    /// Classico and Onda share the flat layout (the profile menu, the pills, the Mac's three panels); Onda
-    /// draws it in its own way (see `OndaStyle.swift`).
+    /// Classico and Material You share the flat layout.
     var isFlat: Bool { self != .seaglass }
 
     /// A cover's corner radius: as asked in Seaglass's style; nearly square (8 points at most) in the
@@ -32,7 +25,7 @@ enum InterfaceStyle: String, CaseIterable, Identifiable {
         switch self {
         case .seaglass: return radius
         case .classic: return min(radius, 8)
-        case .onda: return min(max(radius * 1.4, 14), 22)
+        case .onda: return min(max(radius, MaterialYou.small), MaterialYou.large)
         }
     }
 
@@ -49,7 +42,7 @@ enum InterfaceStyle: String, CaseIterable, Identifiable {
     /// A corner of the flat layout's own views: as Classico draws it, more than twice as round in Onda
     /// (12 points at least).
     func flatRadius(_ classic: CGFloat) -> CGFloat {
-        self == .onda ? max(classic * 2.5, 12) : classic
+        self == .onda ? max(classic + 6, MaterialYou.small) : classic
     }
 
     /// The style chosen, read where no view's environment is at hand (a colour worked out in a model).
@@ -116,28 +109,22 @@ struct FlatPalette {
         separator: adaptive(dark: UIColor(white: 1, alpha: 0.12), light: UIColor(white: 0, alpha: 0.10)),
         accent: Color(red: 0.114, green: 0.725, blue: 0.329))
 
-    /// Onda: the deep blue of the sea at night (in the light, a pearl white with the same blue in it),
-    /// cards a step lighter (or white), a blue-grey for the secondary text, and aqua, the first colour
-    /// of its wave (deeper in the light, so it reads on white).
+    /// Material You: a common surface hierarchy with roles for selection, outlines and text.
     static let onda = FlatPalette(
-        background: adaptive(dark: rgb(0.024, 0.043, 0.094), light: rgb(0.953, 0.969, 0.984)),
-        surface: adaptive(dark: rgb(0.071, 0.110, 0.204), light: .white),
-        elevated: adaptive(dark: rgb(0.098, 0.141, 0.247), light: rgb(0.902, 0.929, 0.965)),
-        pill: adaptive(dark: rgb(0.122, 0.169, 0.286), light: rgb(0.886, 0.914, 0.953)),
-        primaryText: adaptive(dark: .white, light: rgb(0.039, 0.063, 0.133)),
-        uiPrimaryText: UIColor { $0.userInterfaceStyle == .dark ? .white : UIColor(red: 0.039, green: 0.063, blue: 0.133, alpha: 1) },
-        secondaryText: adaptive(dark: rgb(0.604, 0.651, 0.753), light: rgb(0.357, 0.404, 0.502)),
-        window: adaptive(dark: rgb(0.016, 0.027, 0.063), light: rgb(0.890, 0.918, 0.949)),
-        panel: adaptive(dark: rgb(0.039, 0.063, 0.129), light: .white),
-        field: adaptive(dark: rgb(0.925, 0.945, 0.973), light: rgb(0.902, 0.929, 0.965)),
-        separator: adaptive(dark: UIColor(white: 1, alpha: 0.08), light: UIColor(red: 0.039, green: 0.063, blue: 0.133, alpha: 0.08)),
-        accent: adaptive(dark: rgb(0.180, 0.902, 0.839), light: rgb(0.0, 0.659, 0.627)))
+        background: MaterialYou.surface,
+        surface: MaterialYou.surfaceLow,
+        elevated: MaterialYou.surfaceHigh,
+        pill: MaterialYou.surfaceContainer,
+        primaryText: MaterialYou.onSurface,
+        uiPrimaryText: MaterialYou.uiOnSurface,
+        secondaryText: MaterialYou.onSurfaceVariant,
+        window: MaterialYou.window,
+        panel: MaterialYou.surfaceContainer,
+        field: MaterialYou.surfaceHigh,
+        separator: MaterialYou.outlineVariant,
+        accent: MaterialYou.primary)
 
     private static func gray(_ white: CGFloat) -> UIColor { UIColor(white: white, alpha: 1) }
-
-    private static func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> UIColor {
-        UIColor(red: red, green: green, blue: blue, alpha: 1)
-    }
 
     private static func adaptive(dark: UIColor, light: UIColor) -> Color {
         Color(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
@@ -154,7 +141,7 @@ enum ClassicPalette {
     static var surface: Color { active.surface }
     static var elevated: Color { active.elevated }
     static var pill: Color { active.pill }
-    /// The text on the pages: white in the dark, black (Onda: a blue so deep it reads as black) in the light.
+    /// The foreground used on the current style’s page surface.
     static var primaryText: Color { active.primaryText }
     /// The same for UIKit's views (the output button).
     static var uiPrimaryText: UIColor { active.uiPrimaryText }
@@ -168,14 +155,17 @@ enum ClassicPalette {
     static var field: Color { active.field }
     /// Lines between rows.
     static var separator: Color { active.separator }
-    /// Classico's green, or Onda's aqua: the theme's colour is fixed in both.
+    /// The current flat style’s accent.
     static var accent: Color { active.accent }
 }
 
-/// AutoMix's own colours in Onda, its wave's aqua to blue to violet: a mix running, the next song
-/// coming in.
+/// The mix indicator distinguishes the outgoing and incoming sides with two accent roles.
 enum AutoMixGradient {
-    static var colors: [Color] { OndaColors.wave }
+    static var colors: [Color] {
+        if InterfaceStyle.current == .onda { return [MaterialYou.primary, MaterialYou.tertiary] }
+        return [Color(red: 0.180, green: 0.902, blue: 0.839), Color(red: 0.310, green: 0.486, blue: 1.0),
+                Color(red: 0.639, green: 0.361, blue: 1.0)]
+    }
     static var linear: LinearGradient {
         LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
     }
@@ -185,13 +175,13 @@ enum AutoMixGradient {
 struct InterfaceStyleModifier: ViewModifier {
     @AppStorage(Preferences.interfaceStyle) private var style: InterfaceStyle = .seaglass
     @AppStorage(Preferences.appearanceMode) private var mode: AppearanceMode = .automatic
+    @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
 
     func body(content: Content) -> some View {
         content
             .environment(\.interfaceStyle, style)
-            // Onda's type is the rounded one, everywhere, as its shapes.
-            .fontDesign(style == .onda ? .rounded : nil)
             .preferredColorScheme(mode.colorScheme)
+            .tint(style == .onda ? MaterialYou.primary : accent.color)
     }
 }
 
@@ -349,16 +339,16 @@ struct ClassicMiniPlayer: View {
                     .lineLimit(1)
                 Text(player.errorMessage ?? player.current?.artist ?? "")
                     .font(.caption)
-                    .foregroundStyle(Color.white.opacity(0.72))
+                    .foregroundStyle(style == .onda ? MaterialYou.onSurfaceVariant : Color.white.opacity(0.72))
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            AirPlayButton(activeTint: ClassicPalette.accent)
+            AirPlayButton(activeTint: ClassicPalette.accent, tint: style == .onda ? MaterialYou.uiOnSurface : .white)
                 .frame(width: 34, height: 34)
             Button { player.togglePlayPause() } label: {
                 Group {
                     if player.isLoading {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(style == .onda ? MaterialYou.onPrimaryContainer : Color.white)
                     } else {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                             .font(.title3)
@@ -366,6 +356,9 @@ struct ClassicMiniPlayer: View {
                     }
                 }
                 .frame(width: 44, height: 44)
+                .foregroundStyle(style == .onda ? MaterialYou.onPrimaryContainer : Color.white)
+                .background(style == .onda ? MaterialYou.primaryContainer : Color.clear,
+                            in: .rect(cornerRadius: MaterialYou.medium))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -373,9 +366,10 @@ struct ClassicMiniPlayer: View {
         .padding(.leading, 8)
         .padding(.trailing, 6)
         .padding(.vertical, 8)
-        .foregroundStyle(.white)
-        .background(player.artworkColor.mix(with: .black, by: style == .onda ? 0.5 : 0.42),
-                    in: .rect(cornerRadius: style == .onda ? 14 : 12, style: .continuous))
+        .foregroundStyle(style == .onda ? MaterialYou.onSurface : Color.white)
+        .background(style == .onda ? MaterialYou.harmonized(MaterialYou.surfaceHigh, with: player.artworkColor)
+                                   : player.artworkColor.mix(with: .black, by: 0.42),
+                    in: .rect(cornerRadius: style == .onda ? MaterialYou.large : 12, style: .continuous))
         .overlay(alignment: .bottom) { ClassicMiniProgress().padding(.horizontal, 8) }
         .contentShape(.rect)
         .onTapGesture { onOpen() }
@@ -386,13 +380,14 @@ struct ClassicMiniPlayer: View {
 /// Where the song is, as a thin line along the mini player's bottom edge (its own view: it changes often).
 private struct ClassicMiniProgress: View {
     @EnvironmentObject private var progress: PlaybackProgress
+    @Environment(\.interfaceStyle) private var style
 
     var body: some View {
         GeometryReader { geometry in
             let share = progress.duration > 0 ? min(1, max(0, progress.currentTime / progress.duration)) : 0
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.25))
-                Capsule().fill(Color.white).frame(width: geometry.size.width * share)
+                Capsule().fill(style == .onda ? MaterialYou.outlineVariant : Color.white.opacity(0.25))
+                Capsule().fill(style == .onda ? MaterialYou.primary : Color.white).frame(width: geometry.size.width * share)
             }
             // Gliding between the player's four ticks a second, at the screen's rate.
             .animation(.linear(duration: 0.25), value: share)
@@ -410,12 +405,11 @@ struct ProfileButton: View {
     var body: some View {
         Button { router.showProfileMenu = true } label: {
             if style == .onda {
-                // Onda's avatar: the letter in white on the wave's gradient.
                 Text(Self.letter(for: account))
-                    .font(.system(size: 15, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
-                    .frame(width: 34, height: 34)
-                    .background(OndaColors.diagonal, in: .circle)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(MaterialYou.onTertiaryContainer)
+                    .frame(width: 36, height: 36)
+                    .background(MaterialYou.tertiaryContainer, in: .circle)
             } else {
                 Text(Self.letter(for: account))
                     .font(.system(size: 14, weight: .bold))
@@ -631,11 +625,11 @@ struct ClassicPill: View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(onda ? .bold : .semibold))
-                // Onda's aqua carries its deep blue, in both modes.
-                .foregroundStyle(selected ? (onda ? OndaColors.ink : Color.black) : ClassicPalette.primaryText)
+                .foregroundStyle(selected ? (onda ? MaterialYou.onSecondaryContainer : Color.black) : ClassicPalette.primaryText)
                 .padding(.horizontal, onda ? 16 : 14)
                 .padding(.vertical, onda ? 9 : 8)
-                .background(selected ? ClassicPalette.accent : (onda ? ClassicPalette.pill : Color.primary.opacity(0.12)), in: .capsule)
+                .background(selected ? (onda ? MaterialYou.secondaryContainer : ClassicPalette.accent)
+                                     : (onda ? MaterialYou.surfaceContainer : Color.primary.opacity(0.12)), in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -674,18 +668,9 @@ struct ClassicSectionHeader: View {
     var body: some View {
         let onda = style == .onda
         HStack(alignment: .firstTextBaseline) {
-            // Onda's titles are heavier, with a little wave of its colours under them.
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(onda ? .title2.weight(.heavy) : .title2.bold())
-                    .foregroundStyle(ClassicPalette.primaryText)
-                if onda {
-                    OndaSquiggle(amplitude: 2, wavelength: 8)
-                        .stroke(OndaColors.linear, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        .frame(width: 30, height: 6)
-                        .accessibilityHidden(true)
-                }
-            }
+            Text(title)
+                .font(onda ? .title2.weight(.semibold) : .title2.bold())
+                .foregroundStyle(ClassicPalette.primaryText)
             Spacer(minLength: 8)
             if let showAll {
                 Button(action: showAll) {

@@ -1,106 +1,68 @@
 import SwiftUI
 
-// The Onda style's own pieces: its colours, the waves behind its pages, its floating dock and mini
-// player, and the wavy line of the player. Onda keeps the flat layout's pages (the profile menu, the
-// settings behind it), drawn in its own way: ocean colours, rounded type, soft rounded shapes.
+// Material You: an accessible tonal palette shared by the third appearance on Apple platforms.
+// The stored style is still `onda` so existing selections stay in place.
 
-/// Onda's colours: aqua, blue and violet, the wave's gradient. Its aqua is the style's fixed colour,
-/// darker in the light mode so it reads on white.
-enum OndaColors {
-    static let aqua = Color(red: 0.180, green: 0.902, blue: 0.839)
-    static let blue = Color(red: 0.310, green: 0.486, blue: 1.0)
-    static let violet = Color(red: 0.639, green: 0.361, blue: 1.0)
-    /// The deep blue of the dark mode's page: the text on the aqua, and the play buttons on the wave.
-    static let ink = Color(red: 0.024, green: 0.043, blue: 0.094)
+enum MaterialYou {
+    static let surface = adaptive(light: 0xF5FBF6, dark: 0x101613)
+    static let surfaceLow = adaptive(light: 0xEFF5EF, dark: 0x171F1A)
+    static let surfaceContainer = adaptive(light: 0xE9F0EA, dark: 0x1C2720)
+    static let surfaceHigh = adaptive(light: 0xE2EBE4, dark: 0x253229)
+    static let surfaceHighest = adaptive(light: 0xDAE5DD, dark: 0x303E35)
+    static let window = adaptive(light: 0xE3ECE5, dark: 0x0C120E)
+    static let onSurface = adaptive(light: 0x171D1A, dark: 0xDFE8E0)
+    static let onSurfaceVariant = adaptive(light: 0x405148, dark: 0xBCCBC0)
+    static let outline = adaptive(light: 0x6C7D72, dark: 0x899C90)
+    static let outlineVariant = adaptive(light: 0xBDCDC1, dark: 0x43554A)
+    static let primary = adaptive(light: 0x396A58, dark: 0x9DD0BA)
+    static let onPrimary = adaptive(light: 0xFFFFFF, dark: 0x073829)
+    static let primaryContainer = adaptive(light: 0xBCEFD8, dark: 0x23513F)
+    static let onPrimaryContainer = adaptive(light: 0x0B372A, dark: 0xBCEFD8)
+    static let secondaryContainer = adaptive(light: 0xD2E8DA, dark: 0x364D42)
+    static let onSecondaryContainer = adaptive(light: 0x12251C, dark: 0xD2E8DA)
+    static let tertiary = adaptive(light: 0x485F78, dark: 0xAAC9E5)
+    static let tertiaryContainer = adaptive(light: 0xD2E4FF, dark: 0x304960)
+    static let onTertiaryContainer = adaptive(light: 0x142C44, dark: 0xD2E4FF)
+    static let uiOnSurface = adaptiveUIColor(light: 0x171D1A, dark: 0xDFE8E0)
 
-    static var wave: [Color] { [aqua, blue, violet] }
+    static let small: CGFloat = 12
+    static let medium: CGFloat = 16
+    static let large: CGFloat = 24
+    static let extraLarge: CGFloat = 28
 
-    static var linear: LinearGradient {
-        LinearGradient(colors: wave, startPoint: .leading, endPoint: .trailing)
+    /// A small amount of artwork colour on a tonal surface. Keeping the surface dominant protects
+    /// the primary and secondary text roles from unusually bright or dark pictures.
+    static func harmonized(_ surface: Color, with tint: Color) -> Color {
+        surface.mix(with: tint, by: 0.12)
     }
 
-    static var diagonal: LinearGradient {
-        LinearGradient(colors: wave, startPoint: .topLeading, endPoint: .bottomTrailing)
+    private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        Color(uiColor: adaptiveUIColor(light: light, dark: dark))
+    }
+
+    private static func adaptiveUIColor(light: UInt32, dark: UInt32) -> UIColor {
+        UIColor { traits in
+            let value = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255,
+                           blue: CGFloat(value & 255) / 255, alpha: 1)
+        }
     }
 }
 
-/// The background of the flat styles' pages: Classico's plain black (or white), or in Onda the deep
-/// ocean (or pearl) with its waves at the top.
+/// The flat layouts keep their own surface color on the phone and across the desktop panels.
 struct FlatBackground: View {
     @Environment(\.interfaceStyle) private var style
     var mac = false
 
     var body: some View {
-        if style == .onda {
-            OndaBackdrop(base: mac ? ClassicPalette.panel : ClassicPalette.background)
-        } else {
-            (mac ? ClassicPalette.panel : ClassicPalette.background).ignoresSafeArea()
-        }
+        let palette = style == .onda ? FlatPalette.onda : FlatPalette.classic
+        (mac ? palette.panel : palette.background).ignoresSafeArea()
     }
 }
 
-/// Onda's page: its colour with three waves of the aqua-blue-violet gradient falling from the top of the
-/// screen and fading out. Drawn once, still: nothing moves, so it costs nothing while it shows. With
-/// Reduce Transparency, the plain colour.
-///
-/// The waves keep the same size whatever the view they're behind, from the top of the screen: so the
-/// pinned header of a page, which draws them too, shows the very slice of them that the page shows
-/// there, without a band.
-struct OndaBackdrop: View {
-    let base: Color
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    /// How far down the screen the waves reach.
-    static let height: CGFloat = 420
-
-    var body: some View {
-        let strength = scheme == .dark ? 1.0 : 0.8
-        base
-            .overlay(alignment: .top) {
-                if !reduceTransparency {
-                    ZStack(alignment: .top) {
-                        OndaWave(depth: 0.40, swell: 0.14, phase: 0.0).fill(OndaColors.diagonal).opacity(0.22 * strength)
-                        OndaWave(depth: 0.56, swell: 0.11, phase: 0.35).fill(OndaColors.diagonal).opacity(0.13 * strength)
-                        OndaWave(depth: 0.74, swell: 0.09, phase: 0.7).fill(OndaColors.diagonal).opacity(0.08 * strength)
-                    }
-                    .frame(height: Self.height)
-                    .mask(LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom))
-                }
-            }
-            .clipped()
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-    }
-}
-
-/// A wave hanging from the top edge: filled from the top down to a line that rises and falls once and
-/// a half across the width. `depth` is where the line runs (a share of the height), `swell` how far it
-/// rises and falls, `phase` where along its course it starts.
-struct OndaWave: Shape {
-    var depth: CGFloat
-    var swell: CGFloat
-    var phase: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        let steps = 48
-        for step in (0...steps).reversed() {
-            let share = CGFloat(step) / CGFloat(steps)
-            let angle = (share * 1.5 + phase) * 2 * .pi
-            let y = rect.height * (depth + swell * sin(angle))
-            path.addLine(to: CGPoint(x: rect.minX + rect.width * share, y: y))
-        }
-        path.closeSubpath()
-        return path
-    }
-}
-
-/// A line that waves while it plays and lies flat when it stops: the player's progress and the mark
-/// under the dock's chosen tab. `amplitude` is in points; the line keeps to its frame's middle.
-struct OndaSquiggle: Shape {
+/// A line that waves while it plays and lies flat when it stops: the player's progress for the part
+/// of a song already played. `amplitude` is in points; the line keeps to its frame's middle.
+struct MaterialPlaybackWave: Shape {
     var amplitude: CGFloat
     /// The length of one wave, in points.
     var wavelength: CGFloat = 12
@@ -128,8 +90,7 @@ struct OndaSquiggle: Shape {
 
 // MARK: The bottom bar
 
-/// Onda's bottom: the mini player floating as a pebble, and under it the tabs in a floating capsule,
-/// symbols only, a little wave under the chosen one.
+/// Tonal navigation with a rounded selected destination below the compact player.
 struct OndaBottomBar: View {
     @EnvironmentObject private var player: PlayerController
     @EnvironmentObject private var router: AppRouter
@@ -153,10 +114,10 @@ struct OndaBottomBar: View {
                 item(.search, title: "Cerca", symbol: "magnifyingglass", selected: "magnifyingglass")
                 item(.library, title: "La tua libreria", symbol: "square.grid.2x2", selected: "square.grid.2x2.fill")
             }
-            .frame(height: 60)
+            .frame(height: 62)
             .padding(.horizontal, 8)
-            .background { OndaPebble(shape: Capsule()) }
-            .padding(.horizontal, 44)
+            .background(MaterialYou.surfaceContainer, in: .rect(cornerRadius: MaterialYou.large))
+            .padding(.horizontal, 14)
         }
         .padding(.bottom, 6)
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: player.current == nil)
@@ -167,14 +128,17 @@ struct OndaBottomBar: View {
         return Button {
             selection = tab
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 Image(systemName: on ? selected : symbol)
-                    .font(.system(size: 22, weight: on ? .bold : .medium))
-                    .frame(height: 26)
-                    .foregroundStyle(on ? ClassicPalette.accent : ClassicPalette.secondaryText)
-                OndaSquiggle(amplitude: on ? 2 : 0, wavelength: 7)
-                    .stroke(on ? ClassicPalette.accent : .clear, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
-                    .frame(width: 24, height: 6)
+                    .font(.system(size: 19, weight: on ? .semibold : .medium))
+                    .foregroundStyle(on ? MaterialYou.onSecondaryContainer : MaterialYou.onSurfaceVariant)
+                    .frame(width: 56, height: 29)
+                    .background(on ? MaterialYou.secondaryContainer : Color.clear, in: .capsule)
+                Text(title)
+                    .font(.caption2.weight(on ? .semibold : .medium))
+                    .foregroundStyle(on ? MaterialYou.onSurface : MaterialYou.onSurfaceVariant)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(.rect)
@@ -186,34 +150,14 @@ struct OndaBottomBar: View {
     }
 }
 
-/// A floating surface of Onda: the page's card colour, a little see-through over a blur, with a soft
-/// shadow (no rim, no glass).
-struct OndaPebble<S: Shape>: View {
-    let shape: S
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        shape
-            .fill(.ultraThinMaterial)
-            .overlay { shape.fill(ClassicPalette.surface.opacity(scheme == .dark ? 0.9 : 0.86)) }
-            .shadow(color: .black.opacity(scheme == .dark ? 0.45 : 0.12), radius: 18, y: 8)
-    }
-}
-
-/// Onda's mini player: the round cover inside a ring that fills as the song goes on, the song and its
-/// artist, play and next.
+/// A compact player with a cover, two playback actions, and the song's progress along its edge.
 struct OndaMiniPlayer: View {
     @EnvironmentObject private var player: PlayerController
     let onOpen: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            ZStack {
-                OndaProgressRing()
-                ArtworkView(track: player.current, size: 40, cornerRadius: 20)
-                    .clipShape(.circle)
-            }
-            .frame(width: 48, height: 48)
+            ArtworkView(track: player.current, size: 44, cornerRadius: MaterialYou.small)
             VStack(alignment: .leading, spacing: 1) {
                 Text(player.current?.title ?? "")
                     .font(.subheadline.weight(.bold))
@@ -235,7 +179,9 @@ struct OndaMiniPlayer: View {
                             .contentTransition(.symbolEffect(.replace))
                     }
                 }
-                .frame(width: 42, height: 44)
+                .frame(width: 44, height: 44)
+                .foregroundStyle(MaterialYou.onPrimaryContainer)
+                .background(MaterialYou.primaryContainer, in: .rect(cornerRadius: MaterialYou.medium))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -250,72 +196,37 @@ struct OndaMiniPlayer: View {
             .accessibilityLabel(Text("Brano successivo"))
         }
         .foregroundStyle(ClassicPalette.primaryText)
-        .padding(.leading, 7)
-        .padding(.trailing, 8)
+        .padding(.horizontal, 9)
         .frame(height: 62)
-        .background { OndaPebble(shape: Capsule()) }
-        .contentShape(.capsule)
+        .background(MaterialYou.surfaceHigh, in: .rect(cornerRadius: MaterialYou.large))
+        .overlay(alignment: .bottom) {
+            MaterialMiniProgress().padding(.horizontal, MaterialYou.large).padding(.bottom, 3)
+        }
+        .contentShape(.rect(cornerRadius: MaterialYou.large))
         .onTapGesture { onOpen() }
     }
 }
 
-/// The ring around the mini player's cover (its own view: it changes four times a second).
-private struct OndaProgressRing: View {
+/// The progress bar is separate from the mini player's title and buttons, which stay still.
+private struct MaterialMiniProgress: View {
     @EnvironmentObject private var progress: PlaybackProgress
 
     var body: some View {
         let share = progress.duration > 0 ? min(1, max(0, progress.currentTime / progress.duration)) : 0
-        ZStack {
-            Circle().stroke(ClassicPalette.secondaryText.opacity(0.25), lineWidth: 3)
-            Circle()
-                .trim(from: 0, to: share)
-                .stroke(AngularGradient(colors: OndaColors.wave + [OndaColors.aqua], center: .center),
-                        style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.25), value: share)
-        }
-        .padding(1.5)
-    }
-}
-
-/// The waves at the foot of Onda's player: two in the cover's colour, one in the wave's gradient,
-/// rising from the bottom edge. Still, as the pages' waves.
-struct OndaPlayerWaves: View {
-    let tint: Color
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    var body: some View {
-        if !reduceTransparency {
-            ZStack(alignment: .bottom) {
-                OndaWave(depth: 0.45, swell: 0.12, phase: 0.1).fill(tint.opacity(0.22))
-                OndaWave(depth: 0.6, swell: 0.1, phase: 0.55).fill(OndaColors.diagonal).opacity(0.14)
-                OndaWave(depth: 0.75, swell: 0.08, phase: 0.85).fill(tint.opacity(0.18))
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(MaterialYou.outlineVariant)
+                Capsule().fill(MaterialYou.primary).frame(width: geometry.size.width * share)
             }
-            .rotationEffect(.degrees(180))
-            .frame(height: 240)
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+            .animation(.linear(duration: 0.25), value: share)
         }
+        .frame(height: 2)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
-// MARK: Titles, buttons and cards
-
-/// The little wave of Onda's colours under a title, as under the Home's sections.
-struct OndaTitleWave: View {
-    var width: CGFloat = 30
-
-    var body: some View {
-        OndaSquiggle(amplitude: 2, wavelength: 8)
-            .stroke(OndaColors.linear, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-            .frame(width: width, height: 6)
-            .accessibilityHidden(true)
-    }
-}
-
-/// A section title of a list (search results, recent searches, the queue): as the list draws it in
-/// Seaglass's style and in Classico, heavier and with Onda's little wave under it in Onda.
+/// The section heading for search, recent items and the queue.
 struct FlatListHeader: View {
     let title: LocalizedStringKey
     @Environment(\.interfaceStyle) private var style
@@ -327,14 +238,11 @@ struct FlatListHeader: View {
     var body: some View {
         switch style {
         case .onda:
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.title3.weight(.heavy))
-                    .foregroundStyle(ClassicPalette.primaryText)
-                    .textCase(nil)
-                OndaTitleWave(width: 26)
-            }
-            .padding(.top, 6)
+            Text(title)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(MaterialYou.onSurface)
+                .textCase(nil)
+                .padding(.top, 8)
         case .classic:
             // A row of the list (see `FlatSection`), so it carries the header's look itself.
             Text(title)
@@ -396,38 +304,22 @@ extension FlatSection where Footer == EmptyView {
     }
 }
 
-/// Onda's play button outside the player: a white symbol on the wave's gradient, glowing a little in its
-/// blue, as the player's own.
+/// A distinct primary control outside the player, with a matching text color in each mode.
 struct OndaPlayDisc: View {
     var symbol = "play.fill"
     var size: CGFloat = 56
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.38, weight: .bold))
-            .foregroundStyle(.white)
+            .font(.system(size: size * 0.38, weight: .semibold))
+            .foregroundStyle(MaterialYou.onPrimary)
             .frame(width: size, height: size)
-            .background {
-                Circle()
-                    .fill(OndaColors.diagonal)
-                    .shadow(color: OndaColors.blue.opacity(0.4), radius: size * 0.2, y: size * 0.08)
-            }
-            .contentShape(.circle)
+            .background(MaterialYou.primary, in: .rect(cornerRadius: size * 0.34))
+            .contentShape(.rect(cornerRadius: size * 0.34))
     }
 }
 
 extension InterfaceStyle {
-    /// The corner of a card on the player and its sheets (lyrics' preview, next songs, the artist):
-    /// Classico's 12, Onda's very round 26.
-    var cardRadius: CGFloat { self == .onda ? 26 : 12 }
-}
-
-// MARK: Helpers
-
-extension View {
-    /// A card of Onda's pages: the card colour with very round corners and no border.
-    func ondaCard(radius: CGFloat = 26, padding: CGFloat = 14) -> some View {
-        self.padding(padding)
-            .background(ClassicPalette.surface.opacity(0.86), in: .rect(cornerRadius: radius, style: .continuous))
-    }
+    /// The corner of a card on the player and its sheets (lyrics' preview, next songs, the artist).
+    var cardRadius: CGFloat { self == .onda ? MaterialYou.large : 12 }
 }

@@ -67,7 +67,7 @@ struct LibraryView: View {
 
     /// Favourites' heart: violet as the common streaming apps' in Classico, the violet of the wave in Onda.
     private var likedTint: Color {
-        style == .onda ? OndaColors.violet : Color(red: 0.45, green: 0.20, blue: 0.85)
+        style == .onda ? MaterialYou.tertiary : Color(red: 0.45, green: 0.20, blue: 0.85)
     }
 
     private var titleMode: ToolbarTitleDisplayMode {
@@ -1095,15 +1095,14 @@ struct TrackCollectionView: View {
         .premiumPaywall($paywall)
     }
 
-    /// Onda's head of the page: the collection's symbol on the wave's gradient, its name with the little
-    /// wave under it and how many songs it holds, and play and shuffle.
+    /// Collection title, track count and playback actions in Material You.
     private var ondaHeader: some View {
         HStack(spacing: 14) {
             Image(systemName: collection.symbol)
                 .font(.title2.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(MaterialYou.onPrimaryContainer)
                 .frame(width: 64, height: 64)
-                .background(OndaColors.diagonal, in: .rect(cornerRadius: 20, style: .continuous))
+                .background(MaterialYou.primaryContainer, in: .rect(cornerRadius: MaterialYou.large))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(collection.title)
@@ -1111,7 +1110,6 @@ struct TrackCollectionView: View {
                     .foregroundStyle(ClassicPalette.primaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                OndaTitleWave()
                 Text("\(tracks.count) brani")
                     .font(.subheadline)
                     .foregroundStyle(ClassicPalette.secondaryText)
