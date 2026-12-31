@@ -1,0 +1,68 @@
+name: Android Metrolist appearance preview
+
+on:
+  push:
+    branches: [probe/android-metrolist-preview]
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install fixture tools and compile SDK
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+
+      - name: Build the APK with synthetic audio and artwork
+        working-directory: android
+        run: |
+          assets=app/src/screenshot/assets
+          python3 Tools/make_screenshot_audio.py "$assets/ci-audio.webm"
+          python3 Tools/make_screenshot_audio.py "$assets/ci-audio-next.webm" --bpm 132 --marker 2900
+          ffmpeg -loglevel error -f lavfi -i 'color=c=0x284653:s=480x480' -vf 'drawbox=x=264:y=0:w=216:h=480:c=0xE2AF87:t=fill,drawbox=x=0:y=350:w=480:h=10:c=0xD6E6D0:t=fill,drawbox=x=65:y=76:w=160:h=160:c=0x77AD99:t=fill' -frames:v 1 -threads 1 -y "$assets/material-a.png"
+          ffmpeg -loglevel error -f lavfi -i 'color=c=0xB7827C:s=480x480' -vf 'drawbox=x=0:y=280:w=480:h=200:c=0x412C45:t=fill,drawbox=x=105:y=80:w=270:h=270:c=0xEBDCB2:t=24' -frames:v 1 -threads 1 -y "$assets/material-b.png"
+          ./gradlew assembleScreenshot --max-workers=2
+          cp app/build/outputs/apk/screenshot/app-x86_64-screenshot.apk emulator.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Capture the offline app in light and dark
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash android/Tools/metrolist-preview.sh android/emulator.apk android-metrolist
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Metrolist-Android
+          path: android-metrolist/
+          retention-days: 7
+          if-no-files-found: warn

@@ -415,6 +415,61 @@ private suspend fun handleLaunch(
         onTab(route)
         nav.navigate(route) { launchSingleTop = true }
     }
+    if (scene.startsWith("metrolist-preview-") && com.onda.seaglass.BuildConfig.SCREENSHOT_AUDIO) {
+        val page = scene.removePrefix("metrolist-preview-")
+        val tracks = listOf(
+            Track(ScreenshotAudio.firstMixId, "Luce sulle rive", listOf("Studio di prova"),
+                duration = ScreenshotAudio.duration, artworkUrl = "file:///android_asset/material-a.png"),
+            Track(ScreenshotAudio.nextMixId, "Orizzonte di vetro", listOf("Studio di prova"),
+                duration = ScreenshotAudio.duration, artworkUrl = "file:///android_asset/material-b.png"),
+        )
+        val library = com.onda.seaglass.data.Library
+        val playlistName = "Sessione di prova"
+        val names = listOf(playlistName, "Mare calmo", "Sera blu", "Vento", "Riva", "Alba")
+        for (name in names.asReversed()) {
+            val entry = library.playlists.value.firstOrNull { it.name == name }
+                ?: library.createPlaylist(name, tracks)
+            com.onda.seaglass.data.PlaylistUsage.noteOpened(entry.id)
+        }
+        val playlist = library.playlists.value.first { it.name == playlistName }
+        for (track in tracks.asReversed()) {
+            library.recordPlay(track)
+            if (!library.isLiked(track)) library.toggleLike(track)
+        }
+        val verses = listOf(
+            "Nella quiete cambiano i colori",
+            "La luce scorre lungo le rive",
+            "Seguo il vento fino all’orizzonte",
+            "Sul vetro resta un riflesso",
+            "Passano lenti i giorni",
+            "E un altro cielo prende forma",
+        )
+        com.onda.seaglass.data.Lyrics.write(
+            tracks.first(),
+            com.onda.seaglass.data.LyricsState.Synced(
+                verses.mapIndexed { index, text -> com.onda.seaglass.data.LyricLine(index, index * 6.0, text) },
+            ),
+        )
+        Prefs.transition.set(SongTransition.OFF)
+        Prefs.setAutoRadio(false)
+        PlayerController.play(tracks, shuffle = false, source = playlistName, playlistId = playlist.id)
+        withTimeoutOrNull(25_000) {
+            PlayerController.state.first { it.current?.id == tracks.first().id && it.isPlaying }
+        } ?: error("The synthetic screenshot track did not start")
+        PlayerController.seek(7_500L)
+        PlayerController.pause()
+        when (page) {
+            "home", "search", "library" -> tab(page)
+            "playlist" -> { tab("library"); nav.navigate("local/${playlist.id}") }
+            "appearance" -> nav.navigate("settings/appearance")
+            "settings" -> nav.navigate("settings")
+            "room" -> app.openRoom()
+            "recognition" -> nav.navigate("recognize")
+            "player", "lyrics" -> { onLyrics(page == "lyrics"); app.openPlayer() }
+        }
+        android.util.Log.i("MetrolistPreview", "ready ${Prefs.appearanceMode.value.key} $page")
+        return
+    }
     when (scene) {
         "search" -> {
             tab("search")
