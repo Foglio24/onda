@@ -52,6 +52,10 @@ struct MacPlayerBar: View {
         .padding(.horizontal, 16)
         .frame(height: 84)
         .foregroundStyle(ClassicPalette.primaryText)
+        .background(style == .onda ? MaterialYou.surfaceHigh : Color.clear,
+                    in: .rect(cornerRadius: MaterialYou.large))
+        .padding(.horizontal, style == .onda ? 8 : 0)
+        .padding(.bottom, style == .onda ? 8 : 0)
         .buttonStyle(.plain)
     }
 
@@ -128,18 +132,19 @@ struct MacPlayerBar: View {
                 Group {
                     if player.isLoading {
                         ProgressView().controlSize(.small)
-                            .tint(classic ? .black : .primary)
+                            .tint(style == .onda ? MaterialYou.onPrimary : (classic ? .black : .primary))
                     } else {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                             .contentTransition(.symbolEffect(.replace))
                     }
                 }
                 .font(.title)
-                .foregroundStyle(classic ? ClassicPalette.background : Color.primary)
+                .foregroundStyle(style == .onda ? MaterialYou.onPrimary : (classic ? ClassicPalette.background : Color.primary))
                 .frame(width: 44, height: 44)
                 .background {
-                    if classic {
-                        // White on the dark bar, black on the light one.
+                    if style == .onda {
+                        RoundedRectangle(cornerRadius: MaterialYou.medium).fill(MaterialYou.primary)
+                    } else if classic {
                         Circle().fill(ClassicPalette.primaryText)
                     }
                 }
@@ -189,15 +194,17 @@ struct MacPlayerBar: View {
     }
 
     private func button(_ symbol: String, on: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let color = on ? (style == .onda ? MaterialYou.onSecondaryContainer : tint)
+                       : (classic ? ClassicPalette.primaryText : Color.primary)
+        let background = style == .onda
+            ? (on ? MaterialYou.secondaryContainer : Color.clear)
+            : (classic ? ClassicPalette.primaryText : Color.primary).opacity(on ? (classic ? 0.16 : 0.12) : 0)
+        return Button(action: action) {
             Image(systemName: symbol)
                 .font(.title3.weight(.medium))
-                .foregroundStyle(on ? AnyShapeStyle(tint) : AnyShapeStyle(classic ? ClassicPalette.primaryText : Color.primary))
+                .foregroundStyle(color)
                 .frame(width: 38, height: 38)
-                .background(
-                    (classic ? ClassicPalette.primaryText : Color.primary).opacity(on ? (classic ? 0.16 : 0.12) : 0),
-                    in: .circle
-                )
+                .background(background, in: .circle)
                 .contentShape(.rect)
         }
     }
@@ -242,13 +249,13 @@ private struct MacClassicScrubber: View {
                 let width = max(geometry.size.width, 1)
                 let fraction = CGFloat(min(max(shown / duration, 0), 1))
                 ZStack(alignment: .leading) {
-                    Capsule().fill(ClassicPalette.primaryText.opacity(0.25))
+                    Capsule().fill(style == .onda ? MaterialYou.outlineVariant : ClassicPalette.primaryText.opacity(0.25))
                     Capsule()
-                        .fill(hovering || scrubbing != nil ? ClassicPalette.accent : ClassicPalette.primaryText)
+                        .fill(style == .onda || hovering || scrubbing != nil ? ClassicPalette.accent : ClassicPalette.primaryText)
                         .frame(width: width * fraction)
                     if hovering || scrubbing != nil {
                         Circle()
-                            .fill(ClassicPalette.primaryText)
+                            .fill(style == .onda ? MaterialYou.primary : ClassicPalette.primaryText)
                             .frame(width: 12, height: 12)
                             .offset(x: width * fraction - 6)
                     }

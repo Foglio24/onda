@@ -339,16 +339,16 @@ struct ClassicMiniPlayer: View {
                     .lineLimit(1)
                 Text(player.errorMessage ?? player.current?.artist ?? "")
                     .font(.caption)
-                    .foregroundStyle(style == .onda ? MaterialYou.onSurfaceVariant : Color.white.opacity(0.72))
+                    .foregroundStyle(Color.white.opacity(0.72))
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            AirPlayButton(activeTint: ClassicPalette.accent, tint: style == .onda ? MaterialYou.uiOnSurface : .white)
+            AirPlayButton(activeTint: ClassicPalette.accent)
                 .frame(width: 34, height: 34)
             Button { player.togglePlayPause() } label: {
                 Group {
                     if player.isLoading {
-                        ProgressView().tint(style == .onda ? MaterialYou.onPrimaryContainer : Color.white)
+                        ProgressView().tint(.white)
                     } else {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                             .font(.title3)
@@ -356,9 +356,6 @@ struct ClassicMiniPlayer: View {
                     }
                 }
                 .frame(width: 44, height: 44)
-                .foregroundStyle(style == .onda ? MaterialYou.onPrimaryContainer : Color.white)
-                .background(style == .onda ? MaterialYou.primaryContainer : Color.clear,
-                            in: .rect(cornerRadius: MaterialYou.medium))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -366,10 +363,9 @@ struct ClassicMiniPlayer: View {
         .padding(.leading, 8)
         .padding(.trailing, 6)
         .padding(.vertical, 8)
-        .foregroundStyle(style == .onda ? MaterialYou.onSurface : Color.white)
-        .background(style == .onda ? MaterialYou.harmonized(MaterialYou.surfaceHigh, with: player.artworkColor)
-                                   : player.artworkColor.mix(with: .black, by: 0.42),
-                    in: .rect(cornerRadius: style == .onda ? MaterialYou.large : 12, style: .continuous))
+        .foregroundStyle(.white)
+        .background(player.artworkColor.mix(with: .black, by: style == .onda ? 0.5 : 0.42),
+                    in: .rect(cornerRadius: style == .onda ? 14 : 12, style: .continuous))
         .overlay(alignment: .bottom) { ClassicMiniProgress().padding(.horizontal, 8) }
         .contentShape(.rect)
         .onTapGesture { onOpen() }
@@ -380,14 +376,13 @@ struct ClassicMiniPlayer: View {
 /// Where the song is, as a thin line along the mini player's bottom edge (its own view: it changes often).
 private struct ClassicMiniProgress: View {
     @EnvironmentObject private var progress: PlaybackProgress
-    @Environment(\.interfaceStyle) private var style
 
     var body: some View {
         GeometryReader { geometry in
             let share = progress.duration > 0 ? min(1, max(0, progress.currentTime / progress.duration)) : 0
             ZStack(alignment: .leading) {
-                Capsule().fill(style == .onda ? MaterialYou.outlineVariant : Color.white.opacity(0.25))
-                Capsule().fill(style == .onda ? MaterialYou.primary : Color.white).frame(width: geometry.size.width * share)
+                Capsule().fill(Color.white.opacity(0.25))
+                Capsule().fill(Color.white).frame(width: geometry.size.width * share)
             }
             // Gliding between the player's four ticks a second, at the screen's rate.
             .animation(.linear(duration: 0.25), value: share)
