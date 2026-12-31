@@ -78,6 +78,7 @@ android {
         }
         create("screenshot") {
             initWith(getByName("release"))
+            isDebuggable = true
             matchingFallbacks += "release"
             signingConfig = signingConfigs.getByName("debug")
             buildConfigField("boolean", "SCREENSHOT_AUDIO", "true")
