@@ -349,14 +349,13 @@ class ScreensCheck {
         val playlist = Library.createPlaylist("Sessione di prova", listOf(song))
         val page = androidx.compose.runtime.mutableStateOf("library")
         val previousMode = Prefs.appearanceMode.value
+        val timedLyrics = LyricsState.Synced(lines.mapIndexed { index, line -> LyricLine(index, index * 4.0, line) })
         assertEquals("onda", InterfaceStyle.ONDA.key)
         try {
             show(InterfaceStyle.ONDA) {
                 val scope = rememberCoroutineScope()
                 val holder = remember {
-                    PlayerLyrics(scope, song.copy(videoId = "material-preview")).apply {
-                        found = LyricsState.Synced(lines.mapIndexed { index, line -> LyricLine(index, index * 4.0, line) })
-                    }
+                    PlayerLyrics(scope, song.copy(videoId = "material-preview")).also { it.found = timedLyrics }
                 }
                 when (page.value) {
                     "appearance" -> SettingsPage("appearance")
