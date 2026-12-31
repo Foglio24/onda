@@ -252,6 +252,8 @@ enum LaunchScene {
         let value = parts.count > 1 ? parts[1] : ""
         let router = AppRouter.shared
         switch parts.first ?? "" {
+        case "recognition":
+            select(.search)
         case "metrolist-home":
             let names = ["Blue Harbor", "Night Walk", "Morning Mix", "After Hours", "Open Water", "Quiet Days"]
             for (index, name) in names.enumerated().reversed() {

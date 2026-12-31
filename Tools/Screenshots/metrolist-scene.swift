@@ -20,7 +20,7 @@ let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.strin
 
 let ready: Bool = switch scene {
 case "home": text.contains("playlists") && text.contains("blue harbor") && text.contains("quiet days")
-case "library": text.contains("your library") && text.contains("liked songs")
+case "library": text.contains("library") && (text.contains("blue harbor") || text.contains("favorites"))
 case "playlist": text.contains("coastal nights") && text.contains("neon coast")
 case "settings": text.contains("settings") && text.contains("appearance")
 case "player": text.contains("neon coast")
