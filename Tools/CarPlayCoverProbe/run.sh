@@ -32,8 +32,8 @@ sleep 12
 menu() {
   osascript -e 'tell application "Simulator" to activate'     -e "tell application \"System Events\" to tell process \"Simulator\" to click menu item \"$1\" of menu 1 of menu item \"External Displays\" of menu 1 of menu bar item \"I/O\" of menu bar 1" >/dev/null
 }
-position() {
-  osascript -e 'tell application "System Events" to tell process "Simulator" to get position of (first window whose name contains "CarPlay")' 2>/dev/null
+frame() {
+  osascript -e 'tell application "System Events" to tell process "Simulator" to get {position, size} of (first window whose name contains "CarPlay")' 2>/dev/null
 }
 log() {
   xcrun simctl spawn "$phone" log show --last 6m --style compact --predicate     'process == "Seaglass" AND eventMessage CONTAINS "CAR-COVER-PROBE"' > "$out/scene.log"
@@ -45,14 +45,21 @@ for attempt in 1 2 3; do
   sleep 4
   menu CarPlay
   sleep 9
-  placement="$(position)"
+  placement="$(frame)"
   capture "$out/car-before.png"
-  # The app icon's location follows the previous CarTry probe on the CarPlay launcher.
-  if [[ ! "$placement" =~ ^(-?[0-9]+),[[:space:]]*(-?[0-9]+)$ ]]; then
+  # Convert launcher coordinates from the external screenshot to the current Simulator window scale.
+  if [[ ! "$placement" =~ ^(-?[0-9]+),[[:space:]]*(-?[0-9]+),[[:space:]]*([0-9]+),[[:space:]]*([0-9]+)$ ]]; then
     echo "Unexpected CarPlay window placement: $placement" >&2
     exit 1
   fi
-  "$touch_tool" "$(( BASH_REMATCH[1] + 128 ))" "$(( BASH_REMATCH[2] + 201 ))"
+  x=${BASH_REMATCH[1]} y=${BASH_REMATCH[2]} width=${BASH_REMATCH[3]} height=${BASH_REMATCH[4]}
+  top=$(( y + height - width * 480 / 800 ))
+  echo "CarPlay window: ${width}×${height} at ${x},${y}; content starts at y=${top}"
+  if (( attempt == 2 )); then
+    "$touch_tool" "$(( x + width * 52 / 800 ))" "$(( top + width * 203 / 800 ))"
+  else
+    "$touch_tool" "$(( x + width * 201 / 800 ))" "$(( top + width * 282 / 800 ))"
+  fi
   for _ in $(seq 1 8); do
     sleep 3
     log
