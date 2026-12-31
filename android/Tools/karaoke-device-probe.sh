@@ -94,7 +94,8 @@ for level in track:
     silent = 0 if level > .25 * pilot_level else silent + 1
     longest = max(longest, silent)
 print(f"Longest pilot interruption while playing: {longest / 20:.2f} s")
-assert longest <= .4, "Playback stalled while karaoke prepared"
+assert longest / 20 <= .4, "Playback stalled while karaoke prepared"
+assert re.search(r"Offset at \d+: -?\d+$", log, re.M), "The player never aligned the separated audio"
 
 speech = array.array("h")
 speech.frombytes(subprocess.check_output([
