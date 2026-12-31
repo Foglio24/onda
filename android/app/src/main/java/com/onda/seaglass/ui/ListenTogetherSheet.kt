@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -36,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -54,6 +57,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -65,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.Prefs
 import com.onda.seaglass.room.BluetoothRadio
 import com.onda.seaglass.room.ListenTogether
@@ -268,7 +274,27 @@ fun RoomStart(
             .padding(horizontal = 20.dp).padding(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(tr("Ascolta insieme"), style = SectionTitle)
+        if (LocalStyle.current == InterfaceStyle.ONDA) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    tr("Ascolta insieme"), Modifier.weight(1f).semantics { heading() },
+                    color = Ink, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold,
+                )
+                Box(
+                    Modifier.size(60.dp).clip(RoundedCornerShape(22.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Group, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+        } else {
+            Text(tr("Ascolta insieme"), style = SectionTitle)
+        }
         Outside(state, name, onOpen, onJoin, onLeave, nearby)
     }
 }
@@ -277,6 +303,8 @@ fun RoomStart(
 private fun Outside(state: RoomState, name: String, onOpen: (String) -> Unit, onJoin: (String, String) -> Unit, onLeave: () -> Unit, nearby: NearbyPart) {
     var typed by rememberSaveable { mutableStateOf(name) }
     var link by rememberSaveable { mutableStateOf("") }
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    var joining by rememberSaveable { mutableStateOf(false) }
     val code = RoomMessages.code(link)
     Text(
         tr("Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account."),
@@ -291,6 +319,7 @@ private fun Outside(state: RoomState, name: String, onOpen: (String) -> Unit, on
         return
     }
     state.end?.message()?.let { Text(it, color = Destructive, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+    if (material) RoomEntryOptions(joining) { joining = it }
     if (nearby.around.rooms.isNotEmpty()) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(groupColor()).padding(horizontal = 16.dp, vertical = 10.dp)) {
             Text(tr("Qui vicino"), color = Secondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -299,22 +328,51 @@ private fun Outside(state: RoomState, name: String, onOpen: (String) -> Unit, on
     }
     NameField(typed) { typed = it }
     val ready = typed.isNotBlank()
-    BigButton(tr("Apri una stanza"), icon = Icons.Rounded.Group, enabled = ready && link.isBlank()) { onOpen(typed) }
+    if (!material || !joining) {
+        BigButton(tr("Apri una stanza"), icon = Icons.Rounded.Group, enabled = ready && (material || link.isBlank())) { onOpen(typed) }
+    }
     val go = { if (ready && code != null) onJoin(code, typed) }
-    OutlinedTextField(
-        link, { link = it.take(200) }, label = { Text(tr("Codice o link di una stanza")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        isError = link.trim().length >= RoomMessages.CODE && code == null,
-        supportingText = { Text(tr("Solo per entrare in una stanza già aperta.")) },
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { go() }),
-    )
-    // (One thing at a time: with a code typed, joining is what's meant.)
-    if (link.isNotBlank()) BigButton(tr("Entra nella stanza"), enabled = ready && code != null, onClick = go)
+    if (!material || joining) {
+        OutlinedTextField(
+            link, { link = it.take(200) }, label = { Text(tr("Codice o link di una stanza")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            isError = link.trim().length >= RoomMessages.CODE && code == null,
+            supportingText = { Text(tr("Solo per entrare in una stanza già aperta.")) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { go() }),
+        )
+        if (material || link.isNotBlank()) BigButton(tr("Entra nella stanza"), enabled = ready && code != null, onClick = go)
+    }
     NearbySwitch(nearby, tr("Con il Bluetooth trovi le stanze aperte accanto a te, e chi è vicino trova la tua. Va acceso su entrambi i dispositivi, con Seaglass aperto."))
     Text(
         tr("Alla stanza arrivano solo il nome che scrivi e la coda, e tutto si elimina quando si chiude. La musica ognuno la riceve da sé."),
         color = Secondary, fontSize = 13.sp, lineHeight = 17.sp,
     )
+}
+
+@Composable
+private fun RoomEntryOptions(joining: Boolean, onSelect: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(CircleShape).background(colors.surfaceContainer).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        listOf(false, true).forEach { joins ->
+            val selected = joins == joining
+            Box(
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(CircleShape)
+                    .background(if (selected) colors.primary else Color.Transparent)
+                    .selectable(selected, role = Role.Tab) { onSelect(joins) }
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (joins) tr("Entra") else tr("Ospita"),
+                    color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                    fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
 }
 
 @Composable

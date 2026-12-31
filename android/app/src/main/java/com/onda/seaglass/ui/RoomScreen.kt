@@ -285,7 +285,7 @@ private fun RoomQueue(info: RoomInfo, actions: RoomActions, modifier: Modifier, 
         }
         item(key = "note") {
             Text(
-                tr("In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme."),
+                tr("Il dispositivo di chi ospita segue le sue impostazioni di AutoMix e dissolvenza. Gli altri dispositivi seguono il brano e la posizione della stanza."),
                 Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp), color = Secondary, fontSize = 13.sp, lineHeight = 17.sp,
             )
         }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -50,6 +52,7 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,8 +69,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.heading
@@ -84,6 +89,7 @@ import com.onda.seaglass.account.Account
 import com.onda.seaglass.account.PremiumFeature
 import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
+import com.onda.seaglass.data.InterfaceStyle
 import com.onda.seaglass.data.PlaylistImport
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.playback.PlayerController
@@ -171,12 +177,16 @@ fun RecognitionScreen() {
     val recognized by RecognizedSongs.list.collectAsStateWithLifecycle()
     BackHandler(fromList && song != null) { recognizer.reset() }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Box(Modifier.fillMaxSize()) {
+    val bottom = LocalBottomPadding.current
+    val title = tr("Riconosci un brano")
+    val materialIdle = LocalStyle.current == InterfaceStyle.ONDA && phase == Phase.Idle
+    BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = title }) {
+        val idleInset = ((maxHeight - bottom) / 2 - top - 152.dp).coerceAtLeast(0.dp)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = top + 52.dp, bottom = LocalBottomPadding.current),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = top + 52.dp, bottom = bottom),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ScreenTitle(tr("Riconosci un brano"))
+            if (materialIdle) Spacer(Modifier.height(idleInset)) else ScreenTitle(title)
             RecognitionPage(
                 phase, { level }, found, refused,
                 onListen = { if (mayListen(context)) listen() else permission.launch(Manifest.permission.RECORD_AUDIO) },
@@ -201,6 +211,7 @@ internal fun ColumnScope.RecognitionPage(
     phase: Phase, level: () -> Float, found: Result<Track?>?, refused: Boolean,
     onListen: () -> Unit, onStop: () -> Unit, onSettings: () -> Unit, onPlay: (Track) -> Unit, onMore: (Track) -> Unit,
 ) {
+    val material = LocalStyle.current == InterfaceStyle.ONDA
     Column(
         Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -208,8 +219,15 @@ internal fun ColumnScope.RecognitionPage(
         when (phase) {
             Phase.Idle -> {
                 Orb(false, false, level, tr("Ascolta e riconosci"), onListen)
-                Words(tr("Avvicina il dispositivo alla musica, poi tocca il pulsante."))
-                PillButton(tr("Ascolta e riconosci"), Icons.Rounded.Hearing, filled = true, onClick = onListen)
+                if (material) {
+                    TextButton(onClick = onListen) {
+                        Text(tr("Ascolta e riconosci"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Words(tr("Avvicina il dispositivo alla musica, poi tocca il pulsante."))
+                } else {
+                    Words(tr("Avvicina il dispositivo alla musica, poi tocca il pulsante."))
+                    PillButton(tr("Ascolta e riconosci"), Icons.Rounded.Hearing, filled = true, onClick = onListen)
+                }
                 Disclosure()
             }
             Phase.Listening -> {
@@ -324,6 +342,30 @@ private fun Orb(listening: Boolean, waiting: Boolean, level: () -> Float, descri
         rememberInfiniteTransition(label = "waiting").animateFloat(0f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "breath")
     } else {
         null
+    }
+    if (LocalStyle.current == InterfaceStyle.ONDA) {
+        val colors = MaterialTheme.colorScheme
+        Box(Modifier.size(208.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(192.dp).graphicsLayer {
+                    val scale = 1f + 0.06f * (loud + (breath?.value ?: 0f) * 0.4f).coerceAtMost(1f)
+                    scaleX = scale
+                    scaleY = scale
+                }.clip(CircleShape).background(colors.primaryContainer),
+            )
+            Box(
+                Modifier.size(128.dp).clip(CircleShape).background(colors.primary)
+                    .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (waiting) {
+                    CircularProgressIndicator(Modifier.size(36.dp), color = colors.onPrimary, strokeWidth = 3.dp)
+                } else {
+                    Icon(Icons.Rounded.Mic, null, Modifier.size(36.dp), tint = colors.onPrimary)
+                }
+            }
+        }
+        return
     }
     val accent = LocalAccent.current
     Box(Modifier.padding(vertical = 12.dp).size(230.dp), contentAlignment = Alignment.Center) {

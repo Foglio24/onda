@@ -1346,7 +1346,8 @@
 "Tutti possono scegliere la musica" = "Everyone can choose the music";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "Off, only you pause, skip and choose the songs.";
 "In questa stanza la musica la sceglie solo %@." = "In this room only %@ chooses the music.";
-"In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "In a room songs change without AutoMix or crossfades, without repeat and at normal speed, so the devices stay together.";
+"Il dispositivo di chi ospita segue le sue impostazioni di AutoMix e dissolvenza. Gli altri dispositivi seguono il brano e la posizione della stanza." = "The host’s device uses their AutoMix and crossfade settings. Other devices follow the room’s track and playback position.";
+"Ospita" = "Host";
 "Connessione alla stanza persa: sto riprovando." = "Lost the connection to the room: trying again.";
 "Connessione alla stanza persa." = "Lost the connection to the room.";
 "In pausa solo per te: gli altri continuano." = "Paused only for you: the others go on.";

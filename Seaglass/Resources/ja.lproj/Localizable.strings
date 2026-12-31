@@ -1267,7 +1267,8 @@
 "Tutti possono scegliere la musica" = "全員が曲を選べる";
 "Spento, solo tu metti in pausa, salti e scegli i brani." = "オフにすると、一時停止、スキップ、選曲ができるのはあなただけになります。";
 "In questa stanza la musica la sceglie solo %@." = "このルームで曲を選べるのは%@だけです。";
-"In una stanza i brani passano senza AutoMix né dissolvenze, senza ripetizione e a velocità normale, così i dispositivi restano insieme." = "ルームでは、端末がそろうように、AutoMixやクロスフェード、リピートなし、通常の速度で再生します。";
+"Il dispositivo di chi ospita segue le sue impostazioni di AutoMix e dissolvenza. Gli altri dispositivi seguono il brano e la posizione della stanza." = "ホストの端末では、ホストのAutoMixとクロスフェードの設定が使われます。他の端末はルームの曲と再生位置に合わせます。";
+"Ospita" = "ホスト";
 "Connessione alla stanza persa: sto riprovando." = "ルームとの接続が切れました。再試行しています。";
 "Connessione alla stanza persa." = "ルームとの接続が切れました。";
 "In pausa solo per te: gli altri continuano." = "一時停止しているのはあなただけです。ほかの人は再生中です。";
