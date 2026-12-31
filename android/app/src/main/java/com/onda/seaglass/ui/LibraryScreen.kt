@@ -71,6 +71,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,6 +92,7 @@ import com.onda.seaglass.account.PremiumFeature
 import com.onda.seaglass.core.Sharing
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Library
+import com.onda.seaglass.data.PlaylistUsage
 import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.KeptPlaylists
 import com.onda.seaglass.data.NewSongDownloads
@@ -737,6 +739,7 @@ fun LocalPlaylistScreen(id: String) {
         Message(tr("Playlist eliminata"))
         return
     }
+    LaunchedEffect(id) { PlaylistUsage.noteOpened(id) }
     val style = LocalStyle.current
     val options: @Composable () -> Unit = {
         Box {
