@@ -27,6 +27,7 @@ def seed(data):
                     "title": "Generated fixture", "artist": "Seaglass", "primaryArtist": "Seaglass"}],
     }
     (support / "playlists.json").write_text(json.dumps([playlist]))
+    (support / "liked.json").write_text(json.dumps(playlist["tracks"]))
 
 
 def marker(image):
@@ -53,7 +54,9 @@ def check(before_path, after_path, crop_path):
         span_x, span_y = bbox[2] - bbox[0], bbox[3] - bbox[1]
         if min(span_x, span_y) < 10 or after_count / (span_x * span_y) < 0.38:
             raise SystemExit("Matching pixels do not form a filled cover-sized patch")
-        print("PASS: generated cover rendered in the upper CarPlay viewport")
+        if bbox[2] > width * 0.35:
+            raise SystemExit("The saved playlist does not occupy the first card before Liked Songs")
+        print("PASS: the saved cover rendered on the first CarPlay Home card")
 
 
 if __name__ == "__main__":

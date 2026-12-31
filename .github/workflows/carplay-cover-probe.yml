@@ -32,6 +32,8 @@ jobs:
           "$RUNNER_TEMP/car-cover-python/bin/python3" -m pip install Pillow==11.3.0
       - uses: ./.github/actions/karaoke-model
       - uses: ./.github/actions/beat-model
+      - name: Check playlist priority and artwork candidates
+        run: bash Tools/CarPlayCheck/run.sh
       - name: Build the CarPlay simulator app
         run: |
           xcodebuild -version
