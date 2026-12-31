@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151317">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Ascolta su Onda, ritrova la tua libreria e partecipa a una Jam dal browser.">
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/web-player.css">
+  <script type="module" src="/web-player.js"></script>
+  <title>Onda · Player web</title>
+</head>
+<body>
+  <svg class="icon-source" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 5h3v14H4zm6 0h3v14h-3zm6 1 3-.8 4 13.4-3 .8z"/></symbol>
+    <symbol id="i-jam" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 1 0-7.8 7.8l8.9 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.8v14.4a1 1 0 0 0 1.5.8l11-7.2a1 1 0 0 0 0-1.6l-11-7.2a1 1 0 0 0-1.5.8z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="3.5" d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4v16l12-8-12-8zm13 0h2v16h-2z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M19 4v16L7 12l12-8zM4 4h2v16H4z"/></symbol>
+    <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 6h16M4 11h12M4 16h8"/><path fill="currentColor" stroke="none" d="M16 14v8l6-4-6-4z"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 0 0 6 0l4-4a4 4 0 1 0-5.7-5.7l-2.1 2.1m1.8 4.6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 5.7 5.7l2.1-2.1"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2m0-5v5h-5m5 3a8 8 0 0 1-14 5l-2-2m0 5v-5h5"/></symbol>
+  </svg>
+  <a class="skip" href="#content">Vai al contenuto</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" data-nav="home" href="/play" aria-label="Onda Home">
+        <img src="/logo.png" width="36" height="36" alt=""> <span>Onda</span>
+      </a>
+      <nav class="navigation" aria-label="Navigazione del player">
+        <a data-nav="home" href="/play"><svg class="icon"><use href="#i-home"/></svg>Home</a>
+        <a data-nav="search" href="/play#search"><svg class="icon"><use href="#i-search"/></svg>Cerca</a>
+        <a data-nav="library" href="/play#library"><svg class="icon"><use href="#i-library"/></svg>Libreria</a>
+        <a data-nav="jam" href="/play#jam"><svg class="icon"><use href="#i-jam"/></svg>Jam</a>
+      </nav>
+      <div class="sidebar-library">
+        <div class="side-heading"><span>Le tue playlist</span><button type="button" class="icon-button" data-action="create-personal" aria-label="Nuova playlist"><svg class="icon"><use href="#i-plus"/></svg></button></div>
+        <div id="sidebar-playlists"></div>
+      </div>
+      <a class="account sidebar-account" href="/account?return=play"><svg class="icon"><use href="#i-person"/></svg><span data-account>Accedi</span></a>
+    </aside>
+    <div class="workspace" id="workspace">
+      <header class="topbar">
+        <a class="mobile-brand brand" data-nav="home" href="/play"><img src="/logo.png" width="32" height="32" alt=""> <span>Onda</span></a>
+        <form class="top-search" id="search-form" role="search">
+          <label class="sr-only" for="search-query">Cerca musica</label>
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="search-query" name="q" type="search" autocomplete="off" placeholder="Brani, artisti o link YouTube" maxlength="160" enterkeyhint="search">
+          <button type="submit">Cerca</button>
+        </form>
+        <a class="account header-account" href="/account?return=play"><svg class="icon"><use href="#i-person"/></svg><span data-account>Accedi</span></a>
+      </header>
+      <main id="content" tabindex="-1"></main>
+    </div>
+    <aside class="right-panel" id="right-panel" aria-label="Player e coda">
+      <section id="provider-panel" class="provider-panel" hidden>
+        <div class="panel-heading">
+          <h2>YouTube</h2>
+          <button class="icon-button" type="button" data-action="dismiss-video" aria-label="Chiudi il video"><svg class="icon"><use href="#i-close"/></svg></button>
+        </div>
+        <div id="youtube-player" class="video"></div>
+        <p id="player-message" role="status" hidden></p>
+        <a id="open-youtube" rel="noopener noreferrer" target="_blank" hidden>Apri su YouTube</a>
+      </section>
+      <section class="queue-panel" id="queue-panel">
+        <div class="panel-heading">
+          <h2>Coda</h2>
+          <button class="icon-button close-queue" type="button" data-action="toggle-queue" aria-label="Chiudi la coda"><svg class="icon"><use href="#i-close"/></svg></button>
+        </div>
+        <div id="queue-list"></div>
+      </section>
+    </aside>
+    <footer class="dock" aria-label="Controlli di riproduzione">
+      <div class="now-track" id="now-track"></div>
+      <div class="transport">
+        <div class="transport-buttons">
+          <button class="icon-button" type="button" data-action="previous" aria-label="Brano precedente" disabled><svg class="icon"><use href="#i-prev"/></svg></button>
+          <button class="icon-button play-button" type="button" data-action="toggle-play" aria-label="Riproduci" disabled><svg class="icon"><use href="#i-play"/></svg></button>
+          <button class="icon-button" type="button" data-action="next" aria-label="Brano successivo" disabled><svg class="icon"><use href="#i-next"/></svg></button>
+        </div>
+        <div class="progress">
+          <span id="position">0:00</span>
+          <input type="range" id="seek" aria-label="Posizione del brano" min="0" max="1" value="0" step="0.1" disabled>
+          <span id="duration">0:00</span>
+        </div>
+      </div>
+      <div class="dock-actions">
+        <button class="icon-button" type="button" data-action="toggle-favorite" aria-label="Preferiti" aria-pressed="false" disabled><svg class="icon"><use href="#i-heart"/></svg></button>
+        <button class="icon-button" type="button" data-action="toggle-queue" aria-label="Mostra la coda" aria-controls="queue-panel" aria-expanded="false"><svg class="icon"><use href="#i-queue"/></svg></button>
+        <a class="icon-button" data-nav="jam" href="/play#jam" aria-label="Apri Jam"><svg class="icon"><use href="#i-jam"/></svg></a>
+      </div>
+    </footer>
+    <nav class="mobile-navigation navigation" aria-label="Navigazione rapida">
+      <a data-nav="home" href="/play"><svg class="icon"><use href="#i-home"/></svg>Home</a>
+      <a data-nav="search" href="/play#search"><svg class="icon"><use href="#i-search"/></svg>Cerca</a>
+      <a data-nav="library" href="/play#library"><svg class="icon"><use href="#i-library"/></svg>Libreria</a>
+      <a data-nav="jam" href="/play#jam"><svg class="icon"><use href="#i-jam"/></svg>Jam</a>
+    </nav>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form id="dialog-form">
+      <div class="panel-heading">
+        <h2 id="dialog-title"></h2>
+        <button class="icon-button" type="button" data-action="close-dialog" aria-label="Chiudi"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="dialog-body"></div>
+      <p class="form-error" id="dialog-error" role="alert" hidden></p>
+      <div id="dialog-actions" class="dialog-actions"></div>
+    </form>
+  </dialog>
+  <noscript>Attiva JavaScript per aprire il player di Onda.</noscript>
+</body>
+</html>

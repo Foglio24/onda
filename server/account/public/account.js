@@ -212,6 +212,18 @@ const params = new URLSearchParams(location.search);
 let toDashboard = params.get("view") === "developer";
 // Where the sign-in was started: "app" ends back in the app, anything else stays on the page.
 const loginMode = params.get("login");
+function playerReturn(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value, location.origin);
+    if (url.origin !== location.origin ||
+      !/^(?:\/play\/?|\/[ps]\/[A-Za-z0-9_-]{20,128})$/.test(url.pathname)) return null;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null;
+  }
+}
+const returnToPlayer = loginMode === "app" || params.has("view") ? null : playerReturn(params.get("return"));
 // The app's "Get Premium" opens the page here: the Premium section once signed in.
 // The app's "Dal tuo account YouTube" opens it at YouTube's section.
 // Its "Elimina account" opens it where the account is deleted.
@@ -472,6 +484,7 @@ async function loadAccount() {
     return;
   }
   if (toDashboard && account.developer) { location.replace("/developer"); return; }
+  if (returnToPlayer) { location.replace(returnToPlayer); return; }
   toDashboard = false;
   renderOverview();
   // Who has a membership is told that deleting the account doesn't cancel it, wherever the page was opened.

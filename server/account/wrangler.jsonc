@@ -35,6 +35,7 @@
     { "name": "AUTH_RATE_LIMITER", "namespace_id": "2401", "simple": { "limit": 20, "period": 60 } },
     { "name": "EVENTS_RATE_LIMITER", "namespace_id": "2402", "simple": { "limit": 30, "period": 60 } },
     { "name": "YOUTUBE_RATE_LIMITER", "namespace_id": "2403", "simple": { "limit": 60, "period": 60 } },
+    { "name": "YOUTUBE_SEARCH_LIMITER", "namespace_id": "2406", "simple": { "limit": 8, "period": 60 } },
     { "name": "ROOM_OPENING_LIMITER", "namespace_id": "2404", "simple": { "limit": 10, "period": 60 } },
     { "name": "ROOMS_LIMITER", "namespace_id": "2405", "simple": { "limit": 60, "period": 60 } }
   ],
