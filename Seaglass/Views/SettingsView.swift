@@ -1145,8 +1145,8 @@ private struct AppearanceSettingsView: View {
                 } footer: {
                     Text("Ingrandisce o riduce testi e pulsanti, come su Spotify. Anche con ⌘+, ⌘− e ⌘0.")
                 }
+                .classicSettingsSection(style == .onda)
             }
-            .classicSettingsSection(style == .onda)
             Section {
                 Picker(selection: $style) {
                     ForEach(InterfaceStyle.allCases) { choice in
