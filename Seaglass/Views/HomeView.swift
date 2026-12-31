@@ -508,22 +508,15 @@ struct HomeView: View {
                     BrowseHeading(title: heading)
                         .padding(.horizontal, margin)
                 }
-                HStack(alignment: .top, spacing: spacing) {
-                    savedPlaylistColumn(playlists.prefix(3), spacing: spacing)
-                    savedPlaylistColumn(playlists.dropFirst(3), spacing: spacing)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: 2),
+                          spacing: spacing) {
+                    ForEach(playlists) { playlist in
+                        shortcutTile(.playlist(playlist))
+                    }
                 }
                 .padding(.horizontal, margin)
             }
         }
-    }
-
-    private func savedPlaylistColumn(_ playlists: ArraySlice<Playlist>, spacing: CGFloat) -> some View {
-        VStack(spacing: spacing) {
-            ForEach(playlists) { playlist in
-                shortcutTile(.playlist(playlist))
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The other library destinations stay in Quick Access.
