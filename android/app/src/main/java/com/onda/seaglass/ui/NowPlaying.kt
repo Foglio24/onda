@@ -1129,7 +1129,7 @@ internal fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
             }
         } else if (lines.any { it.isNotBlank() }) {
             Column(Modifier.align(Alignment.TopEnd).padding(top = 4.dp), horizontalAlignment = Alignment.End) {
-                GlassSurface(corner = 18.dp) {
+                val control: @Composable () -> Unit = {
                     Row(
                         Modifier.clickable { holder.toggle() }.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1139,6 +1139,8 @@ internal fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
                         Text(tr(if (holder.showTranslation) "Nascondi traduzione" else "Mostra traduzione"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
+                if (LocalStyle.current == InterfaceStyle.ONDA) PlayerChrome(Modifier, corner = 18.dp) { control() }
+                else GlassSurface(corner = 18.dp) { control() }
                 holder.status?.let {
                     Text(it, fontSize = 12.sp, color = Ink.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp, end = 4.dp))
                 }
@@ -1239,10 +1241,14 @@ private fun QueuePanel(state: PlayerController.State) {
     val autoRadio by Prefs.autoRadio.collectAsStateWithLifecycle()
     val radioLoading by PlaybackEvents.radioLoading.collectAsStateWithLifecycle()
     val accent = LocalAccent.current
-    GlassSurface(Modifier.fillMaxSize().padding(vertical = 8.dp), corner = 24.dp, tint = Color.Black.copy(alpha = 0.15f)) {
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    val entries: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Prossimi brani"), style = SectionTitle, modifier = Modifier.weight(1f))
+                Text(
+                    tr("Prossimi brani"), style = if (material) MaterialTheme.typography.titleLarge else SectionTitle,
+                    modifier = Modifier.weight(1f),
+                )
                 if (state.upNext.isNotEmpty()) {
                     TextButton(onClick = PlayerController::clearUpNext) { Text(tr("Svuota"), color = accent) }
                 }
@@ -1288,6 +1294,9 @@ private fun QueuePanel(state: PlayerController.State) {
             }
         }
     }
+    val modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)
+    if (material) PlayerChrome(modifier, corner = 24.dp) { entries() }
+    else GlassSurface(modifier, corner = 24.dp, tint = Color.Black.copy(alpha = 0.15f)) { entries() }
 }
 
 @Composable

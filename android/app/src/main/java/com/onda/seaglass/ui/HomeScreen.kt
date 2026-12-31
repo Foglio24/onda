@@ -6,23 +6,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.zIndex
 import com.onda.seaglass.data.InterfaceStyle
-import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -419,19 +410,16 @@ private fun LazyListScope.materialYouHome(home: FlatHomeData) {
             }
         }
     }
-    home.mixes.firstOrNull()?.let { first ->
-        item { MaterialYouMixHero(first, busy = home.busy == first.id) { home.play(first) } }
-    }
     home.resume?.takeIf { it.track != null }?.let { resume ->
         item { ResumeCard(resume) { PlayerController.resume(resume) } }
     }
-    if (home.mixes.size > 1) {
+    if (home.mixes.isNotEmpty()) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ClassicSectionHeader(tr("I tuoi mix del giorno"))
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(home.mixes.drop(1), key = { it.id }) { mix ->
-                        MaterialYouMixBubble(mix, busy = home.busy == mix.id) { home.play(mix) }
+                    items(home.mixes, key = { it.id }) { mix ->
+                        MaterialYouMixCard(mix, busy = home.busy == mix.id) { home.play(mix) }
                     }
                 }
             }
@@ -752,86 +740,24 @@ private fun ClassicResumeCard(point: PlayerController.ResumePoint, onResume: () 
     }
 }
 
-/** A featured daily mix, with its covers and playback affordance. */
 @Composable
-private fun MaterialYouMixHero(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(30.dp)
+private fun MaterialYouMixCard(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val foreground = colors.onPrimaryContainer
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-        Row(
-            Modifier
-                .widthIn(max = 640.dp)
-                .fillMaxWidth()
-                .clip(shape)
-                .background(colors.primaryContainer)
-                .pressable(onClick = onClick)
-                .heightIn(min = 206.dp)
-                .padding(20.dp)
-                .semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    tr("Il tuo mix di oggi"), color = foreground, fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(tr("Mix %lld", mix.number), color = foreground, style = MaterialTheme.typography.headlineLarge, maxLines = 1)
-                Spacer(Modifier.height(4.dp))
-                Text(tr("%@ e simili", mix.artist), color = foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(16.dp))
-                Box(
-                    Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(colors.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (busy) CircularProgressIndicator(Modifier.size(24.dp), color = colors.onPrimary, strokeWidth = 2.5.dp)
-                    else Icon(Icons.Rounded.PlayArrow, null, tint = colors.onPrimary, modifier = Modifier.size(30.dp))
-                }
-            }
-            MixFan(mix.covers.take(3))
+    Row(
+        Modifier.width(226.dp).clip(RoundedCornerShape(16.dp)).background(colors.surfaceContainerLow)
+            .pressable(onClick = onClick).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            PlaylistArtwork(mix.covers, Modifier.size(62.dp), corner = 10.dp)
+            if (busy) BusyDisc(size = 36.dp)
         }
-    }
-}
-
-/** Up to three of the artist's covers, fanned out, the middle one on top. */
-@Composable
-private fun MixFan(covers: List<Track>) {
-    val middle = (covers.size - 1) / 2f
-    Box(Modifier.size(146.dp, 150.dp), contentAlignment = Alignment.Center) {
-        covers.forEachIndexed { index, track ->
-            val place = index - middle
-            val shape = RoundedCornerShape(18.dp)
-            Artwork(
-                track.mediumArtwork,
-                Modifier
-                    .zIndex(if (place == 0f) 1f else 0f)
-                    .offset(x = (place * 28).dp, y = (abs(place) * 10).dp)
-                    .rotate(place * 13f)
-                    .shadow(8.dp, shape)
-                    .size(88.dp),
-                shape,
-            )
+        Column(Modifier.weight(1f)) {
+            Text(tr("Mix %lld", mix.number), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Text(mix.artist, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-/** A compact daily mix with circular covers. */
-@Composable
-private fun MaterialYouMixBubble(mix: DailyMix, busy: Boolean, onClick: () -> Unit) {
-    val outline = MaterialTheme.colorScheme.outlineVariant
-    Column(Modifier.width(104.dp).pressable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(98.dp), contentAlignment = Alignment.Center) {
-            PlaylistArtwork(mix.covers, Modifier.size(88.dp).clip(CircleShape), corner = 44.dp)
-            Canvas(Modifier.fillMaxSize()) {
-                val stroke = 3.dp.toPx()
-                drawCircle(outline, radius = size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
-            }
-            if (busy) BusyDisc(size = 44.dp)
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(tr("Mix %lld", mix.number), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(mix.artist, color = Secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(Icons.Rounded.PlayArrow, null, tint = colors.primary, modifier = Modifier.size(23.dp))
     }
 }
 
@@ -842,19 +768,13 @@ private fun MaterialYouMoodChip(mood: Mood, busy: Boolean, onClick: () -> Unit) 
     Row(
         Modifier
             .clip(CircleShape)
-            .background(LocalPalette.current.surface)
+            .background(colors.surfaceContainerHigh)
             .pressable(onClick = onClick)
-            .padding(start = 5.dp, end = 16.dp, top = 5.dp, bottom = 5.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            Modifier.size(30.dp).clip(CircleShape).background(colors.secondaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (busy) CircularProgressIndicator(Modifier.size(14.dp), color = colors.onSecondaryContainer, strokeWidth = 2.dp)
-            else Icon(moodIcon(mood), null, tint = colors.onSecondaryContainer, modifier = Modifier.size(16.dp))
-        }
-        Text(mood.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (busy) CircularProgressIndicator(Modifier.size(14.dp), color = colors.primary, strokeWidth = 2.dp)
+        Text(mood.title, style = MaterialTheme.typography.labelLarge, color = colors.onSurface, maxLines = 1)
     }
 }
