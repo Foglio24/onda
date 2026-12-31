@@ -66,13 +66,14 @@ class KaraokeCheck {
             (0.3 * sin(2 * PI * 440 * t) + 0.2 * sin(2 * PI * 3170 * t + it % 2) + 0.05 * (random.nextDouble() - 0.5)).toFloat()
         }
         val spectrogram = MdxSpectrogram()
-        val values = FloatArray(MdxSpectrogram.SIZE)
-        spectrogram.analyze(samples, 0, 2, count, 0, values)
-        spectrogram.analyze(samples, 1, 2, count, 1, values)
-        val left = spectrogram.synthesize(values, 0, count)
-        val right = spectrogram.synthesize(values, 1, count)
+        val values = FloatArray(MdxSpectrogram.CHANNEL_SIZE)
+        val restored = FloatArray(samples.size)
+        for (channel in 0..1) {
+            spectrogram.analyze(samples, channel, 2, count, values)
+            spectrogram.synthesize(values, count, restored, channel)
+        }
         var worst = 0.0
-        for (i in 0 until count) worst = maxOf(worst, abs(left[i] - samples[i * 2]).toDouble(), abs(right[i] - samples[i * 2 + 1]).toDouble())
+        for (i in samples.indices) worst = maxOf(worst, abs(restored[i] - samples[i]).toDouble())
         println("Spectrogram there and back: within ${"%.1e".format(worst)}")
         assertTrue(worst < 0.01)
     }
