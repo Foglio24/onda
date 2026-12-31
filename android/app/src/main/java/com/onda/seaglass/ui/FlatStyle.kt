@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
@@ -517,10 +518,21 @@ fun ClassicSectionHeader(title: String, modifier: Modifier = Modifier, showAll: 
             else Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (showAll != null) {
-            Text(
-                tr("Mostra tutto"), color = if (onda) palette.accent else palette.secondary, fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(CircleShape).clickable(onClick = showAll).padding(6.dp),
-            )
+            if (onda) {
+                val colors = MaterialTheme.colorScheme
+                Box(
+                    Modifier.size(width = 44.dp, height = 38.dp).clip(CircleShape).background(colors.primaryContainer)
+                        .clickable(onClick = showAll),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, tr("Mostra tutto"), tint = colors.onPrimaryContainer)
+                }
+            } else {
+                Text(
+                    tr("Mostra tutto"), color = palette.secondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(CircleShape).clickable(onClick = showAll).padding(6.dp),
+                )
+            }
         }
     }
 }

@@ -143,22 +143,27 @@ fun PillButton(
     onClick: () -> Unit,
 ) {
     val accent = LocalAccent.current
+    val material = LocalStyle.current == InterfaceStyle.ONDA
+    val colors = MaterialTheme.colorScheme
+    val ink = if (filled) LocalPalette.current.onAccent else if (material) colors.onSecondaryContainer else accent
     val content: @Composable () -> Unit = {
         Row(
             Modifier.fillMaxSize().clickable(onClick = onClick).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Icon(icon, null, tint = if (filled) LocalPalette.current.onAccent else accent, modifier = Modifier.size(22.dp))
+            Icon(icon, null, tint = ink, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(8.dp))
             Text(
-                title, Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold, color = if (filled) LocalPalette.current.onAccent else accent,
+                title, Modifier.weight(1f, fill = false), fontWeight = FontWeight.SemiBold, color = ink,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
     }
     if (filled) {
         Box(modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(accent)) { content() }
+    } else if (material) {
+        Box(modifier.height(48.dp).clip(CircleShape).background(colors.secondaryContainer)) { content() }
     } else {
         GlassSurface(modifier.height(48.dp), corner = 24.dp, state = state) { content() }
     }
@@ -174,7 +179,7 @@ internal fun CenteredHeader(artwork: String?, title: String, lines: List<String>
     ) {
         Artwork(artwork, Modifier.widthIn(max = 260.dp).fillMaxWidth(0.68f).aspectRatio(1f), RoundedCornerShape(14.dp))
         Spacer(Modifier.height(18.dp))
-        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         lines.forEachIndexed { index, line ->
             if (line.isEmpty()) return@forEachIndexed
             val clickable = onLineClick != null && index == 0
@@ -197,24 +202,36 @@ fun ArtistScreen(id: String) {
     if (LocalStyle.current == InterfaceStyle.ONDA) {
         PageContent(load, retry, unavailable) { page ->
             item {
-                Box(Modifier.fillMaxWidth().aspectRatio(1.1f)) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1.2f).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                     AsyncImage(page.artworkUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     Box(
                         Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(0.4f to Color.Transparent, 1f to Background),
+                            Brush.verticalGradient(0.32f to Color.Transparent, 0.83f to Background.copy(alpha = 0.78f), 1f to Background),
                         ),
                     )
                     Text(
-                        page.name, style = MaterialTheme.typography.displaySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 8.dp),
+                        page.name, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                 }
             }
             if (page.topSongs.isNotEmpty()) {
                 item {
-                    PlayShuffleButtons(page.topSongs, page.name, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                    PillButton(tr("Radio dell'artista"), Icons.Rounded.Radio, Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
-                        page.topSongs.firstOrNull()?.let(PlayerController::playRadio)
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PlayShuffleButtons(page.topSongs, page.name, modifier = Modifier.weight(1f))
+                        val colors = MaterialTheme.colorScheme
+                        Box(
+                            Modifier.size(48.dp).clip(CircleShape).background(colors.secondaryContainer)
+                                .clickable { page.topSongs.firstOrNull()?.let(PlayerController::playRadio) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Rounded.Radio, tr("Radio dell'artista"), tint = colors.onSecondaryContainer)
+                        }
                     }
                 }
             }

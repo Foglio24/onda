@@ -146,12 +146,18 @@ fun SymbolArtwork(icon: ImageVector, tint: Color, modifier: Modifier = Modifier,
     val material = LocalStyle.current == InterfaceStyle.ONDA
     val colors = MaterialTheme.colorScheme
     val fill = when {
+        material && large -> Brush.linearGradient(listOf(mix(colors.surfaceContainerHighest, tint, 0.8f), mix(tint, Color.White, 0.38f)))
         material -> SolidColor(colors.tertiaryContainer)
         large -> Brush.linearGradient(listOf(mixBlack(tint, 0.12f), mix(tint, Color.White, 0.38f)))
         else -> tint.gradient()
     }
     Box(modifier.background(fill), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = if (material) colors.onTertiaryContainer else Color.White, modifier = Modifier.size(if (large) 46.dp else 22.dp))
+        val foreground = when {
+            material && large -> mixBlack(tint, 0.76f)
+            material -> colors.onTertiaryContainer
+            else -> Color.White
+        }
+        Icon(icon, null, tint = foreground, modifier = Modifier.size(if (large) 46.dp else 22.dp))
     }
 }
 
@@ -191,15 +197,18 @@ fun PlaylistArtwork(tracks: List<Track>, modifier: Modifier = Modifier, corner: 
  */
 @Composable
 fun ListSection(header: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    val material = LocalStyle.current == InterfaceStyle.ONDA
     Column(Modifier.padding(horizontal = 16.dp)) {
         if (header != null) {
             Text(
-                header.uppercase(L10n.locale), fontSize = 13.sp, color = Secondary, fontWeight = FontWeight.SemiBold,
+                if (material) header else header.uppercase(L10n.locale), fontSize = 13.sp,
+                color = if (material) MaterialTheme.colorScheme.primary else Secondary, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 16.dp, bottom = 6.dp, top = 8.dp),
             )
         }
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(LocalPalette.current.surface),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(if (material) 24.dp else 22.dp))
+                .background(if (material) MaterialTheme.colorScheme.surfaceContainer else LocalPalette.current.surface),
             content = content,
         )
         if (footer != null) {
@@ -209,7 +218,13 @@ fun ListSection(header: String? = null, footer: String? = null, content: @Compos
 }
 
 @Composable
-fun ListDivider(inset: Dp = 70.dp) = HorizontalDivider(Modifier.padding(start = inset), color = LocalPalette.current.separator)
+fun ListDivider(inset: Dp = 70.dp) {
+    if (LocalStyle.current == InterfaceStyle.ONDA) {
+        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.surface)
+    } else {
+        HorizontalDivider(Modifier.padding(start = inset), color = LocalPalette.current.separator)
+    }
+}
 
 /**
  * A row of the settings' list, as the iPhone's SettingsRow: a symbol on a pale square of its colour,
@@ -227,9 +242,9 @@ fun SettingsRow(title: String, icon: ImageVector, tint: Color, value: String? = 
         when {
             // Material You uses a tonal icon container.
             style == InterfaceStyle.ONDA -> Box(
-                Modifier.size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                Modifier.size(38.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
-            ) { Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(17.dp)) }
+            ) { Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp)) }
             // Classico: the symbol in the theme's green on a grey square.
             style.isFlat -> Box(
                 Modifier.size(30.dp).clip(RoundedCornerShape(7.dp)).background(palette.elevated),
@@ -240,8 +255,15 @@ fun SettingsRow(title: String, icon: ImageVector, tint: Color, value: String? = 
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, null, tint = Ink, modifier = Modifier.size(18.dp)) }
         }
-        Text(title, Modifier.weight(1f), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (value != null) Text(value, color = Secondary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        if (style == InterfaceStyle.ONDA) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!value.isNullOrEmpty()) Text(value, color = Secondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        } else {
+            Text(title, Modifier.weight(1f), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (value != null) Text(value, color = Secondary, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Secondary.copy(alpha = 0.6f))
     }
 }
