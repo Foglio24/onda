@@ -37,6 +37,13 @@ capture() {
     return 1
 }
 
+if [ "${3:-}" = home ]; then
+    capture classic dark home
+    capture seaglass dark home
+    capture onda dark home
+    exit 0
+fi
+
 for mode in light dark; do
     for page in home library playlist settings player lyrics room recognition; do
         capture onda "$mode" "$page"
