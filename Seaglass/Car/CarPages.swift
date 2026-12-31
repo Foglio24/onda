@@ -10,9 +10,9 @@ import UIKit
 extension CarScreen {
     // MARK: Home
 
-    /// Compact cards, two by two, for what is opened the most; then rows of covers.
+    /// Saved playlists first in the compact cards, followed by shortcuts and rows of covers.
     func showHome() {
-        let lists = PlaylistUsage.sorted(library.playlists).filter { !$0.tracks.isEmpty }
+        let lists = PlaylistUsage.sorted(library.playlists)
         let cards = CarMenu.cards(liked: !library.liked.isEmpty, playlists: lists.map(\.id),
                                   radio: !library.history.isEmpty || !library.liked.isEmpty, most: 6)
         let mixes = Recommendations.dailyMixes()
