@@ -119,9 +119,3 @@
 "Material You usa i colori del dispositivo, con superfici tonali e modalità chiara o scura." = "Material You использует цвета устройства, поверхности разных тонов и светлый или тёмный режим.";
 "Material You segue i colori dello sfondo del dispositivo quando disponibili." = "Material You использует цвета обоев устройства, если они доступны.";
 "Automatica segue l'aspetto chiaro o scuro del dispositivo." = "Автоматический режим следует светлой или тёмной теме устройства.";
-
-/* In the iPhone app's Localizable.strings once it has the quick-play widget. */
-"Avvio rapido" = "Быстрый запуск";
-"Radio" = "Радио";
-"Ultima playlist" = "Последний плейлист";
-"In Seaglass c'è una playlist con questo nome: se ha gli stessi brani verrà collegata, senza copiarla di nuovo" = "В Seaglass есть плейлист с таким названием: если треки те же, он будет связан, а не скопирован снова";

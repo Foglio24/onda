@@ -396,7 +396,7 @@ struct AlbumView: View {
         .modifier(CoverPageTitle(title: page?.title ?? "", scroll: scroll))
         .toolbar {
             if let page {
-                if style == .seaglass {
+                if style == .seaglass, Distribution.current.allowsDownloads {
                     ToolbarItem(placement: .topBarTrailing) { CollectionDownloadIcon(tracks: page.tracks) }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -477,9 +477,11 @@ struct AlbumView: View {
         } actions: {
             HStack(spacing: style.isFlat ? 6 : 10) {
                 if style.isFlat {
-                    CollectionDownloadIcon(tracks: page.tracks)
-                        .buttonStyle(.plain)
-                        .classicRowIcon()
+                    if Distribution.current.allowsDownloads {
+                        CollectionDownloadIcon(tracks: page.tracks)
+                            .buttonStyle(.plain)
+                            .classicRowIcon()
+                    }
                     SaveAsPlaylistButton(saved: saved) { saveAsPlaylist(page) }
                 }
                 PlayShuffleButtons(tracks: page.tracks, source: page.title)
@@ -504,8 +506,10 @@ struct AlbumView: View {
                 .foregroundStyle(.secondary)
             PlayShuffleButtons(tracks: page.tracks, source: page.title)
             HStack(spacing: 10) {
-                CollectionDownloadButton(tracks: page.tracks, compact: true)
-                    .styledButton()
+                if Distribution.current.allowsDownloads {
+                    CollectionDownloadButton(tracks: page.tracks, compact: true)
+                        .styledButton()
+                }
                 Button { saveAsPlaylist(page) } label: {
                     Label(saved ? "Salvato" : "Salva come playlist",
                           systemImage: saved ? "checkmark" : "text.badge.plus")
