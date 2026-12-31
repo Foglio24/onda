@@ -15,7 +15,7 @@ settings:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
     MARKETING_VERSION: "1.53.13"
-    CURRENT_PROJECT_VERSION: "156"
+    CURRENT_PROJECT_VERSION: "157"
     # Where the build goes (Seaglass/Services/Distribution.swift): testflight.yml says "testflight".
     SEAGLASS_DISTRIBUTION: github
     # Lists the localizable strings of each Swift file, for Tools/check_localization.py.
