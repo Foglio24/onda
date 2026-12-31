@@ -13,6 +13,8 @@ adb shell cmd locale set-app-locales "$package" --locales it
 adb shell wm size 864x1920
 adb shell wm density 384
 adb shell settings put global hide_error_dialogs 1
+adb shell input keyevent KEYCODE_HOME
+sleep 8
 trap 'adb logcat -d -s MetrolistPreview:I AndroidRuntime:E > "$output/device.log" || true' EXIT
 
 capture() {

@@ -444,6 +444,11 @@ private suspend fun handleLaunch(
             "Passano lenti i giorni",
             "E un altro cielo prende forma",
         )
+        if (page == "home" && Prefs.interfaceStyle.value != InterfaceStyle.ONDA) {
+            tab("home")
+            android.util.Log.i("MetrolistPreview", "ready ${Prefs.appearanceMode.value.key} $page")
+            return
+        }
         com.onda.seaglass.data.Lyrics.write(
             tracks.first(),
             com.onda.seaglass.data.LyricsState.Synced(
