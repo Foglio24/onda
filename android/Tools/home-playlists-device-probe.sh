@@ -12,18 +12,29 @@ adb shell svc data disable
 adb shell cmd locale set-app-locales "$package" --locales it
 adb shell wm size 864x1920
 adb shell wm density 384
+adb shell settings put global hide_error_dialogs 1
 
 capture() {
-    local page="$1"
-    adb shell uiautomator dump /sdcard/home-playlists-window.xml >/dev/null
-    adb pull /sdcard/home-playlists-window.xml "$output/$page.xml" >/dev/null
+    local page="$1" label="$2"
+    for attempt in {1..10}; do
+        adb shell rm -f /sdcard/home-playlists-window.xml
+        if adb shell uiautomator dump /sdcard/home-playlists-window.xml >/dev/null &&
+            adb pull /sdcard/home-playlists-window.xml "$output/$page.xml" >/dev/null 2>&1 &&
+            grep -qF "text=\"$label\"" "$output/$page.xml"; then
+            adb exec-out screencap -p > "$output/$page.png"
+            return
+        fi
+        sleep 1
+    done
     adb exec-out screencap -p > "$output/$page.png"
+    printf 'Could not find %s on %s\n' "$label" "$page" >&2
+    return 1
 }
 
 for style in seaglass classic onda; do
     adb shell am start -W -S -n "$activity" --es scene home-playlists-probe --es style "$style" --es mode dark
     sleep 4
-    capture "$style-home"
+    capture "$style-home" "Le tue playlist"
     read -r x y < <(python3 - "$output/$style-home.xml" <<'PY'
 import re
 import sys
@@ -47,11 +58,11 @@ PY
 )
     adb shell input tap "$x" "$y"
     sleep 3
-    capture "$style-playlist"
+    capture "$style-playlist" "Brezza di prova"
     python3 - "$output/$style-playlist.xml" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
 texts = {node.get("text") for node in ET.parse(sys.argv[1]).iter("node")}
-assert {"Seconda sessione", "Brezza di prova"} <= texts, texts
+assert {"Seconda sessione", "Brezza di prova"} <= texts and "Le tue playlist" not in texts, texts
 PY
 done
