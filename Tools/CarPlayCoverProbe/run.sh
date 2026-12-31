@@ -6,6 +6,7 @@ out="$2"
 mkdir -p "$out"
 id=com.onda.player
 probe=Tools/CarPlayCoverProbe
+probe_python="${CAR_COVER_PROBE_PYTHON:-python3}"
 phone="$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 devices = json.load(sys.stdin)["devices"]
@@ -21,7 +22,7 @@ xcrun simctl boot "$phone" 2>/dev/null || true
 xcrun simctl bootstatus "$phone" -b
 xcrun simctl install "$phone" "$app"
 data="$(xcrun simctl get_app_container "$phone" "$id" data)"
-python3 "$probe/artwork.py" seed "$data"
+"$probe_python" "$probe/artwork.py" seed "$data"
 
 touch_tool="$RUNNER_TEMP/car-cover-touch"
 swiftc -O "$probe/touch.swift" -o "$touch_tool"
@@ -59,7 +60,7 @@ for attempt in 1 2 3; do
       xcrun simctl io "$phone" screenshot "$out/phone-unopened.png" >/dev/null
       for _ in $(seq 1 5); do
         capture "$out/car-home.png"
-        if python3 "$probe/artwork.py" check "$out/car-before.png" "$out/car-home.png" "$out/car-viewport.png" | tee "$out/pixels.txt"; then
+        if "$probe_python" "$probe/artwork.py" check "$out/car-before.png" "$out/car-home.png" "$out/car-viewport.png" | tee "$out/pixels.txt"; then
           exit 0
         fi
         sleep 2
