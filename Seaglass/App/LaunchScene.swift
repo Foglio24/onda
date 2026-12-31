@@ -252,6 +252,18 @@ enum LaunchScene {
         let value = parts.count > 1 ? parts[1] : ""
         let router = AppRouter.shared
         switch parts.first ?? "" {
+        case "home-playlists-probe":
+            let name = "Harbor Test Playlist"
+            if !Library.shared.playlists.contains(where: { $0.name == name }) {
+                let playlist = Library.shared.createPlaylist(named: name, tracks: previewTracks)
+                let cover = UIGraphicsImageRenderer(size: CGSize(width: 256, height: 256)).image { canvas in
+                    canvas.cgContext.setFillColor(UIColor(red: 0.851, green: 0.078, blue: 0.561, alpha: 1).cgColor)
+                    canvas.cgContext.fill(CGRect(x: 0, y: 0, width: 256, height: 256))
+                }
+                if let data = cover.pngData() { Library.shared.setCover(data, for: playlist.id) }
+                Library.shared.toggleLike(previewTracks[0])
+            }
+            select(.home)
         case "library", "storage":
             select(.library)
         case "profile":
