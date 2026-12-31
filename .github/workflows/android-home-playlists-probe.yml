@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   screenshots:
@@ -16,47 +17,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Install compile SDK
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
-
-      - name: Build the diagnostic APK with generated artwork
-        working-directory: android
+      - name: Reuse the identical diagnostic APK
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
-          import struct
-          import zlib
-          from pathlib import Path
-
-          width = height = 256
-          target = Path("app/src/screenshot/assets/home-playlist-fixture.png")
-          target.parent.mkdir(parents=True, exist_ok=True)
-
-          def chunk(name, data):
-              return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
-
-          teal = bytes.fromhex("315f58")
-          apricot = bytes.fromhex("e0aa77")
-          row = b"\0" + teal * 120 + apricot * (width - 120)
-          data = chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 2, 0, 0, 0))
-          data += chunk(b"IDAT", zlib.compress(row * height))
-          data += chunk(b"IEND", b"")
-          target.write_bytes(b"\x89PNG\r\n\x1a\n" + data)
-          PY
-          ./gradlew assembleScreenshot --max-workers=2
-          cp app/build/outputs/apk/screenshot/app-x86_64-screenshot.apk emulator.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Home-Playlists-diagnostic-APK
-          path: android/emulator.apk
-          retention-days: 7
+          for attempt in {1..45}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/52973212387/artifacts" --jq '.artifacts[].name' | grep -Fxq Home-Playlists-diagnostic-APK; then
+              gh run download 52973212387 --repo "$GITHUB_REPOSITORY" -n Home-Playlists-diagnostic-APK -D android
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "The identical diagnostic APK was not uploaded" >&2
+          exit 1
 
       - name: Install screenshot recognition tools
         run: |

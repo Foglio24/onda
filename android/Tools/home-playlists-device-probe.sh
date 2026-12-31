@@ -15,7 +15,15 @@ adb shell wm size 864x1920
 adb shell wm density 384
 adb shell settings put global hide_error_dialogs 1
 adb logcat -c -b all
-trap 'adb logcat -b all -d -v threadtime > "$output/device.log" || true' EXIT
+
+capture_diagnostics() {
+    adb logcat -b all -d -v threadtime > "$output/device.log" 2>&1 || true
+    adb logcat -b crash -d -v threadtime > "$output/crash.log" 2>&1 || true
+    adb shell dumpsys activity exit-info "$package" > "$output/exit-info.txt" 2>&1 || true
+    adb shell dumpsys dropbox --print data_app_native_crash > "$output/native-crashes.txt" 2>&1 || true
+    adb shell dumpsys dropbox --print SYSTEM_TOMBSTONE > "$output/tombstones.txt" 2>&1 || true
+}
+trap capture_diagnostics EXIT
 
 capture_and_check() {
     local page="$1" kind="$2"
