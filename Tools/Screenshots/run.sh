@@ -93,7 +93,7 @@ if [ "$kind" = "metrolist" ]; then
   capture_material_scene() {
     local name="$1" scene="$2"
     shift 2
-    shot "$name-$mode" en 6 "$scene" -theme.style onda -theme.mode "$mode" "$@"
+    shot "$name-$mode" en 6 "$scene" -theme.style onda -theme.mode "$mode" "$@" || return 1
     local screenshot="$out/$name-$mode.png"
     for attempt in $(seq 1 9); do
       if "$recognizer" "$name" "$screenshot"; then
@@ -101,25 +101,26 @@ if [ "$kind" = "metrolist" ]; then
         return 0
       fi
       sleep 3
-      xcrun simctl io "$device" screenshot "$screenshot" >/dev/null
+      xcrun simctl io "$device" screenshot "$screenshot" >/dev/null || return 1
     done
     echo "::error::The $name scene in $mode mode did not show its expected content"
     return 1
   }
+  failed=0
   for mode in light dark; do
     xcrun simctl uninstall "$device" com.onda.player
     xcrun simctl install "$device" "$app"
-    capture_material_scene home metrolist-home
-    capture_material_scene library library
-    capture_material_scene playlist library-playlist
-    capture_material_scene settings settings
-    capture_material_scene player player-demo
-    capture_material_scene lyrics player-demo -SeaglassPanel lyrics
-    capture_material_scene room together
-    capture_material_scene recognition recognition
+    capture_material_scene home metrolist-home || failed=1
+    capture_material_scene library library || failed=1
+    capture_material_scene playlist library-playlist || failed=1
+    capture_material_scene settings settings || failed=1
+    capture_material_scene player player-demo || failed=1
+    capture_material_scene lyrics player-demo -SeaglassPanel lyrics || failed=1
+    capture_material_scene room together || failed=1
+    capture_material_scene recognition recognition || failed=1
   done
   xcrun simctl shutdown "$device" || true
-  exit 0
+  exit "$failed"
 fi
 
 # Focused smoke captures for the Seaglass browsing screens on each device size.
