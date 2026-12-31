@@ -19,7 +19,40 @@ struct MacPlayerBar: View {
     private var tint: Color { classic ? ClassicPalette.accent : accent.color }
 
     var body: some View {
-        if classic { classicBar } else { seaglassBar }
+        if style == .onda {
+            materialBar
+        } else if classic {
+            classicBar
+        } else {
+            seaglassBar
+        }
+    }
+
+    private var materialBar: some View {
+        VStack(spacing: 6) {
+            MacClassicScrubber()
+                .disabled(player.current == nil)
+            HStack(spacing: 12) {
+                classicSong
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                transport
+                HStack(spacing: 1) {
+                    button("list.bullet", on: router.showMacQueuePanel) { router.toggleMacQueuePanel() }
+                    button("quote.bubble") { router.openPlayer(on: .lyrics) }
+                    AirPlayButton(activeTint: tint, tint: MaterialYou.uiOnSurface)
+                        .frame(width: 38, height: 38)
+                    MacVolumeControl(tint: MaterialYou.onSurface)
+                        .frame(width: 96)
+                }
+                .disabled(player.current == nil)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .foregroundStyle(MaterialYou.onSurface)
+        .background(MaterialYou.window)
+        .buttonStyle(.plain)
     }
 
     private var classicBar: some View {
@@ -52,10 +85,6 @@ struct MacPlayerBar: View {
         .padding(.horizontal, 16)
         .frame(height: 84)
         .foregroundStyle(ClassicPalette.primaryText)
-        .background(style == .onda ? MaterialYou.surfaceHigh : Color.clear,
-                    in: .rect(cornerRadius: MaterialYou.large))
-        .padding(.horizontal, style == .onda ? 8 : 0)
-        .padding(.bottom, style == .onda ? 8 : 0)
         .buttonStyle(.plain)
     }
 
@@ -134,16 +163,22 @@ struct MacPlayerBar: View {
                         ProgressView().controlSize(.small)
                             .tint(style == .onda ? MaterialYou.onPrimary : (classic ? .black : .primary))
                     } else {
-                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .contentTransition(.symbolEffect(.replace))
+                        if style == .onda {
+                            Label(player.isPlaying ? "Pausa" : "Riproduci",
+                                  systemImage: player.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.subheadline.weight(.semibold))
+                        } else {
+                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                .contentTransition(.symbolEffect(.replace))
+                        }
                     }
                 }
                 .font(.title)
                 .foregroundStyle(style == .onda ? MaterialYou.onPrimary : (classic ? ClassicPalette.background : Color.primary))
-                .frame(width: 44, height: 44)
+                .frame(width: style == .onda ? 100 : 44, height: 44)
                 .background {
                     if style == .onda {
-                        RoundedRectangle(cornerRadius: MaterialYou.medium).fill(MaterialYou.primary)
+                        Capsule().fill(MaterialYou.primary)
                     } else if classic {
                         Circle().fill(ClassicPalette.primaryText)
                     }
@@ -254,13 +289,13 @@ private struct MacClassicScrubber: View {
                         .fill(style == .onda || hovering || scrubbing != nil ? ClassicPalette.accent : ClassicPalette.primaryText)
                         .frame(width: width * fraction)
                     if hovering || scrubbing != nil {
-                        Circle()
+                        Capsule()
                             .fill(style == .onda ? MaterialYou.primary : ClassicPalette.primaryText)
-                            .frame(width: 12, height: 12)
+                            .frame(width: style == .onda ? 4 : 12, height: style == .onda ? 18 : 12)
                             .offset(x: width * fraction - 6)
                     }
                 }
-                .frame(height: 4)
+                .frame(height: style == .onda ? 6 : 4)
                 // Gliding between the player's four ticks a second, at the screen's rate.
                 .animation(scrubbing == nil ? .linear(duration: 0.25) : nil, value: shown)
                 .frame(maxHeight: .infinity)

@@ -400,11 +400,11 @@ struct ProfileButton: View {
     var body: some View {
         Button { router.showProfileMenu = true } label: {
             if style == .onda {
-                Text(Self.letter(for: account))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(MaterialYou.onTertiaryContainer)
-                    .frame(width: 36, height: 36)
-                    .background(MaterialYou.tertiaryContainer, in: .circle)
+                Image(systemName: "person.crop.circle")
+                    .font(.title2.weight(.medium))
+                    .foregroundStyle(MaterialYou.onSurfaceVariant)
+                    .frame(width: 40, height: 44)
+                    .contentShape(.circle)
             } else {
                 Text(Self.letter(for: account))
                     .font(.system(size: 14, weight: .bold))
@@ -509,25 +509,57 @@ struct ClassicProfileDrawer: View {
     @ObservedObject private var account = AccountService.shared
 
     var body: some View {
-        ZStack(alignment: .leading) {
+        ZStack(alignment: style == .onda ? .center : .leading) {
             if router.showProfileMenu {
                 Color.black.opacity(0.55)
                     .ignoresSafeArea()
                     .onTapGesture { close() }
                     .transition(.opacity)
                     .accessibilityHidden(true)
-                panel
-                    .containerRelativeFrame(.horizontal) { width, _ in min(340, width * 0.84) }
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .background(ClassicPalette.surface.ignoresSafeArea())
-                    .gesture(DragGesture(minimumDistance: 20).onEnded { value in
-                        if value.translation.width < -60 { close() }
-                    })
-                    .transition(.move(edge: .leading))
-                    .accessibilityAddTraits(.isModal)
+                if style == .onda {
+                    materialPanel
+                        .frame(maxWidth: 420)
+                        .padding(.horizontal, 16)
+                        .transition(.scale(scale: 0.96).combined(with: .opacity))
+                        .accessibilityAddTraits(.isModal)
+                } else {
+                    panel
+                        .containerRelativeFrame(.horizontal) { width, _ in min(340, width * 0.84) }
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .background(ClassicPalette.surface.ignoresSafeArea())
+                        .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+                            if value.translation.width < -60 { close() }
+                        })
+                        .transition(.move(edge: .leading))
+                        .accessibilityAddTraits(.isModal)
+                }
             }
         }
         .animation(.snappy(duration: 0.3), value: router.showProfileMenu)
+    }
+
+    private var materialPanel: some View {
+        VStack(spacing: 12) {
+            Button { open(account.isAvailable ? .account : nil) } label: {
+                profileHeader
+                    .padding(14)
+                    .background(MaterialYou.surfaceLow, in: .rect(cornerRadius: 22))
+            }
+            .buttonStyle(.plain)
+            VStack(spacing: 3) {
+                row("Recenti", symbol: "clock.arrow.circlepath") { open(.recents) }
+                    .background(MaterialYou.surfaceLow)
+                row("Impostazioni e privacy", symbol: "gearshape") {
+                    close()
+                    router.showSettings = true
+                }
+                .background(MaterialYou.surfaceLow)
+            }
+            .clipShape(.rect(cornerRadius: 20))
+        }
+        .foregroundStyle(MaterialYou.onSurface)
+        .padding(12)
+        .background(MaterialYou.surface, in: .rect(cornerRadius: 30))
     }
 
     private var panel: some View {
@@ -561,9 +593,9 @@ struct ClassicProfileDrawer: View {
         return HStack(spacing: 14) {
             Text(letter)
                 .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(.black)
+                .foregroundStyle(style == .onda ? MaterialYou.onPrimary : Color.black)
                 .frame(width: 52, height: 52)
-                .background(ProfileButton.avatarTint(for: letter), in: .circle)
+                .background(style == .onda ? MaterialYou.primary : ProfileButton.avatarTint(for: letter), in: .circle)
             VStack(alignment: .leading, spacing: 3) {
                 Text(name.isEmpty ? String(localized: "Seaglass") : name)
                     .font(.title3.bold())
@@ -624,7 +656,7 @@ struct ClassicPill: View {
                 .padding(.horizontal, onda ? 16 : 14)
                 .padding(.vertical, onda ? 9 : 8)
                 .background(selected ? (onda ? MaterialYou.secondaryContainer : ClassicPalette.accent)
-                                     : (onda ? MaterialYou.surfaceContainer : Color.primary.opacity(0.12)), in: .capsule)
+                                     : (onda ? MaterialYou.surfaceLow : Color.primary.opacity(0.12)), in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -665,7 +697,7 @@ struct ClassicSectionHeader: View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
                 .font(onda ? .title2.weight(.semibold) : .title2.bold())
-                .foregroundStyle(ClassicPalette.primaryText)
+                .foregroundStyle(onda ? MaterialYou.primary : ClassicPalette.primaryText)
             Spacer(minLength: 8)
             if let showAll {
                 Button(action: showAll) {

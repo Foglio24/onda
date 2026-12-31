@@ -54,6 +54,7 @@ struct LyricsView: View {
 private struct PlainLyrics: View {
     let text: String
     let textScale: CGFloat
+    @Environment(\.interfaceStyle) private var interfaceStyle
     @AppStorage(Preferences.lyricsLatin) private var latinSetting = false
     @State private var latin: [String]?
 
@@ -61,6 +62,7 @@ private struct PlainLyrics: View {
 
     var body: some View {
         let lines = self.lines
+        let material = interfaceStyle == .onda
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 Group {
@@ -82,7 +84,8 @@ private struct PlainLyrics: View {
                     }
                 }
                 .font(textScale == 1 ? .title3.weight(.semibold) : .system(size: 20 * textScale, weight: .semibold))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(material ? .center : .leading)
+                .frame(maxWidth: .infinity, alignment: material ? .center : .leading)
                 LyricsFooter(lines: lines)
             }
             .padding(.vertical, 32)
@@ -160,6 +163,7 @@ private struct SyncedLyrics: View, Equatable {
     }
 
     private var inactiveOpacity: Double { style == .fade ? 0.22 : 0.32 }
+    private var lyricAnchor: UnitPoint { interfaceStyle == .classic ? UnitPoint(x: 0.5, y: 0.3) : .center }
 
     nonisolated static func == (lhs: SyncedLyrics, rhs: SyncedLyrics) -> Bool {
         lhs.currentID == rhs.currentID && lhs.lines == rhs.lines && lhs.textScale == rhs.textScale
@@ -180,11 +184,11 @@ private struct SyncedLyrics: View, Equatable {
                         let classic = interfaceStyle.isFlat
                         let material = interfaceStyle == .onda
                         let design: Font.Design = classic ? .default : .rounded
-                        let upcoming = material ? MaterialYou.onSurfaceVariant : Color.black.opacity(0.55)
-                        let color = material ? (active ? MaterialYou.onPrimaryContainer : upcoming)
+                        let upcoming = material ? MaterialYou.onSurfaceVariant.opacity(0.76) : Color.black.opacity(0.55)
+                        let color = material ? (active ? MaterialYou.onSurface : upcoming)
                                              : (classic ? (sung ? Color.white : upcoming)
                                                         : Color.white.opacity(active ? 1 : inactiveOpacity))
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: material ? .center : .leading, spacing: 6) {
                             Group {
                                 if active, !line.words.isEmpty {
                                     SungWords(line: line, waiting: classic ? upcoming : Color.white.opacity(inactiveOpacity + 0.08))
@@ -192,7 +196,7 @@ private struct SyncedLyrics: View, Equatable {
                                     Text(line.text.isEmpty ? "♪" : line.text)
                                 }
                             }
-                                .font(.system(size: size.points * textScale, weight: .bold, design: design))
+                                .font(.system(size: size.points * textScale * (material ? 1.12 : 1), weight: .bold, design: design))
                                 .foregroundStyle(color)
                             if let sounds = latin[line.id] {
                                 underline(sounds, color: color, material: material, classic: classic, active: active, design: design)
@@ -207,9 +211,8 @@ private struct SyncedLyrics: View, Equatable {
                                 radius: !classic && style == .glow && active ? 14 : 0)
                         .padding(.horizontal, material ? 14 : 0)
                         .padding(.vertical, material ? 8 : 0)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(material && active ? MaterialYou.primaryContainer : Color.clear,
-                                    in: .rect(cornerRadius: MaterialYou.large))
+                        .multilineTextAlignment(material ? .center : .leading)
+                        .frame(maxWidth: .infinity, alignment: material ? .center : .leading)
                         .contentShape(.rect)
                         .onTapGesture { PlayerController.shared.seek(to: max(0, line.time)) }
                         .animation(.spring(duration: 0.5, bounce: 0.2), value: active)
@@ -223,7 +226,7 @@ private struct SyncedLyrics: View, Equatable {
             .onChange(of: currentID) { _, id in
                 guard let id else { return }
                 // The classic style keeps the line sung a third of the way down, with what comes next under it.
-                withAnimation(.spring(duration: 0.6)) { proxy.scrollTo(id, anchor: interfaceStyle.isFlat ? UnitPoint(x: 0.5, y: 0.3) : .center) }
+                withAnimation(.spring(duration: 0.6)) { proxy.scrollTo(id, anchor: lyricAnchor) }
             }
             .onChange(of: textScale) { _, _ in
                 if let currentID { proxy.scrollTo(currentID, anchor: .center) }
@@ -231,10 +234,10 @@ private struct SyncedLyrics: View, Equatable {
             // The translation coming in (or going away) makes every line above taller (or shorter): the
             // one being sung stays where it was.
             .onChange(of: translations.count) { _, _ in
-                if let currentID { proxy.scrollTo(currentID, anchor: interfaceStyle.isFlat ? UnitPoint(x: 0.5, y: 0.3) : .center) }
+                if let currentID { proxy.scrollTo(currentID, anchor: lyricAnchor) }
             }
             .onChange(of: latin.count) { _, _ in
-                if let currentID { proxy.scrollTo(currentID, anchor: interfaceStyle.isFlat ? UnitPoint(x: 0.5, y: 0.3) : .center) }
+                if let currentID { proxy.scrollTo(currentID, anchor: lyricAnchor) }
             }
             .onAppear {
                 if let currentID { proxy.scrollTo(currentID, anchor: .center) }

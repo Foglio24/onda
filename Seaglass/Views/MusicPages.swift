@@ -264,7 +264,8 @@ struct ArtistView: View {
                 .padding(.horizontal)
             }
         }
-        .padding(.vertical)
+        .padding(.top, style == .onda ? 0 : 16)
+        .padding(.bottom, 16)
     }
 
     @ViewBuilder private func head(_ page: ArtistPage) -> some View {
@@ -310,40 +311,60 @@ struct ArtistView: View {
         }
     }
 
-    /// Onda's head: the photo in a circle, on a panel.
     private func ondaHead(_ page: ArtistPage) -> some View {
-        VStack(spacing: 14) {
-            CachedImage(url: page.artworkURL, pixels: 660) { Circle().fill(.quaternary) }
-                .frame(width: 210, height: 210)
-                .clipShape(.circle)
-                .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
-            Text(page.name)
-                .font(.largeTitle.bold())
-                .multilineTextAlignment(.center)
-            if let browseID {
-                let following = catalog.isFollowing(artist: browseID)
-                Button { toggleFollow(page) } label: {
-                    Label(following ? "Seguito" : "Segui", systemImage: following ? "checkmark" : "plus")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 8)
-                }
-                .styledButton()
+        VStack(alignment: .leading, spacing: 15) {
+            if let url = page.artworkURL {
+                MaterialYou.surfaceLow
+                    .aspectRatio(1.05, contentMode: .fit)
+                    .overlay {
+                        CachedImage(url: url, pixels: 1080) { MaterialYou.surfaceLow }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .clipped()
+                    .overlay(alignment: .bottom) {
+                        LinearGradient(colors: [.clear, MaterialYou.surface], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 110)
+                    }
+                    .accessibilityHidden(true)
             }
-            if let first = page.topSongs.first {
-                PlayShuffleButtons(tracks: page.topSongs, source: page.name)
-                Button { player.playRadio(from: first) } label: {
-                    Label("Radio dell'artista", systemImage: "dot.radiowaves.left.and.right")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(page.name)
+                    .font(.largeTitle.weight(.medium))
+                    .foregroundStyle(MaterialYou.onSurface)
+                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 6) {
+                    if let browseID {
+                        let following = catalog.isFollowing(artist: browseID)
+                        Button { toggleFollow(page) } label: {
+                            Text(following ? "Seguito" : "Segui")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(MaterialYou.onSecondaryContainer)
+                                .padding(.horizontal, 12)
+                                .frame(height: 44)
+                                .background(MaterialYou.secondaryContainer, in: .capsule)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Spacer(minLength: 0)
+                    if let first = page.topSongs.first {
+                        Button { player.playRadio(from: first) } label: {
+                            Image(systemName: "dot.radiowaves.left.and.right")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(MaterialYou.onSecondaryContainer)
+                                .frame(width: 40, height: 44)
+                                .background(MaterialYou.secondaryContainer, in: .rect(cornerRadius: MaterialYou.small))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Radio dell'artista"))
+                        PlayShuffleButtons(tracks: page.topSongs, source: page.name, fillsWidth: false)
+                    }
                 }
-                .styledButton()
             }
+            .padding(.horizontal, 16)
         }
-        .frame(maxWidth: .infinity)
-        .modifier(BrowsePanel(featured: true))
-        .padding(.horizontal)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
+
 }
 
 // MARK: Album
@@ -473,7 +494,6 @@ struct AlbumView: View {
             CachedImage(url: page.artworkURL, pixels: 720) { Rectangle().fill(.quaternary) }
                 .frame(width: 230, height: 230)
                 .clipShape(.rect(cornerRadius: style.coverRadius(22)))
-                .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 6)
             Text(page.title)
