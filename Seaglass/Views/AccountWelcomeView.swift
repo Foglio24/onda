@@ -90,14 +90,8 @@ struct AccountWelcomeView: View {
         VStack(alignment: .leading, spacing: 20) {
             advantage("square.stack.fill", "La tua libreria al sicuro",
                       "Preferiti, playlist e cronologia restano salvati, anche se cambi dispositivo.")
-            // App Review (2.3.10): an app it checks doesn't name other companies' systems.
-            if Distribution.current == .testFlight {
-                advantage("laptopcomputer.and.iphone", "Uguale dappertutto",
-                          "La stessa libreria su tutti i tuoi dispositivi.")
-            } else {
-                advantage("laptopcomputer.and.iphone", "Uguale dappertutto",
-                          "La stessa libreria su iPhone, iPad, Mac, Android e Windows.")
-            }
+            advantage("laptopcomputer.and.iphone", "Uguale dappertutto",
+                      "La stessa libreria su iPhone, iPad, Mac, Android e Windows.")
             if account.premiumEnabled, account.trialDays > 0 {
                 advantage("crown.fill", "Premium gratis per \(account.trialDays) giorni",
                           "Lo provi quando vuoi: nessuna carta, nessun rinnovo.")
