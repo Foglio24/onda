@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.55.7 (2026-12-31)
+
+TestFlight's version (see 1.54.0) with the fixes in 1.53.12.
+
+## 1.53.12 (2026-12-31)
+
+### Fixed
+- **Playlist covers** refresh in CarPlay as they load, including during background playback. Playlist pages on iPhone can use the covers of their songs when the playlist cover is unavailable.
+
+### Changed
+- **Room hosts** keep their AutoMix or crossfade settings while others are connected. The host hears the transition on their device. Guests follow the track and position chosen by the host.
+
 ## 1.55.6 (2026-12-30)
 
 TestFlight's version (see 1.54.0) with everything new in 1.53.11, but for the downloads.
