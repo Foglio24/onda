@@ -2,7 +2,10 @@ package com.onda.seaglass.playback.karaoke
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtException
+import ai.onnxruntime.OrtProvider
 import ai.onnxruntime.OrtSession
+import android.util.Log
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -126,21 +129,39 @@ class MdxSeparator(model: File, threads: Int, conserveMemory: Boolean = false) :
     private val inputBuffer = tensorBuffer()
     private val outputBuffer = tensorBuffer()
     private val shape = longArrayOf(1, 4, MdxSpectrogram.BINS.toLong(), MdxSpectrogram.FRAMES.toLong())
-    private val session = OrtSession.SessionOptions().use { options ->
-        with(options) {
-            setIntraOpNumThreads(threads)
-            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-            // Leave idle inference workers asleep between pieces so playback can use those cores.
-            addConfigEntry("session.intra_op.allow_spinning", "0")
-            if (conserveMemory) {
-                // Free intermediate activations as they are consumed. It costs some throughput
-                // but avoids retaining a large native arena on phones with little memory.
-                setCPUArenaAllocator(false)
-                setMemoryPatternOptimization(false)
+    private val session = openSession(model, threads, conserveMemory)
+
+    private fun openSession(model: File, threads: Int, conserveMemory: Boolean): OrtSession {
+        if (OrtProvider.XNNPACK in OrtEnvironment.getAvailableProviders()) {
+            try {
+                val session = createSession(model, threads, conserveMemory, xnnpack = true)
+                Log.i("Karaoke", "Karaoke execution provider: XNNPACK")
+                return session
+            } catch (e: OrtException) {
+                Log.w("Karaoke", "XNNPACK could not open the model", e)
             }
+        } else {
+            Log.i("Karaoke", "Installed ONNX providers: ${OrtEnvironment.getAvailableProviders()}")
         }
-        environment.createSession(model.path, options)
+        Log.i("Karaoke", "Karaoke execution provider: CPU")
+        return createSession(model, threads, conserveMemory, xnnpack = false)
     }
+
+    private fun createSession(model: File, threads: Int, conserveMemory: Boolean, xnnpack: Boolean): OrtSession =
+        OrtSession.SessionOptions().use { options ->
+            with(options) {
+                setIntraOpNumThreads(threads)
+                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+                addConfigEntry("session.intra_op.allow_spinning", "0")
+                if (conserveMemory) {
+                    setCPUArenaAllocator(false)
+                    setMemoryPatternOptimization(false)
+                }
+                if (xnnpack) addXnnpack(mapOf("intra_op_num_threads" to threads.toString()))
+            }
+            environment.createSession(model.path, options)
+        }
+
     private val inputs: Map<String, OnnxTensor>
     private val outputs: Map<String, OnnxTensor>
 

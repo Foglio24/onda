@@ -1,8 +1,8 @@
-name: Android room host audio probe
+name: Android low-memory XNNPACK experiment
 
 on:
   push:
-    branches: [probe/android-room-host]
+    branches: [probe/android-karaoke-xnnpack]
 
 permissions:
   contents: read
@@ -106,6 +106,12 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
           script: bash android/Tools/karaoke-device-probe.sh android/emulator.apk karaoke-device
+
+      - name: Confirm the experiment used XNNPACK
+        if: always()
+        run: |
+          grep -E 'Karaoke execution provider|Installed ONNX providers|XNNPACK could not' karaoke-device/player.log
+          grep -Fq 'Karaoke execution provider: XNNPACK' karaoke-device/player.log
 
       - uses: actions/upload-artifact@v4
         if: always()
