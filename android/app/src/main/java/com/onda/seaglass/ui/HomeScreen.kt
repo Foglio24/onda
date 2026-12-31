@@ -89,6 +89,7 @@ import com.onda.seaglass.data.Library
 import com.onda.seaglass.data.ListeningLog
 import com.onda.seaglass.data.Mood
 import com.onda.seaglass.data.Recommendations
+import com.onda.seaglass.model.Playlist
 import com.onda.seaglass.model.Track
 import com.onda.seaglass.model.formatDuration
 import com.onda.seaglass.playback.PlayerController
@@ -105,9 +106,8 @@ private object HomeModel {
 }
 
 /**
- * The Home, laid out as the iPhone's. In Seaglass's style: the greeting, the day's mix across the page, the
- * moods, the song to carry on with among the covers in use, the other mixes, "Scelti per te" and what was
- * played lately. Classico and Material You have their own (see [classicHome], [materialYouHome]).
+ * Home starts with the user's saved playlists. Recommendations, easy access to favourites and
+ * downloads, and recently played songs follow in the current appearance.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -159,7 +159,7 @@ fun HomeScreen() {
             refreshing = false
         }
     }
-    // Favourites and the playlists, then the downloads if there is room.
+    // Saved playlists have their own section. Favourites and downloads remain in quick access.
     val shortcuts = buildList {
         if (liked.isNotEmpty()) {
             val (title, tint) = when (style) {
@@ -168,26 +168,15 @@ fun HomeScreen() {
                 InterfaceStyle.CLASSIC -> tr("Brani che ti piacciono") to Color(0.45f, 0.20f, 0.85f)
                 InterfaceStyle.ONDA -> tr("Preferiti") to MaterialTheme.colorScheme.tertiary
             }
-            add(Shortcut("liked", title, liked.size, null, Icons.Rounded.Favorite, tint, state.plays(null, tr("Preferiti"))) { app.open("liked") })
-        }
-        playlists.forEach { playlist ->
-            add(
-                Shortcut(playlist.id, playlist.name, playlist.tracks.size, playlist.tracks, null, Color.Unspecified, state.plays(playlist.id, playlist.name)) {
-                    app.open("local/${playlist.id}")
-                },
-            )
+            add(Shortcut("liked", title, liked.size, Icons.Rounded.Favorite, tint, state.plays(null, tr("Preferiti"))) { app.open("liked") })
         }
         val saved = downloads.values.count { it.isComplete }
         if (saved > 0) {
-            add(Shortcut("downloads", tr("Download"), saved, null, Icons.Rounded.DownloadForOffline, SystemColors.blue, state.plays(null, tr("Download"))) { app.open("downloads") })
+            add(Shortcut("downloads", tr("Download"), saved, Icons.Rounded.DownloadForOffline, SystemColors.blue, state.plays(null, tr("Download"))) { app.open("downloads") })
         }
-    }.take(
-        when (style) {
-            InterfaceStyle.SEAGLASS -> 12
-            InterfaceStyle.CLASSIC -> 8
-            InterfaceStyle.ONDA -> 6
-        },
-    )
+    }
+    val playingPlaylist = state.playlistId.takeIf { state.current != null }
+    val openPlaylist: (Playlist) -> Unit = { playlist -> app.open("local/${playlist.id}") }
 
     if (style.isFlat) {
         val home = FlatHomeData(shortcuts, mixes, resume, quickPicks, history, busyItem, savedMix, ::perform, { app.open("history") }) { mix ->
@@ -216,6 +205,8 @@ fun HomeScreen() {
                     contentPadding = PaddingValues(top = 4.dp, bottom = LocalBottomPadding.current),
                     verticalArrangement = Arrangement.spacedBy(if (style == InterfaceStyle.ONDA) 28.dp else 26.dp),
                 ) {
+                    if (style == InterfaceStyle.ONDA) item { MaterialYouWelcome() }
+                    savedPlaylists(playlists, playingPlaylist, openPlaylist)
                     if (style == InterfaceStyle.ONDA) materialYouHome(home) else classicHome(home)
                 }
             }
@@ -237,6 +228,7 @@ fun HomeScreen() {
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             item { HomeTitle() }
+            savedPlaylists(playlists, playingPlaylist, openPlaylist)
             // Two beside each other where there's room.
             val heroes = mixes.take(if (wide) 2 else 1)
             if (heroes.isNotEmpty()) {
@@ -348,7 +340,7 @@ private class FlatHomeData(
 }
 
 /**
- * Classico's Home, as the common streaming apps: the quick access grid with no title, the day's mix on a card
+ * Classico's Home below the saved playlists: the quick access grid with no title, the day's mix on a card
  * of its cover's colour, then "Continua ad ascoltare" (where playback stopped and the other mixes), "Scelti
  * per te", "Recenti" and the moods.
  */
@@ -406,13 +398,11 @@ private fun LazyListScope.classicHome(home: FlatHomeData) {
 }
 
 /**
- * Onda's Home: the day and the greeting, the day's first mix as a big card on the wave's colours, the
- * other mixes as round bubbles, the shortcuts as pebbles, the moods as capsules, the songs played last
- * in circles.
+ * Material You's Home below the greeting and saved playlists: daily mixes, quick access, moods,
+ * suggestions and recent plays.
  */
 @OptIn(ExperimentalLayoutApi::class)
 private fun LazyListScope.materialYouHome(home: FlatHomeData) {
-    item { MaterialYouWelcome() }
     home.mixes.firstOrNull()?.let { first ->
         item { MaterialYouMixHero(first, busy = home.busy == first.id) { home.play(first) } }
     }
@@ -471,6 +461,49 @@ private fun LazyListScope.materialYouHome(home: FlatHomeData) {
                             Artwork(track.largeArtwork, Modifier.size(96.dp), CircleShape)
                             Text(track.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.savedPlaylists(
+    playlists: List<Playlist>,
+    playingPlaylist: String?,
+    onOpen: (Playlist) -> Unit,
+) {
+    if (playlists.isEmpty()) return
+    item(key = "saved-playlists") {
+        val style = LocalStyle.current
+        val title = tr("Le tue playlist")
+        val inset = if (style == InterfaceStyle.ONDA) 20.dp else 16.dp
+        val size = if (style.isFlat) 132.dp else 148.dp
+        val corner = coverCorner(20.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (style.isFlat) ClassicSectionHeader(title) else BrowseHeading(title)
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = inset),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(playlists, key = { it.id }) { playlist ->
+                    val covers = remember(playlist.tracks) {
+                        playlist.tracks.asSequence().filter { !it.mediumArtwork.isNullOrBlank() }.take(4).toList()
+                    }
+                    Column(Modifier.width(size).pressable { onOpen(playlist) }) {
+                        PlaylistArtwork(covers, Modifier.size(size), corner = corner)
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                playlist.name, Modifier.weight(1f, fill = false),
+                                fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                            if (style == InterfaceStyle.CLASSIC && playlist.id == playingPlaylist) {
+                                Icon(Icons.Rounded.GraphicEq, tr("In riproduzione"), tint = LocalAccent.current, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                        val tracks = playlist.tracks.size
+                        Text(if (tracks == 1) tr("1 brano") else tr("%lld brani", tracks), color = Secondary, fontSize = 13.sp, maxLines = 1)
                     }
                 }
             }
@@ -569,8 +602,7 @@ private data class Shortcut(
     val id: String,
     val title: String,
     val count: Int,
-    val tracks: List<Track>?,
-    val icon: ImageVector?,
+    val icon: ImageVector,
     val tint: Color,
     /** Its songs are the ones playing. */
     val playing: Boolean,
@@ -683,9 +715,7 @@ private fun MaterialYouShortcutTile(shortcut: Shortcut, modifier: Modifier = Mod
 
 @Composable
 private fun ShortcutCover(shortcut: Shortcut, modifier: Modifier, corner: Dp, large: Boolean = false) {
-    val cover = modifier.clip(RoundedCornerShape(corner))
-    if (shortcut.icon != null) SymbolArtwork(shortcut.icon, shortcut.tint, cover, large)
-    else PlaylistArtwork(shortcut.tracks.orEmpty(), cover, corner = corner)
+    SymbolArtwork(shortcut.icon, shortcut.tint, modifier.clip(RoundedCornerShape(corner)), large)
 }
 
 /** A daily mix in Classico: a square cover, "Mix N" and who it starts from under it. */

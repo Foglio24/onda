@@ -138,8 +138,9 @@ class ScreensCheck {
     }).around(compose)
 
     private val toasts = ArrayList<String>()
+    private val opened = ArrayList<String>()
     private val app = object : AppActions {
-        override fun open(route: String) = Unit
+        override fun open(route: String) { opened += route }
         override fun back() = Unit
         override fun openPlayer() = Unit
         override fun showMenu(track: Track, playlistId: String?, playlistIndex: Int?) = Unit
@@ -342,6 +343,44 @@ class ScreensCheck {
             page.value = name
             picture("page-$name")
         }
+    }
+
+    @Test
+    fun savedPlaylistsAppearFirstOnHomeInEveryStyle() {
+        val heading = tr("Le tue playlist")
+        show { HomeScreen() }
+        compose.onNodeWithText(heading).assertDoesNotExist()
+        val cover = File(RuntimeEnvironment.getApplication().cacheDir, "home-playlist-art.png")
+        val image = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val ink = android.graphics.Paint().apply { color = 0xFFE0AA77.toInt() }
+        image.eraseColor(0xFF315F58.toInt())
+        Canvas(image).drawRect(30f, 0f, 64f, 64f, ink)
+        cover.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val coverTrack = song.copy(artworkUrl = android.net.Uri.fromFile(cover).toString())
+        val first = Library.createPlaylist("Prima sessione")
+        val second = Library.createPlaylist("Seconda sessione", listOf(coverTrack))
+        try {
+            for (style in InterfaceStyle.entries) {
+                compose.runOnUiThread { Prefs.interfaceStyle.set(style) }
+                val header = compose.onNodeWithText(heading).assertIsDisplayed()
+                val firstCard = compose.onNodeWithText(first.name).assertIsDisplayed()
+                val secondCard = compose.onNodeWithText(second.name).assertIsDisplayed()
+                assertTrue(header.fetchSemanticsNode().positionInRoot.y < firstCard.fetchSemanticsNode().positionInRoot.y)
+                assertTrue(firstCard.fetchSemanticsNode().positionInRoot.x < secondCard.fetchSemanticsNode().positionInRoot.x)
+                firstCard.performClick()
+                secondCard.performClick()
+                picture("home-playlists-${style.key}")
+            }
+            assertEquals(
+                InterfaceStyle.entries.flatMap { listOf("local/${first.id}", "local/${second.id}") },
+                opened,
+            )
+        } finally {
+            Library.deletePlaylist(first.id)
+            Library.deletePlaylist(second.id)
+            cover.delete()
+        }
+        compose.onNodeWithText(heading).assertDoesNotExist()
     }
 
     @Test
