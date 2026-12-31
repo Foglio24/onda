@@ -354,14 +354,14 @@ class ScreensCheck {
             show(InterfaceStyle.ONDA) {
                 val scope = rememberCoroutineScope()
                 val holder = remember {
-                    PlayerLyrics(scope, song).apply {
+                    PlayerLyrics(scope, song.copy(videoId = "material-preview")).apply {
                         found = LyricsState.Synced(lines.mapIndexed { index, line -> LyricLine(index, index * 4.0, line) })
                     }
                 }
                 when (page.value) {
                     "appearance" -> SettingsPage("appearance")
                     "playlist" -> LocalPlaylistScreen(playlist.id)
-                    "lyrics" -> Box(Modifier.padding(24.dp)) { LyricsPanel(holder) { 5_000 } }
+                    "lyrics" -> Box(Modifier.padding(24.dp)) { LyricsPanel(holder) { 1_000 } }
                     else -> Column {
                         Box(Modifier.weight(1f)) { LibraryScreen() }
                         MaterialYouBottomBar(page.value, 0.dp, { page.value = it }, {})
@@ -383,8 +383,9 @@ class ScreensCheck {
                 compose.onNodeWithText("Material You").assertIsDisplayed()
                 picture("material-appearance-${mode.key}")
                 compose.runOnUiThread { page.value = "lyrics" }
-                compose.onNodeWithText(lines.first()).assertIsDisplayed()
                 picture("material-lyrics-${mode.key}")
+                compose.onNodeWithText(lines[2]).assertIsDisplayed()
+                compose.onNodeWithText("Mostra traduzione").assertIsDisplayed()
             }
         } finally {
             Prefs.appearanceMode.set(previousMode)
