@@ -14,6 +14,8 @@ internal object ScreenshotAudio {
     const val duration = 213.0
     const val firstMixId = "AutoMixA124"
     const val nextMixId = "AutoMixB132"
+    const val karaokeId = "KaraokeTest"
+    const val karaokeDuration = 54.0
     private lateinit var context: Context
 
     fun init(application: Context) {
@@ -21,7 +23,11 @@ internal object ScreenshotAudio {
     }
 
     val source: DataSource.Factory = ResolvingDataSource.Factory({ AssetDataSource(context) }) { spec ->
-        val file = if (spec.uri.host == nextMixId) "ci-audio-next.webm" else "ci-audio.webm"
+        val file = when (spec.uri.host) {
+            nextMixId -> "ci-audio-next.webm"
+            karaokeId -> "ci-audio-karaoke.webm"
+            else -> "ci-audio.webm"
+        }
         spec.withUri(Uri.parse("asset:///$file"))
     }
 }

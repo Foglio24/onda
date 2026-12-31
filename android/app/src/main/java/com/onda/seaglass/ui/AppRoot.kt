@@ -491,6 +491,27 @@ private suspend fun handleLaunch(
             PlayerController.seek(43_000)
             app.openPlayer()
         }
+        "karaoke-probe" -> {
+            if (!com.onda.seaglass.BuildConfig.SCREENSHOT_AUDIO) return
+            val karaoke = com.onda.seaglass.playback.karaoke.Karaoke
+            val song = Track(ScreenshotAudio.karaokeId, "Voice isolation test", listOf("Seaglass"), duration = ScreenshotAudio.karaokeDuration)
+            Prefs.setAutoRadio(false)
+            Prefs.normalizeVolume.set(false)
+            karaoke.setMode(com.onda.seaglass.playback.karaoke.KaraokeMode.NO_VOCALS)
+            PlayerController.play(listOf(song), shuffle = false)
+            withTimeoutOrNull(30_000) {
+                PlayerController.state.first { it.current?.id == ScreenshotAudio.karaokeId && it.isPlaying }
+            } ?: error("The karaoke fixture did not start")
+            android.util.Log.i("KaraokeProbe", "Fixture playing")
+            app.openPlayer()
+            val result = withTimeoutOrNull(80_000) {
+                karaoke.status.first {
+                    it is com.onda.seaglass.playback.karaoke.KaraokeStatus.Ready ||
+                        it is com.onda.seaglass.playback.karaoke.KaraokeStatus.Failed
+                }
+            }
+            android.util.Log.i("KaraokeProbe", "Separation result: $result")
+        }
         "automix" -> {
             if (!com.onda.seaglass.BuildConfig.SCREENSHOT_AUDIO) return
             val tracks = listOf(

@@ -51,6 +51,10 @@ jobs:
         run: |
           python3 Tools/make_screenshot_audio.py app/src/screenshot/assets/ci-audio.webm
           python3 Tools/make_screenshot_audio.py app/src/screenshot/assets/ci-audio-next.webm --bpm 132 --marker 2900
+          ffmpeg -v error -f lavfi -i "flite=text=The voice isolation test uses only speech generated for this recording:voice=slt" -ar 48000 -af apad -t 6 -y "$RUNNER_TEMP/karaoke-voice.wav"
+          ffmpeg -v error -stream_loop 8 -i "$RUNNER_TEMP/karaoke-voice.wav" -f lavfi -i "aevalsrc=0.15*sin(2*PI*1273*t)+0.1*sin(2*PI*61*t):s=48000:d=54" \
+            -filter_complex "[0:a]volume=0.8[speech];[speech][1:a]amix=inputs=2:duration=first:normalize=0" -c:a libopus -ac 1 -b:a 64k \
+            -y app/src/screenshot/assets/ci-audio-karaoke.webm
           ./gradlew assembleScreenshot --max-workers=2
           cp app/build/outputs/apk/screenshot/app-x86_64-screenshot.apk emulator.apk
 
@@ -78,5 +82,34 @@ jobs:
         with:
           name: Android-room-host-audio
           path: room-device/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Prepare the verified voice isolation model offline
+        if: always()
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/UVR-MDX-NET-Voc_FT.onnx" https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/UVR-MDX-NET-Voc_FT.onnx
+          echo "e411182ce2c53541fefdcc99a8f46f2fe03978eb22038b9497c1d9d95a00fad4  $RUNNER_TEMP/UVR-MDX-NET-Voc_FT.onnx" | sha256sum --check
+          echo "KARAOKE_PROBE_MODEL=$RUNNER_TEMP/UVR-MDX-NET-Voc_FT.onnx" >> "$GITHUB_ENV"
+
+      - name: Measure karaoke on a constrained Android emulator
+        if: always()
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 2
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          script: bash android/Tools/karaoke-device-probe.sh android/emulator.apk karaoke-device
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-karaoke-constrained-audio
+          path: karaoke-device/
           retention-days: 7
           if-no-files-found: warn
