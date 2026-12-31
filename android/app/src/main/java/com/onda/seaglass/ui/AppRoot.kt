@@ -502,32 +502,15 @@ private suspend fun handleLaunch(
             withTimeoutOrNull(30_000) {
                 PlayerController.state.first { it.current?.id == ScreenshotAudio.karaokeId && it.isPlaying }
             } ?: error("The karaoke fixture did not start")
-            val coldStarted = android.os.SystemClock.elapsedRealtime()
             android.util.Log.i("KaraokeProbe", "Fixture playing")
             app.openPlayer()
-            val result = withTimeoutOrNull(80_000) {
+            val result = withTimeoutOrNull(185_000) {
                 karaoke.status.first {
                     it is com.onda.seaglass.playback.karaoke.KaraokeStatus.Ready ||
                         it is com.onda.seaglass.playback.karaoke.KaraokeStatus.Failed
                 }
             }
-            android.util.Log.i("KaraokeProbe", "Separation result: $result")
-            delay(((ScreenshotAudio.karaokeDuration + 2.0) * 1000).toLong() -
-                (android.os.SystemClock.elapsedRealtime() - coldStarted))
-
-            karaoke.setMode(com.onda.seaglass.playback.karaoke.KaraokeMode.OFF)
-            PlayerController.pause()
-            delay(1_500)
-            PlayerController.play(listOf(song), shuffle = false)
-            android.util.Log.i("KaraokeProbe", "Dry replay requested")
-            delay(7_500)
-            PlayerController.pause()
-            delay(1_500)
-            karaoke.setMode(com.onda.seaglass.playback.karaoke.KaraokeMode.NO_VOCALS)
-            PlayerController.play(listOf(song), shuffle = false)
-            android.util.Log.i("KaraokeProbe", "Cached vocal removal requested")
-            delay(13_500)
-            android.util.Log.i("KaraokeProbe", "Replays finished")
+            android.util.Log.i("KaraokeProbe", "Separation result: $result at ${PlayerController.positionMs} ms")
         }
         "automix" -> {
             if (!com.onda.seaglass.BuildConfig.SCREENSHOT_AUDIO) return

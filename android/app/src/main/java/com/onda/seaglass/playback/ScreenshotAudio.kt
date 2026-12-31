@@ -15,7 +15,7 @@ internal object ScreenshotAudio {
     const val firstMixId = "AutoMixA124"
     const val nextMixId = "AutoMixB132"
     const val karaokeId = "KaraokeTest"
-    const val karaokeDuration = 54.0
+    const val karaokeDuration = 180.0
     private lateinit var context: Context
 
     fun init(application: Context) {

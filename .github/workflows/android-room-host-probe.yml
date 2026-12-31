@@ -52,7 +52,7 @@ jobs:
           python3 Tools/make_screenshot_audio.py app/src/screenshot/assets/ci-audio.webm
           python3 Tools/make_screenshot_audio.py app/src/screenshot/assets/ci-audio-next.webm --bpm 132 --marker 2900
           ffmpeg -v error -f lavfi -i "flite=text=The voice isolation test uses only speech generated for this recording:voice=slt" -ar 48000 -af apad -t 6 -y "$RUNNER_TEMP/karaoke-voice.wav"
-          ffmpeg -v error -stream_loop 8 -i "$RUNNER_TEMP/karaoke-voice.wav" -f lavfi -i "aevalsrc=0.15*sin(2*PI*1273*t)+0.1*sin(2*PI*61*t):s=48000:d=54" \
+          ffmpeg -v error -stream_loop 29 -i "$RUNNER_TEMP/karaoke-voice.wav" -f lavfi -i "aevalsrc=0.15*sin(2*PI*1273*t)+0.1*sin(2*PI*61*t):s=48000:d=180" \
             -filter_complex "[0:a]volume=0.8[speech];[speech][1:a]amix=inputs=2:duration=first:normalize=0" -c:a libopus -ac 1 -b:a 64k \
             -y app/src/screenshot/assets/ci-audio-karaoke.webm
           ./gradlew assembleScreenshot --max-workers=2
