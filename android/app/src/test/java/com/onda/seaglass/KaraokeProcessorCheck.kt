@@ -161,6 +161,26 @@ class KaraokeProcessorCheck {
     }
 
     @Test
+    fun leavesCoresForPlaybackDuringInference() {
+        val karaoke = com.onda.seaglass.playback.karaoke.Karaoke
+        assertEquals(1, karaoke.inferenceThreads(cpus = 1, lowRam = true))
+        assertEquals(1, karaoke.inferenceThreads(cpus = 2, lowRam = true))
+        assertEquals(2, karaoke.inferenceThreads(cpus = 4, lowRam = true))
+        assertEquals(4, karaoke.inferenceThreads(cpus = 8, lowRam = false))
+    }
+
+    @Test
+    fun slowInferencePlansAContinuousStretchFarEnoughAhead() {
+        val karaoke = com.onda.seaglass.playback.karaoke.Karaoke
+        val now = 20 * rate
+        val end = 120 * rate
+        val pace = 1.6
+        val start = karaoke.slowStartFrame(now, end, pace)
+        assertTrue(start in (80 * rate)..(86 * rate))
+        assertTrue("compute can finish before playback gets there", start - now > pace * (end - start))
+    }
+
+    @Test
     fun leavesTheSongAloneWhenOff() {
         val stems = KaraokeStems.open(folder(), "dQw4w9WgXcQ", rate, rate * 8)
         for (k in 0 until stems.pieces) separate(stems, k)
