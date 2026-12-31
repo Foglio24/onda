@@ -1,0 +1,58 @@
+name: CarPlay playlist cover probe
+
+on:
+  push:
+    branches: [probe/carplay-playlist-covers]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carplay-cover-probe
+  cancel-in-progress: true
+
+jobs:
+  cover:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install fixture tools
+        run: |
+          brew install xcodegen
+          python3 -m venv "$RUNNER_TEMP/car-cover-python"
+          "$RUNNER_TEMP/car-cover-python/bin/python3" -m pip install Pillow==11.3.0
+          echo "$RUNNER_TEMP/car-cover-python/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/karaoke-model
+      - uses: ./.github/actions/beat-model
+      - name: Build the CarPlay simulator app
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+          mkdir -p Support
+          xcodegen generate
+          python3 Tools/TestFlight/carplay.py Support/Info.plist
+          xcodebuild -project Seaglass.xcodeproj -scheme Seaglass -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
+            -skipPackagePluginValidation -skipMacroValidation -quiet ARCHS=arm64 SEAGLASS_DISTRIBUTION=testflight \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_ENTITLEMENTS="$PWD/Entitlements/SeaglassTestFlight.entitlements" build
+          python3 Tools/TestFlight/carplay.py --check build-sim/Build/Products/Debug-iphonesimulator/Seaglass.app/Info.plist
+      - name: Verify the generated playlist cover in the external display
+        timeout-minutes: 8
+        run: bash Tools/CarPlayCoverProbe/run.sh build-sim/Build/Products/Debug-iphonesimulator/Seaglass.app car-cover-proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CarPlay-cover-proof
+          path: car-cover-proof
+          retention-days: 7
+          if-no-files-found: warn

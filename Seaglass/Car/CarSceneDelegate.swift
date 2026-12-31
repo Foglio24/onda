@@ -16,6 +16,12 @@ final class CarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
                                   didConnect interfaceController: CPInterfaceController) {
         screen?.close()
         screen = CarScreen(interfaceController)
+        #if targetEnvironment(simulator)
+        let phoneForeground = UIApplication.shared.connectedScenes.contains {
+            $0.session.role == .windowApplication && $0.activationState == .foregroundActive
+        }
+        NSLog("CAR-COVER-PROBE car scene; phone foreground %@", phoneForeground ? "true" : "false")
+        #endif
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
