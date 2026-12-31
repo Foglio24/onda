@@ -373,6 +373,8 @@ extension LaunchScene {
         defaults.set(AudioEngineKind.apple.rawValue, forKey: Preferences.audioEngine)
         defaults.set(true, forKey: Preferences.liveMix)
         defaults.removeObject(forKey: Preferences.lastHandover)
+        // A stored DJ tempo is suspended in a room and must not prevent the host from mixing.
+        player.setSongTempo(0.08)
         player.chooseTransition(.autoMix)
         room.forget()
         room.appHolds = true
@@ -397,6 +399,7 @@ extension LaunchScene {
         }
         together.leave()
         player.pause()
+        player.setSongTempo(0)
 
         print(failed ? "room-scene: FAIL" : "room-scene: PASS")
         print("room-scene: done")

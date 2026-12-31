@@ -3911,7 +3911,7 @@ final class PlayerController: ObservableObject {
                 }
             }
             if ready {
-                let rate = PlaybackTempo.rate
+                let rate = self.isInRoom ? 1 : PlaybackTempo.rate
                 ready = await incoming.preroll(atRate: rate)
                 if !ready, !Task.isCancelled, self.armed === transition { ready = await incoming.preroll(atRate: rate) }
             }
@@ -4016,7 +4016,7 @@ final class PlayerController: ObservableObject {
         let start = CMTimeAdd(CMClockGetTime(CMClockGetHostTimeClock()),
                               CMTime(seconds: delay, preferredTimescale: 1_000_000_000))
         // The mix plays at the songs' tempo; its fade, in the mix's own seconds, lasts that much less (or more).
-        let tempo = PlaybackTempo.rate
+        let tempo = isInRoom ? 1 : PlaybackTempo.rate
         // A rendered Segue's player waits prerolled where it starts: from there (an item time here would
         // seek it again and lose the preroll). The earlier way's mix starts at its beginning, as before.
         transition.player.setRate(tempo, time: transition.planned.segue != nil ? .invalid : .zero, atHostTime: start)
