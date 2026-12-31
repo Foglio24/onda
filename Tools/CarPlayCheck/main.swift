@@ -109,18 +109,17 @@ expect(CarMenu.filling(corner, with: CGSize(width: 50, height: 100)) == CGRect(x
 expect(CarMenu.filling(corner, with: CGSize(width: 544, height: 544)) == corner, "a square one is all there")
 expect(CarMenu.filling(whole, with: .zero) == whole, "an empty picture")
 
-// The Home's first cards: the liked songs, the playlists opened last, a radio.
+// The Home starts with saved playlists. Shortcuts stay at the end when they fit.
 let lists = (0..<8).map { _ in UUID() }
 let listCards: [CarMenu.Card] = lists.map { .playlist($0) }
-var sixCards: [CarMenu.Card] = [.favourites]
-sixCards += listCards.prefix(4)
-sixCards.append(.radio)
-expect(CarMenu.cards(liked: true, playlists: lists, radio: true, most: 6) == sixCards, "six cards, the radio always the last")
+let sixCards: [CarMenu.Card] = Array(listCards.prefix(4)) + [.favourites, .radio]
+expect(CarMenu.cards(liked: true, playlists: lists, radio: true, most: 6) == sixCards, "saved playlists precede shortcuts")
 let noFavourites: [CarMenu.Card] = Array(listCards.prefix(5)) + [.radio]
 expect(CarMenu.cards(liked: false, playlists: lists, radio: true, most: 6) == noFavourites, "no liked songs: another playlist")
 expect(CarMenu.cards(liked: true, playlists: [], radio: true, most: 6) == [.favourites, .radio], "no playlists")
 expect(CarMenu.cards(liked: false, playlists: [], radio: false, most: 6).isEmpty, "a library still empty")
-expect(CarMenu.cards(liked: true, playlists: lists, radio: true, most: 2) == [.favourites, .radio], "a car with little room")
+expect(CarMenu.cards(liked: true, playlists: lists, radio: true, most: 2) == [listCards[0], .favourites], "a car with little room")
+expect(CarMenu.cards(liked: true, playlists: lists, radio: true, most: 1) == [listCards[0]], "one slot still shows a saved playlist")
 expect(CarMenu.cards(liked: true, playlists: lists, radio: true, most: 0).isEmpty, "or none")
 
 // Recents: playlists opened, songs and episodes heard, the last first.
