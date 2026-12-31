@@ -1,5 +1,14 @@
 # Changelog (Android)
 
+## 0.22.0 (2026-12-31)
+
+### Changed
+- **Material You** is the third appearance, including the player, lyrics, library, playlists and Settings. It follows Android's system colors where supported and has its own light and dark palettes. If you had Onda selected, Material You opens next time.
+- **Karaoke** reuses its audio buffers, uses a lower-memory model session on devices with less RAM, and prepares a continuous stretch ahead of playback when separation takes longer.
+
+### Fixed
+- **AutoMix preparation** analyzes the windows needed for the transition. Its status clears when the queue changes or when there's no longer time to prepare a mix.
+
 ## 0.21.2 (2026-12-31)
 
 ### Changed

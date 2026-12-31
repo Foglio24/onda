@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.55.8 (2026-12-31)
+
+TestFlight's version (see 1.54.0) with the appearance in 1.53.13.
+
+## 1.53.13 (2026-12-31)
+
+### Changed
+- **Material You** is the third appearance, with light and dark tonal surfaces across the player, lyrics, library, playlists and Settings. If you had Onda selected, Material You opens next time.
+
 ## 1.55.7 (2026-12-31)
 
 TestFlight's version (see 1.54.0) with the fixes in 1.53.12.
