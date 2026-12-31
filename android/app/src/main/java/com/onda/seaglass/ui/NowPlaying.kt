@@ -434,8 +434,15 @@ private fun FlatPlayerBackground(lyrics: Boolean) {
     val palette = LocalPalette.current
     if (LocalStyle.current == InterfaceStyle.ONDA) {
         val scheme = MaterialTheme.colorScheme
-        val backdrop = if (lyrics) Brush.verticalGradient(listOf(scheme.surfaceContainerLow, scheme.surface))
-        else Brush.verticalGradient(listOf(scheme.primaryContainer, scheme.surfaceContainer, scheme.surface))
+        val backdrop = if (lyrics) {
+            Brush.verticalGradient(listOf(scheme.surfaceContainerLow, scheme.surface))
+        } else {
+            Brush.verticalGradient(
+                0f to scheme.surfaceContainerLow,
+                0.30f to mix(scheme.surface, scheme.primaryContainer, 0.28f),
+                0.74f to scheme.surface,
+            )
+        }
         Box(Modifier.fillMaxSize().background(backdrop))
         return
     }
@@ -484,7 +491,8 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
         } else {
             // What plays: the playlist, the album, the mix; a song on its own has only "In riproduzione".
             Text(
-                source.ifEmpty { tr("In riproduzione") }, Modifier.weight(1f), fontSize = 13.sp, color = Ink.copy(alpha = 0.8f),
+                source.ifEmpty { tr("In riproduzione") }, Modifier.weight(1f), fontSize = 13.sp,
+                color = if (LocalStyle.current == InterfaceStyle.ONDA) MaterialTheme.colorScheme.onSurfaceVariant else Ink.copy(alpha = 0.8f),
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
