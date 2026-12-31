@@ -10,7 +10,7 @@
 
 ### Fixed
 - **AutoMix preparation** analyzes the windows needed for the transition. Its status clears when the queue changes or when there's no longer time to prepare a mix.
-- **Karaoke** also works with mono audio streams.
+- **Karaoke** works with mono audio streams and aligns the voice even when Opus or AAC delivers short buffers.
 
 ## 0.21.1 (2026-12-31)
 
