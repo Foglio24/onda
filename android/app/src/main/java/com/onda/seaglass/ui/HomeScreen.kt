@@ -50,6 +50,8 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Psychology
@@ -60,6 +62,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -80,7 +83,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.onda.seaglass.core.L10n
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.DailyMix
 import com.onda.seaglass.data.Downloads
@@ -96,9 +98,7 @@ import com.onda.seaglass.model.formatDuration
 import com.onda.seaglass.playback.PlayerController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
 /** The Home's picks, kept while the app is open. */
 private object HomeModel {
@@ -191,24 +191,30 @@ fun HomeScreen() {
         }
         if (style == InterfaceStyle.CLASSIC) ClassicHomeWash()
         Column(Modifier.fillMaxSize()) {
-            // The profile with the filters beside it, in one row, as the common streaming apps.
-            ClassicHeader(
-                null,
-                middle = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ClassicPill(tr("Tutti"), filter == "all") { filter = "all" }
-                        ClassicPill(tr("Musica"), filter == "music") { filter = "music" }
-                    }
-                },
-                trailing = { RecognizeButton() },
-            )
+            if (style == InterfaceStyle.ONDA) {
+                ClassicHeader(tr("Home"), trailing = {
+                    IconButton(onClick = home.openHistory) { Icon(Icons.Rounded.History, tr("Cronologia")) }
+                    IconButton(onClick = app::openRoom) { Icon(Icons.Rounded.Group, tr("Ascolta insieme")) }
+                    RecognizeButton()
+                })
+            } else {
+                ClassicHeader(
+                    null,
+                    middle = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ClassicPill(tr("Tutti"), filter == "all") { filter = "all" }
+                            ClassicPill(tr("Musica"), filter == "music") { filter = "music" }
+                        }
+                    },
+                    trailing = { RecognizeButton() },
+                )
+            }
             PullToRefreshBox(isRefreshing = refreshing, onRefresh = refresh, modifier = Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = LocalBottomPadding.current),
-                    verticalArrangement = Arrangement.spacedBy(if (style == InterfaceStyle.ONDA) 28.dp else 26.dp),
+                    contentPadding = PaddingValues(top = if (style == InterfaceStyle.ONDA) 16.dp else 4.dp, bottom = LocalBottomPadding.current),
+                    verticalArrangement = Arrangement.spacedBy(if (style == InterfaceStyle.ONDA) 22.dp else 26.dp),
                 ) {
-                    if (style == InterfaceStyle.ONDA) item { MaterialYouWelcome() }
                     savedPlaylists(recentPlaylists, playingPlaylist, openPlaylist)
                     if (style == InterfaceStyle.ONDA) materialYouHome(home) else classicHome(home)
                 }
@@ -401,11 +407,18 @@ private fun LazyListScope.classicHome(home: FlatHomeData) {
 }
 
 /**
- * Material You's Home below the greeting and saved playlists: daily mixes, quick access, moods,
+ * Material You's Home below the saved playlists: mood shortcuts, daily mixes, quick access,
  * suggestions and recent plays.
  */
-@OptIn(ExperimentalLayoutApi::class)
 private fun LazyListScope.materialYouHome(home: FlatHomeData) {
+    item {
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(orderedMoods(), key = { it.queries.first() }) { mood ->
+                val id = mood.queries.first()
+                MaterialYouMoodChip(mood, busy = home.busy == id) { home.perform(id) { PlayerController.play(Recommendations.moodTracks(mood), source = mood.title) } }
+            }
+        }
+    }
     home.mixes.firstOrNull()?.let { first ->
         item { MaterialYouMixHero(first, busy = home.busy == first.id) { home.play(first) } }
     }
@@ -429,21 +442,6 @@ private fun LazyListScope.materialYouHome(home: FlatHomeData) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ClassicSectionHeader(tr("Accesso rapido"))
                 TileGrid(home.shortcuts, if (isRegularWidth()) 3 else 2) { MaterialYouShortcutTile(it, Modifier.weight(1f)) }
-            }
-        }
-    }
-    item {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ClassicSectionHeader(tr("Mood"))
-            FlowRow(
-                Modifier.padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                orderedMoods().forEach { mood ->
-                    val id = mood.queries.first()
-                    MaterialYouMoodChip(mood, busy = home.busy == id) { home.perform(id) { PlayerController.play(Recommendations.moodTracks(mood), source = mood.title) } }
-                }
             }
         }
     }
@@ -751,19 +749,6 @@ private fun ClassicResumeCard(point: PlayerController.ResumePoint, onResume: () 
         Spacer(Modifier.height(4.dp))
         Text(track.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
         Text(track.artist, color = Secondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** The local date and greeting. */
-@Composable
-private fun MaterialYouWelcome() {
-    val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", L10n.locale))
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            date.uppercase(L10n.locale), color = LocalAccent.current, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.2.sp, maxLines = 1,
-        )
-        Text(greeting(), style = MaterialTheme.typography.displaySmall, maxLines = 2)
     }
 }
 

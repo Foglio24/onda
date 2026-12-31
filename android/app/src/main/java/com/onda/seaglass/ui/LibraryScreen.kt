@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import com.onda.seaglass.data.SmartCollections
 import androidx.compose.material.icons.rounded.HeartBroken
@@ -99,6 +100,7 @@ import com.onda.seaglass.data.NewSongDownloads
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import com.onda.seaglass.data.PlaylistExport
@@ -203,6 +205,29 @@ private fun AddMenu(onCreate: () -> Unit, onImport: () -> Unit, onImportYouTube:
 /** Between covers in a grid and a list. */
 @Composable
 private fun ViewSwitch(grid: Boolean, onSwitch: () -> Unit) {
+    if (LocalStyle.current == InterfaceStyle.ONDA) {
+        val colors = MaterialTheme.colorScheme
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            listOf(false, true).forEach { asGrid ->
+                val chosen = grid == asGrid
+                val shape = if (asGrid) RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp)
+                    else RoundedCornerShape(24.dp, 8.dp, 8.dp, 24.dp)
+                Box(
+                    Modifier.size(44.dp).clip(shape)
+                        .background(if (chosen) colors.primary else colors.surfaceContainerHigh)
+                        .clickable { if (!chosen) onSwitch() }.semantics { selected = chosen },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (asGrid) Icons.Rounded.GridView else Icons.AutoMirrored.Rounded.List,
+                        tr(if (asGrid) "Griglia" else "Elenco"),
+                        tint = if (chosen) colors.onPrimary else colors.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        return
+    }
     IconButton(onClick = onSwitch) {
         Icon(if (grid) Icons.AutoMirrored.Rounded.List else Icons.Rounded.GridView, tr(if (grid) "Elenco" else "Griglia"))
     }
@@ -381,7 +406,7 @@ private fun DeletePlaylistDialog(playlist: com.onda.seaglass.model.Playlist, onD
 
 /**
  * The flat styles' library, as the common streaming apps': the filter pills, "Recenti" with the switch
- * between grid and list, then everything as covers three to a row (Classico) or in cards two to a row (Onda),
+ * between grid and list, then everything as covers three to a row on a phone,
  * or in one dense list.
  */
 @Composable
@@ -404,11 +429,10 @@ private fun FlatLibrary(
     val grid = if (onda) !ondaList else covers
     // Favourites use a distinct theme accent in Material You.
     val likedTint = if (onda) MaterialTheme.colorScheme.tertiary else Color(0.45f, 0.20f, 0.85f)
-    val corner = RoundedCornerShape(if (onda) 18.dp else 8.dp)
+    val corner = RoundedCornerShape(if (onda) 12.dp else 8.dp)
     val local by com.onda.seaglass.data.LocalMusic.tracks.collectAsStateWithLifecycle()
     val podcasts by com.onda.seaglass.data.PodcastLibrary.state.collectAsStateWithLifecycle()
-    // Material You's grid shows playlists. The list also shows other collections.
-    val everything = !playlistsOnly && !(onda && grid)
+    val everything = !playlistsOnly
     val entries = buildList {
         add(
             LibraryEntry("liked", tr("Brani che ti piacciono"), tr("Playlist · %lld brani", liked.size), { app.open("liked") }, pinned = true) {
@@ -443,7 +467,7 @@ private fun FlatLibrary(
 
     Column(Modifier.fillMaxSize()) {
         ClassicHeader(
-            tr("La tua libreria"),
+            tr(if (onda) "Libreria" else "La tua libreria"),
             trailing = {
                 IconButton(onClick = { app.selectTab("search") }) { Icon(Icons.Rounded.Search, tr("Cerca")) }
                 AddMenu(onCreate, onImport, onImportYouTube)
@@ -457,23 +481,37 @@ private fun FlatLibrary(
         }
         val sortRow: @Composable (Dp) -> Unit = { inset ->
             Row(Modifier.fillMaxWidth().padding(start = inset, end = (inset - 12.dp).coerceAtLeast(0.dp)), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.SwapVert, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(tr("Recenti"), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                if (onda) {
+                    val colors = MaterialTheme.colorScheme
+                    Row(
+                        Modifier.clip(CircleShape).background(colors.secondaryContainer).padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.SwapVert, null, Modifier.size(18.dp), tint = colors.onSecondaryContainer)
+                        Text(tr("Recenti"), color = colors.onSecondaryContainer, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    Icon(Icons.Rounded.SwapVert, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tr("Recenti"), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
                 ViewSwitch(grid) { if (onda) ondaList = !ondaList else com.onda.seaglass.data.Prefs.libraryGrid.set(!covers) }
             }
         }
         if (grid) {
             LazyVerticalGrid(
                 when {
-                    onda -> GridCells.Adaptive(160.dp)
+                    onda && isRegularWidth() -> GridCells.Adaptive(140.dp)
+                    onda -> GridCells.Fixed(3)
                     isRegularWidth() -> GridCells.Adaptive(150.dp)
                     else -> GridCells.Fixed(3)
                 },
                 Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = LocalBottomPadding.current),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(if (onda) 12.dp else 18.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column {
@@ -524,24 +562,23 @@ private fun FlatLibraryRow(
     }
 }
 
-/** A cover of the flat library's grid: with what it is under its name in Classico, in a card of its own in Onda. */
+/** A cover followed by the title and details in either flat style. */
 @Composable
 private fun FlatGridCell(title: String, subtitle: String?, onClick: () -> Unit, artwork: @Composable (Modifier) -> Unit) {
     val onda = LocalStyle.current == InterfaceStyle.ONDA
     Column(
         Modifier
             .fillMaxWidth()
-            .pressable(onClick = onClick)
-            .then(if (onda) Modifier.clip(RoundedCornerShape(26.dp)).background(LocalPalette.current.surface).padding(10.dp) else Modifier),
-        verticalArrangement = Arrangement.spacedBy(if (onda) 10.dp else 8.dp),
+            .pressable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        artwork(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(if (onda) 18.dp else 8.dp)))
-        Column(Modifier.padding(horizontal = if (onda) 4.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        artwork(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(if (onda) 12.dp else 8.dp)))
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 title, fontSize = if (onda) 15.sp else 13.sp, lineHeight = if (onda) 20.sp else 17.sp,
                 fontWeight = if (onda) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            if (!onda && subtitle != null) Text(subtitle, color = Secondary, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, color = Secondary, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -621,6 +658,7 @@ fun TrackListPage(
     emptyAction: (@Composable () -> Unit)? = null,
     /** Over the songs, whether there are any or not (what keeps the playlist in step with Spotify). */
     banner: (@Composable () -> Unit)? = null,
+    headerArtwork: (@Composable (Modifier) -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -631,6 +669,13 @@ fun TrackListPage(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = top + 52.dp, bottom = LocalBottomPadding.current),
         ) {
+            if (headerArtwork != null) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp), contentAlignment = Alignment.Center) {
+                        headerArtwork(Modifier.size(196.dp).clip(RoundedCornerShape(16.dp)))
+                    }
+                }
+            }
             item {
                 ScreenTitle(title) {
                     actions()
@@ -787,7 +832,12 @@ fun LocalPlaylistScreen(id: String) {
     }
     val (emptyTitle, emptyDetail) = tr("La playlist è vuota.") to tr("Aggiungi brani dal menu ··· di ogni canzone.")
     if (style == InterfaceStyle.ONDA) {
-        TrackListPage(playlist.name, playlist.tracks, emptyTitle, emptyDetail, playlistId = playlist.id, banner = link?.let { { SpotifyLinkRow(id, it) } }, actions = options)
+        TrackListPage(
+            playlist.name, playlist.tracks, emptyTitle, emptyDetail,
+            playlistId = playlist.id, banner = link?.let { { SpotifyLinkRow(id, it) } },
+            headerArtwork = if (playlist.tracks.isNotEmpty()) ({ PlaylistArtwork(playlist.tracks, it, corner = 0.dp) }) else null,
+            actions = options,
+        )
     } else {
         val cover = playlist.tracks.firstNotNullOfOrNull { it.largeArtwork }
         val flat = style.isFlat

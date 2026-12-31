@@ -113,6 +113,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -123,6 +124,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -191,6 +193,10 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
     val inRoom = ListenTogether.state.collectAsStateWithLifecycle().value.info != null
     LaunchedEffect(inRoom) { if (inRoom && panel == Panel.QUEUE) panel = Panel.ARTWORK }
     val onPanel: (Panel) -> Unit = { if (it == Panel.QUEUE && inRoom) app.openRoom() else panel = if (panel == it) Panel.ARTWORK else it }
+    var menu by remember { mutableStateOf(false) }
+    var timer by remember { mutableStateOf(false) }
+    val showMenu: () -> Unit = { menu = true }
+    val showTimer: () -> Unit = { timer = true }
     // Pulled down anywhere (the artwork, the title, the controls' empty space) the player follows
     // the finger and closes past a quarter of the screen or with a flick, as the iPhone's card.
     val drag = remember { Animatable(0f) }
@@ -290,7 +296,7 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                     // with: the chevron takes them back to the cover, as on the iPhone.
                     TopBar(
                         onClose = if (flat && panel != Panel.ARTWORK) ({ panel = Panel.ARTWORK }) else onClose,
-                        track = track, source = state.source, lyrics = lyrics,
+                        source = state.source, onMenu = showMenu,
                     )
                     if (wide) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -299,11 +305,11 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                             }
                             Spacer(Modifier.width(32.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Controls(track, position, state, panel, lyrics, wide = true, onPanel = onPanel)
+                                Controls(track, position, state, panel, lyrics, wide = true, onPanel = onPanel, onMenu = showMenu, onTimer = showTimer)
                             }
                         }
                     } else if (scrolls) {
-                        ClassicPlayerPage(track, position, state, lyrics, pullDown, foot, Modifier.weight(1f), onPanel)
+                        ClassicPlayerPage(track, position, state, lyrics, pullDown, foot, Modifier.weight(1f), onPanel, showMenu, showTimer)
                     } else {
                         // Over Seaglass's lyrics and queue the song is a small header, and the room is theirs.
                         val compact = !flat && panel != Panel.ARTWORK
@@ -312,11 +318,15 @@ private fun PlayerScreen(startWithLyrics: Boolean, onClose: () -> Unit) {
                             PanelContent(panel, track, position, state, lyrics) { panel = Panel.LYRICS }
                         }
                         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp)) {
-                            Controls(track, position, state, panel, lyrics, title = !compact, onPanel = onPanel)
+                            Controls(track, position, state, panel, lyrics, title = !compact, onPanel = onPanel, onMenu = showMenu, onTimer = showTimer)
                         }
                     }
                 }
             }
+            PlayerOptions(
+                track, lyrics, menu, onMenuDismiss = { menu = false },
+                timerDialog = timer, onShowTimer = showTimer, onTimerDismiss = { timer = false },
+            )
         }
     }
 }
@@ -347,6 +357,8 @@ private fun ClassicPlayerPage(
     foot: Dp,
     modifier: Modifier = Modifier,
     onPanel: (Panel) -> Unit,
+    onMenu: () -> Unit,
+    onTimer: () -> Unit,
 ) {
     val scroll = rememberScrollState()
     val inPlayer by Prefs.lyricsInPlayer.flow.collectAsStateWithLifecycle()
@@ -387,7 +399,7 @@ private fun ClassicPlayerPage(
                     PanelContent(Panel.ARTWORK, track, position, state, lyrics) { onPanel(Panel.LYRICS) }
                 }
                 Column(Modifier.padding(bottom = 12.dp)) {
-                    Controls(track, position, state, Panel.ARTWORK, lyrics, onPanel = onPanel)
+                    Controls(track, position, state, Panel.ARTWORK, lyrics, onPanel = onPanel, onMenu = onMenu, onTimer = onTimer)
                 }
             }
             if (!episode) LyricsPreviewCard(lyrics, position) { onPanel(Panel.LYRICS) }
@@ -434,15 +446,13 @@ private fun FlatPlayerBackground(lyrics: Boolean) {
     val palette = LocalPalette.current
     if (LocalStyle.current == InterfaceStyle.ONDA) {
         val scheme = MaterialTheme.colorScheme
-        val backdrop = if (lyrics) {
-            Brush.verticalGradient(listOf(scheme.surfaceContainerLow, scheme.surface))
-        } else {
-            Brush.verticalGradient(
-                0f to scheme.surfaceContainerLow,
-                0.30f to mix(scheme.surface, scheme.primaryContainer, 0.28f),
-                0.74f to scheme.surface,
-            )
-        }
+        val cover by PlayerController.artworkColor.collectAsStateWithLifecycle()
+        val tint by animateColorAsState(cover ?: scheme.primary, tween(650), label = "player cover tone")
+        val backdrop = Brush.verticalGradient(
+            0f to mix(scheme.surfaceContainerHigh, tint, if (palette.dark) 0.42f else 0.23f),
+            0.5f to mix(scheme.surface, tint, if (lyrics) 0.14f else 0.27f),
+            1f to mix(scheme.surface, tint, 0.09f),
+        )
         Box(Modifier.fillMaxSize().background(backdrop))
         return
     }
@@ -471,17 +481,11 @@ private fun PlayerChrome(modifier: Modifier, corner: Dp, content: @Composable an
 }
 
 @Composable
-private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: PlayerLyrics, modifier: Modifier = Modifier) {
+private fun TopBar(onClose: () -> Unit, source: String, onMenu: () -> Unit) {
     val app = LocalApp.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = rememberCoroutineScope()
-    var menu by remember { mutableStateOf(false) }
-    var timerDialog by remember { mutableStateOf(false) }
-    var equalizerSheet by remember { mutableStateOf(false) }
-    var karaokeDialog by remember { mutableStateOf(false) }
-    val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
+    val material = LocalStyle.current == InterfaceStyle.ONDA
     Row(
-        modifier.fillMaxWidth().padding(horizontal = if (LocalStyle.current.isFlat) 12.dp else 20.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = if (material) 24.dp else if (LocalStyle.current.isFlat) 12.dp else 20.dp, vertical = if (material) 8.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TopButton(Icons.Rounded.KeyboardArrowDown, tr("Chiudi player"), onClose)
@@ -491,25 +495,42 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
         } else {
             // What plays: the playlist, the album, the mix; a song on its own has only "In riproduzione".
             Text(
-                source.ifEmpty { tr("In riproduzione") }, Modifier.weight(1f), fontSize = 13.sp,
+                if (material) source else source.ifEmpty { tr("In riproduzione") }, Modifier.weight(1f), fontSize = 13.sp,
                 color = if (LocalStyle.current == InterfaceStyle.ONDA) MaterialTheme.colorScheme.onSurfaceVariant else Ink.copy(alpha = 0.8f),
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
-        TopButton(Icons.Rounded.MoreHoriz, tr("Altro")) { menu = true }
+        if (material) {
+            OutputButton(showName = false, Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f), CircleShape))
+        } else {
+            TopButton(Icons.Rounded.MoreHoriz, tr("Altro"), onMenu)
+        }
     }
+}
+
+@Composable
+private fun PlayerOptions(
+    track: Track, lyrics: PlayerLyrics, menu: Boolean, onMenuDismiss: () -> Unit,
+    timerDialog: Boolean, onShowTimer: () -> Unit, onTimerDismiss: () -> Unit,
+) {
+    val app = LocalApp.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var equalizerSheet by remember { mutableStateOf(false) }
+    var karaokeDialog by remember { mutableStateOf(false) }
+    val timer by PlayerController.sleepTimer.collectAsStateWithLifecycle()
     // The song's actions, then the player's own, as on the iPhone: the sleep timer, the
     // equalizer and the karaoke.
     if (menu) {
         TrackMenu(
             track = track, playlistId = null, playlistIndex = null,
-            onDismiss = { menu = false },
+            onDismiss = onMenuDismiss,
             onShare = { shareTrack(context, it) },
             onArtist = { scope.launch { openArtist(app, it) } },
         ) { dismiss ->
             MenuItem(Icons.Rounded.Bedtime, tr("Timer di spegnimento") + (timer?.let { " · " + timerLabel(it) } ?: ""), {
                 dismiss()
-                timerDialog = true
+                onShowTimer()
             })
             MenuItem(Icons.Rounded.Group, tr("Ascolta insieme"), {
                 dismiss()
@@ -535,7 +556,7 @@ private fun TopBar(onClose: () -> Unit, track: Track, source: String, lyrics: Pl
             })
         }
     }
-    if (timerDialog) SleepTimerDialog { timerDialog = false }
+    if (timerDialog) SleepTimerDialog(onTimerDismiss)
     if (equalizerSheet) EqualizerSheet { equalizerSheet = false }
     if (karaokeDialog) KaraokeDialog { karaokeDialog = false }
     if (lyrics.choosing) LyricsSourceSheet(lyrics)
@@ -623,12 +644,13 @@ private fun PanelContent(
     AnimatedContent(panel, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "panel") { shown ->
         when (shown) {
             Panel.ARTWORK -> Column(Modifier.fillMaxSize()) {
-                val scale by animateFloatAsState(if (state.isPlaying) 1f else 0.86f, label = "artwork")
+                val material = LocalStyle.current == InterfaceStyle.ONDA
+                val scale by animateFloatAsState(if (material || state.isPlaying) 1f else 0.86f, label = "artwork")
                 val corner = RoundedCornerShape(
                     when (LocalStyle.current) {
                         InterfaceStyle.SEAGLASS -> 38.dp
                         InterfaceStyle.CLASSIC -> 12.dp
-                        InterfaceStyle.ONDA -> 22.dp
+                        InterfaceStyle.ONDA -> 14.dp
                     },
                 )
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -639,7 +661,7 @@ private fun PanelContent(
                             .fillMaxWidth()
                             .aspectRatio(1f)
                             .scale(scale)
-                            .shadow(24.dp, corner, ambientColor = Color.Black, spotColor = Color.Black),
+                            .then(if (material) Modifier else Modifier.shadow(24.dp, corner, ambientColor = Color.Black, spotColor = Color.Black)),
                         corner,
                     )
                 }
@@ -663,14 +685,18 @@ private fun Controls(
     wide: Boolean = false,
     title: Boolean = true,
     onPanel: (Panel) -> Unit,
+    onMenu: () -> Unit,
+    onTimer: () -> Unit,
 ) {
     val app = LocalApp.current
     val seaglass = LocalStyle.current == InterfaceStyle.SEAGLASS
+    val material = LocalStyle.current == InterfaceStyle.ONDA
     val episode = track.isPodcastEpisode
 
     // Seaglass's says it between the times.
     if (!seaglass && !episode) KaraokeBadge(Modifier.padding(bottom = 10.dp))
     if (title) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (material && panel == Panel.LYRICS) Artwork(track.mediumArtwork, Modifier.size(44.dp), RoundedCornerShape(8.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 track.title, fontSize = if (LocalStyle.current == InterfaceStyle.ONDA) 22.sp else 26.sp, fontWeight = FontWeight.Bold, maxLines = 1,
@@ -684,6 +710,10 @@ private fun Controls(
                 },
             )
         }
+        if (material && panel == Panel.ARTWORK && !com.onda.seaglass.data.LocalMusic.isLocal(track.videoId)) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            TopButton(Icons.Rounded.Share, tr("Condividi")) { shareTrack(context, track) }
+        }
         TitleButton(track, panel, lyrics)
     }
     Spacer(Modifier.height(16.dp))
@@ -693,6 +723,8 @@ private fun Controls(
         // Seaglass's: back, play and forward alone; the rest is in the capsule under them.
         if (episode) {
             EpisodeControls(state.isPlaying, state.isBuffering && state.isPlaying)
+        } else if (material) {
+            MaterialTransport(state)
         } else if (seaglass) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(30.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = PlayerController::previous, modifier = Modifier.size(64.dp)) {
@@ -722,7 +754,10 @@ private fun Controls(
             }
         }
     }
-    if (LocalStyle.current.isFlat) {
+    if (material) {
+        Spacer(Modifier.height(18.dp))
+        MaterialPlayerControls(track, state, panel, onPanel, onMenu, onTimer)
+    } else if (LocalStyle.current.isFlat) {
         // As the classic player on the iPhone and Spotify's: where the sound goes on the left (its name in
         // the accent), the tempo, share and the queue on the right; no pill. The lyrics are the card under
         // the player (and the lines under the cover); the sleep timer, the equalizer and the karaoke are in
@@ -773,6 +808,92 @@ private fun Controls(
                 PanelButton(Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), panel == Panel.QUEUE) { onPanel(Panel.QUEUE) }
             }
         }
+    }
+}
+
+@Composable
+private fun MaterialTransport(state: PlayerController.State) {
+    val colors = MaterialTheme.colorScheme
+    val label = tr(if (state.isPlaying) "Pausa" else "Riproduci")
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MaterialPlayerKey(Icons.Rounded.SkipPrevious, tr("Brano precedente"), Modifier.size(width = 58.dp, height = 66.dp),
+            shape = CircleShape, onClick = PlayerController::previous)
+        Row(
+            Modifier.weight(1f).height(66.dp).clip(CircleShape).background(colors.inverseSurface)
+                .clickable(onClick = PlayerController::toggle).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (state.isBuffering && state.isPlaying) {
+                CircularProgressIndicator(Modifier.size(21.dp), color = colors.inverseOnSurface, strokeWidth = 2.dp)
+            } else {
+                Icon(
+                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null,
+                    tint = colors.inverseOnSurface, modifier = Modifier.size(24.dp),
+                )
+            }
+            Text(label, color = colors.inverseOnSurface, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        MaterialPlayerKey(Icons.Rounded.SkipNext, tr("Brano successivo"), Modifier.size(width = 58.dp, height = 66.dp),
+            shape = CircleShape, onClick = PlayerController::next)
+    }
+}
+
+@Composable
+private fun MaterialPlayerControls(
+    track: Track, state: PlayerController.State, panel: Panel, onPanel: (Panel) -> Unit, onMenu: () -> Unit, onTimer: () -> Unit,
+) {
+    val repeatOn = state.repeatMode != Player.REPEAT_MODE_OFF
+    val repeatIcon = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
+    val episode = track.isPodcastEpisode
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.weight(1f).height(44.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MaterialPlayerKey(
+                Icons.AutoMirrored.Rounded.QueueMusic, tr("Coda"), Modifier.weight(1f).fillMaxHeight(),
+                shape = RoundedCornerShape(24.dp, 8.dp, 8.dp, 24.dp), active = panel == Panel.QUEUE,
+            ) { onPanel(Panel.QUEUE) }
+            MaterialPlayerKey(Icons.Rounded.Bedtime, tr("Timer di spegnimento"), Modifier.weight(1f).fillMaxHeight(), onClick = onTimer)
+            if (!episode) {
+                MaterialPlayerKey(
+                    Icons.Rounded.Shuffle, tr("Casuale"), Modifier.weight(1f).fillMaxHeight(), active = state.shuffle,
+                    onClick = PlayerController::toggleShuffle,
+                )
+            }
+            MaterialPlayerKey(
+                if (episode) Icons.AutoMirrored.Rounded.ListAlt else Icons.Rounded.Lyrics,
+                tr(if (episode) "Capitoli" else "Testi"), Modifier.weight(1f).fillMaxHeight(), active = panel == Panel.LYRICS,
+            ) { onPanel(Panel.LYRICS) }
+            MaterialPlayerKey(
+                repeatIcon, tr("Ripeti"), Modifier.weight(1f).fillMaxHeight(),
+                shape = RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp), active = repeatOn,
+                onClick = PlayerController::cycleRepeat,
+            )
+        }
+        if (episode) SpeedButton() else TempoButton(track)
+        MaterialPlayerKey(Icons.Rounded.MoreHoriz, tr("Altro"), Modifier.size(44.dp), shape = CircleShape, onClick = onMenu)
+    }
+}
+
+@Composable
+private fun MaterialPlayerKey(
+    icon: ImageVector, title: String, modifier: Modifier, shape: Shape = RoundedCornerShape(8.dp),
+    active: Boolean = false, onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier.clip(shape).background(if (active) colors.primary else colors.onSurface.copy(alpha = 0.13f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, title, tint = if (active) colors.onPrimary else colors.onSurface, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -979,8 +1100,13 @@ internal fun LyricsPanel(holder: PlayerLyrics, position: () -> Long) {
             null, LyricsState.Loading -> Loading(Modifier.align(Alignment.Center))
             is LyricsState.Synced -> SyncedLyrics(lyrics, position, holder.latin, shown) { LyricsFooter(holder) }
             is LyricsState.Plain -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 56.dp)) {
+                val material = LocalStyle.current == InterfaceStyle.ONDA
                 lines.forEachIndexed { index, line ->
-                    Text(line, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 30.sp)
+                    Text(
+                        line, Modifier.fillMaxWidth(), fontSize = if (material) 28.sp else 20.sp,
+                        fontWeight = FontWeight.SemiBold, lineHeight = if (material) 38.sp else 30.sp,
+                        textAlign = if (material) TextAlign.Center else TextAlign.Unspecified,
+                    )
                     listOfNotNull(holder.latin?.getOrNull(index), shown?.getOrNull(index)).filter { it.isNotBlank() }.forEach {
                         Text(it, fontSize = 16.sp, color = Ink.copy(alpha = 0.6f), lineHeight = 22.sp)
                     }
@@ -1068,41 +1194,37 @@ private fun SyncedLyrics(lyrics: LyricsState.Synced, position: () -> Long, latin
     }
     val list = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // The line being sung sits high, a fifth of the way down (as on the iPhone), with the lines
-        // to come below it; the padding lets the first and the last lines get there too.
+        val material = LocalStyle.current == InterfaceStyle.ONDA
+        // The padding lets the first and last lines reach the reading position.
         LaunchedEffect(current) {
             list.animateScrollToItem(maxOf(current, 0))
         }
-        LazyColumn(state = list, contentPadding = PaddingValues(top = maxHeight * 0.2f, bottom = maxHeight * 0.75f)) {
+        LazyColumn(state = list, contentPadding = PaddingValues(top = maxHeight * (if (material) 0.34f else 0.2f), bottom = maxHeight * 0.75f)) {
             itemsIndexed(lyrics.lines, key = { index, _ -> index }) { index, line ->
                 val active = index == current
-                val material = LocalStyle.current == InterfaceStyle.ONDA
-                val scheme = MaterialTheme.colorScheme
-                val alpha by animateFloatAsState(if (active) 1f else 0.35f, label = "line")
+                val alpha by animateFloatAsState(if (active) 1f else if (material) 0.40f else 0.35f, label = "line")
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(if (material) 20.dp else 12.dp))
-                        .then(if (material && active) Modifier.background(scheme.primaryContainer) else Modifier)
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable { PlayerController.seek((line.time * 1000).toLong().coerceAtLeast(0)) }
-                        .padding(vertical = 10.dp, horizontal = if (material) 14.dp else 4.dp),
+                        .padding(vertical = if (material) 14.dp else 10.dp, horizontal = if (material) 10.dp else 4.dp),
                 ) {
                     Text(
                         if (active && line.words.isNotEmpty()) sungWords(line) else AnnotatedString(line.text.ifEmpty { "♪" }),
-                        fontSize = 27.sp,
-                        lineHeight = 34.sp,
+                        Modifier.fillMaxWidth(),
+                        fontSize = if (material) 33.sp else 27.sp,
+                        lineHeight = if (material) 41.sp else 34.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (material) {
-                            if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant
-                        } else Ink.copy(alpha = alpha),
+                        color = Ink.copy(alpha = alpha),
+                        textAlign = if (material) TextAlign.Center else TextAlign.Unspecified,
                     )
                     listOfNotNull(latin?.getOrNull(index), translation?.getOrNull(index)).filter { it.isNotBlank() }.forEach {
                         Text(
                             it, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold,
-                            color = if (material) {
-                                if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant
-                            } else Ink.copy(alpha = alpha * 0.65f),
-                            modifier = Modifier.padding(top = 2.dp),
+                            color = Ink.copy(alpha = alpha * 0.65f),
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                            textAlign = if (material) TextAlign.Center else TextAlign.Unspecified,
                         )
                     }
                 }
