@@ -165,10 +165,11 @@ class KaraokeProcessorCheck {
     }
 
     @Test
-    fun leavesCoresForPlaybackDuringInference() {
+    fun usesAvailableInferenceCoresWithinTheMemoryBudget() {
         val karaoke = com.onda.seaglass.playback.karaoke.Karaoke
         assertEquals(1, karaoke.inferenceThreads(cpus = 1, lowRam = true))
-        assertEquals(1, karaoke.inferenceThreads(cpus = 2, lowRam = true))
+        assertEquals(2, karaoke.inferenceThreads(cpus = 2, lowRam = true))
+        assertEquals(2, karaoke.inferenceThreads(cpus = 3, lowRam = false))
         assertEquals(2, karaoke.inferenceThreads(cpus = 4, lowRam = true))
         assertEquals(4, karaoke.inferenceThreads(cpus = 8, lowRam = false))
     }

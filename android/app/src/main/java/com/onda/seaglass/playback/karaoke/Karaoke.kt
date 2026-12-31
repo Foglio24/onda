@@ -242,7 +242,9 @@ object Karaoke {
                 val frame = playingFrame(opened)
                 val pace = separationPace(opened, secondsPerPiece)
                 if (playing && slowStart == null && pace != null && pace > 1) {
-                    slowStart = opened.pieceAt(slowStartFrame(frame, opened.frames, pace))
+                    val target = slowStartFrame(frame, opened.frames, pace)
+                    val piece = opened.pieceAt(target)
+                    slowStart = if (opened.start(piece) < target) min(piece + 1, opened.pieces - 1) else piece
                 }
                 val piece = nextPiece(opened, max(opened.pieceAt(frame), slowStart ?: 0))
                 val pieceStarted = SystemClock.elapsedRealtime()
@@ -352,8 +354,12 @@ object Karaoke {
         }
     }
 
-    internal fun inferenceThreads(cpus: Int, lowRam: Boolean): Int =
-        (cpus - 1).coerceIn(1, if (lowRam) 2 else 4)
+    internal fun inferenceThreads(cpus: Int, lowRam: Boolean): Int {
+        // On two cores, leaving one idle makes long separations miss playback. ONNX workers
+        // sleep between pieces. Larger devices can keep a core free even during a piece.
+        val workers = if (cpus > 2) cpus - 1 else cpus
+        return workers.coerceIn(1, if (lowRam) 2 else 4)
+    }
 
     /** The song's frame playing now (the separation's count). */
     private fun playingFrame(stems: KaraokeStems): Int =
