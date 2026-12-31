@@ -1,5 +1,11 @@
 # Changelog (Android)
 
+## 0.21.1 (2026-12-31)
+
+### Fixed
+- **AutoMix can recover from incomplete audio.** An interrupted copy is no longer kept for future analyses. If preparing a transition fails and enough time remains, the player tries again once.
+- **The queue shows when AutoMix is preparing a mix.** It shows the chosen transition once it is ready, with a plain crossfade still available when a mix cannot be prepared in time.
+
 ## 0.21.0 (2026-12-30)
 
 ### Added
