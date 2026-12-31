@@ -2,7 +2,7 @@ name: Android AutoMix device probe
 
 on:
   push:
-    branches: [probe/android-automix-device]
+    branches: [probe/android-automix-fixed]
 
 permissions:
   contents: read

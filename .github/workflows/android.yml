@@ -7,7 +7,7 @@ name: Android
 
 on:
   push:
-    branches: ["**", "!probe/android-automix-device"]
+    branches: ["**", "!probe/android-automix-fixed"]
     paths: ["android/**", "Seaglass/Resources/*.lproj/**", "Tools/SpotifyImportCheck/**", ".github/workflows/android.yml"]
     tags: ["android-v*"]
   workflow_dispatch:
