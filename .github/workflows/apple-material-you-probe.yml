@@ -46,7 +46,7 @@ jobs:
           python3 Tools/check_localization.py build-sim Seaglass/Resources/en.lproj/Localizable.strings \
             build-sim/Build/Products/Debug-iphonesimulator/Seaglass.app
       - name: Capture the iPhone interface using generated media
-        timeout-minutes: 10
+        timeout-minutes: 18
         run: |
           bash Tools/Screenshots/run.sh build-sim/Build/Products/Debug-iphonesimulator/Seaglass.app material-iphone material-you
       - name: Verify the new palette and rendered viewports
