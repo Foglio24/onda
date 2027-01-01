@@ -305,6 +305,16 @@
     "android": 145,
     "windows": 82
    }
+  },
+  {
+   "day": "2027-01-01",
+   "total": 1713,
+   "platforms": {
+    "iphone": 1160,
+    "mac": 156,
+    "android": 145,
+    "windows": 82
+   }
   }
  ],
  "releases": [
@@ -312,25 +322,25 @@
    "platform": "mac",
    "version": "1.53.14",
    "day": "2026-12-31",
-   "downloads": 1
+   "downloads": 2
   },
   {
    "platform": "iphone",
    "version": "1.53.14",
    "day": "2026-12-31",
-   "downloads": 11
+   "downloads": 28
   },
   {
    "platform": "mac",
    "version": "1.53.13",
    "day": "2026-12-31",
-   "downloads": 1
+   "downloads": 2
   },
   {
    "platform": "iphone",
    "version": "1.53.13",
    "day": "2026-12-31",
-   "downloads": 6
+   "downloads": 8
   },
   {
    "platform": "windows",
@@ -360,13 +370,13 @@
    "platform": "mac",
    "version": "1.53.11",
    "day": "2026-12-31",
-   "downloads": 3
+   "downloads": 4
   },
   {
    "platform": "iphone",
    "version": "1.53.11",
    "day": "2026-12-31",
-   "downloads": 58
+   "downloads": 62
   },
   {
    "platform": "android",
@@ -390,13 +400,13 @@
    "platform": "mac",
    "version": "1.53.9",
    "day": "2026-12-28",
-   "downloads": 2
+   "downloads": 3
   },
   {
    "platform": "iphone",
    "version": "1.53.9",
    "day": "2026-12-28",
-   "downloads": 37
+   "downloads": 39
   },
   {
    "platform": "android",
@@ -408,37 +418,37 @@
    "platform": "mac",
    "version": "1.53.7",
    "day": "2026-12-26",
-   "downloads": 4
+   "downloads": 5
   },
   {
    "platform": "iphone",
    "version": "1.53.7",
    "day": "2026-12-26",
-   "downloads": 45
+   "downloads": 47
   },
   {
    "platform": "mac",
    "version": "1.53.6",
    "day": "2026-12-26",
-   "downloads": 1
+   "downloads": 2
   },
   {
    "platform": "iphone",
    "version": "1.53.6",
    "day": "2026-12-26",
-   "downloads": 24
+   "downloads": 26
   },
   {
    "platform": "mac",
    "version": "1.53.5",
    "day": "2026-12-26",
-   "downloads": 8
+   "downloads": 9
   },
   {
    "platform": "iphone",
    "version": "1.53.5",
    "day": "2026-12-26",
-   "downloads": 28
+   "downloads": 30
   },
   {
    "platform": "windows",
