@@ -43,6 +43,13 @@ A Cloudflare Worker with a D1 database. It gives Seaglass accounts, as Spotify d
   daily limits (100,000 requests, twenty messages counting as one): past them rooms answer `503 rooms_unavailable`
   until midnight UTC, and the rest of the service goes on.
 
+- **Onda Web** (`/play`) uses the same Onda account for saved playlists, likes and listening
+  history. Playlist owners can publish a revocable listening link (`/p/<token>`) and issue
+  single-use invitations (`/s/<token>`) with read or edit access. Collaborative playlists are
+  stored separately. Saving a copy adds a regular playlist to the synced library.
+  Web Jam uses the existing rooms service. Each listener uses their own visible YouTube player
+  and enables audio on their device. Browser autoplay rules and YouTube video restrictions apply.
+
 ## Layout
 
 | Path | What it is |
@@ -55,6 +62,7 @@ A Cloudflare Worker with a D1 database. It gives Seaglass accounts, as Spotify d
 | `src/events.mjs` | An artist's concerts, from Ticketmaster |
 | `src/translate.mjs` | Lyrics translations for the Windows app (Workers AI) |
 | `src/youtube.mjs` | The YouTube link (Google's OAuth) and the playlists, from YouTube's Data API |
+| `src/shared-playlists.mjs` | Collaborative playlists, member roles and revocable links |
 | `src/rooms.mjs` | "Ascolta insieme": opening, finding and joining rooms, and the room itself |
 | `src/activity.mjs` | Which apps an account uses, and on which days |
 | `src/developer.mjs` | The developer's dashboard: its access and its numbers |
@@ -71,6 +79,10 @@ npm ci
 npm test                 # the end-to-end checks
 npm run migrate:local    # then: npx wrangler dev --local-protocol https
 ```
+
+The standalone browser suite uses a local Worker and a fake YouTube catalogue and player.
+Run `npm ci` in `site`, install a Playwright browser with `npx playwright install chromium`,
+then run `node tests/web-player.mjs` from `site`.
 
 ## Deploying
 
@@ -127,6 +139,19 @@ The free way is [Resend](https://resend.com) (free plan: 100 emails a day, 3,000
 
 Without `RESEND_API_KEY`, `SEAGLASS_EMAIL_FROM` uses Cloudflare's Email Service instead, which
 sends to any address only on the Workers Paid plan.
+
+### 4. Web catalogue search
+
+The web player searches music videos through the YouTube Data API v3. It uses the optional
+`YOUTUBE_DATA_API_KEY` repository secret when configured. Otherwise the user can link their
+Google account through the account page. Restrict the key to YouTube Data API v3.
+Each search page consumes 100 units of the Google project's daily quota. The IFrame Player
+can also open a supported YouTube video link without using catalogue search.
+
+To check the real catalogue without deploying, run the **Account service** workflow for the
+candidate branch with `live_youtube=true` and `deploy=false`. The check needs the
+`YOUTUBE_DATA_API_KEY` secret. It makes one authenticated search from an isolated local
+Worker and checks the metadata response. It loads no YouTube player or media.
 
 ### Premium for life
 

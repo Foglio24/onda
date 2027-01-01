@@ -5,6 +5,7 @@ const english = {
   title: "Listen together",
   lead: "The same song at the same moment, each on your own device.",
   join: "Open in Seaglass",
+  joinWeb: "Join in the browser",
   byHand: "If nothing happens, open Seaglass, go to Settings › Listen together and type the code.",
   without: "Don't have Seaglass? It's a free, independent music app for iPhone, iPad, Mac, Windows and Android.",
   get: "Get Seaglass",
@@ -22,6 +23,7 @@ const code = location.pathname.split("/").pop().toUpperCase();
 const who = document.querySelector("#who");
 document.querySelector("#code").textContent = code;
 document.querySelector("#join").href = "seaglass://r/" + code;
+document.querySelector("#join-web").href = "/play?jam=" + encodeURIComponent(code);
 
 function invitation({ host, people, full }) {
   if (full) return italian ? "Questa stanza è al completo." : "This room is full.";

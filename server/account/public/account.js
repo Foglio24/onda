@@ -83,7 +83,7 @@ const strings = {
     benefitKaraoke: "Karaoke AI: togli la voce o ascolta solo quella",
     benefitTempo: "Tempo: brani più veloci o più lenti, con il key lock",
     premiumHow: "Abbonati su Patreon e collega qui il tuo account Patreon: Premium si attiva nell'app su iPhone, iPad, Mac, Android e Windows.",
-    youtubeTitle: "Playlist di YouTube",
+    youtubeTitle: "Playlist di YouTube", openWebPlayer: "Apri il player web",
     youtubeLead: "Collega il tuo account YouTube per vedere nell'app le tue playlist di YouTube e YouTube Music e importarle nella libreria. Seaglass le legge soltanto: non cambia nulla sul tuo account.",
     youtubeSoon: "Il collegamento con YouTube arriverà presto.", youtubeNotLinked: "YouTube non collegato",
     youtubeNotLinkedDetail: "Accedi con il tuo account Google. Poi, nell'app: Libreria › Importa playlist › Dal tuo account YouTube.",
@@ -177,7 +177,7 @@ const strings = {
     benefitKaraoke: "AI karaoke: remove the vocals or hear only them",
     benefitTempo: "Tempo: songs faster or slower, with key lock",
     premiumHow: "Join on Patreon and link your Patreon account here: Premium turns on in the app on iPhone, iPad, Mac, Android and Windows.",
-    youtubeTitle: "YouTube playlists",
+    youtubeTitle: "YouTube playlists", openWebPlayer: "Open the web player",
     youtubeLead: "Link your YouTube account to see your YouTube and YouTube Music playlists in the app and import them into your library. Seaglass only reads them: it never changes anything on your account.",
     youtubeSoon: "Linking YouTube is coming soon.", youtubeNotLinked: "YouTube not linked",
     youtubeNotLinkedDetail: "Sign in with your Google account. Then, in the app: Library › Import playlist › From your YouTube account.",
@@ -212,6 +212,18 @@ const params = new URLSearchParams(location.search);
 let toDashboard = params.get("view") === "developer";
 // Where the sign-in was started: "app" ends back in the app, anything else stays on the page.
 const loginMode = params.get("login");
+function playerReturn(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value, location.origin);
+    if (url.origin !== location.origin ||
+      !/^(?:\/play\/?|\/[ps]\/[A-Za-z0-9_-]{20,128})$/.test(url.pathname)) return null;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null;
+  }
+}
+const returnToPlayer = loginMode === "app" || params.has("view") ? null : playerReturn(params.get("return"));
 // The app's "Get Premium" opens the page here: the Premium section once signed in.
 // The app's "Dal tuo account YouTube" opens it at YouTube's section.
 // Its "Elimina account" opens it where the account is deleted.
@@ -472,6 +484,7 @@ async function loadAccount() {
     return;
   }
   if (toDashboard && account.developer) { location.replace("/developer"); return; }
+  if (returnToPlayer) { location.replace(returnToPlayer); return; }
   toDashboard = false;
   renderOverview();
   // Who has a membership is told that deleting the account doesn't cancel it, wherever the page was opened.

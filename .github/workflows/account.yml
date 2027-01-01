@@ -4,7 +4,8 @@
 #
 # Repository secrets: CLOUDFLARE_API_TOKEN (required to deploy), PATREON_CLIENT_ID,
 # PATREON_CLIENT_SECRET, PATREON_WEBHOOK_SECRET, RESEND_API_KEY, TICKETMASTER_API_KEY (the
-# classic player's concerts), GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (YouTube playlists).
+# classic player's concerts), GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (YouTube playlists),
+# YOUTUBE_DATA_API_KEY (web catalogue search for accounts without a Google link).
 # Repository variables (optional):
 # CLOUDFLARE_ACCOUNT_ID, SEAGLASS_ACCOUNT_DOMAIN, SEAGLASS_EMAIL_FROM, PATREON_URL,
 # PATREON_CAMPAIGN_ID, PREMIUM_MIN_CENTS. See server/account/README.md.
@@ -20,6 +21,10 @@ on:
         description: "Deploy to Cloudflare (from main only)"
         type: boolean
         default: true
+      live_youtube:
+        description: "Check live YouTube Data API catalogue metadata"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,6 +55,12 @@ jobs:
           for file in src/*.mjs scripts/*.mjs test/*.mjs public/*.js; do node --check "$file"; done
       - name: Sign-up, sign-in, sync, Patreon, YouTube and deletion, on a local copy of the service
         run: npm test
+      - name: Search the live YouTube catalogue from a local Worker
+        if: inputs.live_youtube
+        env:
+          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+          YOUTUBE_OAUTH_CONFIGURED: ${{ secrets.GOOGLE_CLIENT_ID != '' && secrets.GOOGLE_CLIENT_SECRET != '' }}
+        run: npm run test:live-youtube
 
   deploy:
     needs: test
@@ -116,12 +127,13 @@ jobs:
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
         run: |
           umask 077
           file="$RUNNER_TEMP/worker-secrets.json"
           node -e '
             const names = ["PATREON_CLIENT_ID", "PATREON_CLIENT_SECRET", "PATREON_WEBHOOK_SECRET", "PATREON_CAMPAIGN_ID", "RESEND_API_KEY",
-              "TICKETMASTER_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"];
+              "TICKETMASTER_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "YOUTUBE_DATA_API_KEY"];
             const values = Object.fromEntries(names.filter((name) => process.env[name]).map((name) => [name, process.env[name]]));
             require("node:fs").writeFileSync(process.argv[1], JSON.stringify(values));
             console.log("Secrets set:", Object.keys(values).join(", ") || "none");

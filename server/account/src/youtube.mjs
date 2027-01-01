@@ -1,6 +1,6 @@
 import { HttpError, json, respond, unix } from "./http.mjs";
 
-// YouTube playlists, through YouTube's official Data API: the account page links a Google account
+// YouTube search and playlists, through YouTube's official Data API: the account page links a Google account
 // (OAuth as a web app, with the read-only "youtube.readonly" scope) and the apps then list its
 // playlists and the songs in them, to import them into the library. Nothing is ever written to the
 // YouTube account. Google's refresh token is kept, encrypted with a key derived from the OAuth
@@ -37,6 +37,10 @@ async function hash(value) {
 
 export function youtubeConfigured(env) {
   return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+}
+
+export function youtubeSearchConfigured(env) {
+  return Boolean(env.YOUTUBE_DATA_API_KEY?.trim()) || youtubeConfigured(env);
 }
 
 function callbackURL(env) {
@@ -242,12 +246,13 @@ async function accessToken(env, accountId, { fresh = false } = {}) {
   return tokens.accessToken;
 }
 
-async function get(env, token, path, params) {
+async function get(env, token, path, params, apiKey = null) {
   const url = new URL(apiBase(env) + path);
   for (const [name, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(name, value);
   let response;
   try {
-    response = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
+    const credentials = apiKey ? { "X-Goog-Api-Key": apiKey } : { Authorization: `Bearer ${token}` };
+    response = await fetch(url, { headers: { ...credentials, Accept: "application/json" } });
   } catch {
     throw new HttpError(502, "youtube_unavailable");
   }
@@ -255,9 +260,11 @@ async function get(env, token, path, params) {
   try { body = await response.json(); } catch { body = null; }
   if (response.ok && body && typeof body === "object" && !Array.isArray(body)) return body;
   const reasons = Array.isArray(body?.error?.errors) ? body.error.errors.map((error) => String(error?.reason ?? "")) : [];
-  if (response.status === 401) throw new HttpError(401, "youtube_token");
-  if (response.status === 403 && reasons.some((reason) => /quota|rateLimit/i.test(reason))) throw new HttpError(503, "youtube_quota");
-  if (response.status === 404 || reasons.includes("playlistItemsNotAccessible")) throw new HttpError(404, "playlist_not_found");
+  if (response.status === 401 && !apiKey) throw new HttpError(401, "youtube_token");
+  if (response.status === 429 || (response.status === 403 && reasons.some((reason) => /quota|(?:daily|rate)limit/i.test(reason)))) {
+    throw new HttpError(503, "youtube_quota");
+  }
+  if (path !== "/search" && (response.status === 404 || reasons.includes("playlistItemsNotAccessible"))) throw new HttpError(404, "playlist_not_found");
   throw new HttpError(502, "youtube_unavailable");
 }
 
@@ -278,6 +285,36 @@ async function client(env, accountId) {
       }
     }
   };
+}
+
+/** A page of public, embeddable music videos. The Data API returns catalogue details only. */
+export async function youtubeSearch(url, env, accountId) {
+  const query = url.searchParams.get("q")?.trim().replace(/\s+/gu, " ") ?? "";
+  const length = Array.from(query).length;
+  if (length < 2 || length > 160 || /[\u0000-\u001f\u007f]/u.test(query)) throw new HttpError(400, "invalid_query");
+  const pageToken = url.searchParams.get("page") || undefined;
+  if (pageToken && !pageTokenPattern.test(pageToken)) throw new HttpError(400, "invalid_page");
+  const key = env.YOUTUBE_DATA_API_KEY?.trim();
+  const request = key ? (path, params) => get(env, null, path, params, key) : await client(env, accountId);
+  const body = await request("/search", {
+    part: "snippet", type: "video", videoCategoryId: "10", videoEmbeddable: "true",
+    maxResults: "20", q: query, pageToken,
+  });
+  const tracks = [];
+  const seen = new Set();
+  for (const item of Array.isArray(body.items) ? body.items : []) {
+    const videoId = item?.id?.videoId;
+    const snippet = item?.snippet;
+    if (typeof videoId !== "string" || !videoIdPattern.test(videoId) || seen.has(videoId) ||
+        ["live", "upcoming"].includes(snippet?.liveBroadcastContent)) continue;
+    const title = searchText(snippet?.title, 200);
+    const owner = searchText(snippet?.channelTitle, 120);
+    if (!title || !owner) continue;
+    seen.add(videoId);
+    tracks.push({ videoId, ...songName(title, owner), thumbnail: thumbnail(snippet.thumbnails) });
+  }
+  const next = typeof body.nextPageToken === "string" && pageTokenPattern.test(body.nextPageToken) ? body.nextPageToken : null;
+  return json({ tracks, next });
 }
 
 /** The account's own playlists, newest first as YouTube lists them; "LL" is its liked videos. */
@@ -325,6 +362,19 @@ export async function youtubePlaylistItems(url, env, accountId, playlistId) {
 }
 
 // MARK: YouTube's answers, read defensively
+
+const searchEntities = { amp: "&", apos: "'", gt: ">", lt: "<", quot: '"' };
+
+/** Search snippets can contain HTML-escaped punctuation even in a JSON response. */
+function searchText(value, max) {
+  if (typeof value !== "string") return null;
+  const decoded = value.replace(/&(amp|apos|gt|lt|quot|#\d{1,7}|#x[0-9a-f]{1,6});/gi, (original, entity) => {
+    if (!entity.startsWith("#")) return searchEntities[entity.toLowerCase()];
+    const code = Number(entity.replace(/^#x/i, "0x").replace(/^#/, ""));
+    return code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : original;
+  });
+  return text(decoded, max);
+}
 
 /** A string from the response: trimmed, without control characters, at most `max` characters. */
 function text(value, max) {
