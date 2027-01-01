@@ -4,6 +4,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { serveLanguage } from "./language-routing.mjs";
 import { parseRange } from "./range.mjs";
 
 const types = {
@@ -17,6 +18,7 @@ const types = {
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
   ".mp4": "video/mp4",
+  ".vtt": "text/vtt; charset=utf-8",
   ".woff2": "font/woff2",
 };
 
@@ -37,35 +39,42 @@ const matches = (pattern, pathname) => (pattern.endsWith("*") ? pathname.startsW
 export async function serve(directory, port = 0) {
   const root = path.resolve(directory);
   const rules = parseHeaders(await readFile(path.join(root, "_headers"), "utf8").catch(() => ""));
-  const server = createServer(async (request, response) => {
-    const url = new URL(request.url, "http://localhost");
-    let pathname = decodeURIComponent(url.pathname);
+  const asset = async (request) => {
+    const url = new URL(request.url);
+    let pathname;
+    try { pathname = decodeURIComponent(url.pathname); }
+    catch { return new Response(null, { status: 400 }); }
     if (pathname.endsWith("/")) pathname += "index.html";
     const file = path.join(root, path.normalize(pathname));
-    let status = 200;
     let body;
     let type = path.extname(file);
-    if (!file.startsWith(root + path.sep) || path.basename(file).startsWith("_")) {
-      body = null;
-    } else {
-      // As the Worker does: /install/mac is install/mac.html.
-      body = await readFile(file).catch(() => readFile(`${file}.html`).then((page) => { type = ".html"; return page; })).catch(() => null);
+    if (file.startsWith(root + path.sep) && !path.basename(file).startsWith("_")) {
+      body = await readFile(file).catch(() => readFile(`${file}.html`).then((page) => {
+        type = ".html";
+        return page;
+      })).catch(() => null);
     }
-    if (body === null) {
-      status = 404;
-      body = await readFile(path.join(root, "404.html")).catch(() => Buffer.from("Not found"));
-    }
+    const status = body ? 200 : 404;
+    if (!body) body = await readFile(path.join(root, "404.html")).catch(() => Buffer.from("Not found"));
     const headers = { "Content-Type": types[status === 404 ? ".html" : type] ?? "application/octet-stream" };
     for (const rule of rules) if (matches(rule.pattern, url.pathname)) Object.assign(headers, rule.headers);
-    // The film in parts, as worker.js sends it.
-    const range = status === 200 && url.pathname.startsWith("/assets/film/") ? parseRange(request.headers.range, body.length) : null;
-    if (range === "unsatisfiable") { response.writeHead(416, { ...headers, "Content-Range": `bytes */${body.length}` }).end(); return; }
+    const range = status === 200 && request.method === "GET" && url.pathname.startsWith("/assets/film/")
+      ? parseRange(request.headers.get("Range"), body.length) : null;
+    if (range === "unsatisfiable") return new Response(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${body.length}` } });
     if (range) {
-      response.writeHead(206, { ...headers, "Accept-Ranges": "bytes", "Content-Range": `bytes ${range.start}-${range.end}/${body.length}` })
-        .end(body.subarray(range.start, range.end + 1));
-      return;
+      return new Response(body.subarray(range.start, range.end + 1), { status: 206, headers: {
+        ...headers, "Accept-Ranges": "bytes", "Content-Range": `bytes ${range.start}-${range.end}/${body.length}`,
+      } });
     }
-    response.writeHead(status, headers).end(body);
+    return new Response(request.method === "HEAD" ? null : body, { status, headers });
+  };
+  const server = createServer(async (request, response) => {
+    const input = new Request(new URL(request.url, "http://" + request.headers.host), {
+      method: request.method, headers: request.headers,
+    });
+    const output = directory.endsWith("/dist") ? await serveLanguage(input, asset) : await asset(input);
+    response.writeHead(output.status, Object.fromEntries(output.headers));
+    response.end(Buffer.from(await output.arrayBuffer()));
   });
   await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
   const { port: bound } = server.address();

@@ -9,6 +9,7 @@
     "dev": "node scripts/serve.mjs"
   },
   "devDependencies": {
+    "parse5": "^8.1.1",
     "playwright": "1.63.0",
     "wrangler": "4.160.1"
   },

@@ -125,7 +125,7 @@
         <button type="button" class="round" data-step="-1" aria-label="Previous highlight">‹</button>
         <div class="dots"></div>
         <button type="button" class="round" data-step="1" aria-label="Next highlight">›</button>
-        <button type="button" class="round" id="dotsPlay" aria-label="Pause the highlights"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
+        <button type="button" class="round" id="dotsPlay" data-play-label="Play the highlights" aria-label="Pause the highlights"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
       </div>
     </section>
 
@@ -179,7 +179,7 @@
             <img class="phone" src="assets/shots/classic-home-light.webp" alt="Home in the Classic look, light" width="600" height="1304" loading="lazy" decoding="async">
           </div>
         </div>
-        <p class="look-note" id="lookNote" aria-live="polite">Material You. Soft shapes and a palette inspired by the artwork.</p>
+        <p class="look-note" id="lookNote" data-seaglass-note="Seaglass. Layers of glass, in the colour you choose." data-classic-note="Classic. Flat, green and straight to the music." aria-live="polite">Material You. Soft shapes and a palette inspired by the artwork.</p>
       </div>
     </section>
 
@@ -257,7 +257,7 @@
               <div class="readouts">
                 <div><small>Speed</small><output id="tSpeed" for="tRange">0%</output></div>
                 <div><small>BPM</small><output id="tBpm" for="tRange">124.0</output></div>
-                <div><small>Pitch</small><output id="tPitch" for="tRange">original key</output></div>
+                <div><small>Pitch</small><output id="tPitch" data-semitones-unit="semitones" for="tRange">original key</output></div>
               </div>
               <label class="fader"><span class="sr">Speed</span>
                 <input type="range" id="tRange" min="-15" max="15" step="1" value="0" aria-describedby="tHint">
@@ -424,7 +424,7 @@
               <a class="btn" href="https://altdirect.app/?url=https%3A%2F%2Fraw.githubusercontent.com%2FFoglio24%2Fonda%2Fmain%2Faltstore-source.json&amp;r=altstore">Add to AltStore</a>
               <div class="copybox"><code id="altSource">https://raw.githubusercontent.com/Foglio24/onda/main/altstore-source.json</code>
                 <button type="button" id="copyAlt" class="round" aria-label="Copy the source address"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
-              <p class="copied" id="copied" role="status" aria-live="polite"></p>
+              <p class="copied" id="copied" data-copied-label="Copied" role="status" aria-live="polite"></p>
             </article>
             <article class="card">
               <h3>With another tool</h3>
@@ -477,7 +477,7 @@
           <details><summary>Why are AutoMix and the playlist Mix called beta?</summary><p>They are still being tuned on many kinds of music: the choice of a transition and its timing can still be off for some songs. AutoMix favours transitions in time, but picks another kind when the rhythms or the voices would make a mix sound wrong.</p></details>
           <details><summary>How good is the audio?</summary><p>You choose the quality for Wi-Fi, mobile data and downloads. Maximum can use Opus, or Dolby Digital Plus and AAC where they’re available. It varies by song and device.</p></details>
           <details><summary>Why are some songs missing after an import?</summary><p>Some recordings can’t be found or matched with enough confidence. The import report lists them and offers alternatives. For Spotify playlists over 100 songs, import a file.</p></details>
-          <details><summary>Which languages does it speak?</summary><p lang="en">The interface follows your device: English, Italian, French, Spanish, German, Portuguese, Simplified Chinese, Japanese, Russian, Turkish and Arabic, right to left.</p></details>
+          <details><summary>Which languages does it speak?</summary><p>The interface follows your device: English, Italian, French, Spanish, German, Portuguese, Simplified Chinese, Japanese, Russian, Turkish and Arabic, right to left.</p></details>
           <details><summary>How do I report a problem?</summary><p>Open an issue on <a href="https://github.com/Foglio24/onda/issues">GitHub</a> with your app’s version, your device and the steps to repeat it.</p></details>
         </div>
       </div>

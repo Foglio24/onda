@@ -1,10 +1,12 @@
-// Answers for /assets/film/ only (run_worker_first in wrangler.jsonc); every other file is served by
-// Cloudflare without running this. Static assets are always sent whole, but Safari plays a video only
-// from a server that sends the parts it asks for.
+// Localized HTML and video ranges are handled here. Shared static assets go straight to Cloudflare.
 import { parseRange } from "./scripts/range.mjs";
+import { serveLanguage } from "./scripts/language-routing.mjs";
 
 export default {
   async fetch(request, env) {
+    if (!new URL(request.url).pathname.startsWith("/assets/film/")) {
+      return serveLanguage(request, (input) => env.ASSETS.fetch(input));
+    }
     const asked = request.headers.get("Range");
     const headers = new Headers(request.headers);
     headers.delete("Range");

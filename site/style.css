@@ -510,3 +510,63 @@ input[type="range"]::-moz-range-thumb { width: 40px; height: 26px; border-radius
   .player-dots .round { width: 36px; height: 36px; }
   .look-bar button { padding-inline: 10px; }
 }
+
+/* Locale controls stay available beside Download, including on narrow screens. */
+.language-picker { position: relative; flex: none; color: var(--ink); }
+.language-picker summary { display: flex; align-items: center; gap: 7px; padding: 8px; min-height: 36px; border-radius: 999px; cursor: pointer; list-style: none; font-size: .85rem; }
+.language-picker summary::-webkit-details-marker { display: none; }
+.language-picker summary:hover, .language-picker[open] summary { background: var(--fill); }
+.language-picker summary svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; flex: none; }
+.language-picker ul { position: absolute; z-index: 2; inset-block-start: calc(100% + 10px); inset-inline-end: 0; min-width: 12rem; max-height: min(65dvh, 29rem); overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 12px 32px #160c2622; }
+.language-picker a { display: block; padding: 7px 12px; border-radius: 8px; font-size: .95rem; text-decoration: none; }
+.language-picker a:hover, .language-picker a[aria-current] { background: var(--fill); }
+.lost + .language-picker { position: absolute; inset-block-start: 16px; inset-inline-end: 22px; }
+
+.nav .links { gap: clamp(12px, 1.6vw, 26px); }
+.nav-end { min-width: 0; }
+.hero-copy, .guide-copy { min-width: 0; }
+.hero h1, .guide-top h1 { overflow-wrap: anywhere; }
+[lang]:not([lang="en"]) .compare td, [lang]:not([lang="en"]) .compare th { overflow-wrap: anywhere; }
+[lang]:not([lang="en"]) .seg.full { border-radius: 18px; }
+[lang]:not([lang="en"]) .seg.full button { white-space: normal; }
+#highlights .slide > .phone, #highlights .trio { inset-inline-end: 10%; }
+#highlights .trio { inset-inline-end: 5%; }
+
+[dir="rtl"] { letter-spacing: normal; }
+[dir="rtl"] :is(h1, h2, h3, .brand, .lead, .cta, .slide p b, .tile p, .lines li, .links a) { letter-spacing: normal; }
+[dir="rtl"] .hero::before, [dir="rtl"] .guide-top::before { transform: scaleX(-1); }
+[dir="rtl"] :is(#features, #automix) .head { text-align: start; }
+[dir="rtl"] .handset { direction: ltr; }
+[dir="rtl"] [data-step], [dir="rtl"] .link .arrow { transform: scaleX(-1); }
+[dir="rtl"] :is(.stage canvas, .rails, .copybox code, .readout) { direction: ltr; }
+[dir="rtl"] .card ol li { padding-left: 0; padding-inline-start: 34px; }
+[dir="rtl"] .card ol li::before, [dir="rtl"] .skip { left: auto; inset-inline-start: 0; }
+[dir="rtl"] .faq summary, [dir="rtl"] .faq details p { padding-right: 0; padding-inline-end: 44px; }
+[dir="rtl"] .faq summary::after { right: auto; inset-inline-end: 8px; }
+[dir="rtl"] .burger { margin-left: -10px; margin-right: 0; }
+[dir="rtl"] .dots i { right: 8px; left: auto; }
+@media (min-width: 861px) and (max-width: 1100px) {
+  .nav .links { gap: 11px; }
+  .nav .links a { font-size: .8rem; }
+  .nav .language-picker summary span { display: none; }
+}
+@media (max-width: 860px) {
+  .nav .links { gap: 0; }
+  .nav .language-picker summary span { display: none; }
+}
+@media (max-width: 700px) {
+  #highlights .slide > .phone { inset-inline-end: auto; right: 50%; }
+  #highlights .trio { inset-inline-end: auto; left: 50%; }
+  [dir="rtl"] #highlights .slide > .phone { left: auto; right: 50%; }
+  [dir="rtl"] #highlights .trio { right: auto; left: 50%; }
+}
+@media (max-width: 370px) {
+  .nav .btn.small { padding-inline: 8px; font-size: .75rem; }
+  .nav .language-picker summary { padding-inline: 6px; }
+}
+/* Give Japanese title phrases room to stay together on the cover. */
+:lang(ja) .hero h1 { font-size: min(4rem, 4.85vw); }
+:lang(ja) .hero h1 em { display: block; }
+@media (max-width: 800px) {
+  :lang(ja) .hero h1 { font-size: min(4rem, 9.2vw); max-width: none; }
+}

@@ -11,6 +11,7 @@ import path from "node:path";
 import { parseRange } from "../scripts/range.mjs";
 import { resolveDownloads } from "../scripts/releases.mjs";
 import { serve } from "../scripts/serve-lib.mjs";
+import { checkLanguages } from "./languages.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const shots = process.env.SHOTS || path.join(root, "tests", "out");
@@ -30,12 +31,9 @@ const section = (name) => console.log(`\n${name}`);
 section("Text and files");
 const html = readFileSync(path.join(root, "index.html"), "utf8");
 const css = readFileSync(path.join(root, "style.css"), "utf8");
-
-check(!existsSync(path.join(root, "i18n.js")) && !/data-i18n|data-lang/.test(html), "the page is in English only");
-check(/<html lang="en"/.test(html), "the page declares English");
 const visible = html.replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
-const italian = visible.match(/\b(il|della|delle|degli|che|per|con|sono|nel|nella|non|una|uno|gli)\b/g) ?? [];
-check(italian.length < 3, `Italian words in the page: ${[...new Set(italian)].join(", ")}`);
+
+check(/<html lang="en"/.test(html), "the English source declares its language");
 check(/not affiliated/i.test(html), "the page says Seaglass isn't affiliated");
 check(/<p class="fine">An unofficial, independent project: not affiliated with Google, YouTube, Spotify or Apple\./.test(html) && /<p class="disclaimer">Seaglass is an independent personal project, not affiliated with or endorsed by Google, YouTube, YouTube Music, Spotify, Apple, Patreon, Last\.fm or LRCLIB/.test(html), "the non-affiliation notice is in the hero and the footer");
 check((html.match(/<h1[\s>]/g) ?? []).length === 1, "one h1");
@@ -266,7 +264,7 @@ await Promise.all([
   check(await page.locator("#tSpeed").innerText() === "+15%", "tempo shows +15%");
   check(await page.locator("#tPitch").innerText() === "original key", "the key stays with the lock on");
   await page.locator("label.switch").click();
-  check(/^\+2\.42 st$/.test(await page.locator("#tPitch").innerText()), "the pitch moves with the lock off");
+  check(/^\+2\.42 semitones$/.test(await page.locator("#tPitch").innerText()), "the pitch moves with the lock off");
   await page.locator("#tRange").evaluate((input) => { input.value = "-8"; input.dispatchEvent(new Event("input", { bubbles: true })); });
   check(await page.locator("#tBpm").innerText() === "114.1", "tempo −8 % of 124 BPM is 114.1");
 
@@ -438,6 +436,8 @@ section("  a page that doesn't exist");
   await context.close();
 }
 
+section("  published languages");
+await checkLanguages(root, browser, check);
 await browser.close();
 await server.close();
 console.log(`\n${checks - failures}/${checks} checks passed${failures ? `, ${failures} failed` : ""}.`);

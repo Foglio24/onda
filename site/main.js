@@ -93,6 +93,8 @@
     if (!gallery || !bar) return;
     const slides = $$(".slide", gallery);
     const play = $("#dotsPlay");
+    const pauseLabel = play.getAttribute("aria-label");
+    const direction = getComputedStyle(gallery).direction === "rtl" ? -1 : 1;
     const EACH = 6000;
     let active = 0;
     let playing = !reduced.matches;
@@ -123,7 +125,7 @@
     function setPlaying(on) {
       playing = on;
       play.classList.toggle("off", !on);
-      play.setAttribute("aria-label", on ? "Pause the highlights" : "Play the highlights");
+      play.setAttribute("aria-label", on ? pauseLabel : play.dataset.playLabel);
       spent = 0;
       fill();
     }
@@ -141,7 +143,7 @@
       clearTimeout(settled);
       settled = setTimeout(() => {
         const left = gallery.scrollLeft + slides[0].offsetLeft;
-        const atEnd = gallery.scrollLeft + gallery.clientWidth >= gallery.scrollWidth - 4;
+        const atEnd = direction * gallery.scrollLeft + gallery.clientWidth >= gallery.scrollWidth - 4;
         const nearest = atEnd ? slides.length - 1 : slides.reduce((best, slide, i) =>
           (Math.abs(slide.offsetLeft - left) < Math.abs(slides[best].offsetLeft - left) ? i : best), 0);
         if (nearest !== active) mark(nearest);
@@ -168,9 +170,9 @@
     const bar = $("#lookBar");
     if (!stage || !bar) return;
     const notes = {
-      seaglass: "Seaglass. Layers of glass, in the colour you choose.",
-      classic: "Classic. Flat, green and straight to the music.",
-      material: "Material You. Soft shapes and a palette inspired by the artwork.",
+      seaglass: $("#lookNote").dataset.seaglassNote,
+      classic: $("#lookNote").dataset.classicNote,
+      material: $("#lookNote").textContent,
     };
     const show = () => {
       for (const look of $$(".look", stage)) look.hidden = look.dataset.look !== stage.dataset.look || look.dataset.mode !== stage.dataset.mode;
@@ -365,13 +367,15 @@
     const deck = $("#deck");
     const hint = $("#tHint");
     const BASE = 124;
+    const pitch = $("#tPitch");
+    const originalKey = pitch.textContent;
     const render = () => {
       const percent = Number(range.value);
       const ratio = 1 + percent / 100;
       $("#tSpeed").textContent = `${percent > 0 ? "+" : percent < 0 ? "−" : ""}${Math.abs(percent)}%`;
       $("#tBpm").textContent = (BASE * ratio).toFixed(1);
       const semitones = 12 * Math.log2(ratio);
-      $("#tPitch").textContent = lock.checked || percent === 0 ? "original key" : `${semitones > 0 ? "+" : "−"}${Math.abs(semitones).toFixed(2)} st`;
+      pitch.textContent = lock.checked || percent === 0 ? originalKey : `${semitones > 0 ? "+" : "−"}${Math.abs(semitones).toFixed(2)} ${pitch.dataset.semitonesUnit}`;
       deck.style.setProperty("--spin", `${(1.8 / ratio).toFixed(3)}s`);
     };
     range.addEventListener("input", () => { hint.style.opacity = "0"; render(); });
@@ -475,7 +479,8 @@
     list.forEach((tab, index) => {
       tab.addEventListener("click", () => chooseDevice(tab.id.split("-")[1]));
       tab.addEventListener("keydown", (event) => {
-        const target = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: list.length - 1 }[event.key];
+        const step = getComputedStyle(tab).direction === "rtl" ? -1 : 1;
+        const target = { ArrowRight: index + step, ArrowLeft: index - step, Home: 0, End: list.length - 1 }[event.key];
         if (target === undefined) return;
         event.preventDefault();
         const next = list[(target + list.length) % list.length];
@@ -512,7 +517,7 @@
         } catch { /* the address stays selected for a manual copy */ }
       }
       if (!done) return;
-      note.textContent = "Copied";
+      note.textContent = note.dataset.copiedLabel;
       clearTimeout(timer);
       timer = setTimeout(() => { note.textContent = ""; }, 2600);
     });

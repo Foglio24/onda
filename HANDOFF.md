@@ -44,6 +44,12 @@ ZIP, both Android APKs and Windows Setup. It fails on an incomplete release. Loc
 token can still fall back to the release lists if GitHub is unreachable. The previous website notes below
 describe the original layout and how the release workflows refresh the site.
 
+The website now publishes eleven languages, matching the apps. English page templates remain in
+`site/` and the translation catalogs in `site/locales/`. The build creates localized HTML, guide links,
+sitemaps, and film subtitle tracks. On unprefixed page URLs, the Worker uses the language preference
+cookie or Accept-Language. Explicit language routes are stable and the language selector works
+without JavaScript. The sites and native app releases use the same platform download URLs in every locale.
+
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
 | iPhone, iPad, Mac | 1.53.14 (159) on GitHub and AltStore Classic. Apple accepted 1.53.14 (159.88.1) for internal TestFlight. Apple also accepted the TestFlight edition on main, 1.55.9 (160.89.1). | `v1.53.14`, the repository's "Latest" | Public release at its tag, TestFlight edition on `main` |
@@ -846,6 +852,8 @@ released as a new `windows-v` minor version.
 
 - **Website, 2027-01-01.** Browser layout and download routing checks use emulated viewports.
   Hardware installs from the website and an AltStore handoff on a physical iPhone were not tested.
+  The translated copy was generated and edited without a separate native-speaker review. App text
+  baked into screenshots and the original film graphics retain the language in which they were captured.
 
 - **iOS 1.45.0's Modalità serata on a device.** CI checks the moments' plans, renders them and every shape a
   moment can choose (exact ends, no speed step, no click, no loudness jump) and the queue's order; nobody has

@@ -6,3 +6,6 @@
   Cross-Origin-Opener-Policy: same-origin
 /assets/*
   Cache-Control: public, max-age=3600
+
+/assets/captions/*
+  Content-Type: text/vtt; charset=utf-8

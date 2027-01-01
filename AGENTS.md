@@ -44,8 +44,9 @@ Other folders:
   is managed on the page; the app (`Seaglass/Services/Account.swift`) signs in, shows it and syncs
   the library (`Seaglass/Services/LibrarySync.swift`).
 - `site/` holds the website: one animated page and an installation guide
-  for each device (`site/install/`), in English only (the owner wants it that way: don't add
-  other languages) with no third-party requests, served by a Cloudflare Worker and deployed from `main` by
+  for each device (`site/install/`), with the same eleven languages as the apps and no third-party
+  requests at runtime. English is the source. When changing the copy, update the catalogs in
+  `site/locales/`. A Cloudflare Worker serves the site and it deploys from `main` through
   `.github/workflows/site.yml` (see its header for the variables). `npm test` in `site/` checks the page and
   its files, and the page in Chromium (computer, phone, reduced motion, no JavaScript). The page must keep
   saying that Seaglass is unofficial and unaffiliated.

@@ -4,7 +4,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "seaglass-site",
-  // Runs for the film alone (see worker.js); the page and its other files never go through it.
+  // The Worker negotiates HTML languages and serves film byte ranges.
   "main": "worker.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
@@ -12,7 +12,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/assets/film/*"],
+    "run_worker_first": ["/*", "!/assets/shots/*", "!/assets/fonts/*", "!/assets/captions/*", "!/style.css", "!/main.js", "!/boot.js", "!/robots.txt", "!/sitemap.xml"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   }

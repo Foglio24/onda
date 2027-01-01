@@ -5,6 +5,8 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { languages, localePath } from "./languages.mjs";
+import { writeLanguages } from "./localize.mjs";
 import { publishedDownloads } from "./releases.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -28,17 +30,17 @@ const pages = new Map();
 for (const file of ["index.html", ...(await readdir(path.join(root, "install"))).sort().map((name) => `install/${name}`)]) {
   pages.set(file, await readFile(path.join(dist, file), "utf8"));
 }
-const address = (file) => `${origin}/${file.replace(/(index)?\.html$/, "")}`;
+const pagePath = (file) => `/${file.replace(/(index)?\.html$/, "")}`;
 let page = pages.get("index.html");
 if (origin) {
   for (const [file, text] of pages) {
-    let stamped = replaceOnce(text, 'content="assets/social.jpg"', `content="${origin}/assets/social.jpg"`);
-    stamped = replaceOnce(stamped, '<meta name="twitter:card"', `<meta property="og:url" content="${address(file)}">\n  <link rel="canonical" href="${address(file)}">\n  <meta name="twitter:card"`);
+    const stamped = replaceOnce(text, 'content="assets/social.jpg"', `content="${origin}/assets/social.jpg"`);
     pages.set(file, stamped);
   }
   page = pages.get("index.html");
   await writeFile(path.join(dist, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
-  await writeFile(path.join(dist, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...pages.keys()].map((file) => `<url><loc>${address(file)}</loc></url>`).join("")}</urlset>\n`);
+  await writeFile(path.join(dist, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...pages.keys()].flatMap((file) => Object.keys(languages).map((code) =>
+    `<url><loc>${origin + localePath(code, pagePath(file))}</loc></url>`)).join("")}</urlset>\n`);
 } else {
   await cp(path.join(root, "robots.txt"), path.join(dist, "robots.txt"));
 }
@@ -72,5 +74,6 @@ for (const [key, url] of Object.entries(downloads ?? {})) {
   }
   console.log(`${key}: ${url}`);
 }
-for (const [file, text] of pages) await writeFile(path.join(dist, file), text);
+pages.set("404.html", await readFile(path.join(root, "404.html"), "utf8"));
+await writeLanguages(root, dist, pages, origin);
 console.log(`dist/ built${origin ? ` for ${origin}` : ""}${account ? `, account page ${account}` : ""}`);
