@@ -21,13 +21,21 @@
 
   // ---- Navigation -------------------------------------------------------------------------------
   const nav = $(".nav");
+  const lineup = $(".lineup");
   let scrollQueued = false;
   const onScroll = () => {
     if (scrollQueued) return;
     scrollQueued = true;
-    requestAnimationFrame(() => { scrollQueued = false; nav.classList.toggle("scrolled", window.scrollY > 12); });
+    requestAnimationFrame(() => {
+      scrollQueued = false;
+      nav.classList.toggle("scrolled", window.scrollY > 12);
+      const shift = reduced.matches ? 0 : Math.min(Math.max(0, window.scrollY), 800);
+      lineup.style.setProperty("--lift", `${-shift * 0.075}px`);
+      lineup.style.setProperty("--drift", `${shift * 0.045}px`);
+    });
   };
   window.addEventListener("scroll", onScroll, { passive: true });
+  reduced.addEventListener("change", onScroll);
   onScroll();
 
   const burger = $("#burger");
@@ -119,6 +127,12 @@
       spent = 0;
       fill();
     }
+    for (const arrow of $$("[data-step]", bar)) {
+      arrow.addEventListener("click", () => {
+        setPlaying(false);
+        go((active + Number(arrow.dataset.step) + slides.length) % slides.length);
+      });
+    }
     play.addEventListener("click", () => setPlaying(!playing));
     // Swiped, wheeled or moved by keyboard: it stops by itself, and the dots follow the card shown.
     for (const kind of ["pointerdown", "wheel", "keydown"]) gallery.addEventListener(kind, () => { if (playing) setPlaying(false); }, { passive: true });
@@ -156,7 +170,7 @@
     const notes = {
       seaglass: "Seaglass. Layers of glass, in the colour you choose.",
       classic: "Classic. Flat, green and straight to the music.",
-      onda: "Wave. The colours of the sea, and waves that follow the song.",
+      material: "Material You. Soft shapes and a palette inspired by the artwork.",
     };
     const show = () => {
       for (const look of $$(".look", stage)) look.hidden = look.dataset.look !== stage.dataset.look || look.dataset.mode !== stage.dataset.mode;
@@ -329,7 +343,16 @@
     };
     resize();
     draw(8);
-    if ("ResizeObserver" in window) new ResizeObserver(() => { resize(); if (!frame) draw(8); }).observe(canvas);
+    if ("ResizeObserver" in window) {
+      // Setting the backing height changes the canvas's intrinsic aspect ratio.
+      // React only to width changes, outside the observer's layout pass.
+      let previousWidth = canvas.getBoundingClientRect().width;
+      new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === previousWidth) return;
+        previousWidth = entry.contentRect.width;
+        requestAnimationFrame(() => { resize(); if (!frame) draw(8); });
+      }).observe(canvas);
+    }
     if (reduced.matches) return;
     whileVisible($("#mixStage"), () => { startedAt = performance.now() - 2000; frame = requestAnimationFrame(tick); }, () => { cancelAnimationFrame(frame); frame = 0; });
   })();
@@ -433,34 +456,39 @@
   })();
 
   // ---- Tabs: the devices, and how to get Seaglass (opened on the visitor's device) -------------------
-  for (const root of $$(".tabs")) {
-    const list = $$('[role="tab"]', root);
-    if (list.length === 0) continue;
-    const select = (tab, focus) => {
-      for (const other of list) {
-        const on = other === tab;
-        other.setAttribute("aria-selected", String(on));
-        other.tabIndex = on ? 0 : -1;
-        $("#" + other.getAttribute("aria-controls")).hidden = !on;
+  const agent = navigator.userAgent;
+  // iPadOS also reports Macintosh, but has a touch screen.
+  const mine = /android/i.test(agent) ? "android" : /windows/i.test(agent) ? "windows"
+    : /macintosh/i.test(agent) && !/mobile/i.test(agent) && !navigator.maxTouchPoints ? "mac" : "ios";
+  const lists = $$(".tabs").map((root) => $$('[role="tab"]', root));
+  function chooseDevice(device) {
+    for (const list of lists) {
+      for (const tab of list) {
+        const on = tab.id.endsWith("-" + device);
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
+        $("#" + tab.getAttribute("aria-controls")).hidden = !on;
       }
-      if (focus) tab.focus();
-    };
+    }
+  }
+  for (const list of lists) {
     list.forEach((tab, index) => {
-      tab.addEventListener("click", () => select(tab, false));
+      tab.addEventListener("click", () => chooseDevice(tab.id.split("-")[1]));
       tab.addEventListener("keydown", (event) => {
-        const jump = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-        if (jump) { event.preventDefault(); select(list[(index + jump + list.length) % list.length], true); }
-        else if (event.key === "Home") { event.preventDefault(); select(list[0], true); }
-        else if (event.key === "End") { event.preventDefault(); select(list[list.length - 1], true); }
+        const target = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: list.length - 1 }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        const next = list[(target + list.length) % list.length];
+        next.click();
+        next.focus();
       });
     });
-    const agent = navigator.userAgent;
-    // An iPad says it's a Mac; a Mac has no touch screen.
-    const mine = /android/i.test(agent) ? "android" : /windows/i.test(agent) ? "windows"
-      : /macintosh/i.test(agent) && navigator.maxTouchPoints < 2 ? "mac" : "ios";
-    select((root.hasAttribute("data-by-device") && list.find((tab) => tab.id.endsWith(mine))) || list[0], false);
-    root.classList.add("ready");
   }
+  for (const link of $$("[data-device]")) {
+    link.addEventListener("click", () => chooseDevice(link.dataset.device));
+  }
+  chooseDevice(mine);
+  for (const root of $$(".tabs")) root.classList.add("ready");
 
   // ---- Copy the AltStore address ---------------------------------------------------------------
   (function copy() {

@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { parseRange } from "../scripts/range.mjs";
+import { resolveDownloads } from "../scripts/releases.mjs";
 import { serve } from "../scripts/serve-lib.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -70,7 +71,7 @@ check(imageBytes < 2_200_000, `the images weigh ${(imageBytes / 1e6).toFixed(1)}
 const filmBytes = weigh((name) => name.endsWith(".mp4"));
 check(filmBytes > 0 && filmBytes < 8_000_000, `the film weighs ${(filmBytes / 1e6).toFixed(1)} MB`);
 for (const name of readdirSync(path.join(root, "assets", "shots"))) check(html.includes(`assets/shots/${name}`), `${name} isn't used by the page`);
-for (const [style, mode] of ["seaglass", "classic", "onda"].flatMap((style) => [[style, "dark"], [style, "light"]])) {
+for (const [style, mode] of ["seaglass", "classic", "material"].flatMap((style) => [[style, "dark"], [style, "light"]])) {
   check(html.includes(`data-look="${style}" data-mode="${mode}"`), `the ${style} look in ${mode} isn't shown`);
 }
 
@@ -78,6 +79,34 @@ for (const [style, mode] of ["seaglass", "classic", "onda"].flatMap((style) => [
 check(html.split('href="#premium" data-stamp="account" hidden>').length === 3, "the menu and Premium link the account page");
 check(html.includes('id="accountLink"'), "the account page's button is there");
 for (const app of ["windows", "android"]) check(html.includes(`href="https://github.com/Foglio24/onda/releases?q=${app}-v&amp;expanded=true" data-${app}-download>`), `the ${app} download is there`);
+
+check(html.includes("data-android32-download>") && !/shots\/(android-|mac-)?onda-/.test(html), "32-bit Android link and current artwork");
+section("Release selection");
+{
+  const release = (tag_name, ...files) => ({
+    tag_name, assets: files.map((name) => ({ name, state: "uploaded", size: 42 })),
+  });
+  const releases = [
+    release("v1.0.0", "Seaglass.ipa", "Seaglass-mac.zip"),
+    release("android-v1.9.9", "Seaglass-1.9.9.apk", "Seaglass-1.9.9-32bit.apk"),
+    release("windows-v1.2.3", "Seaglass-Setup.exe"),
+    { ...release("windows-v1.3.0"), draft: true },
+    { ...release("android-v2.0.0"), prerelease: true },
+    release("android-v1.10.0", "Seaglass-1.10.0.apk", "Seaglass-1.10.0-32bit.apk"),
+  ];
+  const links = resolveDownloads(releases, "v1.0.0");
+  check(links.iphone.endsWith("/latest/download/Seaglass.ipa") && links.mac.endsWith("/latest/download/Seaglass-mac.zip"), "Apple follows latest");
+  check(links.android.endsWith("/android-v1.10.0/Seaglass-1.10.0.apk") && links.android32.endsWith("/android-v1.10.0/Seaglass-1.10.0-32bit.apk"), "both APKs use the highest stable version");
+  check(links.windows.endsWith("/windows-v1.2.3/Seaglass-Setup.exe"), "Windows ignores drafts");
+  for (const [data, latest, reason] of [
+    [releases, "windows-v1.2.3", "GitHub latest"],
+    [[...releases, release("android-v1.10.1", "Seaglass-1.10.1.apk")], "v1.0.0", "Missing Seaglass-1.10.1-32bit.apk"],
+  ]) {
+    let message = "";
+    try { resolveDownloads(data, latest); } catch (error) { message = error.message; }
+    check(message.startsWith(reason), `rejects inconsistent releases: ${reason}`);
+  }
+}
 
 section("The installation guides");
 const guides = { iphone: "iPhone", mac: "Mac", android: "Android", windows: "Windows" };
@@ -108,6 +137,12 @@ section("What is published");
   execFileSync(process.execPath, [path.join(root, "scripts", "build.mjs")], { env: { ...process.env, SITE_ORIGIN: "https://site.test", ACCOUNT_URL: "https://account.test" }, stdio: "ignore" });
   const built = (name) => existsSync(path.join(root, "dist", name)) ? readFileSync(path.join(root, "dist", name), "utf8") : "";
   const map = built("sitemap.xml");
+  for (const marker of ["android", "android32", "windows"]) {
+    const guide = marker === "android32" ? "android" : marker;
+    const link = (text) => text.match(new RegExp(`href="([^"]+)" data-${marker}-download`))?.[1];
+    const url = link(built("index.html"));
+    check(url && url === link(built(`install/${guide}.html`)), `same ${marker} download on home and guide`);
+  }
   for (const [name, address] of [["index.html", "/"], ...Object.keys(guides).map((name) => [`install/${name}.html`, `/install/${name}`])]) {
     check(map.includes(`<loc>https://site.test${address}</loc>`), `${address} is in the sitemap`);
     const page = built(name);
@@ -249,9 +284,14 @@ await Promise.all([
   check(await page.locator("#dotsPlay").getAttribute("aria-label") === "Pause the highlights", "the button starts them again");
   await page.locator("#dotsPlay").click();
 
+  await page.locator('[data-step="-1"]').click();
+  await page.waitForTimeout(900);
+  check(await page.locator("#dots .dots button").nth(1).getAttribute("aria-current") === "true", "previous highlight button");
+
   // The looks.
+  check(await page.locator('#lookStage').getAttribute("data-look") === "material", "Material You is the initial preview");
   await page.locator("#lookBar").scrollIntoViewIfNeeded();
-  for (const [style, mode] of [["onda", "dark"], ["classic", "light"], ["seaglass", "light"]]) {
+  for (const [style, mode] of [["material", "dark"], ["classic", "light"], ["seaglass", "light"]]) {
     await page.locator(`[data-set-look="${style}"]`).click();
     await page.locator(`[data-set-mode="${mode}"]`).click();
     await page.waitForTimeout(700);
@@ -281,6 +321,9 @@ await Promise.all([
   check(bars[0] > bars[5] + 20, "the bass preset raises the low band above the high one");
   await page.screenshot({ path: path.join(shots, `${label}-eq.png`) });
 
+  const mine = label === "phone" ? "android" : "windows";
+  check(await page.locator(`#get-${mine}`).getAttribute("aria-selected") === "true" && await page.locator(`#get-panel-${mine}`).isVisible(), `${mine} is chosen for a visitor on ${mine}`);
+
   // Devices.
   await page.locator("#tabs").scrollIntoViewIfNeeded();
   await page.locator("#tab-mac").click();
@@ -295,11 +338,13 @@ await Promise.all([
   await page.locator("#panel-android").scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
   check((await broken()).length === 0, `Android images that didn't load: ${(await broken()).join(", ")}`);
+  check(await page.locator("#get-panel-android [data-android32-download]").isVisible(), "keyboard choice offers both Android builds");
   await page.locator("#tab-ios").click();
 
   // Getting Seaglass: the visitor's own device first, any other a tap away.
-  const mine = label === "phone" ? "android" : "windows";
-  check(await page.locator(`#get-${mine}`).getAttribute("aria-selected") === "true" && await page.locator(`#get-panel-${mine}`).isVisible(), `${mine} is chosen for a visitor on ${mine}`);
+  check(await page.locator("#get-ios").getAttribute("aria-selected") === "true", "device selection also selects its installer");
+  await page.locator(`#get-${mine}`).click();
+  check(await page.locator(`#panel-${mine}`).isVisible(), "choosing a download also changes the device preview");
   check(await page.locator("#install [role=tabpanel]:visible").count() === 1, "one way to get it at a time");
   await page.locator("#install").screenshot({ path: path.join(shots, `${label}-install.png`) });
   await page.locator("#compare").screenshot({ path: path.join(shots, `${label}-compare.png`) });
@@ -331,6 +376,15 @@ await Promise.all([
   check(problems.length === 0, `the browser reported: ${problems.join(" | ")}`);
   await context.close();
 }));
+
+section("  iPad with a desktop user agent");
+{
+  const { context, page } = await open({ viewport: { width: 820, height: 1180 }, hasTouch: true, userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15" }, "tablet");
+  check(await page.locator("#get-panel-ios").isVisible(), "a touch iPad gets the iPhone and iPad download");
+  await page.locator('[data-device="windows"]').click();
+  check(await page.locator("#get-panel-windows").isVisible(), "a platform shortcut overrides automatic detection");
+  await context.close();
+}
 
 section("  reduced motion");
 {

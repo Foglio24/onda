@@ -31,7 +31,18 @@ Standing rules from the owner (on top of `AGENTS.md`):
 5. No force pushes, `main` only by fast-forward, no secrets in the repository, no YouTube
    bot-check evasion, a version bump always with its changelog entry.
 
-## 2. State on 2026-12-31
+## 2. State on 2027-01-01
+
+**Marketing website, 2027-01-01.** The home page, four installation guides and 404 use the new light
+navigation and artwork. Material You is the initial design preview. Use native Material You captures for
+the six phone images and the Android Home image. The internal theme key `onda` in the capture tools
+still means Material You. The film, poster and sharing image also show the updated design. The film
+keeps the existing audio. The account service is separate.
+The platform shortcuts, previews and download selector share one choice. The production build
+(`site/scripts/releases.mjs`, `GITHUB_TOKEN` set by Website) checks the Apple latest tag, the IPA and Mac
+ZIP, both Android APKs and Windows Setup. It fails on an incomplete release. Local previews without a
+token can still fall back to the release lists if GitHub is unreachable. The previous website notes below
+describe the original layout and how the release workflows refresh the site.
 
 | App | Version | Release tag | Where the code is |
 | --- | --- | --- | --- |
@@ -832,6 +843,9 @@ released as a new `windows-v` minor version.
    "unrecognized app"; there is no certificate, don't invent one.
 
 ## 6. Not verified yet
+
+- **Website, 2027-01-01.** Browser layout and download routing checks use emulated viewports.
+  Hardware installs from the website and an AltStore handoff on a physical iPhone were not tested.
 
 - **iOS 1.45.0's Modalità serata on a device.** CI checks the moments' plans, renders them and every shape a
   moment can choose (exact ends, no speed step, no click, no loudness jump) and the queue's order; nobody has
