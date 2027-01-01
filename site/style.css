@@ -317,7 +317,7 @@ input[type="range"]::-moz-range-thumb { width: 40px; height: 26px; border-radius
 .foot-links a:hover { text-decoration: underline; }
 
 /* The film */
-.film { width: min(1180px, 100vw - 24px); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 20px; background: #000; color: #fff; overflow: visible; }
+.film { width: min(1180px, 100vw - 24px, (100vh - 136px) * 16 / 9); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 20px; background: #000; color: #fff; overflow: visible; }
 .film::backdrop { background: rgba(0, 0, 0, 0.86); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
 .film[open] { animation: appear 0.5s var(--ease); }
 .film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 20px; background: #000; }

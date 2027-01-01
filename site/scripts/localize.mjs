@@ -2,7 +2,7 @@ import { parse, parseFragment, serialize, serializeOuter } from "parse5";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { languages, localePath } from "./languages.mjs";
-import { filmText } from "./film-text.mjs";
+import { filmText, filmVersion } from "./film-text.mjs";
 
 const textAttributes = new Set([
   "alt", "aria-label", "title", "placeholder",
@@ -44,6 +44,9 @@ export function translatePage(html, translate, { code = "en", pagePath = "/", or
     }
     for (const prop of node.attrs ?? []) {
       const property = attribute(node, "name")?.value ?? attribute(node, "property")?.value;
+      if (localized && ["href", "poster"].includes(prop.name) && prop.value.startsWith("assets/film/")) {
+        prop.value += `?v=${filmVersion}`;
+      }
       if (prop.name === "href" && localized) {
         if (prop.value.startsWith("assets/") || /^(style\.css)$/.test(prop.value)) prop.value = "/" + prop.value;
         if (/^\/(?:install\/[a-z]+)?(?:#.*)?$/.test(prop.value)) prop.value = localePath(code, prop.value);
@@ -146,8 +149,8 @@ export function translatePage(html, translate, { code = "en", pagePath = "/", or
     if (script) attribute(script, "src").value = "/" + attribute(script, "src").value.replace(/^\//, "");
   }
   const film = find(body, (node) => node.tagName === "video");
-  if (film && code !== "en") {
-    append(film, `<track kind="subtitles" srclang="${language.tag ?? code}" label="${escape(language.name)}" src="/assets/captions/${code}.vtt" default>`);
+  if (film) {
+    append(film, `<track kind="subtitles" srclang="${language.tag ?? code}" label="${escape(language.name)}" src="/assets/captions/${code}.vtt?v=${filmVersion}"${code === "en" ? "" : " default"}>`);
   }
   if (origin && pagePath !== "/404") {
     const canonical = origin + localePath(code, pagePath);
@@ -175,9 +178,7 @@ export async function writeLanguages(root, dist, pages, origin) {
       await mkdir(path.dirname(output), { recursive: true });
       await writeFile(output, translatePage(text, translate, { code, pagePath, origin, localized: true }));
     }
-    if (code !== "en") {
-      const cues = filmText.map(([start, end, ...lines]) => `${start} --> ${end}\n${lines.map((line) => escape(translate(line))).join("\n")}`);
-      await writeFile(path.join(captionDirectory, code + ".vtt"), "WEBVTT\n\n" + cues.join("\n\n") + "\n");
-    }
+    const cues = filmText.map(([start, end, ...lines]) => `${start} --> ${end}\n${lines.map((line) => escape(translate(line))).join("\n")}`);
+    await writeFile(path.join(captionDirectory, code + ".vtt"), "WEBVTT\n\n" + cues.join("\n\n") + "\n");
   }
 }

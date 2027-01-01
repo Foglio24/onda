@@ -1,6 +1,7 @@
 import { languages, localePath } from "../scripts/languages.mjs";
 import { serve } from "../scripts/serve-lib.mjs";
 import path from "node:path";
+import { filmText, filmVersion } from "../scripts/film-text.mjs";
 
 export async function checkLanguages(root, browser, check) {
   const local = await serve(path.join(root, "dist"));
@@ -27,10 +28,17 @@ export async function checkLanguages(root, browser, check) {
         if (pathname === "/") {
           check(downloads.length === englishDownloads.length && downloads.every((download, i) => download === englishDownloads[i]),
             `all ${code} download addresses match English`);
-          if (code !== "en") {
-            const vtt = await fetch(local.url + `/assets/captions/${code}.vtt`);
-            check(markup.includes(`srclang="${tag}"`) && vtt.ok && (await vtt.text()).startsWith("WEBVTT"), `film subtitles in ${code}`);
-          }
+          const caption = `/assets/captions/${code}.vtt?v=${filmVersion}`;
+          const vtt = await fetch(local.url + caption);
+          const track = markup.match(/<track [^>]+>/)?.[0] ?? "";
+          const cues = (await vtt.text()).trim().split("\n\n");
+          check(track.includes(`srclang="${tag}"`) && track.includes(`src="${caption}"`) &&
+            track.includes(" default") === (code !== "en") && vtt.ok && cues.shift() === "WEBVTT", `film subtitles in ${code}`);
+          check(cues.length === filmText.length && filmText.every(([start, end], i) =>
+            cues[i].startsWith(`${start} --> ${end}\n`) && end <= "00:44.000" && start < end &&
+            (i === 0 || start >= filmText[i - 1][1])), `trailer cue timings in ${code}`);
+          check(markup.split(`href="/assets/film/seaglass.mp4?v=${filmVersion}"`).length === 3 &&
+            markup.includes(`poster="/assets/film/poster.webp?v=${filmVersion}"`), `both film links and poster match the track in ${code}`);
         } else {
           check(downloads.length && downloads.every((link) => englishDownloads.includes(link)), `download guide links on ${route}`);
         }
