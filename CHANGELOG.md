@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.56.0 (2027-01-01)
+
+### Changed
+- **Account** uses the requested name consistently across languages, with adapted scripts.
+
 ## 1.55.9 (2026-12-31)
 
 TestFlight’s version with the Material You appearance in 1.53.14.

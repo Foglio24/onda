@@ -302,11 +302,11 @@
 "Shared secret" = "السر المشترك";
 "Salva chiavi" = "حفظ المفاتيح";
 "Crea una API key su last.fm" = "إنشاء مفتاح API على last.fm";
-"Account" = "الحساب";
+"Account" = "أكاونت";
 "Scrobbling" = "Scrobbling";
 "Scrobble in attesa" = "عمليات scrobble المعلّقة";
 "Disconnetti" = "تسجيل الخروج";
-"Connetti account Last.fm" = "ربط حساب Last.fm";
+"Connetti account Last.fm" = "ربط أكاونت Last.fm";
 "Modifica chiavi API" = "تعديل مفاتيح API";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "أدخل مفتاح Last.fm API والسر المشترك في الإعدادات.";
 "Risposta non valida da Last.fm." = "استجابة غير صالحة من Last.fm.";
@@ -713,9 +713,9 @@
 "Volume nel player" = "مستوى الصوت في المشغّل";
 
 /* Account */
-"Account Seaglass" = "حساب Seaglass";
+"Account Seaglass" = "أكاونت Seaglass";
 "Accedi per sincronizzare la libreria" = "سجّل الدخول لمزامنة المكتبة";
-"Accedi o crea un account" = "تسجيل الدخول أو إنشاء حساب";
+"Accedi o crea un account" = "تسجيل الدخول أو إنشاء أكاونت";
 "Email" = "البريد الإلكتروني";
 "Email non confermata" = "البريد الإلكتروني غير مؤكَّد";
 "Piano" = "الخطة";
@@ -723,19 +723,19 @@
 "Ultima sincronizzazione" = "آخر مزامنة";
 "Sincronizza ora" = "مزامنة الآن";
 "Sincronizzazione" = "المزامنة";
-"Playlist, preferiti, cronologia e preferenze di ascolto sono gli stessi su tutti i dispositivi collegati all'account." = "قوائم التشغيل والمفضلة والسجل وتفضيلات الاستماع هي نفسها على كل الأجهزة المسجّلة في الحساب.";
-"Gestisci account" = "إدارة الحساب";
+"Playlist, preferiti, cronologia e preferenze di ascolto sono gli stessi su tutti i dispositivi collegati all'account." = "قوائم التشغيل والمفضلة والسجل وتفضيلات الاستماع هي نفسها على كل الأجهزة المسجّلة في الأكاونت.";
+"Gestisci account" = "إدارة الأكاونت";
 "Esci" = "تسجيل الخروج";
-"Uscire dall'account?" = "هل تريد تسجيل الخروج من الحساب؟";
+"Uscire dall'account?" = "هل تريد تسجيل الخروج من الأكاونت؟";
 "La libreria resta su questo dispositivo, ma non si sincronizza più." = "تبقى المكتبة على هذا الجهاز، لكنها لا تُزامَن بعد الآن.";
 "In corso…" = "قيد التنفيذ…";
 "Mai" = "أبدًا";
 "Accesso non riuscito. Riprova." = "تعذّر تسجيل الدخول. حاول مرة أخرى.";
 "La sessione è scaduta: accedi di nuovo." = "انتهت صلاحية الجلسة: سجّل الدخول مرة أخرى.";
 "La libreria è troppo grande per la sincronizzazione." = "المكتبة أكبر من أن تُزامَن.";
-"Il servizio account non risponde. Riprova più tardi." = "خدمة الحساب لا تستجيب. حاول مرة أخرى لاحقًا.";
+"Il servizio account non risponde. Riprova più tardi." = "خدمة الأكاونت لا تستجيب. حاول مرة أخرى لاحقًا.";
 "Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su iPhone, iPad e Mac e usare Premium." = "سجّل الدخول لحفظ قوائم التشغيل والمفضلة والسجل والتفضيلات، والعثور عليها على iPhone وiPad وMac، واستخدام Premium.";
-"Nome, password, abbonamento Premium ed eliminazione dell'account si gestiscono sul sito di Seaglass." = "تتم إدارة الاسم وكلمة السر واشتراك Premium وحذف الحساب على موقع Seaglass.";
+"Nome, password, abbonamento Premium ed eliminazione dell'account si gestiscono sul sito di Seaglass." = "تتم إدارة الاسم وكلمة السر واشتراك Premium وحذف الأكاونت على موقع Seaglass.";
 "Seaglass Premium" = "Seaglass Premium";
 "Seaglass Free" = "Seaglass Free";
 "Premium" = "Premium";
@@ -747,7 +747,7 @@
 "Importa playlist da link" = "استيراد قوائم التشغيل من الروابط";
 "Scrivi all'assistenza" = "راسل الدعم";
 "Assistenza" = "الدعم";
-"Per l'account, Premium o un problema con l'app." = "للحساب أو Premium أو مشكلة في التطبيق.";
+"Per l'account, Premium o un problema con l'app." = "للأكاونت أو Premium أو مشكلة في التطبيق.";
 "Zoom" = "التكبير";
 "Ingrandisci" = "تكبير";
 "Riduci" = "تصغير";
@@ -861,14 +861,14 @@
 "Rinviato" = "مؤجَّل";
 
 /* Importing playlists from the user's Spotify account */
-"Importa dal tuo account Spotify" = "الاستيراد من حسابك على Spotify";
-"Account Spotify" = "حساب Spotify";
+"Importa dal tuo account Spotify" = "الاستيراد من أكاونتك على Spotify";
+"Account Spotify" = "أكاونت Spotify";
 "Completa l'accesso a Spotify qui sotto." = "أكمل تسجيل الدخول إلى Spotify أدناه.";
 "Seaglass non vede la tua password: l'accesso avviene nella pagina di Spotify. L'accesso con Google potrebbe non funzionare qui: usa email e password." = "لا يرى Seaglass كلمة مرورك: يتم تسجيل الدخول في صفحة Spotify نفسها. قد لا يعمل تسجيل الدخول عبر Google هنا: استخدم البريد الإلكتروني وكلمة المرور.";
 "Lettura delle playlist da Spotify…" = "جارٍ قراءة قوائم التشغيل من Spotify…";
 "Accesso a Spotify annullato." = "تم إلغاء تسجيل الدخول إلى Spotify.";
 "Spotify non ha risposto correttamente. Riprova più tardi." = "لم يستجب Spotify بشكل صحيح. حاول مرة أخرى لاحقًا.";
-"Non ci sono playlist nel tuo account Spotify." = "لا توجد قوائم تشغيل في حسابك على Spotify.";
+"Non ci sono playlist nel tuo account Spotify." = "لا توجد قوائم تشغيل في أكاونتك على Spotify.";
 "Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "اختر قوائم التشغيل لنسخها إلى Seaglass. يتم البحث عن كل أغنية في YouTube Music.";
 "Playlist %lld di %lld: %@" = "قائمة التشغيل %lld من %lld: %@";
 "Esci da Spotify" = "تسجيل الخروج من Spotify";
@@ -896,7 +896,7 @@
 "Ora suona %@" = "يُشغَّل الآن %@";
 "Ferma" = "إيقاف";
 "Ascolta: %@" = "استمع: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "تُنشأ الأغاني التجريبية على جهازك: يعمل العرض دون حساب ودون اتصال أيضًا، ولا يظهر في السجل.";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "تُنشأ الأغاني التجريبية على جهازك: يعمل العرض دون أكاونت ودون اتصال أيضًا، ولا يظهر في السجل.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "ما كنت تستمع إليه متوقف مؤقتًا، وسيُستأنف من حيث توقف عند الإغلاق.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "بإعدادات AutoMix الخاصة بك لا تُمزج هاتان الأغنيتان: يستخدم العرض الإعدادات الافتراضية.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "الانتقال نفسه، عاديًا وممزوجًا. حتى دون اتصال.";
@@ -980,7 +980,7 @@
 "Scheda da salvare o condividere" = "بطاقة للحفظ أو المشاركة";
 
 /* Spotify sync */
-"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "سجّل الدخول إلى Spotify من جديد من المكتبة › الاستيراد من حسابك على Spotify.";
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "سجّل الدخول إلى Spotify من جديد من المكتبة › الاستيراد من أكاونتك على Spotify.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "لم يُرجع Spotify قائمة التشغيل كاملة: ستُعاد المحاولة لاحقًا.";
 "Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "لم يعد Spotify يعرض قائمة التشغيل هذه: ربما أصبحت خاصة أو حُذفت. تبقى هنا كما هي.";
 "Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "توجد حاليًا أول 100 أغنية: تصل البقية مع المزامنة التالية مع Spotify.";
@@ -1010,7 +1010,7 @@
 "Artista %lld di %lld: %@" = "الفنان %lld من %lld: %@";
 "Artisti che segui" = "الفنانون الذين تتابعهم";
 "Artisti seguiti: %lld di %lld trovati su YouTube Music" = "الفنانون المتابَعون: عُثر على %lld من %lld في YouTube Music";
-"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "اطلب بياناتك من Spotify (الحساب › الخصوصية: «سجل البث الموسّع» أو بيانات الحساب)، وافتح ملف zip الذي يصلك في تطبيق الملفات واختر ملفات JSON الخاصة بالسجل. تبقى على هذا الجهاز.";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "اطلب بياناتك من Spotify (الأكاونت › الخصوصية: «سجل البث الموسّع» أو بيانات الأكاونت)، وافتح ملف zip الذي يصلك في تطبيق الملفات واختر ملفات JSON الخاصة بالسجل. تبقى على هذا الجهاز.";
 "Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "تتغير Discover Weekly وRelease Radar وDaily Mix كل أسبوع: إذا أبقيتها متزامنة، تتغير في Seaglass أيضًا.";
 "Elimina gli ascolti importati da Spotify" = "حذف مرات الاستماع المستوردة من Spotify";
 "Fatte per te da Spotify" = "صنعها Spotify من أجلك";
@@ -1027,8 +1027,8 @@
 "Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "لا تحتوي هذه الملفات على مرات استماع من Spotify: اختر ملفات StreamingHistory أو Streaming_History_Audio.";
 "Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "يتضمن هذا الشهر مرات استماع مستوردة من سجلك في Spotify.";
 "Salva nella libreria" = "حفظ في المكتبة";
-"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "اضغط حفظ في صفحة ألبوم، أو استوردها من حسابك في Spotify.";
-"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "اضغط متابعة في صفحة فنان، أو استوردهم من حسابك في Spotify.";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "اضغط حفظ في صفحة ألبوم، أو استوردها من أكاونتك في Spotify.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "اضغط متابعة في صفحة فنان، أو استوردهم من أكاونتك في Spotify.";
 "Togli dagli album salvati" = "إزالة من الألبومات المحفوظة";
 "Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "تُضاف إلى ألبومات المكتبة إذا كان في YouTube Music الألبوم نفسه للفنان نفسه.";
 "Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "تُضاف إلى مفضلة Seaglass مع ما لديك بالفعل.";
@@ -1119,21 +1119,21 @@
 "I brani in coda non sono ancora analizzati: si riordinano quelli scaricati, i tuoi e quelli già ascoltati." = "الأغاني في قائمة الانتظار لم تُحلَّل بعد: يُعاد ترتيب الأغاني التي نزّلتها وأغانيك والتي استمعت إليها من قبل.";
 "La coda è cambiata nel frattempo: riprova." = "تغيّرت قائمة الانتظار في هذه الأثناء: حاول مرة أخرى.";
 "Il tuo mix di oggi" = "مزيجك لهذا اليوم";
-"Importa dal tuo account YouTube" = "الاستيراد من حسابك على YouTube";
-"Account YouTube" = "حساب YouTube";
-"Accedi al tuo account Seaglass per collegare YouTube." = "سجّل الدخول إلى حسابك على Seaglass لربط YouTube.";
+"Importa dal tuo account YouTube" = "الاستيراد من أكاونتك على YouTube";
+"Account YouTube" = "أكاونت YouTube";
+"Accedi al tuo account Seaglass per collegare YouTube." = "سجّل الدخول إلى أكاونتك على Seaglass لربط YouTube.";
 "Collega YouTube" = "ربط YouTube";
-"Collega il tuo account YouTube nella pagina del tuo account Seaglass, poi torna qui per scegliere le playlist." = "اربط حسابك على YouTube في صفحة حسابك على Seaglass، ثم عُد إلى هنا لاختيار قوائم التشغيل.";
-"Google non dà più accesso a Seaglass: collega di nuovo il tuo account YouTube." = "لم يعد Google يمنح Seaglass إذن الوصول: اربط حسابك على YouTube مرة أخرى.";
+"Collega il tuo account YouTube nella pagina del tuo account Seaglass, poi torna qui per scegliere le playlist." = "اربط أكاونتك على YouTube في صفحة أكاونتك على Seaglass، ثم عُد إلى هنا لاختيار قوائم التشغيل.";
+"Google non dà più accesso a Seaglass: collega di nuovo il tuo account YouTube." = "لم يعد Google يمنح Seaglass إذن الوصول: اربط أكاونتك على YouTube مرة أخرى.";
 "Collega di nuovo" = "الربط مرة أخرى";
 "Video che ti piacciono" = "الفيديوهات التي أعجبتك";
-"Nessuna playlist nel tuo account YouTube." = "لا توجد قوائم تشغيل في حسابك على YouTube.";
+"Nessuna playlist nel tuo account YouTube." = "لا توجد قوائم تشغيل في أكاونتك على YouTube.";
 "YouTube ha raggiunto il limite di richieste per oggi: riprova domani." = "بلغ YouTube حدّ الطلبات لهذا اليوم: حاول مرة أخرى غدًا.";
 "YouTube non risponde. Riprova più tardi." = "YouTube لا يستجيب. حاول مرة أخرى لاحقًا.";
 "Importa (%lld)" = "استيراد (%lld)";
 "Importazione di «%@»…" = "جارٍ استيراد «%@»…";
 "Playlist importate: %lld" = "قوائم التشغيل المستوردة: %lld";
-"Scegli le playlist da copiare in Seaglass. Seaglass le legge soltanto: non cambia nulla sul tuo account YouTube." = "اختر قوائم التشغيل التي تريد نسخها إلى Seaglass. يقرأها Seaglass فقط: لا يغيّر شيئًا في حسابك على YouTube.";
+"Scegli le playlist da copiare in Seaglass. Seaglass le legge soltanto: non cambia nulla sul tuo account YouTube." = "اختر قوائم التشغيل التي تريد نسخها إلى Seaglass. يقرأها Seaglass فقط: لا يغيّر شيئًا في أكاونتك على YouTube.";
 "Già importata: riceverà i brani nuovi" = "مستوردة من قبل: ستُضاف إليها الأغاني الجديدة";
 "Importate di nuovo, le playlist ricevono i brani nuovi; quello che hai cambiato in Seaglass resta." = "عند استيرادها مرة أخرى، تُضاف إلى قوائم التشغيل أغانيها الجديدة؛ ويبقى ما غيّرته في Seaglass.";
 
@@ -1149,8 +1149,8 @@
 "Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola." = "بلا بطاقة وبلا تجديد: تنتهي التجربة تلقائيًا بعد %lld أيام.";
 "Prova gratuita fino al" = "التجربة المجانية حتى";
 "Accedi e prova gratis" = "سجّل الدخول وجرّبه مجانًا";
-"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "مع حساب Seaglass تجرّب Premium مجانًا لمدة %lld أيام: بلا بطاقة وبلا تجديد.";
-"Crea il tuo account Seaglass" = "أنشئ حسابك في Seaglass";
+"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "مع أكاونت Seaglass تجرّب Premium مجانًا لمدة %lld أيام: بلا بطاقة وبلا تجديد.";
+"Crea il tuo account Seaglass" = "أنشئ أكاونتك في Seaglass";
 "È gratis e facoltativo: Seaglass funziona anche senza." = "مجاني واختياري: يعمل Seaglass من دونه أيضًا.";
 "La tua libreria al sicuro" = "مكتبتك في أمان";
 "Preferiti, playlist e cronologia restano salvati, anche se cambi dispositivo." = "تبقى المفضلة وقوائم التشغيل والسجل محفوظة، حتى لو غيّرت جهازك.";
@@ -1158,7 +1158,7 @@
 "La stessa libreria su iPhone, iPad, Mac, Android e Windows." = "المكتبة نفسها على iPhone وiPad وMac وAndroid وWindows.";
 "Premium gratis per %lld giorni" = "Premium مجانًا لمدة %lld أيام";
 "Lo provi quando vuoi: nessuna carta, nessun rinnovo." = "جرّبه متى شئت: بلا بطاقة وبلا تجديد.";
-"Crea account" = "إنشاء حساب";
+"Crea account" = "إنشاء أكاونت";
 "Accedi" = "تسجيل الدخول";
 "Informativa sulla privacy" = "إشعار الخصوصية";
 "La prova non è partita. Controlla la connessione e riprova." = "لم تبدأ التجربة. تحقّق من الاتصال وحاول مرة أخرى.";
@@ -1213,9 +1213,9 @@
 "Nessuna playlist" = "لا توجد قوائم تشغيل";
 "Radio" = "راديو";
 "Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "المفضلة أو آخر قائمة تشغيل أو راديو بلمسة واحدة. وفي السيارة أيضًا، ضمن أدوات CarPlay.";
-"Elimina account" = "حذف الحساب";
-"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "يُفتح موقع Seaglass: بعد التأكيد يُحذف الحساب وكل ما تمت مزامنته فورًا.";
-"Per l'account o un problema con l'app." = "للحساب أو لمشكلة في التطبيق.";
+"Elimina account" = "حذف الأكاونت";
+"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "يُفتح موقع Seaglass: بعد التأكيد يُحذف الأكاونت وكل ما تمت مزامنته فورًا.";
+"Per l'account o un problema con l'app." = "للأكاونت أو لمشكلة في التطبيق.";
 "Accedi per salvare playlist, preferiti, cronologia e preferenze e ritrovarli su tutti i tuoi dispositivi." = "سجّل الدخول لحفظ قوائم التشغيل والمفضلة والسجل والتفضيلات، والعثور عليها على جميع أجهزتك.";
 "Nome e password si gestiscono sul sito di Seaglass." = "تتم إدارة الاسم وكلمة السر على موقع Seaglass.";
 "La stessa libreria su tutti i tuoi dispositivi." = "المكتبة نفسها على جميع أجهزتك.";
@@ -1264,7 +1264,7 @@
 /* Listening together. */
 "Ascolta insieme" = "الاستماع معًا";
 "Apri una stanza" = "فتح غرفة";
-"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "الأغنية نفسها في اللحظة نفسها، كلٌّ على جهازه. افتح غرفة وأرسل الرابط: يمكن لأي شخص لديه Seaglass الانضمام، حتى بلا حساب.";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "الأغنية نفسها في اللحظة نفسها، كلٌّ على جهازه. افتح غرفة وأرسل الرابط: يمكن لأي شخص لديه Seaglass الانضمام، حتى بلا أكاونت.";
 "Il tuo nome" = "اسمك";
 "È quello che vedono gli altri nella stanza." = "هذا ما يراه الآخرون في الغرفة.";
 "Codice o link di una stanza" = "رمز غرفة أو رابطها";

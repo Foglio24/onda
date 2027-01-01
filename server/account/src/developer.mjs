@@ -1,4 +1,4 @@
-import { appRow } from "./activity.mjs";
+import { appRow, dayOf } from "./activity.mjs";
 import { ownPassword } from "./auth.mjs";
 import { HttpError, json, unix } from "./http.mjs";
 import { planOf } from "./patreon.mjs";
@@ -35,7 +35,7 @@ export async function unlockDashboard(request, env, session) {
 
 export async function dashboard(request, env, session) {
   requireDeveloper(request, session);
-  const [[users, apps, activity, artists, songs, settings], downloads] = await Promise.all([
+  const [[users, apps, activity, artists, songs, settings, returnDays], downloads] = await Promise.all([
     env.DB.batch([
       env.DB.prepare(`SELECT accounts.id, accounts.email, accounts.created_at, accounts.email_verified_at, accounts.activity_complete,
           accounts.premium_lifetime, accounts.premium_trial_started_at, patreon_links.patron_status, patreon_links.entitled_cents,
@@ -56,18 +56,44 @@ export async function dashboard(request, env, session) {
         "json_extract(played.value, '$.id')"),
       env.DB.prepare(`SELECT setting.key AS key, COUNT(*) AS people FROM sync_records, json_each(sync_records.payload, '$.preferences') AS setting
         WHERE sync_records.kind = 'library' GROUP BY setting.key ORDER BY people DESC, key LIMIT 40`),
+      env.DB.prepare(`SELECT account_days.account_id, account_days.day FROM account_days
+        JOIN accounts ON accounts.id = account_days.account_id
+        WHERE accounts.activity_complete = 1 AND accounts.created_at >= unixepoch() - 400 * 86400
+          AND account_days.day IN (date(accounts.created_at, 'unixepoch', '+7 days'),
+            date(accounts.created_at, 'unixepoch', '+8 days'), date(accounts.created_at, 'unixepoch', '+30 days'),
+            date(accounts.created_at, 'unixepoch', '+31 days'))`),
     ]),
     downloadHistory(env),
   ]);
   const appsOf = Map.groupBy(apps.results, (row) => row.account_id);
+  const now = unix();
+  const people = users.results.map((row) => person(env, row, appsOf.get(row.id) ?? []));
   return json({
-    generatedAt: unix(),
-    users: users.results.map((row) => person(env, row, appsOf.get(row.id) ?? [])),
+    generatedAt: now,
+    users: people,
+    retention: retention(people, returnDays.results, now),
     activity: activity.results,
     music: { artists: artists.results, songs: songs.results },
     settings: settings.results.filter((row) => settingKey.test(row.key)),
     downloads,
   });
+}
+
+/** Calendar-day return after sign-up, in Italy, for accounts with complete retained history. */
+export function retention(users, days, now) {
+  const seen = new Set(days.map((row) => `${row.account_id}|${row.day}`));
+  const today = Date.parse(dayOf(now) + "T12:00:00Z");
+  return Object.fromEntries([7, 30].map((offset) => {
+    const eligible = users.filter((user) => {
+      const age = (today - Date.parse(dayOf(user.createdAt) + "T12:00:00Z")) / 86400000;
+      return user.firstAppKnown && age > offset && age < 399;
+    });
+    const returned = eligible.filter((user) => {
+      const target = new Date(Date.parse(dayOf(user.createdAt) + "T12:00:00Z") + offset * 86400000).toISOString().slice(0, 10);
+      return seen.has(`${user.id}|${target}`);
+    }).length;
+    return [offset, { eligible: eligible.length, returned }];
+  }));
 }
 
 /** What at least two people played lately, with how many did. */

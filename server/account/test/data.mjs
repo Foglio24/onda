@@ -1,12 +1,20 @@
 // What the dashboard's page works out from the service's answer (public/developer-data.js).
 import { cohorts, countBy, dayOf, downloadsByDay, downloadTotals, lastDays, matching, perDay, plans, recency, usedApps, versions, weekly } from "../public/developer-data.js";
 import { checks } from "./local.mjs";
+import { retention } from "../src/developer.mjs";
 
 const { check, finish } = checks();
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const at = (iso) => Math.floor(Date.parse(iso) / 1000);
 const now = at("2026-12-23T12:00:00Z");
 const day = 86_400;
+const returned = retention([
+  { id: "a", createdAt: at("2026-11-20T23:30:00Z"), firstAppKnown: true },
+  { id: "b", createdAt: at("2026-12-15T12:00:00Z"), firstAppKnown: true },
+  { id: "c", createdAt: at("2026-11-20T12:00:00Z"), firstAppKnown: false },
+], [{ account_id: "a", day: "2026-11-28" }, { account_id: "a", day: "2026-12-21" }], now);
+check(same(returned[7], { eligible: 2, returned: 1 }) && same(returned[30], { eligible: 1, returned: 1 }),
+  "retention counts the exact Italian calendar day, excludes incomplete and immature accounts", returned);
 const app = (platform, version, lastSeenAt = now, look = null) => ({ platform, version, look, firstSeenAt: lastSeenAt, lastSeenAt });
 const user = (fields) => ({ email: "a@example.com", firstName: null, lastName: null, displayName: null, createdAt: now, plan: "free",
   trial: null, patreon: null, lastSeenAt: null, apps: [], liked: 0, playlists: 0, ...fields });

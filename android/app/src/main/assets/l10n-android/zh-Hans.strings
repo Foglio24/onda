@@ -18,7 +18,7 @@
 
 /* The Seaglass account. */
 "Impossibile aprire il browser." = "无法打开浏览器。";
-"La libreria è troppo grande per l'account." = "资料库太大，账户无法保存。";
+"La libreria è troppo grande per l'account." = "资料库太大，阿卡乌恩特无法保存。";
 "Sincronizzazione non riuscita." = "同步失败。";
 "Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su tutti i tuoi dispositivi e usare Premium." = "登录以保存播放列表、收藏、历史记录和偏好设置，在你的所有设备上找到它们并使用 Premium。";
 "Classico è piatto, in verde, come le app di streaming più diffuse: Home, Cerca e La tua libreria in basso, con il mini player sopra e le impostazioni dietro il profilo." = "经典风格为扁平设计，以绿色为主色，就像最常见的流媒体应用：底部是主页、搜索和你的资料库，上方是迷你播放器，设置在个人资料后面。";
@@ -105,7 +105,7 @@
 "Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "要找到这些设备，Android 会请求访问你网络中设备的权限。";
 "Impossibile riprodurre il brano." = "无法播放这首歌曲。";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "粘贴公开的 Spotify、Apple Music、YouTube 或 YouTube Music 播放列表或专辑链接。如果 Spotify 只显示前 100 首歌曲，你可以从文件导入完整列表。";
-"Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "你用 Google、Apple 或 Facebook 登录 Spotify 吗？请在 spotify.com 上通过“忘记密码”创建密码（使用该帐户的邮箱），然后回到这里。";
+"Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "你用 Google、Apple 或 Facebook 登录 Spotify 吗？请在 spotify.com 上通过“忘记密码”创建密码（使用该阿卡乌恩特的邮箱），然后回到这里。";
 "Transizione saltata (%@)" = "错过过渡（%@）";
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "Spotify 页面打不开（%@）。请检查你的网络连接，然后重试。";
 "File salvato." = "文件已保存。";

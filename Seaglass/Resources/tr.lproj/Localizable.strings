@@ -302,11 +302,11 @@
 "Shared secret" = "Paylaşılan gizli anahtar";
 "Salva chiavi" = "Anahtarları kaydet";
 "Crea una API key su last.fm" = "last.fm’de API anahtarı oluştur";
-"Account" = "Hesap";
+"Account" = "Account";
 "Scrobbling" = "Scrobbling";
 "Scrobble in attesa" = "Bekleyen scrobble’lar";
 "Disconnetti" = "Çıkış yap";
-"Connetti account Last.fm" = "Last.fm hesabını bağla";
+"Connetti account Last.fm" = "Last.fm account'ını bağla";
 "Modifica chiavi API" = "API anahtarlarını düzenle";
 "Inserisci API key e shared secret di Last.fm nelle impostazioni." = "Last.fm API anahtarını ve paylaşılan gizli anahtarı Ayarlar’a gir.";
 "Risposta non valida da Last.fm." = "Last.fm’den geçersiz yanıt.";
@@ -713,9 +713,9 @@
 "Volume nel player" = "Oynatıcıda ses düzeyi";
 
 /* Account */
-"Account Seaglass" = "Seaglass hesabı";
+"Account Seaglass" = "Seaglass account'ı";
 "Accedi per sincronizzare la libreria" = "Arşivi eşzamanlamak için giriş yapın";
-"Accedi o crea un account" = "Giriş yap veya hesap oluştur";
+"Accedi o crea un account" = "Giriş yap veya account oluştur";
 "Email" = "E-posta";
 "Email non confermata" = "E-posta onaylanmadı";
 "Piano" = "Plan";
@@ -723,19 +723,19 @@
 "Ultima sincronizzazione" = "Son eşzamanlama";
 "Sincronizza ora" = "Şimdi eşzamanla";
 "Sincronizzazione" = "Eşzamanlama";
-"Playlist, preferiti, cronologia e preferenze di ascolto sono gli stessi su tutti i dispositivi collegati all'account." = "Çalma listeleri, favoriler, geçmiş ve dinleme tercihleri hesaba bağlı tüm cihazlarda aynıdır.";
-"Gestisci account" = "Hesabı yönet";
+"Playlist, preferiti, cronologia e preferenze di ascolto sono gli stessi su tutti i dispositivi collegati all'account." = "Çalma listeleri, favoriler, geçmiş ve dinleme tercihleri account'a bağlı tüm cihazlarda aynıdır.";
+"Gestisci account" = "account'ı yönet";
 "Esci" = "Çıkış yap";
-"Uscire dall'account?" = "Hesaptan çıkış yapılsın mı?";
+"Uscire dall'account?" = "Accounttan çıkış yapılsın mı?";
 "La libreria resta su questo dispositivo, ma non si sincronizza più." = "Arşiv bu cihazda kalır ancak artık eşzamanlanmaz.";
 "In corso…" = "Sürüyor…";
 "Mai" = "Hiçbir zaman";
 "Accesso non riuscito. Riprova." = "Giriş yapılamadı. Yeniden deneyin.";
 "La sessione è scaduta: accedi di nuovo." = "Oturumun süresi doldu: yeniden giriş yapın.";
 "La libreria è troppo grande per la sincronizzazione." = "Arşiv eşzamanlanamayacak kadar büyük.";
-"Il servizio account non risponde. Riprova più tardi." = "Hesap hizmeti yanıt vermiyor. Daha sonra yeniden deneyin.";
+"Il servizio account non risponde. Riprova più tardi." = "Account hizmeti yanıt vermiyor. Daha sonra yeniden deneyin.";
 "Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su iPhone, iPad e Mac e usare Premium." = "Çalma listelerinizi, favorilerinizi, geçmişinizi ve tercihlerinizi kaydetmek, iPhone, iPad ve Mac’te bulmak ve Premium’u kullanmak için giriş yapın.";
-"Nome, password, abbonamento Premium ed eliminazione dell'account si gestiscono sul sito di Seaglass." = "Ad, parola, Premium aboneliği ve hesap silme Seaglass web sitesinde yönetilir.";
+"Nome, password, abbonamento Premium ed eliminazione dell'account si gestiscono sul sito di Seaglass." = "Ad, parola, Premium aboneliği ve account silme Seaglass web sitesinde yönetilir.";
 "Seaglass Premium" = "Seaglass Premium";
 "Seaglass Free" = "Seaglass Free";
 "Premium" = "Premium";
@@ -747,7 +747,7 @@
 "Importa playlist da link" = "Bağlantıyla çalma listesi içe aktar";
 "Scrivi all'assistenza" = "Destek ekibine yaz";
 "Assistenza" = "Destek";
-"Per l'account, Premium o un problema con l'app." = "Hesap, Premium veya uygulamayla ilgili bir sorun için.";
+"Per l'account, Premium o un problema con l'app." = "Account, Premium veya uygulamayla ilgili bir sorun için.";
 "Zoom" = "Yakınlaştırma";
 "Ingrandisci" = "Büyüt";
 "Riduci" = "Küçült";
@@ -861,14 +861,14 @@
 "Rinviato" = "Ertelendi";
 
 /* Importing playlists from the user's Spotify account */
-"Importa dal tuo account Spotify" = "Spotify hesabından içe aktar";
-"Account Spotify" = "Spotify hesabı";
+"Importa dal tuo account Spotify" = "Spotify account'ından içe aktar";
+"Account Spotify" = "Spotify account'ı";
 "Completa l'accesso a Spotify qui sotto." = "Spotify'a girişi aşağıda tamamla.";
 "Seaglass non vede la tua password: l'accesso avviene nella pagina di Spotify. L'accesso con Google potrebbe non funzionare qui: usa email e password." = "Seaglass şifreni görmez: giriş Spotify'ın kendi sayfasında yapılır. Google ile giriş burada çalışmayabilir: e-posta ve şifreni kullan.";
 "Lettura delle playlist da Spotify…" = "Spotify'dan çalma listeleri okunuyor…";
 "Accesso a Spotify annullato." = "Spotify girişi iptal edildi.";
 "Spotify non ha risposto correttamente. Riprova più tardi." = "Spotify doğru yanıt vermedi. Daha sonra tekrar dene.";
-"Non ci sono playlist nel tuo account Spotify." = "Spotify hesabında çalma listesi yok.";
+"Non ci sono playlist nel tuo account Spotify." = "Spotify account'ında çalma listesi yok.";
 "Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "Seaglass'a kopyalanacak çalma listelerini seç. Her şarkı YouTube Music'te aranır.";
 "Playlist %lld di %lld: %@" = "Çalma listesi %lld / %lld: %@";
 "Esci da Spotify" = "Spotify'dan çıkış yap";
@@ -896,7 +896,7 @@
 "Ora suona %@" = "Şimdi çalan: %@";
 "Ferma" = "Durdur";
 "Ascolta: %@" = "Dinle: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Demo şarkıları cihazda oluşturulur: deneme hesapsız ve çevrimdışı da çalışır, geçmişe de eklenmez.";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Demo şarkıları cihazda oluşturulur: deneme accountsız ve çevrimdışı da çalışır, geçmişe de eklenmez.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Dinlediğiniz şey duraklatıldı; kapattığınızda kaldığı yerden devam eder.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "AutoMix ayarlarınızla bu şarkılar miks edilmiyor: demo varsayılan ayarları kullanıyor.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "Aynı geçiş, normal ve miksli. Çevrimdışı da.";
@@ -980,7 +980,7 @@
 "Scheda da salvare o condividere" = "Kaydedilecek ya da paylaşılacak kart";
 
 /* Spotify sync */
-"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Arşiv › Spotify hesabından içe aktar bölümünden Spotify’a yeniden giriş yap.";
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Arşiv › Spotify account'ından içe aktar bölümünden Spotify’a yeniden giriş yap.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify çalma listesinin tamamını vermedi: daha sonra yeniden denenecek.";
 "Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "Spotify bu çalma listesini artık göstermiyor: gizli yapılmış veya silinmiş olabilir. Burada olduğu gibi kalır.";
 "Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "Şimdilik ilk 100 şarkı var: diğerleri Spotify ile bir sonraki eşitlemede gelir.";
@@ -1010,7 +1010,7 @@
 "Artista %lld di %lld: %@" = "Sanatçı %lld/%lld: %@";
 "Artisti che segui" = "Takip ettiğin sanatçılar";
 "Artisti seguiti: %lld di %lld trovati su YouTube Music" = "Takip edilen sanatçılar: YouTube Music’te %lld/%lld bulundu";
-"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Verilerini Spotify’dan iste (Hesap › Gizlilik: “Genişletilmiş yayın geçmişi” veya hesap verileri), gelen zip dosyasını Dosyalar’da aç ve geçmişin JSON dosyalarını seç. Bu cihazda kalırlar.";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Verilerini Spotify’dan iste (Account › Gizlilik: “Genişletilmiş yayın geçmişi” veya account verileri), gelen zip dosyasını Dosyalar’da aç ve geçmişin JSON dosyalarını seç. Bu cihazda kalırlar.";
 "Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly, Release Radar ve Daily Mix’ler her hafta değişir: senkronize tutarsan Seaglass’ta da değişirler.";
 "Elimina gli ascolti importati da Spotify" = "Spotify’dan içe aktarılan dinlemeleri sil";
 "Fatte per te da Spotify" = "Spotify’ın senin için hazırladıkları";
@@ -1027,8 +1027,8 @@
 "Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "Bu dosyalarda Spotify dinlemesi yok: StreamingHistory veya Streaming_History_Audio dosyalarını seç.";
 "Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "Bu ay, Spotify geçmişinden içe aktarılan dinlemeleri içeriyor.";
 "Salva nella libreria" = "Arşive kaydet";
-"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "Bir albümün sayfasında Kaydet’e dokun veya Spotify hesabından içe aktar.";
-"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "Bir sanatçının sayfasında Takip et’e dokun veya Spotify hesabından içe aktar.";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "Bir albümün sayfasında Kaydet’e dokun veya Spotify account'ından içe aktar.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "Bir sanatçının sayfasında Takip et’e dokun veya Spotify account'ından içe aktar.";
 "Togli dagli album salvati" = "Kaydedilen albümlerden kaldır";
 "Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "YouTube Music’te aynı sanatçının aynı albümü varsa Arşiv’deki albümlere eklenirler.";
 "Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "Seaglass’taki Favoriler’e, zaten olanlarla birlikte eklenirler.";
@@ -1119,21 +1119,21 @@
 "I brani in coda non sono ancora analizzati: si riordinano quelli scaricati, i tuoi e quelli già ascoltati." = "Sıradaki şarkılar henüz analiz edilmedi: indirilenler, kendi şarkıların ve daha önce dinlenenler yeniden düzenlenir.";
 "La coda è cambiata nel frattempo: riprova." = "Bu arada sıra değişti: yeniden dene.";
 "Il tuo mix di oggi" = "Bugünkü miksin";
-"Importa dal tuo account YouTube" = "YouTube hesabından içe aktar";
-"Account YouTube" = "YouTube hesabı";
-"Accedi al tuo account Seaglass per collegare YouTube." = "YouTube'u bağlamak için Seaglass hesabına giriş yap.";
+"Importa dal tuo account YouTube" = "YouTube account'ından içe aktar";
+"Account YouTube" = "YouTube account'ı";
+"Accedi al tuo account Seaglass per collegare YouTube." = "YouTube'u bağlamak için Seaglass account'ına giriş yap.";
 "Collega YouTube" = "YouTube'u bağla";
-"Collega il tuo account YouTube nella pagina del tuo account Seaglass, poi torna qui per scegliere le playlist." = "YouTube hesabını Seaglass hesap sayfanda bağla, ardından çalma listelerini seçmek için buraya dön.";
-"Google non dà più accesso a Seaglass: collega di nuovo il tuo account YouTube." = "Google artık Seaglass'a erişim vermiyor: YouTube hesabını yeniden bağla.";
+"Collega il tuo account YouTube nella pagina del tuo account Seaglass, poi torna qui per scegliere le playlist." = "YouTube account'ını Seaglass account sayfanda bağla, ardından çalma listelerini seçmek için buraya dön.";
+"Google non dà più accesso a Seaglass: collega di nuovo il tuo account YouTube." = "Google artık Seaglass'a erişim vermiyor: YouTube account'ını yeniden bağla.";
 "Collega di nuovo" = "Yeniden bağla";
 "Video che ti piacciono" = "Beğenilen videolar";
-"Nessuna playlist nel tuo account YouTube." = "YouTube hesabında çalma listesi yok.";
+"Nessuna playlist nel tuo account YouTube." = "YouTube account'ında çalma listesi yok.";
 "YouTube ha raggiunto il limite di richieste per oggi: riprova domani." = "YouTube bugünkü istek sınırına ulaştı: yarın yeniden dene.";
 "YouTube non risponde. Riprova più tardi." = "YouTube yanıt vermiyor. Daha sonra yeniden dene.";
 "Importa (%lld)" = "İçe aktar (%lld)";
 "Importazione di «%@»…" = "“%@” içe aktarılıyor…";
 "Playlist importate: %lld" = "İçe aktarılan çalma listeleri: %lld";
-"Scegli le playlist da copiare in Seaglass. Seaglass le legge soltanto: non cambia nulla sul tuo account YouTube." = "Seaglass'a kopyalanacak çalma listelerini seç. Seaglass onları yalnızca okur: YouTube hesabında hiçbir şeyi değiştirmez.";
+"Scegli le playlist da copiare in Seaglass. Seaglass le legge soltanto: non cambia nulla sul tuo account YouTube." = "Seaglass'a kopyalanacak çalma listelerini seç. Seaglass onları yalnızca okur: YouTube account'ında hiçbir şeyi değiştirmez.";
 "Già importata: riceverà i brani nuovi" = "Zaten içe aktarıldı: yeni şarkıları alacak";
 "Importate di nuovo, le playlist ricevono i brani nuovi; quello che hai cambiato in Seaglass resta." = "Yeniden içe aktarılan çalma listelerine yeni şarkılar eklenir; Seaglass'ta değiştirdiklerin kalır.";
 
@@ -1149,8 +1149,8 @@
 "Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola." = "Kart yok, yenileme yok: %lld gün sonra deneme kendiliğinden biter.";
 "Prova gratuita fino al" = "Ücretsiz deneme bitişi";
 "Accedi e prova gratis" = "Giriş yap ve ücretsiz dene";
-"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "Seaglass hesabıyla Premium’u %lld gün ücretsiz denersin: kart yok, yenileme yok.";
-"Crea il tuo account Seaglass" = "Seaglass hesabını oluştur";
+"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "Seaglass account'ıyla Premium’u %lld gün ücretsiz denersin: kart yok, yenileme yok.";
+"Crea il tuo account Seaglass" = "Seaglass account'ını oluştur";
 "È gratis e facoltativo: Seaglass funziona anche senza." = "Ücretsiz ve isteğe bağlı: Seaglass hesapsız da çalışır.";
 "La tua libreria al sicuro" = "Arşivin güvende";
 "Preferiti, playlist e cronologia restano salvati, anche se cambi dispositivo." = "Favoriler, çalma listeleri ve geçmiş, cihaz değiştirsen bile kayıtlı kalır.";
@@ -1158,7 +1158,7 @@
 "La stessa libreria su iPhone, iPad, Mac, Android e Windows." = "iPhone, iPad, Mac, Android ve Windows’ta aynı arşiv.";
 "Premium gratis per %lld giorni" = "%lld gün ücretsiz Premium";
 "Lo provi quando vuoi: nessuna carta, nessun rinnovo." = "İstediğin zaman dene: kart yok, yenileme yok.";
-"Crea account" = "Hesap oluştur";
+"Crea account" = "Account oluştur";
 "Accedi" = "Giriş yap";
 "Informativa sulla privacy" = "Gizlilik bildirimi";
 "La prova non è partita. Controlla la connessione e riprova." = "Deneme başlamadı. Bağlantını kontrol edip tekrar dene.";
@@ -1213,9 +1213,9 @@
 "Nessuna playlist" = "Çalma listesi yok";
 "Radio" = "Radyo";
 "Preferiti, l'ultima playlist o una radio con un tocco. Anche in auto, tra i widget di CarPlay." = "Favorilerin, son çalma listesi ya da bir radyo tek dokunuşla. Arabada da, CarPlay widget’ları arasında.";
-"Elimina account" = "Hesabı sil";
-"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "Seaglass web sitesi açılır: onayladıktan sonra hesap ve eşzamanlanan her şey hemen silinir.";
-"Per l'account o un problema con l'app." = "Hesap veya uygulamayla ilgili bir sorun için.";
+"Elimina account" = "account'ı sil";
+"Si apre il sito di Seaglass: dopo la conferma l'account e tutto ciò che è sincronizzato vengono eliminati subito." = "Seaglass web sitesi açılır: onayladıktan sonra account ve eşzamanlanan her şey hemen silinir.";
+"Per l'account o un problema con l'app." = "Account veya uygulamayla ilgili bir sorun için.";
 "Accedi per salvare playlist, preferiti, cronologia e preferenze e ritrovarli su tutti i tuoi dispositivi." = "Çalma listelerinizi, favorilerinizi, geçmişinizi ve tercihlerinizi kaydetmek ve tüm aygıtlarınızda bulmak için giriş yapın.";
 "Nome e password si gestiscono sul sito di Seaglass." = "Ad ve parola Seaglass web sitesinde yönetilir.";
 "La stessa libreria su tutti i tuoi dispositivi." = "Tüm aygıtlarında aynı arşiv.";
@@ -1264,7 +1264,7 @@
 /* Listening together. */
 "Ascolta insieme" = "Birlikte dinle";
 "Apri una stanza" = "Oda aç";
-"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "Herkes kendi cihazında, aynı anda aynı şarkı. Bir oda aç ve bağlantıyı gönder: Seaglass'ı olan herkes, hesabı olmasa da katılabilir.";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "Herkes kendi cihazında, aynı anda aynı şarkı. Bir oda aç ve bağlantıyı gönder: Seaglass'ı olan herkes, account'ı olmasa da katılabilir.";
 "Il tuo nome" = "Adın";
 "È quello che vedono gli altri nella stanza." = "Odadaki diğerleri bunu görür.";
 "Codice o link di una stanza" = "Oda kodu veya bağlantısı";

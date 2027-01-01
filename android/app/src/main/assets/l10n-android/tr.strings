@@ -18,7 +18,7 @@
 
 /* The Seaglass account. */
 "Impossibile aprire il browser." = "Tarayıcı açılamadı.";
-"La libreria è troppo grande per l'account." = "Kitaplık hesap için çok büyük.";
+"La libreria è troppo grande per l'account." = "Kitaplık account için çok büyük.";
 "Sincronizzazione non riuscita." = "Eşzamanlama başarısız.";
 "Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su tutti i tuoi dispositivi e usare Premium." = "Çalma listelerini, favorilerini, geçmişini ve tercihlerini kaydetmek, tüm cihazlarında bulmak ve Premium'u kullanmak için giriş yap.";
 "Classico è piatto, in verde, come le app di streaming più diffuse: Home, Cerca e La tua libreria in basso, con il mini player sopra e le impostazioni dietro il profilo." = "Klasik; düz ve yeşil renktedir, en yaygın müzik yayın uygulamaları gibidir: altta Ana Sayfa, Ara ve Kitaplığın, üstlerinde mini oynatıcı; ayarlar ise profilin arkasında.";
@@ -105,7 +105,7 @@
 "Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "Onları bulmak için Android, ağındaki cihazlara erişim izni ister.";
 "Impossibile riprodurre il brano." = "Şarkı çalınamadı.";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Herkese açık bir Spotify, Apple Music, YouTube veya YouTube Music çalma listesinin ya da albümünün bağlantısını yapıştır. Spotify yalnızca ilk 100 şarkıyı gösteriyorsa tam listeyi bir dosyadan içe aktarabilirsin.";
-"Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "Spotify'a Google, Apple veya Facebook ile mi giriyorsun? spotify.com'da “Şifreni mi unuttun” ile, o hesabın e-postasını kullanarak bir şifre oluştur, sonra buraya dön.";
+"Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "Spotify'a Google, Apple veya Facebook ile mi giriyorsun? spotify.com'da “Şifreni mi unuttun” ile, o account'ın e-postasını kullanarak bir şifre oluştur, sonra buraya dön.";
 "Transizione saltata (%@)" = "Geçiş kaçırıldı (%@)";
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "Spotify’ın sayfası açılmıyor (%@). Bağlantını kontrol edip yeniden dene.";
 "File salvato." = "Dosya kaydedildi.";

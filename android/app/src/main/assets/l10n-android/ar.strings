@@ -18,7 +18,7 @@
 
 /* The Seaglass account. */
 "Impossibile aprire il browser." = "تعذّر فتح المتصفح.";
-"La libreria è troppo grande per l'account." = "المكتبة أكبر من أن يحفظها الحساب.";
+"La libreria è troppo grande per l'account." = "المكتبة أكبر من أن يحفظها الأكاونت.";
 "Sincronizzazione non riuscita." = "فشلت المزامنة.";
 "Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su tutti i tuoi dispositivi e usare Premium." = "سجّل الدخول لحفظ قوائم التشغيل والمفضلة والسجل والتفضيلات، والعثور عليها على جميع أجهزتك واستخدام Premium.";
 "Classico è piatto, in verde, come le app di streaming più diffuse: Home, Cerca e La tua libreria in basso, con il mini player sopra e le impostazioni dietro il profilo." = "النمط الكلاسيكي مسطّح باللون الأخضر، مثل تطبيقات البث الأكثر شيوعًا: الرئيسية وبحث ومكتبتك في الأسفل، والمشغّل المصغّر فوقها، والإعدادات خلف الملف الشخصي.";
@@ -105,7 +105,7 @@
 "Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "للعثور عليها، يطلب أندرويد إذن الوصول إلى الأجهزة الموجودة على شبكتك.";
 "Impossibile riprodurre il brano." = "تعذّر تشغيل الأغنية.";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "الصق رابط قائمة تشغيل أو ألبوم عام من Spotify أو Apple Music أو YouTube أو YouTube Music. إذا عرض Spotify أول 100 أغنية فقط، يمكنك استيراد القائمة كاملة من ملف.";
-"Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "هل تسجّل الدخول إلى Spotify بحساب Google أو Apple أو Facebook؟ أنشئ كلمة مرور على spotify.com عبر «نسيت كلمة المرور» باستخدام البريد الإلكتروني لذلك الحساب، ثم عد إلى هنا.";
+"Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "هل تسجّل الدخول إلى Spotify بأكاونت Google أو Apple أو Facebook؟ أنشئ كلمة مرور على spotify.com عبر «نسيت كلمة المرور» باستخدام البريد الإلكتروني لذلك الأكاونت، ثم عد إلى هنا.";
 "Transizione saltata (%@)" = "فات الانتقال (%@)";
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "صفحة Spotify لا تفتح (%@). تحقّق من اتصالك وحاول مرة أخرى.";
 "File salvato." = "تم حفظ الملف.";

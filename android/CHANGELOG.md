@@ -1,5 +1,10 @@
 # Changelog (Android)
 
+## 0.22.2 (2027-01-01)
+
+### Changed
+- **Account** uses the requested name consistently across languages, with adapted scripts.
+
 ## 0.22.1 (2026-12-31)
 
 ### Changed

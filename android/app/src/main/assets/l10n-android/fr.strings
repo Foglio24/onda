@@ -18,7 +18,7 @@
 
 /* The Seaglass account. */
 "Impossibile aprire il browser." = "Impossible d’ouvrir le navigateur.";
-"La libreria è troppo grande per l'account." = "La bibliothèque est trop volumineuse pour le compte.";
+"La libreria è troppo grande per l'account." = "La bibliothèque est trop volumineuse pour l’account.";
 "Sincronizzazione non riuscita." = "Échec de la synchronisation.";
 "Accedi per salvare playlist, preferiti, cronologia e preferenze, ritrovarli su tutti i tuoi dispositivi e usare Premium." = "Connecte-toi pour enregistrer tes playlists, favoris, historique et préférences, les retrouver sur tous tes appareils et utiliser Premium.";
 "Classico è piatto, in verde, come le app di streaming più diffuse: Home, Cerca e La tua libreria in basso, con il mini player sopra e le impostazioni dietro il profilo." = "Classique est épuré, en vert, comme les applis de streaming les plus répandues : Accueil, Rechercher et Votre bibliothèque en bas, avec le mini-lecteur au-dessus et les paramètres derrière le profil.";
@@ -105,7 +105,7 @@
 "Per trovarli Android chiede il permesso di accedere ai dispositivi della tua rete." = "Pour les trouver, Android demande l'autorisation d'accéder aux appareils de votre réseau.";
 "Impossibile riprodurre il brano." = "Impossible de lire le morceau.";
 "Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music, YouTube o YouTube Music. Se Spotify mostra solo i primi 100 brani, puoi importare una lista completa da file." = "Collez le lien d’une playlist ou d’un album public Spotify, Apple Music, YouTube ou YouTube Music. Si Spotify n’affiche que les 100 premiers morceaux, vous pouvez importer la liste complète depuis un fichier.";
-"Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "Vous vous connectez à Spotify avec Google, Apple ou Facebook ? Créez un mot de passe sur spotify.com avec « Mot de passe oublié », avec l’e-mail de ce compte, puis revenez ici.";
+"Entri in Spotify con Google, Apple o Facebook? Crea una password su spotify.com con «Password dimenticata», usando l'email di quell'account, poi torna qui." = "Vous vous connectez à Spotify avec Google, Apple ou Facebook ? Créez un mot de passe sur spotify.com avec « Mot de passe oublié », avec l’e-mail de ce account, puis revenez ici.";
 "Transizione saltata (%@)" = "Transition manquée (%@)";
 "La pagina di Spotify non si apre (%@). Controlla la connessione e riprova." = "La page de Spotify ne s'ouvre pas (%@). Vérifiez votre connexion et réessayez.";
 "File salvato." = "Fichier enregistré.";

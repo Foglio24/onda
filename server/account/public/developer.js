@@ -283,12 +283,24 @@ function renderTiles(now) {
   const active = (within) => users.filter((user) => user.lastSeenAt && now - user.lastSeenAt < within * 86_400).length;
   const has = (...names) => users.filter((user) => names.includes(user.plan)).length;
   const recent = downloadsByDay(data.downloads).slice(-7).flatMap((row) => row.values).reduce((sum, value) => sum + value, 0);
+  const finishedTrials = users.filter((user) => user.trial && user.trial.endsAt <= now);
+  const paidAfterTrial = finishedTrials.filter((user) => user.plan === "patreon").length;
+  const returnTile = (offset) => {
+    const result = data.retention?.[offset];
+    if (!result?.eligible) return [`Ritorno al giorno ${offset}`, "–", "Nessun account con dati completi e tempo sufficiente"];
+    return [`Ritorno al giorno ${offset}`, `${Math.round(100 * result.returned / result.eligible)}%`,
+      `${result.returned} su ${result.eligible} iscritti con dati completi, attivi esattamente quel giorno`];
+  };
   const tiles = [
     ["Account", users.length, `+${number.format(users.filter((user) => now - user.createdAt < 7 * 86_400).length)} negli ultimi 7 giorni`],
     ["Attivi negli ultimi 7 giorni", active(7), `${number.format(active(30))} negli ultimi 30`],
     ["Premium", has("patreon", "lifetime"), `${plural(has("patreon"), "pagante", "paganti")}, ${number.format(has("lifetime"))} a vita`],
     ["Prove gratuite in corso", has("trial"), `${plural(users.filter((user) => user.trial).length, "attivata", "attivate")} finora`],
     ["Download", data.downloads?.days.at(-1)?.total ?? "–", data.downloads ? `+${number.format(recent)} negli ultimi 7 giorni` : "Conteggio non disponibile ora"],
+    returnTile(7),
+    returnTile(30),
+    ["Prove concluse, oggi paganti", finishedTrials.length ? `${Math.round(100 * paidAfterTrial / finishedTrials.length)}%` : "–",
+      `${paidAfterTrial} su ${finishedTrials.length} prove concluse; stato Patreon attuale, non storico dei pagamenti`],
   ];
   $("#tiles").replaceChildren(...tiles.map(([label, value, note]) =>
     make("div", "tile", make("p", "", label), make("strong", "", typeof value === "number" ? number.format(value) : value), make("p", "", note))));

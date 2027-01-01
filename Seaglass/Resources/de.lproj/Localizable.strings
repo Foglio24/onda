@@ -861,14 +861,14 @@
 "Rinviato" = "Verschoben";
 
 /* Importing playlists from the user's Spotify account */
-"Importa dal tuo account Spotify" = "Aus deinem Spotify-Konto importieren";
-"Account Spotify" = "Spotify-Konto";
+"Importa dal tuo account Spotify" = "Aus deinem Spotify-Account importieren";
+"Account Spotify" = "Spotify-Account";
 "Completa l'accesso a Spotify qui sotto." = "Schließe unten die Anmeldung bei Spotify ab.";
 "Seaglass non vede la tua password: l'accesso avviene nella pagina di Spotify. L'accesso con Google potrebbe non funzionare qui: usa email e password." = "Seaglass sieht dein Passwort nicht: Du meldest dich auf der Seite von Spotify an. Die Anmeldung mit Google funktioniert hier möglicherweise nicht: Nutze E-Mail und Passwort.";
 "Lettura delle playlist da Spotify…" = "Playlists von Spotify werden gelesen…";
 "Accesso a Spotify annullato." = "Spotify-Anmeldung abgebrochen.";
 "Spotify non ha risposto correttamente. Riprova più tardi." = "Spotify hat nicht richtig geantwortet. Versuche es später erneut.";
-"Non ci sono playlist nel tuo account Spotify." = "In deinem Spotify-Konto gibt es keine Playlists.";
+"Non ci sono playlist nel tuo account Spotify." = "In deinem Spotify-Account gibt es keine Playlists.";
 "Scegli le playlist da copiare in Seaglass. Ogni brano viene cercato su YouTube Music." = "Wähle die Playlists, die in Seaglass kopiert werden sollen. Jeder Titel wird auf YouTube Music gesucht.";
 "Playlist %lld di %lld: %@" = "Playlist %lld von %lld: %@";
 "Esci da Spotify" = "Von Spotify abmelden";
@@ -896,7 +896,7 @@
 "Ora suona %@" = "Jetzt läuft %@";
 "Ferma" = "Stoppen";
 "Ascolta: %@" = "Anhören: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Die Demo-Songs werden auf dem Gerät erstellt: Die Demo funktioniert ohne Konto und auch offline und landet nicht im Verlauf.";
+"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Die Demo-Songs werden auf dem Gerät erstellt: Die Demo funktioniert ohne Account und auch offline und landet nicht im Verlauf.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Was du gehört hast, ist pausiert und läuft beim Schließen dort weiter, wo es war.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "Mit deinen AutoMix-Einstellungen lassen sich diese Songs nicht mixen: Die Demo nutzt die Standardeinstellungen.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "Derselbe Übergang, normal und gemixt. Auch offline.";
@@ -980,7 +980,7 @@
 "Scheda da salvare o condividere" = "Karte zum Sichern oder Teilen";
 
 /* Spotify sync */
-"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Melde dich erneut bei Spotify an: Mediathek › Aus deinem Spotify-Konto importieren.";
+"Accedi di nuovo a Spotify da Libreria › Importa dal tuo account Spotify." = "Melde dich erneut bei Spotify an: Mediathek › Aus deinem Spotify-Account importieren.";
 "Spotify non ha dato tutta la playlist: riprovo più tardi." = "Spotify hat nicht die ganze Playlist geliefert: später neuer Versuch.";
 "Spotify non mostra più questa playlist: forse è diventata privata o è stata eliminata. Qui resta com'è." = "Spotify zeigt diese Playlist nicht mehr an: Vielleicht ist sie jetzt privat oder wurde gelöscht. Hier bleibt sie, wie sie ist.";
 "Per ora ci sono i primi 100 brani: gli altri arrivano con la prossima sincronizzazione con Spotify." = "Vorerst sind die ersten 100 Songs da: Die übrigen kommen mit der nächsten Synchronisierung mit Spotify.";
@@ -1010,7 +1010,7 @@
 "Artista %lld di %lld: %@" = "Künstler %lld von %lld: %@";
 "Artisti che segui" = "Deine abonnierten Künstler";
 "Artisti seguiti: %lld di %lld trovati su YouTube Music" = "Abonnierte Künstler: %lld von %lld auf YouTube Music gefunden";
-"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Fordere deine Daten bei Spotify an (Konto › Datenschutz: „Erweiterter Streamingverlauf“ oder die Kontodaten), öffne die erhaltene ZIP-Datei in „Dateien“ und wähle die JSON-Dateien des Verlaufs. Sie bleiben auf diesem Gerät.";
+"Chiedi i tuoi dati a Spotify (Account › Privacy: «Cronologia streaming estesa», o i dati dell'account), apri lo zip che ricevi in File e scegli i file JSON della cronologia. Restano su questo dispositivo." = "Fordere deine Daten bei Spotify an (Account › Datenschutz: „Erweiterter Streamingverlauf“ oder die Kontodaten), öffne die erhaltene ZIP-Datei in „Dateien“ und wähle die JSON-Dateien des Verlaufs. Sie bleiben auf diesem Gerät.";
 "Discover Weekly, Release Radar e i Daily Mix cambiano ogni settimana: tenendole sincronizzate, in Seaglass cambiano con loro." = "Discover Weekly, Release Radar und die Daily Mixes ändern sich jede Woche: Wenn du sie synchron hältst, ändern sie sich auch in Seaglass.";
 "Elimina gli ascolti importati da Spotify" = "Aus Spotify importierte Wiedergaben löschen";
 "Fatte per te da Spotify" = "Von Spotify für dich gemacht";
@@ -1027,8 +1027,8 @@
 "Questi file non contengono ascolti di Spotify: scegli i file StreamingHistory o Streaming_History_Audio." = "Diese Dateien enthalten keine Spotify-Wiedergaben: Wähle die Dateien StreamingHistory oder Streaming_History_Audio.";
 "Questo mese comprende ascolti importati dalla tua cronologia di Spotify." = "Dieser Monat enthält Wiedergaben aus deinem Spotify-Verlauf.";
 "Salva nella libreria" = "In der Mediathek sichern";
-"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "Tippe auf der Seite eines Albums auf „Sichern“ oder importiere sie aus deinem Spotify-Konto.";
-"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "Tippe auf der Seite eines Künstlers auf „Abonnieren“ oder importiere sie aus deinem Spotify-Konto.";
+"Tocca Salva nella pagina di un album, o importali dal tuo account Spotify." = "Tippe auf der Seite eines Albums auf „Sichern“ oder importiere sie aus deinem Spotify-Account.";
+"Tocca Segui nella pagina di un artista, o importali dal tuo account Spotify." = "Tippe auf der Seite eines Künstlers auf „Abonnieren“ oder importiere sie aus deinem Spotify-Account.";
 "Togli dagli album salvati" = "Aus gespeicherten Alben entfernen";
 "Vanno negli album della Libreria, se YouTube Music ha lo stesso album dello stesso artista." = "Sie landen bei den Alben der Mediathek, wenn YouTube Music dasselbe Album desselben Künstlers hat.";
 "Vanno nei Preferiti di Seaglass, insieme a quelli che hai già." = "Sie landen in den Favoriten von Seaglass, zusammen mit denen, die du schon hast.";
@@ -1119,21 +1119,21 @@
 "I brani in coda non sono ancora analizzati: si riordinano quelli scaricati, i tuoi e quelli già ascoltati." = "Die Songs in der Warteschlange sind noch nicht analysiert: Neu geordnet werden heruntergeladene, deine eigenen und bereits gehörte.";
 "La coda è cambiata nel frattempo: riprova." = "Die Warteschlange hat sich inzwischen geändert: Versuch es noch einmal.";
 "Il tuo mix di oggi" = "Dein Mix für heute";
-"Importa dal tuo account YouTube" = "Aus deinem YouTube-Konto importieren";
-"Account YouTube" = "YouTube-Konto";
+"Importa dal tuo account YouTube" = "Aus deinem YouTube-Account importieren";
+"Account YouTube" = "YouTube-Account";
 "Accedi al tuo account Seaglass per collegare YouTube." = "Melde dich bei deinem Seaglass-Account an, um YouTube zu verknüpfen.";
 "Collega YouTube" = "YouTube verknüpfen";
-"Collega il tuo account YouTube nella pagina del tuo account Seaglass, poi torna qui per scegliere le playlist." = "Verknüpfe dein YouTube-Konto auf der Seite deines Seaglass-Accounts und komm dann hierher zurück, um deine Playlists auszuwählen.";
-"Google non dà più accesso a Seaglass: collega di nuovo il tuo account YouTube." = "Google gewährt Seaglass keinen Zugriff mehr: Verknüpfe dein YouTube-Konto erneut.";
+"Collega il tuo account YouTube nella pagina del tuo account Seaglass, poi torna qui per scegliere le playlist." = "Verknüpfe dein YouTube-Account auf der Seite deines Seaglass-Accounts und komm dann hierher zurück, um deine Playlists auszuwählen.";
+"Google non dà più accesso a Seaglass: collega di nuovo il tuo account YouTube." = "Google gewährt Seaglass keinen Zugriff mehr: Verknüpfe dein YouTube-Account erneut.";
 "Collega di nuovo" = "Erneut verknüpfen";
 "Video che ti piacciono" = "Videos mit „Mag ich“";
-"Nessuna playlist nel tuo account YouTube." = "In deinem YouTube-Konto gibt es keine Playlists.";
+"Nessuna playlist nel tuo account YouTube." = "In deinem YouTube-Account gibt es keine Playlists.";
 "YouTube ha raggiunto il limite di richieste per oggi: riprova domani." = "YouTube hat das Anfragelimit für heute erreicht: Versuche es morgen erneut.";
 "YouTube non risponde. Riprova più tardi." = "YouTube antwortet nicht. Versuche es später erneut.";
 "Importa (%lld)" = "Importieren (%lld)";
 "Importazione di «%@»…" = "„%@“ wird importiert …";
 "Playlist importate: %lld" = "Importierte Playlists: %lld";
-"Scegli le playlist da copiare in Seaglass. Seaglass le legge soltanto: non cambia nulla sul tuo account YouTube." = "Wähle die Playlists, die du in Seaglass kopieren willst. Seaglass liest sie nur: Es ändert nichts an deinem YouTube-Konto.";
+"Scegli le playlist da copiare in Seaglass. Seaglass le legge soltanto: non cambia nulla sul tuo account YouTube." = "Wähle die Playlists, die du in Seaglass kopieren willst. Seaglass liest sie nur: Es ändert nichts an deinem YouTube-Account.";
 "Già importata: riceverà i brani nuovi" = "Bereits importiert: Sie bekommt die neuen Songs";
 "Importate di nuovo, le playlist ricevono i brani nuovi; quello che hai cambiato in Seaglass resta." = "Erneut importiert, bekommen Playlists ihre neuen Songs; was du in Seaglass geändert hast, bleibt.";
 
@@ -1149,7 +1149,7 @@
 "Nessuna carta, nessun rinnovo: dopo %lld giorni la prova finisce da sola." = "Keine Karte, keine Verlängerung: Nach %lld Tagen endet der Test von selbst.";
 "Prova gratuita fino al" = "Kostenlos testen bis";
 "Accedi e prova gratis" = "Anmelden und kostenlos testen";
-"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "Mit einem Seaglass-Konto testest du Premium %lld Tage kostenlos: keine Karte, keine Verlängerung.";
+"Con un account Seaglass provi Premium gratis per %lld giorni: nessuna carta, nessun rinnovo." = "Mit einem Seaglass-Account testest du Premium %lld Tage kostenlos: keine Karte, keine Verlängerung.";
 "Crea il tuo account Seaglass" = "Erstelle deinen Seaglass-Account";
 "È gratis e facoltativo: Seaglass funziona anche senza." = "Er ist kostenlos und freiwillig: Seaglass funktioniert auch ohne.";
 "La tua libreria al sicuro" = "Deine Mediathek ist sicher";
@@ -1264,7 +1264,7 @@
 /* Listening together. */
 "Ascolta insieme" = "Zusammen hören";
 "Apri una stanza" = "Raum öffnen";
-"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "Derselbe Titel im selben Moment, jeder auf seinem Gerät. Öffne einen Raum und schick den Link: Jeder mit Seaglass kann beitreten, auch ohne Konto.";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "Derselbe Titel im selben Moment, jeder auf seinem Gerät. Öffne einen Raum und schick den Link: Jeder mit Seaglass kann beitreten, auch ohne Account.";
 "Il tuo nome" = "Dein Name";
 "È quello che vedono gli altri nella stanza." = "Das sehen die anderen im Raum.";
 "Codice o link di una stanza" = "Code oder Link eines Raums";
