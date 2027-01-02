@@ -25,21 +25,12 @@
       ],
       "versions": [
         {
-          "version": "1.56.1",
-          "buildVersion": "162",
-          "date": "2027-01-02T09:37:03Z",
-          "localizedDescription": "Changed\n- iPhone and iPad require a free Seaglass account. Existing sessions and local libraries carry over.\n- Settings group listening, appearance, services and app management. Longer explanations open on demand in all three styles.",
-          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.56.1/Seaglass.ipa",
-          "size": 50838777,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.56.0",
-          "buildVersion": "161",
-          "date": "2027-01-01T22:40:44Z",
-          "localizedDescription": "1.56.0 (2027-01-01)\n\nChanged\n- Account uses the requested name consistently across languages, with adapted scripts.\n\n1.55.9 (2026-12-31)\n\nTestFlight’s version with the Material You appearance in 1.53.14.",
-          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.56.0/Seaglass.ipa",
-          "size": 50814553,
+          "version": "1.53.15",
+          "buildVersion": "163",
+          "date": "2027-01-02T10:55:37Z",
+          "localizedDescription": "Changed\n- The GitHub and AltStore Classic edition resumes the 1.53 series with offline downloads and Premium.\n- iPhone and iPad require a free Seaglass account. Existing sessions and local libraries carry over.\n- Settings groups listening, appearance, services and app management. Longer explanations open on demand in all three styles.\n- If you installed 1.56.0 or 1.56.1 from GitHub or AltStore Classic, update checks may treat 1.53.15 as older. Use the same signing method and install over the existing app if your tool supports it. Keep the existing installation if your tool would require removing it.",
+          "downloadURL": "https://github.com/Foglio24/onda/releases/download/v1.53.15/Seaglass.ipa",
+          "size": 50838783,
           "minOSVersion": "26.0"
         },
         {
@@ -705,25 +696,14 @@
   ],
   "news": [
     {
-      "title": "Seaglass 1.56.1",
-      "identifier": "release-1.56.1",
+      "title": "Seaglass 1.53.15",
+      "identifier": "release-1.53.15",
       "caption": "A new Seaglass update is available. Tap to see what's new.",
-      "date": "2027-01-02T09:37:03Z",
+      "date": "2027-01-02T10:55:37Z",
       "tintColor": "#EC3F8E",
       "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
       "notify": false,
-      "url": "https://github.com/Foglio24/onda/releases/tag/v1.56.1",
-      "appID": "com.onda.player"
-    },
-    {
-      "title": "Seaglass 1.56.0",
-      "identifier": "release-1.56.0",
-      "caption": "A new Seaglass update is available. Tap to see what's new.",
-      "date": "2027-01-01T22:40:44Z",
-      "tintColor": "#EC3F8E",
-      "imageURL": "https://raw.githubusercontent.com/Foglio24/onda/main/docs/images/seaglass-banner.jpg",
-      "notify": false,
-      "url": "https://github.com/Foglio24/onda/releases/tag/v1.56.0",
+      "url": "https://github.com/Foglio24/onda/releases/tag/v1.53.15",
       "appID": "com.onda.player"
     },
     {
