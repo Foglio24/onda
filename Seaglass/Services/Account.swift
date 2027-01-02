@@ -627,7 +627,7 @@ final class AccountService: ObservableObject {
         guard let http = response as? HTTPURLResponse else { throw ServiceRefusal(status: 0) }
         if (200..<300).contains(http.statusCode) { return data }
         // The session ended on the page (or the account was deleted): signed out here too, as refresh does.
-        if http.statusCode == 401, let token, token == self.token { endSession() }
+        if http.statusCode == 401, token == self.token { endSession() }
         let code = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String
         throw ServiceRefusal(status: http.statusCode, code: code)
     }
