@@ -77,6 +77,7 @@ object Account {
 
     private val _signedIn = MutableStateFlow(false)
     val signedIn: StateFlow<Boolean> = _signedIn
+    val canUseApp: Boolean get() = _signedIn.value || (BuildConfig.SCREENSHOT_AUDIO && screenshots)
     private val _details = MutableStateFlow<Details?>(null)
     val details: StateFlow<Details?> = _details
     private val _sync = MutableStateFlow<Sync>(Sync.Idle)
@@ -124,7 +125,7 @@ object Account {
         if (stored.optBoolean("premium", false) && _signedIn.value && recent(stored.optLong("refreshedAt"))) {
             _details.value = Details("", null, null, confirmedPremium = true, trial = storedTrial(stored))
         }
-        statusCheck = scope.launch { refreshStatus() }
+        scope.launch { refreshStatus() }
         if (_signedIn.value) {
             scope.launch {
                 refresh()
@@ -188,33 +189,6 @@ object Account {
         }
     }
 
-    // MARK: The welcome screen
-
-    private val _welcome = MutableStateFlow(false)
-    /** The welcome screen is due: AppRoot shows it when nothing else is open, and says so with [welcomeOffered]. */
-    val welcome: StateFlow<Boolean> = _welcome
-    private var statusCheck: Job? = null
-    /** When the service last answered. */
-    @Volatile private var answeredAt = 0L
-
-    /** Seaglass was opened: whoever has no account is invited to make one, when it is time (see [AccountWelcome]). */
-    fun appOpened() {
-        if (_signedIn.value || screenshots) return
-        scope.launch {
-            statusCheck?.join()
-            if (!answeredLately()) refreshStatus()
-            _welcome.value = AccountWelcome.isDue(_signedIn.value, answeredLately(), Prefs.accountWelcomeShown.value, System.currentTimeMillis())
-        }
-    }
-
-    private fun answeredLately() = System.currentTimeMillis() - answeredAt < 3_600_000
-
-    /** [shown]: false when something else was open; it is then for the next time Seaglass is opened. */
-    fun welcomeOffered(shown: Boolean) {
-        if (shown) Prefs.accountWelcomeShown.set(System.currentTimeMillis())
-        _welcome.value = false
-    }
-
     /** What the account keeps and who sees it. */
     fun openPrivacyNotice() {
         open("$ORIGIN/privacy")
@@ -247,7 +221,6 @@ object Account {
     private suspend fun refreshStatus() {
         runCatching {
             val status = JSONObject(send("v1/status", "GET", null, null))
-            answeredAt = System.currentTimeMillis()
             val enabled = status.optBoolean("premiumEnabled", false)
             _trialDays.value = status.optInt("trialDays", 0)
             _premiumEnabled.value = enabled
@@ -277,7 +250,7 @@ object Account {
             writeState(readState().put("premium", _details.value?.confirmedPremium == true)
                 .put("trialEndsAt", trial?.takeIf { it.active }?.endsAt ?: 0L).put("refreshedAt", System.currentTimeMillis()))
         } catch (e: HttpException) {
-            if (e.status == 401) endSession()
+            if (e.status == 401 && token == this.token) endSession()
         } catch (_: Exception) {
         }
     }
@@ -303,7 +276,7 @@ object Account {
                 refresh()
             } catch (e: HttpException) {
                 when (e.status) {
-                    401 -> endSession()
+                    401 -> if (token == this@Account.token) endSession()
                     409 -> refresh()
                     else -> _trialError.value = tr("La prova non è partita. Controlla la connessione e riprova.")
                 }
@@ -333,14 +306,13 @@ object Account {
     fun signOut() {
         val token = token
         scope.launch {
-            if (token != null) runCatching { send("v1/session", "DELETE", null, token) }
+            if (token != this@Account.token) return@launch
             endSession()
+            if (token != null) runCatching { send("v1/session", "DELETE", null, token) }
         }
     }
 
     private fun endSession() {
-        // Whoever signs out isn't invited back at once.
-        Prefs.accountWelcomeShown.set(System.currentTimeMillis())
         SecureStore.set("account.token", null)
         _signedIn.value = false
         _details.value = null
@@ -409,7 +381,7 @@ object Account {
             syncSpotifyLinks(token, accountId)
             finish()
         } catch (e: HttpException) {
-            if (e.status == 401) endSession()
+            if (e.status == 401 && token == this.token) endSession()
             _sync.value = Sync.Failed(tr("Sincronizzazione non riuscita."))
         } catch (e: Exception) {
             _sync.value = Sync.Failed(e.message ?: tr("Sincronizzazione non riuscita."))
@@ -487,7 +459,7 @@ object Account {
             val text = response.body.string()
             if (!response.isSuccessful) {
                 // The session ended on the page (or the account was deleted): signed out here too, as refresh() does.
-                if (response.code == 401) endSession()
+                if (response.code == 401 && token == this.token) endSession()
                 val code = runCatching { JSONObject(text).optString("error") }.getOrNull()?.takeIf { it.isNotEmpty() }
                 throw ServiceException(response.code, code)
             }

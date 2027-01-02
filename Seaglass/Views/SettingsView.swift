@@ -5,18 +5,9 @@ import UIKit
 struct SettingsView: View {
     @EnvironmentObject private var lastfm: LastFM
     @ObservedObject private var listenBrainz = ListenBrainz.shared
-    @ObservedObject private var together = ListenTogether.shared
-    @EnvironmentObject private var library: Library
-    @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var updater: AppUpdater
     @EnvironmentObject private var account: AccountService
-
-    @AppStorage(Preferences.wifiQuality) private var wifiQuality = Preferences.defaultWifiQuality
-    @AppStorage(Preferences.songTransition) private var transition: SongTransition = Preferences.songTransitionSetting
-    @AppStorage(PartyMode.onKey) private var partyOn = false
-    @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
     @Environment(\.interfaceStyle) private var interfaceStyle
-    @AppStorage(Preferences.lyricsTranslate) private var translateLyrics = false
 
     @State private var showEqualizer = false
     @State private var showAccount = false
@@ -37,50 +28,47 @@ struct SettingsView: View {
                         }
                         .classicSettingsSection(classic)
                     }
-                    Section {
-                        NavigationLink { AudioSettingsView() } label: {
-                            SettingsRow("Audio", symbol: "waveform", tint: .pink, value: wifiQuality.title)
-                        }
+                    Section("Ascolto") {
                         NavigationLink { PlaybackSettingsView() } label: {
-                            SettingsRow("Riproduzione", symbol: "play.fill", tint: .orange,
-                                        value: TransitionRules.playing(chosen: transition, partyOn: partyOn,
-                                                                       autoMixUnlocked: account.unlocks(.autoMix)).title)
+                            SettingsRow("Riproduzione", symbol: "play.fill", tint: .orange)
+                        }
+                        NavigationLink { AudioSettingsView() } label: {
+                            SettingsRow("Audio", symbol: "waveform", tint: .pink)
                         }
                         NavigationLink { LyricsSettingsView() } label: {
-                            SettingsRow("Testi", symbol: "quote.bubble.fill", tint: .purple,
-                                        value: translateLyrics && account.unlocks(.lyricsTranslation)
-                                            ? String(localized: "Tradotti") : nil)
-                        }
-                        if account.isAvailable {
-                            // The room's page takes the place of the settings.
-                            Button { AppRouter.shared.openRoom() } label: {
-                                SettingsRow("Ascolta insieme", symbol: "person.2.fill", tint: .green, value: together.state.info?.code)
-                            }
-                            .foregroundStyle(.primary)
+                            SettingsRow("Testi", symbol: "quote.bubble.fill", tint: .purple)
                         }
                     }
                     .classicSettingsSection(classic)
-                    Section {
+
+                    Section("Preferenze dell’app") {
                         NavigationLink { AppearanceSettingsView() } label: {
-                            SettingsRow("Aspetto", symbol: "paintbrush.fill", tint: .blue,
-                                        value: interfaceStyle.isFlat ? interfaceStyle.title : accent.title)
+                            SettingsRow("Aspetto", symbol: "paintbrush.fill", tint: .blue, value: interfaceStyle.title)
                         }
                         LanguageSettingsButton()
                     }
                     .classicSettingsSection(classic)
-                    Section {
+
+                    Section("Servizi collegati") {
+                        if account.isAvailable {
+                            Button { AppRouter.shared.openRoom() } label: {
+                                SettingsRow("Ascolta insieme", symbol: "person.2.fill", tint: .green)
+                            }
+                            .foregroundStyle(.primary)
+                        }
                         NavigationLink { LastFMSettingsView() } label: {
                             SettingsRow("Last.fm", symbol: "dot.radiowaves.left.and.right", tint: .red,
-                                        value: lastfm.isConnected ? lastfm.username : String(localized: "Non connesso"))
+                                        value: lastfm.isConnected ? lastfm.username : nil)
                         }
                         NavigationLink { ListenBrainzSettingsView() } label: {
-                            SettingsRow("ListenBrainz", symbol: "headphones", tint: .orange,
-                                        value: listenBrainz.username ?? String(localized: "Non connesso"))
+                            SettingsRow("ListenBrainz", symbol: "headphones", tint: .orange, value: listenBrainz.username)
                         }
+                    }
+                    .classicSettingsSection(classic)
+
+                    Section("Gestione dell’app") {
                         NavigationLink { StorageSettingsView() } label: {
-                            SettingsRow("Spazio", symbol: "internaldrive.fill", tint: .gray,
-                                        value: library.showsDownloads
-                                            ? ByteCountFormatter.string(fromByteCount: downloads.totalSize, countStyle: .file) : nil)
+                            SettingsRow("Spazio", symbol: "internaldrive.fill", tint: .gray)
                         }
                         if Distribution.current.updatesItself {
                             NavigationLink { UpdatesSettingsView() } label: {
@@ -88,9 +76,6 @@ struct SettingsView: View {
                                             value: updater.status == .available ? String(localized: "Nuova versione") : nil)
                             }
                         }
-                    }
-                    .classicSettingsSection(classic)
-                    Section {
                         NavigationLink { AboutSettingsView() } label: {
                             SettingsRow("Informazioni", symbol: "info.circle.fill", tint: .indigo, value: Bundle.main.appVersion)
                         }
@@ -134,11 +119,13 @@ private struct SettingsResults: View {
         }
         let rooms = together && SettingsSearch.matches(query, [String(localized: "Ascolta insieme")])
         let language = SettingsSearch.matches(query, [String(localized: "Lingua")])
+        let account = together && SettingsSearch.matches(query, [String(localized: "Account Seaglass")])
         Section {
             if rooms {
                 Button { AppRouter.shared.openRoom() } label: { SettingsRow("Ascolta insieme", symbol: "person.2.fill", tint: .green) }
                     .foregroundStyle(.primary)
             }
+            if account { NavigationLink { AccountSettingsView() } label: { AccountSettingsRow() } }
             if language { LanguageSettingsButton() }
             ForEach(Array(found.enumerated()), id: \.offset) { _, item in
                 let (place, title) = item
@@ -149,7 +136,7 @@ private struct SettingsResults: View {
                     }
                 }
             }
-            if found.isEmpty && !rooms && !language { Text("Nessuna impostazione trovata").foregroundStyle(.secondary) }
+            if found.isEmpty && !rooms && !language && !account { Text("Nessuna impostazione trovata").foregroundStyle(.secondary) }
         }
     }
 }
@@ -321,6 +308,21 @@ struct SettingsRow: View {
     }
 }
 
+/// Keep the setting easy to scan and the full explanation available on demand.
+private struct SettingsDetails<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        DisclosureGroup("Dettagli") {
+            VStack(alignment: .leading, spacing: 8) { content }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 4)
+        }
+    }
+}
+
 /// The settings' pages share the app's background.
 private extension View {
     func settingsPage(_ title: LocalizedStringKey) -> some View {
@@ -467,8 +469,9 @@ private struct CarModeView: View {
                     Text("Nessuna auto collegata")
                         .foregroundStyle(.secondary)
                 }
-            } footer: {
-                Text("Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo.")
+                SettingsDetails {
+                    Text("Seaglass riconosce l'auto da CarPlay o dal nome del Bluetooth. Se sbaglia, correggilo qui: la scelta viene ricordata per questo dispositivo.")
+                }
             }
             Section {
                 Picker("Posto di guida", selection: $seat) {
@@ -476,13 +479,15 @@ private struct CarModeView: View {
                     Text("Guida a destra").tag(CarSeat.right.rawValue)
                     Text("Tutti i posti").tag(CarSeat.all.rawValue)
                 }
-            } footer: {
-                Text("Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti.")
+                SettingsDetails {
+                    Text("Chi guida è più vicino agli altoparlanti del suo lato, e la voce sembra uscire dalla portiera: Seaglass li fa suonare poco più di un millesimo di secondo dopo, così la voce torna al centro del cruscotto. Per chi siede dietro, scegli Tutti i posti.")
+                }
             }
             Section {
                 Toggle("Rumore della strada", isOn: $roadNoise)
-            } footer: {
-                Text("Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella.")
+                SettingsDetails {
+                    Text("Avvicina i passaggi piano a quelli forti, più delicatamente della Modalità notte, così restano udibili sopra il rumore del viaggio. Con la Modalità notte accesa vale quella.")
+                }
             }
         }
         .settingsPage("Modalità auto")
@@ -534,10 +539,11 @@ private struct AudioSettingsView: View {
                         Label("Download", systemImage: "arrow.down.circle")
                     }
                 }
+                SettingsDetails {
+                    Text("«Massima» usa Opus a 160 kbps, la qualità più alta di YouTube senza Premium.")
+                }
             } header: {
                 Text("Qualità")
-            } footer: {
-                Text("«Massima» usa Opus a 160 kbps, la qualità più alta di YouTube senza Premium.")
             }
 
             Section {
@@ -567,8 +573,7 @@ private struct AudioSettingsView: View {
                         Label("Equalizzatore", systemImage: "slider.vertical.3")
                     }
                 }
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
+                SettingsDetails {
                     Text("Volume uniforme porta tutti i brani allo stesso livello.")
                     Text("Con Livello del volume i brani più forti scendono a -11 LUFS (Volume forte), a -14 LUFS come su YouTube (Volume normale) o a -19 LUFS (Volume basso); quelli più bassi restano come sono.")
                 }
@@ -585,10 +590,11 @@ private struct AudioSettingsView: View {
                 }
                 // Motore Seaglass always streams so.
                 .disabled(audioEngine == .seaglass)
+                SettingsDetails {
+                    Text("Con Opus dal primo suono i brani partono subito in Opus invece che in AAC.")
+                }
             } header: {
                 Text("Formato")
-            } footer: {
-                Text("Con Opus dal primo suono i brani partono subito in Opus invece che in AAC.")
             }
 
             Section {
@@ -597,8 +603,7 @@ private struct AudioSettingsView: View {
                 } label: {
                     Label("Motore audio", systemImage: "cpu")
                 }
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
+                SettingsDetails {
                     Text("Il Motore Seaglass unisce i brani e i mix di AutoMix al campione esatto e legge i FLAC così come sono. In streaming suona in Opus, anche con la qualità Alta.")
                     Text("Con il Motore Seaglass AutoMix funziona anche con il Tempo cambiato e con il Karaoke, e il pannello Tempo ha in più loop, tonalità, riverbero ed eco.")
                     Text("Con il Motore Seaglass anche i podcast e i brani lunghi partono subito e saltano subito in ogni punto. L'Audio spaziale Seaglass nasce mentre ascolti e funziona insieme ad AutoMix, Tempo e Karaoke; se cambi la tonalità, i brani suonano in stereo.")
@@ -691,15 +696,14 @@ private struct AudioSettingsView: View {
                     }
                 }
             }
-        } header: {
-            Text("Suono")
-        } footer: {
-            VStack(alignment: .leading, spacing: 6) {
+            SettingsDetails {
                 Text("Audio spaziale Seaglass rimescola ogni brano su cinque canali (la voce al centro, gli strumenti davanti, l'ambiente dietro) per l'audio spaziale di iOS, con cuffie che lo supportano. Ogni brano viene preparato la prima volta, in qualche secondo, mentre suona com'è; intanto AutoMix si ferma. Non è Dolby Atmos: i brani sono stereo, e qui vengono aperti nello spazio.")
                 Text("Loudness dinamica rinforza bassi e alti quando il volume è basso, come li sente l'orecchio a volume alto. Crossfeed per cuffie porta un po' di ogni canale nell'altro orecchio, come dalle casse: meno stanchezza con i dischi in cui uno strumento suona da un lato solo.")
                 Text("Correzione cuffie rende neutro il suono del tuo modello di cuffie, con le misure pubblicate da AutoEq. Restauro alti ricrea gli acuti che lo streaming a 128 kbps taglia sopra i 16 kHz, solo quando mancano. Modalità notte avvicina i passaggi piano e quelli forti, per ascoltare a basso volume senza sobbalzi.")
                 Text("Modalità auto si accende da sola in auto, con CarPlay o col Bluetooth: mette la voce al centro per chi guida, tiene udibili i passaggi piano e lascia un po' di margine contro la distorsione del Bluetooth. In auto Loudness dinamica e Audio spaziale Seaglass restano spenti.")
             }
+        } header: {
+            Text("Suono")
         }
     }
 }
@@ -733,8 +737,9 @@ private struct MixLabSettingsView: View {
                 Toggle(isOn: $energy) {
                     Label("Stile per energia", systemImage: "bolt")
                 }
-            } footer: {
-                Text("Passaggio dei bassi: nei mix a tempo i bassi passano da un brano all'altro su un battere. Voci pulite: due voci non si sovrappongono quasi mai. Coda d'eco: il brano che finisce può uscire con un'eco a tempo. Dissolvenza sul beat: le dissolvenze partono dal primo tempo di una battuta. Stile per energia: se l'energia sale il brano nuovo si apre, se scende quello in corso si allontana. Per un tempo gentile, scegli Variazione di tempo Delicata.")
+                SettingsDetails {
+                    Text("Passaggio dei bassi: nei mix a tempo i bassi passano da un brano all'altro su un battere. Voci pulite: due voci non si sovrappongono quasi mai. Coda d'eco: il brano che finisce può uscire con un'eco a tempo. Dissolvenza sul beat: le dissolvenze partono dal primo tempo di una battuta. Stile per energia: se l'energia sale il brano nuovo si apre, se scende quello in corso si allontana. Per un tempo gentile, scegli Variazione di tempo Delicata.")
+                }
             }
         }
         .settingsPage("Mix Lab")
@@ -867,18 +872,17 @@ private struct PlaybackSettingsView: View {
                     } label: {
                         Label("Avanti", systemImage: "forward.end")
                     }
-                } header: {
-                    HStack(spacing: 6) {
-                        Text("AutoMix")
-                        BetaBadge()
-                    }
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
+                    SettingsDetails {
                         Text("AutoMix prepara il passaggio al brano successivo a tempo con quello in corso, con livelli, bassi e filtri automatici: il tempo dei due brani cambia gradualmente, senza scatti, e torna al loro. Spento, usa i mix del modello precedente.")
                         if liveMix {
                             Text("Stile: Automatico sceglie il meglio (a tempo, filtrato, taglio, dissolvenza); Blend sovrappone i brani sul ritmo; Taglio passa sul primo tempo della battuta; Dissolvenza sfuma. Breve: fino a 8 battute. Normale: fino a 16. Lunga: fino a 32, quando i due brani tengono il tempo così a lungo. Variazione di tempo: quanto il brano successivo può accelerare o rallentare per andare a tempo (4, 8 o 12 %). Con l'equalizzazione automatica bassi, medi, alti, filtri ed eco passano da un brano all'altro; spenta, cambiano solo i volumi. Il mix armonico tiene conto delle tonalità; tieni l'album intero lascia come sono i brani di un album ascoltato in ordine.")
                         }
                         Text("Avanti: Taglio passa subito al brano successivo; Mix veloce lo fa entrare in tre secondi; Mix a tempo lo fa entrare in una battuta, dal primo tempo della prossima.")
+                    }
+                } header: {
+                    HStack(spacing: 6) {
+                        Text("AutoMix")
+                        BetaBadge()
                     }
                 }
                 .onChange(of: mixLength) { _, _ in player.applyTransitionPreference() }
@@ -909,8 +913,9 @@ private struct PlaybackSettingsView: View {
                     Toggle(isOn: $transitionMark) {
                         Label("Segna il mix sulla barra", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                     }
-                } footer: {
-                    Text("Quando si avvicina, la barra di avanzamento del player mostra dove avverrà il mix.")
+                    SettingsDetails {
+                        Text("Quando si avvicina, la barra di avanzamento del player mostra dove avverrà il mix.")
+                    }
                 }
             }
 
@@ -920,19 +925,9 @@ private struct PlaybackSettingsView: View {
                 Toggle(isOn: $player.autoRadio) {
                     Label("Radio automatica", systemImage: "infinity")
                 }
-            } footer: {
-                Text("Quando la coda finisce, continua con brani simili.")
-            }
-
-            Section {
                 Toggle(isOn: $skipLongMixes) {
                     Label("Salta le compilation lunghe", systemImage: "forward.end")
                 }
-            } footer: {
-                Text("Tiene fuori da radio e consigli i video di oltre 15 minuti.")
-            }
-
-            Section {
                 NavigationLink { HiddenArtistsSettingsView() } label: {
                     HStack {
                         Label("Artisti nascosti", systemImage: "hand.thumbsdown")
@@ -940,8 +935,11 @@ private struct PlaybackSettingsView: View {
                         Text(verbatim: hiddenArtists.names.count.formatted()).foregroundStyle(.secondary)
                     }
                 }
-            } footer: {
-                Text("Gli artisti che hai scelto di non sentire più in radio, mix e consigli. Si aggiungono dal menu ··· di un brano.")
+                SettingsDetails {
+                    Text("Quando la coda finisce, continua con brani simili.")
+                    Text("Tiene fuori da radio e consigli i video di oltre 15 minuti.")
+                    Text("Gli artisti che hai scelto di non sentire più in radio, mix e consigli. Si aggiungono dal menu ··· di un brano.")
+                }
             }
 
             Section {
@@ -949,8 +947,9 @@ private struct PlaybackSettingsView: View {
                     Label("Pausa quando il volume è a zero", systemImage: "speaker.slash")
                 }
                 .onChange(of: pauseAtZeroVolume) { _, _ in VolumeWatcher.shared.update() }
-            } footer: {
-                Text("Mette in pausa quando abbassi del tutto il volume. Con Seaglass aperta, riprende quando lo rialzi.")
+                SettingsDetails {
+                    Text("Mette in pausa quando abbassi del tutto il volume. Con Seaglass aperta, riprende quando lo rialzi.")
+                }
             }
 
             Section {
@@ -961,8 +960,9 @@ private struct PlaybackSettingsView: View {
                 })) {
                     Label("Nuove uscite", systemImage: "bell")
                 }
-            } footer: {
-                Text("Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno.")
+                SettingsDetails {
+                    Text("Una notifica quando esce un album o un singolo degli artisti che ascolti di più. Seaglass guarda le loro pagine una volta al giorno.")
+                }
             }
         }
         .alert("Nuove uscite", isPresented: $notificationsRefused) {
@@ -998,10 +998,11 @@ private struct RoomAtLaunchSection: View {
                         }
                 }
             }
+            SettingsDetails {
+                Text("Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo.")
+            }
         } header: {
             Text("Ascolta insieme")
-        } footer: {
-            Text("Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo.")
         }
     }
 }
@@ -1023,9 +1024,10 @@ private struct HiddenArtistsSettingsView: View {
                             .buttonStyle(.borderless)
                     }
                 }
-            } footer: {
-                Text(hidden.names.isEmpty ? "Per nasconderne uno, apri il menu ··· di un suo brano."
-                     : "Restano fuori da radio, mix e consigli. Album, playlist e ricerche che apri tu li suonano come sempre.")
+                SettingsDetails {
+                    Text(hidden.names.isEmpty ? "Per nasconderne uno, apri il menu ··· di un suo brano."
+                         : "Restano fuori da radio, mix e consigli. Album, playlist e ricerche che apri tu li suonano come sempre.")
+                }
             }
         }
         .settingsPage("Artisti nascosti")
@@ -1073,8 +1075,9 @@ private struct LyricsSettingsView: View {
                 Toggle(isOn: $lyricsInPlayer) {
                     Label("Anteprima nel player", systemImage: "quote.bubble")
                 }
-            } footer: {
-                Text("La riga che si sta cantando, e la prossima, sotto la copertina del player. L'anteprima sotto il player resta.")
+                SettingsDetails {
+                    Text("La riga che si sta cantando, e la prossima, sotto la copertina del player. L'anteprima sotto il player resta.")
+                }
             }
 
             Section {
@@ -1094,16 +1097,18 @@ private struct LyricsSettingsView: View {
                     }
                     TranslationDownloadRow(targetIdentifier: translationTarget)
                 }
-            } footer: {
-                Text("La traduzione avviene sul dispositivo, anche offline.")
+                SettingsDetails {
+                    Text("La traduzione avviene sul dispositivo, anche offline.")
+                }
             }
 
             Section {
                 Toggle(isOn: $latin) {
                     Label("Testo in lettere latine", systemImage: "textformat.abc")
                 }
-            } footer: {
-                Text("Sotto le righe in cirillico, greco, coreano, cinese e giapponese, come si leggono.")
+                SettingsDetails {
+                    Text("Sotto le righe in cirillico, greco, coreano, cinese e giapponese, come si leggono.")
+                }
             }
 
             Section {
@@ -1112,8 +1117,9 @@ private struct LyricsSettingsView: View {
                 } label: {
                     Label("Fonte dei testi", systemImage: "text.magnifyingglass")
                 }
-            } footer: {
-                Text("Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player.")
+                SettingsDetails {
+                    Text("Automatica cerca su LRCLIB, che ha i testi a tempo, anche parola per parola, e poi su YouTube Music. Per un singolo brano puoi scegliere un'altra versione dal menu ··· del player.")
+                }
             }
 
             if Distribution.current.allowsDownloads {
@@ -1121,8 +1127,9 @@ private struct LyricsSettingsView: View {
                     Toggle(isOn: $saveLyrics) {
                         Label("Scarica anche i testi", systemImage: "arrow.down.circle")
                     }
-                } footer: {
-                    Text("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione.")
+                    SettingsDetails {
+                        Text("I testi dei brani scaricati restano sul dispositivo e si leggono anche senza connessione.")
+                    }
                 }
             }
         }

@@ -896,7 +896,7 @@
 "Ora suona %@" = "Ahora suena %@";
 "Ferma" = "Detener";
 "Ascolta: %@" = "Escuchar: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Las canciones de demo se crean en el dispositivo: la prueba funciona sin account y también sin conexión, y no entra en el historial.";
+"I brani demo sono creati sul dispositivo: la prova funziona offline e non entra nella cronologia." = "Las canciones de demostración se crean en el dispositivo. La demo funciona sin conexión y queda fuera del historial.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Lo que estabas escuchando está en pausa y seguirá desde donde estaba cuando cierres.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "Con tus ajustes de AutoMix estas canciones no se mezclan: la demo usa los predeterminados.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "La misma transición, normal y mezclada. También sin conexión.";
@@ -1264,7 +1264,7 @@
 /* Listening together. */
 "Ascolta insieme" = "Escuchar juntos";
 "Apri una stanza" = "Abrir una sala";
-"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "La misma canción en el mismo momento, cada uno en su dispositivo. Abre una sala y envía el enlace: puede entrar cualquiera que tenga Seaglass, incluso sin account.";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass." = "La misma canción en el mismo momento, cada uno en su dispositivo. Abre una sala y envía el enlace: puede entrar cualquiera que tenga Seaglass.";
 "Il tuo nome" = "Tu nombre";
 "È quello che vedono gli altri nella stanza." = "Es lo que ven los demás en la sala.";
 "Codice o link di una stanza" = "Código o enlace de una sala";
@@ -1381,3 +1381,12 @@
 "Nessuna impostazione trovata" = "No se ha encontrado ningún ajuste";
 "Apri una stanza all'avvio" = "Abrir una sala al iniciar";
 "Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo." = "Al abrir Seaglass se crea una sala. Puedes compartir el enlace desde el reproductor. Las transiciones que elija quien organiza la sala se oyen en su dispositivo.";
+
+/* Required account and settings groups */
+"Per usare Seaglass, accedi o crea un account gratuito." = "Para usar Seaglass, inicia sesión o crea un account gratuito.";
+"Ascolto" = "Escucha";
+"Preferenze dell’app" = "Preferencias de la app";
+"Servizi collegati" = "Servicios conectados";
+"Gestione dell’app" = "Gestión de la app";
+"Dettagli" = "Detalles";
+"Accedi a Seaglass sul tuo iPhone." = "Inicia sesión en Seaglass en tu iPhone.";

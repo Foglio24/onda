@@ -896,7 +896,7 @@
 "Ora suona %@" = "Şimdi çalan: %@";
 "Ferma" = "Durdur";
 "Ascolta: %@" = "Dinle: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Demo şarkıları cihazda oluşturulur: deneme accountsız ve çevrimdışı da çalışır, geçmişe de eklenmez.";
+"I brani demo sono creati sul dispositivo: la prova funziona offline e non entra nella cronologia." = "Demo parçaları cihazda oluşturulur. Demo çevrimdışı çalışır ve geçmişe eklenmez.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Dinlediğiniz şey duraklatıldı; kapattığınızda kaldığı yerden devam eder.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "AutoMix ayarlarınızla bu şarkılar miks edilmiyor: demo varsayılan ayarları kullanıyor.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "Aynı geçiş, normal ve miksli. Çevrimdışı da.";
@@ -1264,7 +1264,7 @@
 /* Listening together. */
 "Ascolta insieme" = "Birlikte dinle";
 "Apri una stanza" = "Oda aç";
-"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "Herkes kendi cihazında, aynı anda aynı şarkı. Bir oda aç ve bağlantıyı gönder: Seaglass'ı olan herkes, account'ı olmasa da katılabilir.";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass." = "Aynı şarkıyı, aynı anda, herkes kendi cihazında dinler. Bir oda açıp bağlantıyı gönder. Seaglass kullanan herkes katılabilir.";
 "Il tuo nome" = "Adın";
 "È quello che vedono gli altri nella stanza." = "Odadaki diğerleri bunu görür.";
 "Codice o link di una stanza" = "Oda kodu veya bağlantısı";
@@ -1381,3 +1381,12 @@
 "Nessuna impostazione trovata" = "Ayar bulunamadı";
 "Apri una stanza all'avvio" = "Açılışta oda aç";
 "Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo." = "Seaglass’ı açtığında bir oda başlar. Oynatıcıdan bağlantıyı paylaşabilirsin. Oda sahibinin seçtiği geçişler kendi cihazında duyulur.";
+
+/* Required account and settings groups */
+"Per usare Seaglass, accedi o crea un account gratuito." = "Seaglass’ı kullanmak için giriş yap veya ücretsiz bir account oluştur.";
+"Ascolto" = "Dinleme";
+"Preferenze dell’app" = "Uygulama tercihleri";
+"Servizi collegati" = "Bağlı hizmetler";
+"Gestione dell’app" = "Uygulamayı yönet";
+"Dettagli" = "Ayrıntılar";
+"Accedi a Seaglass sul tuo iPhone." = "iPhone’unda Seaglass’a giriş yap.";

@@ -70,7 +70,7 @@ final class CarScreen: NSObject {
         showBrowse()
         showShelf()
         updatePlayer()
-        controller.setRootTemplate(CPTabBarTemplate(templates: [home, recents, browse, shelf]), animated: false, completion: nil)
+        showRoot()
         watch()
         picksTask = Task { [weak self] in
             let picks = await Recommendations.quickPicks(refresh: false)
@@ -94,7 +94,23 @@ final class CarScreen: NSObject {
 
     // MARK: What changes
 
+    private func showRoot() {
+        let root: CPTemplate
+        if AccountService.shared.needsSignIn {
+            let signIn = CPListTemplate(title: String(localized: "Seaglass"), sections: [])
+            signIn.emptyViewTitleVariants = [String(localized: "Accedi a Seaglass sul tuo iPhone.")]
+            root = signIn
+        } else {
+            root = CPTabBarTemplate(templates: [home, recents, browse, shelf])
+        }
+        controller.setRootTemplate(root, animated: false, completion: nil)
+    }
+
     private func watch() {
+        AccountService.shared.$isSignedIn.dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.showRoot() }
+            .store(in: &watching)
         // (Published values come before they are set: the pages read the library a moment later.)
         let saved = SavedCatalog.shared, podcasts = PodcastLibrary.shared
         Publishers.MergeMany(library.$liked.map { _ in () }.eraseToAnyPublisher(), library.$playlists.map { _ in () }.eraseToAnyPublisher(),

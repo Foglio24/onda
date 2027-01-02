@@ -153,10 +153,11 @@ object ListenTogether {
     }
 
     private fun openAtLaunch() {
-        if (!atLaunch.isDue) return
+        if (!Account.canUseApp || !atLaunch.isDue) return
         watch()
         scope.launch {
             PlayerController.connected()
+            if (!Account.canUseApp) return@launch
             val busy = inRoom || state.value.entering || invitation.value != null
             val cast = GoogleCast.inUse || GoogleCast.state.value.connecting != null
             if (atLaunch.opens(Prefs.roomAtLaunch.value, busy, canOpen = Network.isOnline && !cast)) room.open(name.ifBlank { UNNAMED })

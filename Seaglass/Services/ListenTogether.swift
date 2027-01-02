@@ -116,7 +116,9 @@ final class ListenTogether: ObservableObject {
             // A room's link that opened the app is given to it a moment later: the question it asks comes first.
             try? await Task.sleep(for: .seconds(1))
             guard self.isInFront else { return }
-            let isOn = Self.canOpenAtLaunch && UserDefaults.standard.bool(forKey: Preferences.roomAtLaunch) && AccountService.shared.origin != nil
+            let account = AccountService.shared
+            let isOn = Self.canOpenAtLaunch && !account.needsSignIn &&
+                UserDefaults.standard.bool(forKey: Preferences.roomAtLaunch) && account.isAvailable
             let isBusy = self.inRoom || self.state.entering || self.invitation != nil
             guard self.atLaunch.opens(isOn: isOn, isBusy: isBusy, canOpen: !NetworkMonitor.shared.isOffline) else { return }
             self.room.open(name: self.name.isEmpty ? self.unnamed : self.name)

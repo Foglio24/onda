@@ -896,7 +896,7 @@
 "Ora suona %@" = "يُشغَّل الآن %@";
 "Ferma" = "إيقاف";
 "Ascolta: %@" = "استمع: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "تُنشأ الأغاني التجريبية على جهازك: يعمل العرض دون أكاونت ودون اتصال أيضًا، ولا يظهر في السجل.";
+"I brani demo sono creati sul dispositivo: la prova funziona offline e non entra nella cronologia." = "يتم إنشاء المقاطع التجريبية على الجهاز. يعمل العرض دون اتصال ولا يظهر في سجلّك.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "ما كنت تستمع إليه متوقف مؤقتًا، وسيُستأنف من حيث توقف عند الإغلاق.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "بإعدادات AutoMix الخاصة بك لا تُمزج هاتان الأغنيتان: يستخدم العرض الإعدادات الافتراضية.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "الانتقال نفسه، عاديًا وممزوجًا. حتى دون اتصال.";
@@ -1264,7 +1264,7 @@
 /* Listening together. */
 "Ascolta insieme" = "الاستماع معًا";
 "Apri una stanza" = "فتح غرفة";
-"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "الأغنية نفسها في اللحظة نفسها، كلٌّ على جهازه. افتح غرفة وأرسل الرابط: يمكن لأي شخص لديه Seaglass الانضمام، حتى بلا أكاونت.";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass." = "استمعوا إلى الأغنية نفسها في اللحظة نفسها، كلٌّ على جهازه. افتح غرفة وأرسل الرابط ليتمكن مستخدمو Seaglass من الانضمام.";
 "Il tuo nome" = "اسمك";
 "È quello che vedono gli altri nella stanza." = "هذا ما يراه الآخرون في الغرفة.";
 "Codice o link di una stanza" = "رمز غرفة أو رابطها";
@@ -1381,3 +1381,12 @@
 "Nessuna impostazione trovata" = "لم يُعثر على إعدادات";
 "Apri una stanza all'avvio" = "فتح غرفة عند بدء التشغيل";
 "Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo." = "تُفتح غرفة عند فتح Seaglass. يمكنك مشاركة الرابط من المشغّل. تُسمع الانتقالات التي يختارها المضيف على جهازه.";
+
+/* Required account and settings groups */
+"Per usare Seaglass, accedi o crea un account gratuito." = "لاستخدام Seaglass، سجّل الدخول أو أنشئ أكاونت مجانيًا.";
+"Ascolto" = "الاستماع";
+"Preferenze dell’app" = "تفضيلات التطبيق";
+"Servizi collegati" = "الخدمات المرتبطة";
+"Gestione dell’app" = "إدارة التطبيق";
+"Dettagli" = "التفاصيل";
+"Accedi a Seaglass sul tuo iPhone." = "سجّل الدخول إلى Seaglass على iPhone.";

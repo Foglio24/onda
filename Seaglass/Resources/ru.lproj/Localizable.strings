@@ -896,7 +896,7 @@
 "Ora suona %@" = "Сейчас играет %@";
 "Ferma" = "Остановить";
 "Ascolta: %@" = "Слушать: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Демо-треки создаются на устройстве: демо работает без аккаунта и даже офлайн и не попадает в историю.";
+"I brani demo sono creati sul dispositivo: la prova funziona offline e non entra nella cronologia." = "Демо-треки создаются на устройстве. Демо работает офлайн и не попадает в историю.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "То, что вы слушали, на паузе и продолжится с того же места, когда вы закроете это окно.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "С вашими настройками AutoMix эти треки не сводятся: демо использует настройки по умолчанию.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "Один и тот же переход — обычный и сведённый. Даже офлайн.";
@@ -1264,7 +1264,7 @@
 /* Listening together. */
 "Ascolta insieme" = "Слушать вместе";
 "Apri una stanza" = "Открыть комнату";
-"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "Одна и та же песня в один и тот же момент, у каждого на своём устройстве. Откройте комнату и отправьте ссылку: войти может любой, у кого есть Seaglass, даже без аккаунта.";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass." = "Одна и та же песня в один и тот же момент, у каждого на своём устройстве. Откройте комнату и отправьте ссылку: войти может любой, у кого есть Seaglass.";
 "Il tuo nome" = "Ваше имя";
 "È quello che vedono gli altri nella stanza." = "Его видят остальные в комнате.";
 "Codice o link di una stanza" = "Код или ссылка комнаты";
@@ -1381,3 +1381,12 @@
 "Nessuna impostazione trovata" = "Настройки не найдены";
 "Apri una stanza all'avvio" = "Открывать комнату при запуске";
 "Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo." = "При открытии Seaglass создаётся комната. Ссылкой можно поделиться из проигрывателя. Переходы, выбранные ведущим, звучат на его устройстве.";
+
+/* Required account and settings groups */
+"Per usare Seaglass, accedi o crea un account gratuito." = "Чтобы пользоваться Seaglass, войдите или создайте бесплатный аккаунт.";
+"Ascolto" = "Прослушивание";
+"Preferenze dell’app" = "Настройки приложения";
+"Servizi collegati" = "Подключённые сервисы";
+"Gestione dell’app" = "Управление приложением";
+"Dettagli" = "Подробнее";
+"Accedi a Seaglass sul tuo iPhone." = "Войдите в Seaglass на iPhone.";

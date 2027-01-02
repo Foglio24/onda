@@ -20,6 +20,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.onda.seaglass.BuildConfig
 import com.onda.seaglass.R
+import com.onda.seaglass.account.Account
 import com.onda.seaglass.core.tr
 import com.onda.seaglass.data.Downloads
 import com.onda.seaglass.data.InnerTube
@@ -231,8 +232,9 @@ class CarLibrary(private val music: Music) {
 class LibraryCallback(private val scope: CoroutineScope, private val library: CarLibrary) : MediaLibrarySession.Callback {
     /** Who may read the library's names: the app itself, the system, cars and Google's assistant; not any app installed. */
     private fun mayBrowse(session: MediaSession, browser: MediaSession.ControllerInfo): Boolean =
-        browser.uid == android.os.Process.myUid() || browser.isTrusted || session.isAutoCompanionController(browser) ||
-            session.isAutomotiveController(browser) || (browser.isPackageNameVerified && browser.packageName in assistants)
+        Account.canUseApp &&
+            (browser.uid == android.os.Process.myUid() || browser.isTrusted || session.isAutoCompanionController(browser) ||
+                session.isAutomotiveController(browser) || (browser.isPackageNameVerified && browser.packageName in assistants))
 
     private fun <T : Any> answer(session: MediaSession, browser: MediaSession.ControllerInfo, ask: suspend () -> LibraryResult<T>): ListenableFuture<LibraryResult<T>> {
         if (!mayBrowse(session, browser)) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_PERMISSION_DENIED))
@@ -290,12 +292,14 @@ class LibraryCallback(private val scope: CoroutineScope, private val library: Ca
     /** "Next" from the app, the notification or headphones: a song left early counts as skipped. */
     @Deprecated("Still called by Media3 1.11 for every player command")
     override fun onPlayerCommandRequest(session: MediaSession, controller: MediaSession.ControllerInfo, playerCommand: Int): Int {
+        if (!Account.canUseApp) return SessionError.ERROR_PERMISSION_DENIED
         if (playerCommand == androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT || playerCommand == androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) ListeningLog.noteSkip()
         return androidx.media3.session.SessionResult.RESULT_SUCCESS
     }
 
     /** Items from controllers arrive without their link: it is rebuilt from the song's ID. */
     override fun onAddMediaItems(mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: List<MediaItem>): ListenableFuture<List<MediaItem>> {
+        if (!Account.canUseApp) return Futures.immediateFuture(emptyList())
         if (mediaItems.all { it.toTrack() != null }) return Futures.immediateFuture(mediaItems.map(::linked))
         return later { mediaItems.mapNotNull { item -> if (item.toTrack() != null) linked(item) else library.song(item.mediaId)?.toMediaItem() } }
     }
@@ -306,6 +310,7 @@ class LibraryCallback(private val scope: CoroutineScope, private val library: Ca
     override fun onSetMediaItems(
         mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long,
     ): ListenableFuture<MediaItemsWithStartPosition> {
+        if (!Account.canUseApp) return Futures.immediateFailedFuture(IllegalStateException("Sign-in required"))
         val asked = mediaItems.singleOrNull()?.takeIf { it.toTrack() == null }
             ?: return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
         return later {
@@ -317,10 +322,12 @@ class LibraryCallback(private val scope: CoroutineScope, private val library: Ca
 
     /** Play with nothing in the queue (the car's or the headphones' button): what was playing last. */
     override fun onPlaybackResumption(mediaSession: MediaSession, controller: MediaSession.ControllerInfo, isForPlayback: Boolean): ListenableFuture<MediaItemsWithStartPosition> = later {
+        check(Account.canUseApp) { "Sign-in required" }
         start(library.find("") ?: throw UnsupportedOperationException("Nothing to resume"), adopt = isForPlayback)
     }
 
     private fun start(queue: CarLibrary.Queue, adopt: Boolean = true): MediaItemsWithStartPosition {
+        check(Account.canUseApp) { "Sign-in required" }
         val (items, index) = PlayerController.arranged(queue.tracks, queue.start, queue.shuffle, queue.source, queue.playlistId, adopt)
         if (adopt) PartySession.queueStarted()
         return MediaItemsWithStartPosition(items, index, if (queue.positionMs > 0) queue.positionMs else C.TIME_UNSET)

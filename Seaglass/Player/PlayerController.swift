@@ -480,7 +480,7 @@ final class PlayerController: ObservableObject {
     /// Replaces the queue. With shuffle on, the chosen song plays first and the rest follow in random order.
     func play(_ tracks: [Track], startAt start: Int = 0, source: String, startRadio: Bool = false,
               shuffled: Bool? = nil, playlist: UUID? = nil) {
-        guard tracks.indices.contains(start) else { return }
+        guard tracks.indices.contains(start), !AccountService.shared.needsSignIn else { return }
         if roomTakes(tracks, startAt: start, source: source, shuffled: shuffled) { return }
         stopMusicRecognitionForPlayback()
         playlistContext = playlist
@@ -891,6 +891,7 @@ final class PlayerController: ObservableObject {
     /// radio). With nothing in the queue it starts the song's radio. The classic style's search plays
     /// its songs so, as the common streaming apps keep what was queued when a song is picked there.
     func playNow(_ track: Track) {
+        guard !AccountService.shared.needsSignIn else { return }
         guard current != nil else { return playRadio(from: track) }
         if ListenTogether.shared.takes(.playNext([track])) {
             _ = ListenTogether.shared.takes(.next)
@@ -1125,6 +1126,7 @@ final class PlayerController: ObservableObject {
 
     /// After such a pause: in a room, back to where the others are.
     func resumeHere() {
+        guard !AccountService.shared.needsSignIn else { return }
         if !ListenTogether.shared.pausesHere(false) { startHere() }
     }
 
@@ -1237,11 +1239,12 @@ final class PlayerController: ObservableObject {
     }
 
     func resume() {
+        guard !AccountService.shared.needsSignIn else { return }
         if !ListenTogether.shared.takes(.play) { startHere() }
     }
 
     private func startHere() {
-        guard current != nil else { return }
+        guard current != nil, !AccountService.shared.needsSignIn else { return }
         stopMusicRecognitionForPlayback()
         pausedForHeadphones = nil
         playWhenReady = true
@@ -1267,6 +1270,7 @@ final class PlayerController: ObservableObject {
     }
 
     func next() {
+        guard !AccountService.shared.needsSignIn else { return }
         if ListenTogether.shared.takes(.next) { return }
         stopMusicRecognitionForPlayback()
         // Counts as a skip for the recommendations if the song played less than 30 seconds.
@@ -1331,6 +1335,7 @@ final class PlayerController: ObservableObject {
     }
 
     func previous() {
+        guard !AccountService.shared.needsSignIn else { return }
         if !ListenTogether.shared.takes(.previous) { goBack() }
     }
 
@@ -2004,7 +2009,7 @@ final class PlayerController: ObservableObject {
                              adopting transition: ArmedTransition? = nil,
                              adoptingLive live: (item: AVPlayerItem, label: String)? = nil,
                              arriving arrival: EngineArrival? = nil) {
-        guard recognitionAudio == nil else { return }
+        guard recognitionAudio == nil, !AccountService.shared.needsSignIn else { return }
         if !crossfading { endCrossfade() }
         let generation = requests.beginLoad()
         startupMetrics.begin(generation, reason: crossfading ? .automatic : reason)

@@ -23,6 +23,7 @@ struct RootView: View {
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var updater: AppUpdater
     @EnvironmentObject private var library: Library
+    @EnvironmentObject private var account: AccountService
     @AppStorage(Preferences.accent) private var accent: AccentChoice = .pink
     @AppStorage(Preferences.interfaceStyle) private var style: InterfaceStyle = .seaglass
     @AppStorage(Preferences.macClassicSidebarWidth) private var classicSidebarWidth: Double = 280
@@ -34,6 +35,14 @@ struct RootView: View {
     private static let isMac = ProcessInfo.processInfo.isMacCatalystApp
 
     var body: some View {
+        if account.needsSignIn {
+            AccountWelcomeView(required: true)
+        } else {
+            signedInContent
+        }
+    }
+
+    private var signedInContent: some View {
         tabs
         // The cover is see-through: `PlayerCard` draws the player as a card that grows out of the
         // mini player, with the app still visible behind it.
@@ -85,7 +94,9 @@ struct RootView: View {
                 .classicPageSheet(Self.isMac)
         }
         .fullScreenCover(isPresented: $router.showWidgetPreview) { WidgetGalleryPreview() }
-        .fullScreenCover(isPresented: $router.showAccountWelcome) { AccountWelcomeView().appEnvironment() }
+        .fullScreenCover(isPresented: $router.showAccountWelcome) {
+            AccountWelcomeView(required: !Self.isMac).appEnvironment()
+        }
         .sheet(item: $router.mixTarget) { target in
             PlaylistMixView(playlistID: target.playlistID, opensFirst: target.opensFirst, opensOptions: target.options,
                             opensEditing: target.editing)

@@ -45,8 +45,8 @@ android {
         applicationId = "com.onda.seaglass"
         minSdk = 29
         targetSdk = 37
-        versionCode = 38
-        versionName = "0.22.2"
+        versionCode = 39
+        versionName = "0.22.3"
         buildConfigField("boolean", "SCREENSHOT_AUDIO", "false")
     }
 

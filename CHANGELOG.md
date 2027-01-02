@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.56.1 (2027-01-02)
+
+### Changed
+- iPhone and iPad require a free Seaglass account. Existing sessions and local libraries carry over.
+- Settings group listening, appearance, services and app management. Longer explanations open on demand in all three styles.
+
 ## 1.56.0 (2027-01-01)
 
 ### Changed

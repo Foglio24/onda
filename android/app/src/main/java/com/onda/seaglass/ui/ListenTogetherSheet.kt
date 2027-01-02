@@ -308,7 +308,7 @@ private fun Outside(state: RoomState, name: String, onOpen: (String) -> Unit, on
     var joining by rememberSaveable { mutableStateOf(false) }
     val code = RoomMessages.code(link)
     Text(
-        tr("Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account."),
+        tr("Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass."),
         color = Secondary, fontSize = 15.sp, lineHeight = 20.sp,
     )
     if (state.entering) {

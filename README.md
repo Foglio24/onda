@@ -69,7 +69,7 @@ AutoMix and the playlist Mix are **beta features**: they work, but they are stil
 - **Listen together**: open a room and send its link, and everyone in it hears the same song at the same moment, on iPhone, iPad, Mac, Android and Windows together. The queue is one for everyone, and says who added each song. Invite with a link or a QR code, or let Seaglass find the rooms open next to you over Bluetooth (off until you turn it on); joining, choose whether the music plays on your device too. No account is needed, and the room keeps nothing once it closes.
 - **New releases**: a notification when the artists you listen to most put out an album or a single (off until you turn it on).
 - **Podcasts** from YouTube Music (iPhone, iPad and Mac): follow shows, pick up each episode where you left it, change the speed, skip 15/30 seconds and jump between chapters.
-- **A Seaglass account** (optional) keeps favourites, playlists, history and listening preferences the same on every device. As on Spotify, the account itself (name, password, subscription, deleting it) is managed on its web page; the app shows it and signs in or out.
+- **A free Seaglass account** is required on iPhone, iPad and Android. It keeps favourites, playlists, history and listening preferences in sync. Manage your profile, password, subscription or account deletion on the account page.
 - **Seaglass Premium**, a subscription on Patreon linked to the account, unlocks AutoMix and playlist Mixes (both beta features), importing playlists from links, lyrics translation, AI karaoke and Tempo and, on iPhone, iPad, Mac and Android, song recognition. **Try it free for 7 days** with a Seaglass account: no card, no renewal, once for each account.
 
 ### Follow along and sing

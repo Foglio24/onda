@@ -180,6 +180,16 @@ class PlaybackService : MediaLibraryService() {
                     !SleepTimer.atSongEnd.value && transitions?.volumes?.quiet == 1f
             },
         ).also { it.start() }
+        scope.launch {
+            Account.signedIn.collect {
+                if (!Account.canUseApp) {
+                    if (ListenTogether.inRoom) ListenTogether.leave()
+                    this@PlaybackService.player?.pause()
+                    transitions?.stop()
+                    if (GoogleCast.inUse) GoogleCast.disconnect()
+                }
+            }
+        }
         Karaoke.attach(this, player, karaokeProcessor, scope)
         detachBitPerfect = BitPerfect.attach(this, player)
         // A song's loudness arrives with its link, on a loading thread.

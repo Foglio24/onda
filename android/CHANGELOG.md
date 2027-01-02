@@ -1,5 +1,10 @@
 # Changelog (Android)
 
+## 0.22.3 (2027-01-02)
+
+### Changed
+- A free Seaglass account is required. Existing sessions and local libraries carry over.
+
 ## 0.22.2 (2027-01-01)
 
 ### Changed

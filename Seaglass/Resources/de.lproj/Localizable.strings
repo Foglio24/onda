@@ -896,7 +896,7 @@
 "Ora suona %@" = "Jetzt läuft %@";
 "Ferma" = "Stoppen";
 "Ascolta: %@" = "Anhören: %@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "Die Demo-Songs werden auf dem Gerät erstellt: Die Demo funktioniert ohne Account und auch offline und landet nicht im Verlauf.";
+"I brani demo sono creati sul dispositivo: la prova funziona offline e non entra nella cronologia." = "Die Demo-Songs entstehen auf dem Gerät. Die Demo funktioniert offline und erscheint nicht im Verlauf.";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "Was du gehört hast, ist pausiert und läuft beim Schließen dort weiter, wo es war.";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "Mit deinen AutoMix-Einstellungen lassen sich diese Songs nicht mixen: Die Demo nutzt die Standardeinstellungen.";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "Derselbe Übergang, normal und gemixt. Auch offline.";
@@ -1264,7 +1264,7 @@
 /* Listening together. */
 "Ascolta insieme" = "Zusammen hören";
 "Apri una stanza" = "Raum öffnen";
-"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "Derselbe Titel im selben Moment, jeder auf seinem Gerät. Öffne einen Raum und schick den Link: Jeder mit Seaglass kann beitreten, auch ohne Account.";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass." = "Derselbe Titel im selben Moment, jeder auf seinem Gerät. Öffne einen Raum und schick den Link: Jeder mit Seaglass kann beitreten.";
 "Il tuo nome" = "Dein Name";
 "È quello che vedono gli altri nella stanza." = "Das sehen die anderen im Raum.";
 "Codice o link di una stanza" = "Code oder Link eines Raums";
@@ -1381,3 +1381,12 @@
 "Nessuna impostazione trovata" = "Keine Einstellungen gefunden";
 "Apri una stanza all'avvio" = "Raum beim Start öffnen";
 "Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo." = "Beim Öffnen von Seaglass wird ein Raum gestartet. Du kannst den Link im Player teilen. Die vom Gastgeber gewählten Übergänge sind auf seinem Gerät zu hören.";
+
+/* Required account and settings groups */
+"Per usare Seaglass, accedi o crea un account gratuito." = "Melde dich bei Seaglass an oder erstelle einen kostenlosen Account.";
+"Ascolto" = "Hören";
+"Preferenze dell’app" = "App-Einstellungen";
+"Servizi collegati" = "Verbundene Dienste";
+"Gestione dell’app" = "App verwalten";
+"Dettagli" = "Details";
+"Accedi a Seaglass sul tuo iPhone." = "Melde dich auf deinem iPhone bei Seaglass an.";

@@ -97,7 +97,12 @@ private data class Tab(val route: String, val title: String, val icon: ImageVect
 
 @Composable
 fun AppRoot(launch: State<Launch?>) {
+    val signedIn by Account.signedIn.collectAsStateWithLifecycle()
     SeaglassTheme {
+        if (!signedIn && !Account.canUseApp) {
+            AccountWelcomeScreen()
+            return@SeaglassTheme
+        }
         val nav = rememberNavController()
         val hazeState = rememberHazeState()
         val context = LocalContext.current
@@ -111,7 +116,7 @@ fun AppRoot(launch: State<Launch?>) {
         var profileOpen by remember { mutableStateOf(false) }
         // Saved: Android may close the app while the browser is open for the sign-up.
         var welcomeOpen by rememberSaveable { mutableStateOf(false) }
-        // Saved, as the welcome screen: Spotify may ask for a code sent by email.
+        // Spotify may ask for a code sent by email.
         var spotifyOpen by rememberSaveable { mutableStateOf(false) }
         fun closeSpotify() {
             if (!spotifyOpen) return
@@ -120,8 +125,6 @@ fun AppRoot(launch: State<Launch?>) {
             spotifyOpen = false
         }
         var roomOpen by rememberSaveable { mutableStateOf(false) }
-        val welcomeDue by Account.welcome.collectAsStateWithLifecycle()
-        val signedIn by Account.signedIn.collectAsStateWithLifecycle()
         val style = LocalStyle.current
         val state by PlayerController.state.collectAsStateWithLifecycle()
         val error by PlaybackEvents.error.collectAsStateWithLifecycle()
@@ -189,16 +192,6 @@ fun AppRoot(launch: State<Launch?>) {
                 toast = null
             }
         }
-        LaunchedEffect(welcomeDue) {
-            if (!welcomeDue) return@LaunchedEffect
-            // Never over the player, a menu or a dialog.
-            val free = !playerOpen && menu == null && picker == null && !profileOpen && !spotifyOpen && !roomOpen &&
-                ListenTogether.invitation.value == null && Account.premiumPrompt.value == null &&
-                com.onda.seaglass.core.CrashLog.pending() == null
-            if (free) welcomeOpen = true
-            Account.welcomeOffered(shown = free)
-        }
-        LaunchedEffect(signedIn) { if (signedIn) welcomeOpen = false }
         // Closed while it went on: its end is said wherever the user is; opened again, its screen shows what it did.
         LaunchedEffect(Unit) {
             for (made in com.onda.seaglass.spotify.SpotifyImport.finished) if (!spotifyOpen) actions.toast(tr("Playlist importate: %lld", made))
@@ -346,7 +339,7 @@ fun AppRoot(launch: State<Launch?>) {
                 }
 
                 AnimatedVisibility(welcomeOpen, enter = fadeIn(tween(260)), exit = fadeOut(tween(200))) {
-                    AccountWelcomeScreen(onClose = { welcomeOpen = false })
+                    AccountWelcomeScreen()
                 }
 
                 AnimatedVisibility(spotifyOpen, enter = slideInVertically(tween(320)) { it }, exit = slideOutVertically(tween(260)) { it }) {

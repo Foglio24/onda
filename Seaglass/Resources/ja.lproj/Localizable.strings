@@ -896,7 +896,7 @@
 "Ora suona %@" = "%@ を再生中";
 "Ferma" = "停止";
 "Ascolta: %@" = "聴く：%@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "デモ曲はデバイス上で作られます。アカウントがなくても、オフラインでも試せて、履歴には残りません。";
+"I brani demo sono creati sul dispositivo: la prova funziona offline e non entra nella cronologia." = "デモ曲は端末上で生成されます。オフラインでも試せて、履歴には残りません。";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "聴いていた曲は一時停止中です。閉じると止めたところから再開します。";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "現在のAutoMix設定ではこの2曲はミックスされないため、デモは既定の設定を使います。";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "同じつなぎを通常とミックスで。オフラインでも。";
@@ -1264,7 +1264,7 @@
 /* Listening together. */
 "Ascolta insieme" = "一緒に聴く";
 "Apri una stanza" = "ルームを開く";
-"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "それぞれの端末で、同じ瞬間に同じ曲を。ルームを開いてリンクを送ると、Seaglassを使っている人なら誰でも、アカウントなしでも参加できます。";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass." = "それぞれの端末で、同じ瞬間に同じ曲を。ルームを開いてリンクを送ると、Seaglass を使っている人が参加できます。";
 "Il tuo nome" = "あなたの名前";
 "È quello che vedono gli altri nella stanza." = "ルームのほかの人に表示されます。";
 "Codice o link di una stanza" = "ルームのコードまたはリンク";
@@ -1381,3 +1381,12 @@
 "Nessuna impostazione trovata" = "設定が見つかりません";
 "Apri una stanza all'avvio" = "起動時にルームを開く";
 "Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo." = "Seaglassを開くとルームが始まります。プレーヤーからリンクを共有できます。ホストが選んだトランジションはホストの端末で再生されます。";
+
+/* Required account and settings groups */
+"Per usare Seaglass, accedi o crea un account gratuito." = "Seaglass を使うには、サインインするか無料のアカウントを作成してください。";
+"Ascolto" = "リスニング";
+"Preferenze dell’app" = "アプリの設定";
+"Servizi collegati" = "連携サービス";
+"Gestione dell’app" = "アプリの管理";
+"Dettagli" = "詳細";
+"Accedi a Seaglass sul tuo iPhone." = "iPhone で Seaglass にサインインしてください。";

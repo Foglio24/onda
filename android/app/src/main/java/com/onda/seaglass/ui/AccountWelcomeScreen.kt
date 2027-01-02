@@ -1,11 +1,9 @@
 package com.onda.seaglass.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,18 +25,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -57,14 +52,9 @@ import com.onda.seaglass.core.tr
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
-/**
- * Invites whoever has no account to make one, as on the iPhone: what it gives, "Crea account", "Accedi" and
- * "Più tardi" (Back too). Over the whole app when [Account.welcome] says so; it closes once signed in, and
- * the library on the phone is merged with the account's.
- */
+/** The first screen while signed out. The app opens when the browser returns a valid session. */
 @Composable
-fun AccountWelcomeScreen(onClose: () -> Unit) {
-    BackHandler(onBack = onClose)
+fun AccountWelcomeScreen() {
     val title = tr("Crea il tuo account Seaglass")
     // The card's glass refracts this page, not the ones under it.
     val haze = rememberHazeState()
@@ -72,8 +62,6 @@ fun AccountWelcomeScreen(onClose: () -> Unit) {
         Box(
             Modifier
                 .fillMaxSize()
-                // The pages under it take no taps.
-                .clickable(remember { MutableInteractionSource() }, indication = null) {}
                 .semantics { paneTitle = title },
             contentAlignment = Alignment.Center,
         ) {
@@ -89,12 +77,12 @@ fun AccountWelcomeScreen(onClose: () -> Unit) {
                 if (maxHeight < 480.dp) {
                     Row(Modifier.widthIn(max = 820.dp).fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Advantages(title, badge) }
-                        Actions(onClose, Modifier.widthIn(max = 280.dp))
+                        Actions(Modifier.widthIn(max = 280.dp))
                     }
                 } else {
                     Column(Modifier.widthIn(max = 480.dp).heightIn(max = 820.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Advantages(title, badge) }
-                        Actions(onClose)
+                        Actions()
                     }
                 }
             }
@@ -104,8 +92,6 @@ fun AccountWelcomeScreen(onClose: () -> Unit) {
 
 @Composable
 private fun Advantages(title: String, badge: Dp) {
-    val trialDays by Account.trialDays.collectAsStateWithLifecycle()
-    val premiumEnabled by Account.premiumEnabled.collectAsStateWithLifecycle()
     val tight = badge < 92.dp
     val air = if (badge > 0.dp) 20.dp else 16.dp
     Column(
@@ -119,15 +105,12 @@ private fun Advantages(title: String, badge: Dp) {
                 Image(painterResource(R.mipmap.ic_launcher_foreground), null, Modifier.requiredSize(badge * (432f / 204f)))
             }
             Text(title, color = Ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-            Text(tr("È gratis e facoltativo: Seaglass funziona anche senza."), color = Secondary, fontSize = 17.sp, textAlign = TextAlign.Center)
+            Text(tr("Per usare Seaglass, accedi o crea un account gratuito."), color = Secondary, fontSize = 17.sp, textAlign = TextAlign.Center)
         }
         GlassSurface(Modifier.fillMaxWidth(), corner = 24.dp) {
             Column(Modifier.padding(air), verticalArrangement = Arrangement.spacedBy(air)) {
                 Advantage(Icons.Rounded.LibraryMusic, tr("La tua libreria al sicuro"), tr("Preferiti, playlist e cronologia restano salvati, anche se cambi dispositivo."))
                 Advantage(Icons.Rounded.Devices, tr("Uguale dappertutto"), tr("La stessa libreria su iPhone, iPad, Mac, Android e Windows."))
-                if (premiumEnabled && trialDays > 0) {
-                    Advantage(Icons.Rounded.WorkspacePremium, tr("Premium gratis per %lld giorni", trialDays), tr("Lo provi quando vuoi: nessuna carta, nessun rinnovo."))
-                }
             }
         }
     }
@@ -145,7 +128,7 @@ private fun Advantage(icon: ImageVector, title: String, text: String) {
 }
 
 @Composable
-private fun Actions(onClose: () -> Unit, modifier: Modifier = Modifier) {
+private fun Actions(modifier: Modifier = Modifier) {
     val waiting by Account.waiting.collectAsStateWithLifecycle()
     val error by Account.error.collectAsStateWithLifecycle()
     val accent = LocalAccent.current
@@ -167,10 +150,6 @@ private fun Actions(onClose: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             Text(tr("Accedi"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
-        Text(
-            tr("Più tardi"), color = Secondary, fontSize = 16.sp,
-            modifier = Modifier.clip(CircleShape).clickable(onClick = onClose).padding(horizontal = 20.dp, vertical = 12.dp),
-        )
         Text(
             tr("Informativa sulla privacy"), color = Secondary, fontSize = 13.sp, textDecoration = TextDecoration.Underline,
             modifier = Modifier.clip(CircleShape).clickable { Account.openPrivacyNotice() }.padding(horizontal = 12.dp, vertical = 6.dp),

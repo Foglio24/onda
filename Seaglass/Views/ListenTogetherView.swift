@@ -39,7 +39,7 @@ private struct RoomStart: View {
     private var code: String? { RoomMessages.code(in: link) }
 
     private var introduction: some View {
-        Text("Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account.")
+        Text("Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass.")
             .foregroundStyle(.secondary)
     }
 

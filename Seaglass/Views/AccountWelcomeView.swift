@@ -1,10 +1,9 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Invites whoever has no account to make one: what it gives, "Crea account", "Accedi" and "Più tardi".
-/// Shown over the whole app when `AppRouter.offerAccountWelcome` says so; it closes once signed in, and
-/// the library on the device is merged with the account's (see `LibraryMerge`).
+/// Registration and sign-in on iPhone and iPad, also used for the optional invitation on Mac.
 struct AccountWelcomeView: View {
+    let required: Bool
     @EnvironmentObject private var account: AccountService
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -58,7 +57,7 @@ struct AccountWelcomeView: View {
         }
         .tint(tint)
         .onChange(of: account.isSignedIn) { _, signedIn in
-            if signedIn { dismiss() }
+            if signedIn && !required { dismiss() }
         }
         .onAppear { account.signInError = nil }
         .task { await account.refreshStatus() }
@@ -78,9 +77,15 @@ struct AccountWelcomeView: View {
                 .font(.title.weight(.bold))
                 .foregroundStyle(primary)
                 .accessibilityAddTraits(.isHeader)
-            Text("È gratis e facoltativo: Seaglass funziona anche senza.")
-                .font(.body)
-                .foregroundStyle(secondary)
+            Group {
+                if required {
+                    Text("Per usare Seaglass, accedi o crea un account gratuito.")
+                } else {
+                    Text("È gratis e facoltativo: Seaglass funziona anche senza.")
+                }
+            }
+            .font(.body)
+            .foregroundStyle(secondary)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
@@ -98,7 +103,7 @@ struct AccountWelcomeView: View {
                 advantage("laptopcomputer.and.iphone", "Uguale dappertutto",
                           "La stessa libreria su iPhone, iPad, Mac, Android e Windows.")
             }
-            if account.premiumEnabled, account.trialDays > 0 {
+            if !required, account.premiumEnabled, account.trialDays > 0 {
                 advantage("crown.fill", "Premium gratis per \(account.trialDays) giorni",
                           "Lo provi quando vuoi: nessuna carta, nessun rinnovo.")
             }
@@ -161,11 +166,13 @@ struct AccountWelcomeView: View {
                     .frame(maxWidth: .infinity)
             }
             .styledButton()
-            Button("Più tardi") { dismiss() }
-                .buttonStyle(.plain)
-                .foregroundStyle(secondary)
-                .padding(8)
-                .keyboardShortcut(.cancelAction)
+            if !required {
+                Button("Più tardi") { dismiss() }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(secondary)
+                    .padding(8)
+                    .keyboardShortcut(.cancelAction)
+            }
             if let privacyURL = account.privacyURL {
                 Button("Informativa sulla privacy") { openURL(privacyURL) }
                     .buttonStyle(.plain)

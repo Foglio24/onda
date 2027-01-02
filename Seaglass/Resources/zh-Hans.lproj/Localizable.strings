@@ -896,7 +896,7 @@
 "Ora suona %@" = "正在播放 %@";
 "Ferma" = "停止";
 "Ascolta: %@" = "收听：%@";
-"I brani demo sono creati sul dispositivo: la prova funziona senza account e anche offline, e non entra nella cronologia." = "演示歌曲在设备上生成：无需阿卡乌恩特，离线也能试听，且不会进入播放记录。";
+"I brani demo sono creati sul dispositivo: la prova funziona offline e non entra nella cronologia." = "演示曲目在设备上生成。演示可离线运行，不会记入播放记录。";
 "Quello che stavi ascoltando è in pausa e riprende da dove era quando chiudi." = "你正在听的内容已暂停，关闭后会从原来的位置继续播放。";
 "Con le tue impostazioni di AutoMix questi brani non si mixano: la demo usa quelle predefinite." = "按你的 AutoMix 设置，这两首歌无法混音：演示使用默认设置。";
 "Lo stesso passaggio, normale e mixato. Anche offline." = "同一个过渡，普通与混音对比。离线也能用。";
@@ -1264,7 +1264,7 @@
 /* Listening together. */
 "Ascolta insieme" = "一起听";
 "Apri una stanza" = "创建房间";
-"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass, anche senza account." = "在各自的设备上，同一时刻听同一首歌。创建房间并发送链接：任何装有 Seaglass 的人都能加入，无需阿卡乌恩特。";
+"Lo stesso brano nello stesso momento, ognuno sul suo dispositivo. Apri una stanza e manda il link: può entrare chiunque abbia Seaglass." = "在各自的设备上同时听同一首歌。创建房间并发送链接，使用 Seaglass 的人都可以加入。";
 "Il tuo nome" = "你的名字";
 "È quello che vedono gli altri nella stanza." = "房间里的其他人会看到它。";
 "Codice o link di una stanza" = "房间代码或链接";
@@ -1381,3 +1381,12 @@
 "Nessuna impostazione trovata" = "未找到设置";
 "Apri una stanza all'avvio" = "启动时创建房间";
 "Ogni volta che apri Seaglass si apre una stanza. Puoi condividere il link dal player. Le transizioni scelte da chi ospita si sentono sul suo dispositivo." = "打开 Seaglass 时会创建房间。你可以从播放器分享链接。主持人选择的过渡效果会在主持人的设备上播放。";
+
+/* Required account and settings groups */
+"Per usare Seaglass, accedi o crea un account gratuito." = "若要使用 Seaglass，请登录或创建免费的阿卡乌恩特。";
+"Ascolto" = "聆听";
+"Preferenze dell’app" = "应用偏好";
+"Servizi collegati" = "已连接的服务";
+"Gestione dell’app" = "应用管理";
+"Dettagli" = "详情";
+"Accedi a Seaglass sul tuo iPhone." = "请在 iPhone 上登录 Seaglass。";

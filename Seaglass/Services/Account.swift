@@ -63,6 +63,13 @@ final class AccountService: ObservableObject {
 
     @Published private(set) var details: Details?
     @Published private(set) var isSignedIn: Bool
+    var needsSignIn: Bool {
+        guard !ProcessInfo.processInfo.isMacCatalystApp else { return false }
+        #if targetEnvironment(simulator)
+        if LaunchScene.isActive { return false }
+        #endif
+        return !isSignedIn
+    }
     @Published private(set) var isSigningIn = false
     @Published private(set) var syncState: SyncState = .idle
     @Published private(set) var lastSync: Date?
@@ -212,6 +219,7 @@ final class AccountService: ObservableObject {
             let data = try await send("v1/auth/exchange", method: "POST", body: body, token: nil)
             let exchange = try JSONDecoder().decode(Exchange.self, from: data)
             Keychain.set(exchange.token, for: Keys.token)
+            guard Keychain.get(Keys.token) == exchange.token else { throw AccountError.signInFailed }
             if state.accountID != exchange.accountId {
                 // Another account than the last one: its library is merged as on a first sync.
                 state = StoredState(accountID: exchange.accountId)
@@ -253,10 +261,11 @@ final class AccountService: ObservableObject {
 
     /// Signs this device out. The library stays on it, no longer synced.
     func signOut() async {
+        let token = token
+        endSession()
         if let token {
             _ = try? await send("v1/session", method: "DELETE", token: token)
         }
-        endSession()
     }
 
     /// Whether to invite whoever has no account now, with `AccountWelcomeView`.
@@ -272,7 +281,8 @@ final class AccountService: ObservableObject {
     }
 
     private func endSession() {
-        // Whoever signs out isn't invited back at once.
+        guard isSignedIn else { return }
+        // On Mac, the optional invitation waits after a sign-out.
         welcomeWasShown()
         Keychain.set(nil, for: Keys.token)
         isSignedIn = false
@@ -283,6 +293,10 @@ final class AccountService: ObservableObject {
         state.refreshedAt = nil
         state.save()
         enforcePremium()
+        if needsSignIn {
+            ListenTogether.shared.leave()
+            PlayerController.shared.pauseHere()
+        }
     }
 
     // MARK: The account
@@ -304,7 +318,7 @@ final class AccountService: ObservableObject {
             details = fresh
             enforcePremium()
         } catch AccountError.signedOut {
-            endSession()
+            if token == self.token { endSession() }
         } catch {
             // Offline or the service is down: the last details stay on screen.
         }
@@ -345,7 +359,7 @@ final class AccountService: ObservableObject {
             _ = try await send("v1/premium/trial", method: "POST", token: token)
             await refresh(force: true)
         } catch AccountError.signedOut {
-            endSession()
+            if token == self.token { endSession() }
         } catch AccountError.conflict {
             await refresh(force: true)
         } catch {
@@ -377,7 +391,10 @@ final class AccountService: ObservableObject {
         guard isAvailable else { return }
         enforcePremium()
         await refreshStatus()
-        guard isSignedIn else { return AppRouter.shared.offerAccountWelcome() }
+        guard isSignedIn else {
+            if ProcessInfo.processInfo.isMacCatalystApp { AppRouter.shared.offerAccountWelcome() }
+            return
+        }
         await refresh()
         await sync()
     }
@@ -470,7 +487,7 @@ final class AccountService: ObservableObject {
             state.save()
             syncState = .idle
         } catch AccountError.signedOut {
-            endSession()
+            if token == self.token { endSession() }
         } catch {
             syncState = .failed((error as? AccountError)?.message ?? AccountError.unreachable.message)
         }
@@ -610,7 +627,7 @@ final class AccountService: ObservableObject {
         guard let http = response as? HTTPURLResponse else { throw ServiceRefusal(status: 0) }
         if (200..<300).contains(http.statusCode) { return data }
         // The session ended on the page (or the account was deleted): signed out here too, as refresh does.
-        if http.statusCode == 401 { endSession() }
+        if http.statusCode == 401, let token, token == self.token { endSession() }
         let code = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String
         throw ServiceRefusal(status: http.statusCode, code: code)
     }
