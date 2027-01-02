@@ -64,6 +64,10 @@ Other folders:
 - **Versions.** iOS uses `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, with
   `CHANGELOG.md`. Android uses `versionCode` and `versionName` in `android/app/build.gradle.kts`,
   with `android/CHANGELOG.md`. `versionCode` must always increase.
+- **TestFlight notes.** When a version is reserved exclusively for TestFlight, start its changelog
+  section with the `TESTFLIGHT_NOTICE` from `Tools/release_notes.py`. Use the version's regular
+  changelog section when it ships on both channels. The TestFlight workflow labels each uploaded
+  build separately by its exact build number.
 - **Releases.** iOS releases (`vX.Y.Z`) are the repository's "Latest" release, which the iPhone
   app's updater, the AltStore source and the README's IPA link read. Android releases are normal
   releases but never "Latest".

@@ -27,6 +27,7 @@ on:
       - "project.yml"
       - "Tools/check_downloads.sh"
       - "Tools/TestFlight/**"
+      - "Tools/release_notes.py"
       - "Tools/check_privacy.py"
       - "Entitlements/**"
       - "**/PrivacyInfo.xcprivacy"
@@ -146,6 +147,13 @@ jobs:
       - name: Unpack the archive
         run: tar -xzf Seaglass.xcarchive.tgz
 
+      - name: Prepare the TestFlight release notes
+        run: |
+          plist=Seaglass.xcarchive/Products/Applications/Seaglass.app/Info.plist
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
+          build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
+          python3 Tools/release_notes.py CHANGELOG.md "$version" --testflight --build "$build" > testflight-notes.md
+
       - name: Sign and upload
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -153,3 +161,6 @@ jobs:
           APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
           APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
         run: bash Tools/TestFlight/upload.sh Seaglass.xcarchive
+
+      - name: Publish the TestFlight notes in the GitHub run summary
+        run: cat testflight-notes.md >> "$GITHUB_STEP_SUMMARY"

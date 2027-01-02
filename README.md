@@ -147,6 +147,10 @@ Open Seaglass in the source to install it or check for updates. AltStore signs t
 
 The app can check GitHub for new releases and notify you or download the IPA to the Files app. Installing an update remains a manual step using your sideloading tool. See the [changelog](CHANGELOG.md) for the complete release history.
 
+### TestFlight
+
+**TestFlight builds must be installed through Apple's TestFlight app.** Do not sideload those builds from GitHub or install them through AltStore. For the standard release, use the download links above. The [changelog](CHANGELOG.md#testflight-only-builds) marks versions reserved for TestFlight. The [TestFlight workflow](https://github.com/Foglio24/onda/actions/workflows/testflight.yml) shows the notes and build number for each new upload.
+
 ## Mac
 
 **Seaglass for Mac** is laid out as Apple Music on the Mac: the sidebar with the library and your playlists, the player bar along the bottom, and the player with its controls in glass. It has the Liquid Glass design and every feature (AutoMix (beta), the tempo fader, the AI karaoke, the equaliser, lyrics and translation, downloads, podcasts, Last.fm), in a window of its own. It needs a Mac with **Apple silicon** (M1 or later) running **macOS 26 Tahoe** or later.

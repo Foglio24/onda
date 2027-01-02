@@ -1,5 +1,9 @@
 # Changelog
 
+## TestFlight-only builds
+
+Versions marked **TestFlight only** are listed here for reference. Install those builds through Apple's TestFlight app. For the standard iPhone and iPad download, see [GitHub Releases](https://github.com/Foglio24/onda/releases/latest). GitHub Actions lists new TestFlight uploads by their exact build number in the [workflow summaries](https://github.com/Foglio24/onda/actions/workflows/testflight.yml).
+
 ## 1.56.1 (2027-01-02)
 
 ### Changed
@@ -13,6 +17,8 @@
 
 ## 1.55.9 (2026-12-31)
 
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
+
 TestFlight’s version with the Material You appearance in 1.53.14.
 
 ## 1.53.14 (2026-12-31)
@@ -23,6 +29,8 @@ TestFlight’s version with the Material You appearance in 1.53.14.
 
 ## 1.55.8 (2026-12-31)
 
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
+
 TestFlight's version (see 1.54.0) with the appearance in 1.53.13.
 
 ## 1.53.13 (2026-12-31)
@@ -32,6 +40,8 @@ TestFlight's version (see 1.54.0) with the appearance in 1.53.13.
 - **Saved playlists** open Home in every appearance. Up to six appear as compact tiles with covers in two columns, with the most recently opened playlists first. The first cards in CarPlay Home also show saved playlists.
 
 ## 1.55.7 (2026-12-31)
+
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
 
 TestFlight's version (see 1.54.0) with the fixes in 1.53.12.
 
@@ -44,6 +54,8 @@ TestFlight's version (see 1.54.0) with the fixes in 1.53.12.
 - **Room hosts** keep their AutoMix or crossfade settings while others are connected. The host hears the transition on their device. Guests follow the track and position chosen by the host.
 
 ## 1.55.6 (2026-12-30)
+
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
 
 TestFlight's version (see 1.54.0) with everything new in 1.53.11, but for the downloads.
 
@@ -62,6 +74,8 @@ TestFlight's version (see 1.54.0) with everything new in 1.53.11, but for the do
 
 ## 1.55.5 (2026-12-30)
 
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
+
 TestFlight's version (see 1.54.0) with everything new in 1.53.10.
 
 ## 1.53.10 (2026-12-30)
@@ -76,6 +90,8 @@ TestFlight's version (see 1.54.0) with everything new in 1.53.10.
 - Playlists imported from Spotify stay in sync on Android (0.19.0) and Windows (1.20.0) too, and follow your account there as well.
 
 ## 1.55.4 (2026-12-28)
+
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
 
 TestFlight's version (see 1.54.0) with everything new in 1.53.9.
 
@@ -94,9 +110,13 @@ TestFlight's version (see 1.54.0) with everything new in 1.53.9.
 
 ## 1.55.3 (2026-12-27)
 
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
+
 TestFlight's version (see 1.54.0) with everything new in 1.53.8.
 
 ## 1.53.8 (2026-12-27)
+
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
 
 On TestFlight only: CarPlay works in the versions signed with Seaglass's own Apple account, not in those installed with AltStore or another Apple ID, for which nothing changes from 1.53.7.
 
@@ -105,13 +125,19 @@ On TestFlight only: CarPlay works in the versions signed with Seaglass's own App
 
 ## 1.55.2 (2026-12-26)
 
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
+
 TestFlight's version (see 1.54.0) with everything new in 1.53.7.
 
 ## 1.55.1 (2026-12-26)
 
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
+
 TestFlight's version (see 1.54.0) with everything new in 1.53.6.
 
 ## 1.55.0 (2026-12-26)
+
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
 
 TestFlight's version (see 1.54.0) with everything new in 1.53.5.
 
@@ -119,6 +145,8 @@ TestFlight's version (see 1.54.0) with everything new in 1.53.5.
   as on a light one.
 
 ## 1.54.0 (2026-12-24)
+
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
 
 ### Added
 - **"Avvio rapido", a widget that starts the music with one tap**: Preferiti (in random order), Ultima playlist (the one you opened last) and Radio (from one of the last songs you listened to). It works with Seaglass closed, on the iPhone's and iPad's Home Screen. On an iPhone, iOS 26 shows it in the car too, among CarPlay's widgets, in cars with a touchscreen: add it in the iPhone's Impostazioni › Generali › CarPlay › your car.

@@ -1,16 +1,22 @@
 """Writes a release's notes from CHANGELOG.md, for the GitHub release the app's updater shows.
 
 Usage: release_notes.py <CHANGELOG.md> <version> [previous released version]
+       release_notes.py <CHANGELOG.md> <version> --testflight --build <build number>
 
 The notes are the version's section; when versions between it and the previous release were never
 released, their sections follow it, each under its own heading, so the update sheet lists
 everything new since the version people have. Then the install line.
 """
 
+import argparse
 import re
 import sys
 
 HEADER = re.compile(r"^## (\d+(?:\.\d+)*)\b.*$", re.MULTILINE)
+TESTFLIGHT_NOTICE = (
+    "**TestFlight only.** Install this build exclusively through Apple's TestFlight app. "
+    "Do not sideload it from GitHub or install it through AltStore."
+)
 
 
 def sections(changelog):
@@ -29,6 +35,8 @@ def notes(changelog, version, previous):
     if version not in versions:
         raise SystemExit(f"no section for {version} in the changelog")
     start = versions.index(version)
+    if found[start][2].startswith(TESTFLIGHT_NOTICE):
+        raise SystemExit(f"{version} is reserved for TestFlight")
     end = versions.index(previous) if previous in versions and versions.index(previous) > start else start + 1
     chosen = found[start:end]
     if len(chosen) == 1:
@@ -43,10 +51,27 @@ def notes(changelog, version, previous):
     )
 
 
+def testflight_notes(changelog, version, build):
+    for candidate, _, body in sections(changelog):
+        if candidate == version:
+            details = body.removeprefix(TESTFLIGHT_NOTICE).lstrip()
+            return f"## Seaglass {version} · TestFlight build {build}\n\n{TESTFLIGHT_NOTICE}\n\n{details}\n"
+    raise SystemExit(f"no section for {version} in the changelog")
+
+
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
-        raise SystemExit(__doc__)
-    with open(sys.argv[1], encoding="utf-8") as file:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("changelog")
+    parser.add_argument("version")
+    parser.add_argument("previous", nargs="?", default="")
+    parser.add_argument("--testflight", action="store_true")
+    parser.add_argument("--build")
+    args = parser.parse_args()
+    if args.testflight and not args.build:
+        parser.error("--testflight needs --build")
+    with open(args.changelog, encoding="utf-8") as file:
         changelog = file.read()
-    previous = sys.argv[3] if len(sys.argv) > 3 else ""
-    sys.stdout.write(notes(changelog, sys.argv[2], previous))
+    if args.testflight:
+        sys.stdout.write(testflight_notes(changelog, args.version, args.build))
+    else:
+        sys.stdout.write(notes(changelog, args.version, args.previous))
