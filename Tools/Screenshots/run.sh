@@ -2,7 +2,7 @@
 # Opens Seaglass on an iPhone simulator at each main screen (see Seaglass/App/LaunchScene.swift) and saves
 # a screenshot of each, so the UI can be checked without a device. In English (the README shows
 # them), with two in Italian. With "ipad", a 13-inch iPad Pro instead (its player also as in landscape).
-# Usage: bash Tools/Screenshots/run.sh <Seaglass.app built for the simulator> <output folder> [iphone|ipad|classic|onda|browse|site]
+# Usage: bash Tools/Screenshots/run.sh <Seaglass.app built for the simulator> <output folder> [iphone|ipad|classic|onda|browse|site|settings]
 set -uo pipefail
 app="$1"
 out="$2"
@@ -50,8 +50,10 @@ fi
 shot() {
   local name="$1" language="$2" wait="$3" scene="$4"
   shift 4
+  local scene_args=()
+  if [ -n "$scene" ]; then scene_args=(-SeaglassScene "$scene"); fi
   xcrun simctl launch --terminate-running-process "$device" com.onda.player \
-    -AppleLanguages "($language)" -SeaglassFixturePort "$screenshot_audio_port" -SeaglassScene "$scene" "$@" >/dev/null
+    -AppleLanguages "($language)" -SeaglassFixturePort "$screenshot_audio_port" ${scene_args[@]+"${scene_args[@]}"} "$@" >/dev/null
   sleep "$wait"
   xcrun simctl io "$device" screenshot "$out/$name.png" >/dev/null || return
   # On a slow machine the simulator may show the app many seconds after it has started (measured in December 2026: up to
@@ -84,6 +86,17 @@ seen = [data[start + y * row + x * (bits // 8) + channel]
 sys.exit(0 if max(seen) - min(seen) <= 24 else 1)
 PY
 }
+
+# A normal launch exercises the account requirement. The settings scene lets CI inspect the
+# navigation after sign-in without creating an account on the production service.
+if [ "$kind" = "settings" ]; then
+  for style in seaglass classic onda; do
+    shot "sign-in-$style" it 8 "" -theme.style "$style" -theme.mode dark
+    shot "settings-$style" it 8 settings -theme.style "$style" -theme.mode dark
+  done
+  xcrun simctl shutdown "$device" || true
+  exit 0
+fi
 
 # Focused smoke captures for the Seaglass browsing screens on each device size.
 if [[ "$kind" == "browse" || "$kind" == "browse-ipad" ]]; then
