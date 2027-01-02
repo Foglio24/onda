@@ -631,7 +631,6 @@
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "インタラクティブなカバーはデバイスに合わせて傾きます。ダブルタップで曲に「いいね」できます。";
 "La traduzione avviene sul dispositivo, anche offline." = "翻訳はデバイス上で行われ、オフラインでも使えます。";
 "Nessun dato" = "データなし";
-"Non connesso" = "未接続";
 "Qualità" = "音質";
 "Quando la coda finisce, continua con brani simili." = "キューが終わると、似た曲の再生を続けます。";
 "Rapporti" = "レポート";
@@ -641,7 +640,6 @@
 "Sistema" = "システム";
 "Spazio" = "ストレージ";
 "Tiene fuori da radio e consigli i video di oltre 15 minuti." = "15分を超える動画をステーションとおすすめから除外します。";
-"Tradotti" = "翻訳済み";
 "Ultimo errore Opus" = "前回の Opus エラー";
 "Volume uniforme porta tutti i brani allo stesso livello." = "音量の均一化で、すべての曲を同じレベルにそろえます。";
 "Wi-Fi" = "Wi-Fi";

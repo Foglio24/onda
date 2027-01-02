@@ -710,7 +710,6 @@
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "The interactive cover tilts with your device; double-tap it to like a song.";
 "La traduzione avviene sul dispositivo, anche offline." = "Translation happens on your device, even offline.";
 "Nessun dato" = "No data";
-"Non connesso" = "Not connected";
 "Qualità" = "Quality";
 "Quando la coda finisce, continua con brani simili." = "When the queue ends, keeps playing similar songs.";
 "Rapporti" = "Reports";
@@ -720,7 +719,6 @@
 "Sistema" = "System";
 "Spazio" = "Storage";
 "Tiene fuori da radio e consigli i video di oltre 15 minuti." = "Keeps videos over 15 minutes out of radio and recommendations.";
-"Tradotti" = "Translated";
 "Ultimo errore Opus" = "Last Opus error";
 "Volume uniforme porta tutti i brani allo stesso livello." = "Normalize volume brings all songs to the same level.";
 "Wi-Fi" = "Wi-Fi";

@@ -119,3 +119,5 @@
 "Material You usa i colori del dispositivo, con superfici tonali e modalità chiara o scura." = "Material You использует цвета устройства, поверхности разных тонов и светлый или тёмный режим.";
 "Material You segue i colori dello sfondo del dispositivo quando disponibili." = "Material You использует цвета обоев устройства, если они доступны.";
 "Automatica segue l'aspetto chiaro o scuro del dispositivo." = "Автоматический режим следует светлой или тёмной теме устройства.";
+
+"Non connesso" = "Не подключено";

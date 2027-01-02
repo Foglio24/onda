@@ -631,7 +631,6 @@
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "La pochette interactive s’incline avec l’appareil ; touchez-la deux fois pour aimer un morceau.";
 "La traduzione avviene sul dispositivo, anche offline." = "La traduction se fait sur l’appareil, même hors ligne.";
 "Nessun dato" = "Aucune donnée";
-"Non connesso" = "Non connecté";
 "Qualità" = "Qualité";
 "Quando la coda finisce, continua con brani simili." = "Quand la file d’attente se termine, continue avec des morceaux similaires.";
 "Rapporti" = "Rapports";
@@ -641,7 +640,6 @@
 "Sistema" = "Système";
 "Spazio" = "Stockage";
 "Tiene fuori da radio e consigli i video di oltre 15 minuti." = "Exclut de la radio et des recommandations les vidéos de plus de 15 minutes.";
-"Tradotti" = "Traduites";
 "Ultimo errore Opus" = "Dernière erreur Opus";
 "Volume uniforme porta tutti i brani allo stesso livello." = "Volume uniforme met tous les morceaux au même niveau.";
 "Wi-Fi" = "Wi-Fi";

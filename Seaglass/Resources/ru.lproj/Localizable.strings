@@ -631,7 +631,6 @@
 "La copertina interattiva si inclina con il dispositivo; con un doppio tocco metti Mi piace." = "Интерактивная обложка наклоняется вместе с устройством; дважды коснитесь её, чтобы отметить песню.";
 "La traduzione avviene sul dispositivo, anche offline." = "Перевод выполняется на устройстве, даже без интернета.";
 "Nessun dato" = "Нет данных";
-"Non connesso" = "Не подключено";
 "Qualità" = "Качество";
 "Quando la coda finisce, continua con brani simili." = "Когда очередь заканчивается, продолжает похожими песнями.";
 "Rapporti" = "Отчёты";
@@ -641,7 +640,6 @@
 "Sistema" = "Система";
 "Spazio" = "Хранилище";
 "Tiene fuori da radio e consigli i video di oltre 15 minuti." = "Исключает видео длиннее 15 минут из радио и рекомендаций.";
-"Tradotti" = "С переводом";
 "Ultimo errore Opus" = "Последняя ошибка Opus";
 "Volume uniforme porta tutti i brani allo stesso livello." = "Выравнивание громкости приводит все песни к одному уровню.";
 "Wi-Fi" = "Wi-Fi";

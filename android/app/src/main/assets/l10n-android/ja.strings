@@ -119,3 +119,5 @@
 "Material You usa i colori del dispositivo, con superfici tonali e modalità chiara o scura." = "Material You は、端末の色を使った配色と、ライトまたはダークモードに対応しています。";
 "Material You segue i colori dello sfondo del dispositivo quando disponibili." = "Material You は、利用可能な場合に端末の壁紙の色を反映します。";
 "Automatica segue l'aspetto chiaro o scuro del dispositivo." = "自動は端末のライトまたはダークの外観に従います。";
+
+"Non connesso" = "未接続";
