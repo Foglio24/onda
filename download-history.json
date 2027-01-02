@@ -315,9 +315,37 @@
     "android": 151,
     "windows": 85
    }
+  },
+  {
+   "day": "2027-01-02",
+   "total": 1955,
+   "platforms": {
+    "iphone": 1374,
+    "mac": 162,
+    "android": 164,
+    "windows": 85
+   }
   }
  ],
  "releases": [
+  {
+   "platform": "mac",
+   "version": "1.56.0",
+   "day": "2027-01-01",
+   "downloads": 1
+  },
+  {
+   "platform": "iphone",
+   "version": "1.56.0",
+   "day": "2027-01-01",
+   "downloads": 8
+  },
+  {
+   "platform": "android",
+   "version": "0.22.2",
+   "day": "2027-01-01",
+   "downloads": 4
+  },
   {
    "platform": "mac",
    "version": "1.53.14",
@@ -328,7 +356,7 @@
    "platform": "iphone",
    "version": "1.53.14",
    "day": "2026-12-31",
-   "downloads": 42
+   "downloads": 121
   },
   {
    "platform": "mac",
@@ -340,7 +368,7 @@
    "platform": "iphone",
    "version": "1.53.13",
    "day": "2026-12-31",
-   "downloads": 9
+   "downloads": 10
   },
   {
    "platform": "windows",
@@ -352,7 +380,7 @@
    "platform": "android",
    "version": "0.22.1",
    "day": "2026-12-31",
-   "downloads": 11
+   "downloads": 20
   },
   {
    "platform": "android",
@@ -376,7 +404,7 @@
    "platform": "iphone",
    "version": "1.53.11",
    "day": "2026-12-31",
-   "downloads": 63
+   "downloads": 64
   },
   {
    "platform": "android",
@@ -406,7 +434,7 @@
    "platform": "iphone",
    "version": "1.53.9",
    "day": "2026-12-28",
-   "downloads": 41
+   "downloads": 42
   },
   {
    "platform": "android",
@@ -424,7 +452,7 @@
    "platform": "iphone",
    "version": "1.53.7",
    "day": "2026-12-26",
-   "downloads": 49
+   "downloads": 50
   },
   {
    "platform": "mac",
@@ -436,7 +464,7 @@
    "platform": "iphone",
    "version": "1.53.6",
    "day": "2026-12-26",
-   "downloads": 28
+   "downloads": 29
   },
   {
    "platform": "mac",
@@ -448,7 +476,7 @@
    "platform": "iphone",
    "version": "1.53.5",
    "day": "2026-12-26",
-   "downloads": 32
+   "downloads": 33
   },
   {
    "platform": "windows",
@@ -479,24 +507,6 @@
    "version": "0.18.2",
    "day": "2026-12-26",
    "downloads": 3
-  },
-  {
-   "platform": "android",
-   "version": "0.18.1",
-   "day": "2026-12-26",
-   "downloads": 9
-  },
-  {
-   "platform": "android",
-   "version": "0.18.0",
-   "day": "2026-12-26",
-   "downloads": 4
-  },
-  {
-   "platform": "android",
-   "version": "0.17.0",
-   "day": "2026-12-26",
-   "downloads": 8
   }
  ]
 }
