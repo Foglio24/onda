@@ -55,9 +55,9 @@ answers() {
   exit 1
 }
 
-# The first opening, signed out: the account's welcome screen comes by itself; then no more.
+# A normal launch while signed out shows the required account screen. Home uses a screenshot scene.
 shot 01-welcome 20
-shot 01-home 20
+shot 01-home 20 --es scene home
 shot 02-search 15 --es scene search --es query "'Daft Punk'"
 shot 03-artist 15 --es scene artist --es query "'Daft Punk'"
 shot 04-album 15 --es scene album --es query "'Random Access Memories'"
@@ -83,7 +83,7 @@ shot 08f2-spotify-choice 8 --es scene spotify --es query choice
 shot 08g-spotify-reading 20 --es scene spotify --es query 37i9dQZF1DXcBWIGoYBM5M
 sleep 40
 adb exec-out screencap -p > "$out/08h-spotify-imported.png"
-shot 09-home-after-listening 20
+shot 09-home-after-listening 20 --es scene home
 
 # The lyrics translated on the phone (an English song into Italian): ML Kit finds its parts and
 # downloads the Italian model.
