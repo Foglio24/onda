@@ -1,7 +1,6 @@
-# Seaglass for TestFlight, whose public link goes through Apple's review: the iPhone and iPad app of
-# build.yml compiled as TestFlight's version (Seaglass/Services/Distribution.swift: no downloads, no
-# Premium to buy, no updates from GitHub), signed by Apple with an App Store Connect key. Started by
-# hand, on main. The IPA for AltStore and the Mac app stay build.yml's, with everything.
+# TestFlight's edition for Apple review has no downloads or purchases. The complete edition can
+# be uploaded with Apple's internal-testing-only export, which cannot go to external testing or
+# the App Store. Both use TestFlight for updates. Uploads are started by hand on main.
 #
 # Two jobs, so what builds the app (Xcode's packages, Homebrew, other people's actions) never sees the
 # key: "archive" makes and checks an unsigned archive, "upload" only signs and sends it. A push that
@@ -17,6 +16,10 @@ on:
         description: "Sign it and send it to TestFlight (off: only build and check it)"
         type: boolean
         default: true
+      internal_only:
+        description: "Use the complete edition for TestFlight internal testers only"
+        type: boolean
+        default: false
   push:
     branches: ["claude/**", "feature/**"]
     paths:
@@ -35,8 +38,11 @@ on:
 permissions:
   contents: read
 
+env:
+  TESTFLIGHT_EDITION: ${{ inputs.internal_only && 'testflight_internal' || 'testflight' }}
+
 concurrency:
-  group: testflight-${{ github.ref }}
+  group: testflight-${{ github.ref }}-${{ inputs.internal_only && 'internal' || 'review' }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
@@ -81,6 +87,12 @@ jobs:
           xcodebuild -version
           echo "path=$(xcode-select -p)" >> "$GITHUB_OUTPUT"
 
+      - name: Check that Xcode supports internal-only exports
+        if: ${{ inputs.internal_only }}
+        run: |
+          xcodebuild -help > "$RUNNER_TEMP/testflight-xcode-help.txt" 2>&1 || true
+          grep -q 'testFlightInternalTestingOnly' "$RUNNER_TEMP/testflight-xcode-help.txt"
+
       - name: Check what the two versions do
         run: bash Tools/UpdateCheck/run.sh
 
@@ -99,9 +111,11 @@ jobs:
           mkdir -p Support
           xcodegen generate
           python3 Tools/TestFlight/carplay.py Support/Info.plist
-          version="$(sed -nE 's/^ *SEAGLASS_TESTFLIGHT_VERSION: "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' project.yml)"
+          version_key=SEAGLASS_TESTFLIGHT_VERSION
+          if [ "$TESTFLIGHT_EDITION" = testflight_internal ]; then version_key=MARKETING_VERSION; fi
+          version="$(sed -nE "s/^ *$version_key: \"([0-9]+\.[0-9]+\.[0-9]+)\"$/\1/p" project.yml)"
           build="$(sed -nE 's/^ *CURRENT_PROJECT_VERSION: "([0-9]+)"$/\1/p' project.yml)"
-          test -n "$version" || { echo "::error::No SEAGLASS_TESTFLIGHT_VERSION in project.yml"; exit 1; }
+          test -n "$version" || { echo "::error::No $version_key in project.yml"; exit 1; }
           test -n "$build" || { echo "::error::No CURRENT_PROJECT_VERSION in project.yml"; exit 1; }
           xcodebuild archive \
             -project Seaglass.xcodeproj \
@@ -113,7 +127,7 @@ jobs:
             -skipPackagePluginValidation \
             -skipMacroValidation \
             -quiet \
-            SEAGLASS_DISTRIBUTION=testflight \
+            SEAGLASS_DISTRIBUTION="$TESTFLIGHT_EDITION" \
             MARKETING_VERSION="$version" \
             CURRENT_PROJECT_VERSION="$build.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" \
             CODE_SIGNING_ALLOWED=NO \
@@ -121,7 +135,7 @@ jobs:
             CODE_SIGN_IDENTITY=""
 
       - name: Check the archive
-        run: bash Tools/TestFlight/prepare.sh Seaglass.xcarchive
+        run: bash Tools/TestFlight/prepare.sh Seaglass.xcarchive "$TESTFLIGHT_EDITION"
 
       # As a tar: artifacts lose the executables' permissions.
       - name: Pack the archive
@@ -155,7 +169,9 @@ jobs:
           plist=Seaglass.xcarchive/Products/Applications/Seaglass.app/Info.plist
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
           build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
-          python3 Tools/release_notes.py CHANGELOG.md "$version" --testflight --build "$build" > testflight-notes.md
+          audience=()
+          if [ "$TESTFLIGHT_EDITION" = testflight_internal ]; then audience+=(--internal-only); fi
+          python3 Tools/release_notes.py CHANGELOG.md "$version" --testflight --build "$build" "${audience[@]}" > testflight-notes.md
 
       - name: Sign and upload
         env:
@@ -163,7 +179,7 @@ jobs:
           APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
           APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
-        run: bash Tools/TestFlight/upload.sh Seaglass.xcarchive
+        run: bash Tools/TestFlight/upload.sh Seaglass.xcarchive "$TESTFLIGHT_EDITION"
 
       - name: Publish the TestFlight notes in the GitHub run summary
         run: cat testflight-notes.md >> "$GITHUB_STEP_SUMMARY"

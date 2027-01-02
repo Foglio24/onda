@@ -11,8 +11,8 @@ python3 Tools/release_manifest.py v1.38.1 "$work/notes.md" "$work/Seaglass.ipa" 
 if python3 Tools/release_manifest.py main "$work/notes.md" "$work/Seaglass.ipa" > /dev/null 2>&1; then
   echo "FAIL: release_manifest.py accepted a tag that isn't a version"; exit 1
 fi
-# Twice: as GitHub's version and as TestFlight's (project.yml turns SEAGLASS_DISTRIBUTION into TESTFLIGHT).
-for condition in GITHUB TESTFLIGHT; do
+# Check the compilation condition each distribution gets from project.yml.
+for condition in GITHUB TESTFLIGHT TESTFLIGHT_INTERNAL; do
   swiftc -O -D "$condition" Seaglass/Services/ReleaseNotes.swift Seaglass/Services/Distribution.swift \
     Tools/UpdateCheck/main.swift -o "$work/check-$condition"
   "$work/check-$condition" "$work/manifest.json"

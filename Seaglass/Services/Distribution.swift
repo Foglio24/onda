@@ -1,7 +1,7 @@
 import Foundation
 
 /// Which of the two versions of Seaglass this build is, decided when it's compiled: project.yml's
-/// `SEAGLASS_DISTRIBUTION` becomes the `TESTFLIGHT` condition (and `SeaglassDistribution` in the
+/// `SEAGLASS_DISTRIBUTION` selects the compilation condition (and `SeaglassDistribution` in the
 /// Info.plist, which only the checks of testflight.yml read).
 enum Distribution: Equatable {
     /// GitHub's releases: the IPA for AltStore and the other sideloading tools, and the Mac app.
@@ -9,9 +9,13 @@ enum Distribution: Equatable {
     /// TestFlight, whose public link goes through Apple's review: Apple signs it and TestFlight installs
     /// its updates.
     case testFlight
+    /// The complete app signed for TestFlight internal testing only.
+    case testFlightInternal
 
     #if TESTFLIGHT
     static let current = Distribution.testFlight
+    #elseif TESTFLIGHT_INTERNAL
+    static let current = Distribution.testFlightInternal
     #else
     static let current = Distribution.github
     #endif
@@ -24,9 +28,9 @@ enum Distribution: Equatable {
     /// (App Review Guideline 5.2.3), so the code that does it isn't in TestFlight's version at all
     /// (`DownloadManager`), and this hides what would start it. Songs saved by an earlier version stay
     /// on the device, play, and are removed only by the user.
-    var allowsDownloads: Bool { self == .github }
+    var allowsDownloads: Bool { self != .testFlight }
 
     /// Whether Premium's features ask for a membership. TestFlight's version has them all open, with
     /// nothing to buy and no mention of a membership bought elsewhere.
-    var sellsPremium: Bool { self == .github }
+    var sellsPremium: Bool { self != .testFlight }
 }

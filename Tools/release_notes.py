@@ -1,7 +1,7 @@
 """Writes a release's notes from CHANGELOG.md, for the GitHub release the app's updater shows.
 
 Usage: release_notes.py <CHANGELOG.md> <version> [previous released version]
-       release_notes.py <CHANGELOG.md> <version> --testflight --build <build number>
+       release_notes.py <CHANGELOG.md> <version> --testflight --build <build number> [--internal-only]
 
 The notes are the version's section; when versions between it and the previous release were never
 released, their sections follow it, each under its own heading, so the update sheet lists
@@ -51,11 +51,17 @@ def notes(changelog, version, previous):
     )
 
 
-def testflight_notes(changelog, version, build):
+def testflight_notes(changelog, version, build, internal_only=False):
+    if internal_only:
+        heading = "TestFlight internal build"
+        notice = "**Internal testing only.** This build is distributed to internal testers through TestFlight."
+    else:
+        heading = "TestFlight build"
+        notice = TESTFLIGHT_NOTICE
     for candidate, _, body in sections(changelog):
         if candidate == version:
             details = body.removeprefix(TESTFLIGHT_NOTICE).lstrip()
-            return f"## Seaglass {version} · TestFlight build {build}\n\n{TESTFLIGHT_NOTICE}\n\n{details}\n"
+            return f"## Seaglass {version} · {heading} {build}\n\n{notice}\n\n{details}\n"
     raise SystemExit(f"no section for {version} in the changelog")
 
 
@@ -66,12 +72,13 @@ if __name__ == "__main__":
     parser.add_argument("previous", nargs="?", default="")
     parser.add_argument("--testflight", action="store_true")
     parser.add_argument("--build")
+    parser.add_argument("--internal-only", action="store_true")
     args = parser.parse_args()
     if args.testflight and not args.build:
         parser.error("--testflight needs --build")
     with open(args.changelog, encoding="utf-8") as file:
         changelog = file.read()
     if args.testflight:
-        sys.stdout.write(testflight_notes(changelog, args.version, args.build))
+        sys.stdout.write(testflight_notes(changelog, args.version, args.build, args.internal_only))
     else:
         sys.stdout.write(notes(changelog, args.version, args.previous))

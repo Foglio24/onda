@@ -21,12 +21,14 @@ iPad and Mac app keep the library in sync. It comes in two apps:
   beside the IPA. Its AppKit plug-in (`Mac/Bridge`, target `SeaglassMac`, embedded in the Mac
   build only) puts it in the menu bar and installs updates; the app talks to it through
   `Seaglass/Services/MacBridge.swift`.
-  Apple has a version of its own, for TestFlight's public link (`testflight.yml`), compiled with the
+  The edition for TestFlight's public link (`testflight.yml`) is compiled with the
   Swift condition `TESTFLIGHT`: no downloads (the code isn't in it: `DownloadManager`), nothing to buy
   (every Premium feature open to everyone) and no updates from GitHub. Screens ask
   `Seaglass/Services/Distribution.swift` with an ordinary `if`, so that the texts of both versions are
   compiled, and checked, in the normal build; `#if TESTFLIGHT` is only for code that must not be there.
-  Neither version hides anything from Apple's review: what it can't have is left out.
+  The complete edition also ships to TestFlight internal testers. The workflow verifies the archive
+  and exports it with Apple's `testFlightInternalTestingOnly` option for that audience. The edition
+  for review is built separately and leaves out features unavailable in that edition.
   Mac-only behaviour checks `ProcessInfo.processInfo.isMacCatalystApp` (so its text is compiled,
   and checked, in the iOS build too) or `#if targetEnvironment(macCatalyst)`.
 - **Android**: Kotlin, Jetpack Compose and Media3, in `android/`, for Android 10 or later. It is
@@ -65,8 +67,9 @@ Other folders:
   `CHANGELOG.md`. Android uses `versionCode` and `versionName` in `android/app/build.gradle.kts`,
   with `android/CHANGELOG.md`. `versionCode` must always increase.
 - **Apple release lines.** `MARKETING_VERSION` is for the complete GitHub and AltStore edition
-  (1.53.x). TestFlight uses `SEAGLASS_TESTFLIGHT_VERSION` (1.56.x) with its own Xcode archive
-  configuration. Both use the same increasing `CURRENT_PROJECT_VERSION` counter.
+  (1.53.x) and the internal-only TestFlight export. The edition for Apple's review uses
+  `SEAGLASS_TESTFLIGHT_VERSION` (historically 1.55.x, currently 1.56.1). Both use the same increasing
+  `CURRENT_PROJECT_VERSION` counter.
 - **TestFlight notes.** When a version is reserved exclusively for TestFlight, start its changelog
   section with the `TESTFLIGHT_NOTICE` from `Tools/release_notes.py`. Use the version's regular
   changelog section when it ships on both channels. The TestFlight workflow labels each uploaded
@@ -107,7 +110,8 @@ confirmation, in every session. Once a change is done and its checks are green:
 1. Merge the working branch into `main` by fast-forward only (merge `origin/main` into the branch
    first when the bots have moved it), never with a force push.
 2. Release what changed: iOS and Mac with a `build.yml` run on `main` and `release=true` (it becomes
-   "Latest"), then refresh the AltStore source; Android with `android.yml` and `release=true` (never
+   "Latest"), then refresh the AltStore source. Send the complete iOS release to internal testers
+   with `testflight.yml` and `internal_only=true`. Android with `android.yml` and `release=true` (never
    "Latest"); the account page and the website deploy from `main` by themselves.
 3. Check the result (release assets, "Latest", AltStore version) and tell the owner in Italian.
 

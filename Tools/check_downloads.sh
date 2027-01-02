@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks whether an app holds the code that saves YouTube's songs on the device: GitHub's version does,
-# TestFlight's must not (Seaglass/Services/DownloadManager.swift, compiled without it).
+# Checks whether an app holds the code that saves YouTube's songs on the device. The complete edition
+# includes it. The edition for Apple review compiles without it (Seaglass/Services/DownloadManager.swift).
 #   bash Tools/check_downloads.sh Seaglass.app yes|no
 # It looks for the name of the file a download is written to first, which only that code has. The check
 # of GitHub's version is what says that the one of TestFlight's looks for the right thing.

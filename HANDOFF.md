@@ -33,12 +33,13 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 ## 2. State on 2027-01-01
 
-**Apple release lines (2027-01-02).** The owner wants 1.53.15 as the next complete release on
-GitHub and AltStore Classic, and 1.56.1 exclusively on TestFlight. The modern build uses a shared
-tree. `MARKETING_VERSION` is the complete edition and `SEAGLASS_TESTFLIGHT_VERSION` is passed to
-Xcode only by `testflight.yml`. The already uploaded 1.56.1 beta is build 162.93.1. The complete
-edition is built with build 163 and includes the same free account requirement and reorganized
-settings. GitHub's selected Latest release governs the website and AltStore even when a historical
+**Apple release lines (2027-01-02).** The complete 1.53.x edition goes to GitHub, AltStore Classic
+and TestFlight internal testers. The edition for Apple review was numbered 1.55.x. The owner asked
+to keep the already uploaded 1.56.1 (162.93.1) exclusively on TestFlight. The shared tree uses
+`MARKETING_VERSION` for the complete edition. Dispatch `testflight.yml` with `internal_only=true`
+for the complete edition, with Apple's internal-testing-only export. The default review edition
+uses `SEAGLASS_TESTFLIGHT_VERSION`. The complete 1.53.15 is build 163 and carries the same free
+account requirement and settings. GitHub's selected Latest governs the website and AltStore even when a historical
 release has a higher version number. The release notes explain how to handle the version number
 when the previous higher-numbered public build is installed. The old tree-switching procedure
 below describes the December releases and is no longer needed.
@@ -966,7 +967,8 @@ released as a new `windows-v` minor version.
 - **iPhone/iPad/Mac**: bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml` +
   `CHANGELOG.md`; fast-forward `main`; dispatch `build.yml` on `main` with `release=true` (cancel
   the duplicate run the push started); check `v…` is "Latest" with the IPA and `Seaglass-mac.zip`;
-  dispatch `altstore-source.yml` and check the source shows the new version.
+  dispatch `altstore-source.yml` and check the source shows the new version. Upload to internal
+  TestFlight with `testflight.yml`, `upload=true` and `internal_only=true`.
 - **Android**: bump `versionCode` (must increase) and `versionName` + `android/CHANGELOG.md`;
   dispatch `android.yml` with `release=true`; check `android-v…` is not "Latest".
 

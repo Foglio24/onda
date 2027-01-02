@@ -183,9 +183,11 @@ Treat a change that breaks any of these as **P0** (secrets, updates) or **P1** (
   or build tool, in a keychain deleted right after. The owner's name is in the app's signature (they
   know, and agreed), never in the public log (`Tools/MacSigning/sign.sh`). Don't loosen any of this,
   and don't publish a Mac app that isn't notarized.
-- TestFlight's version saves no media from YouTube (Apple's guideline 5.2.3): the code that downloads
-  isn't compiled in it, and `Tools/check_downloads.sh` checks the finished app. Don't add it back
-  behind a setting, a flag from the server or a hidden gesture, there or in anything Apple reviews.
+- The edition for Apple's review saves no media from YouTube (Apple's guideline 5.2.3): the code
+  that downloads isn't compiled in it. The complete TestFlight edition is exported with
+  `testFlightInternalTestingOnly` and is limited to internal testers. The upload verifies the
+  archive's edition and download code before signing and checks the signed binary again. Keep
+  the download code out of anything that can be sent to Apple for review.
 - Apple granted CarPlay's audio entitlement for what the request said (`Tools/TestFlight/REVIEW.md`): lists, and the
   system's Now Playing page. On the car's screen (`Seaglass/Car`) never show lyrics, video, messages or anything to type,
   and declare the entitlement only in what Apple signs for the owner's account

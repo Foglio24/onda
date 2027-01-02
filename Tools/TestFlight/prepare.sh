@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Gets an unsigned archive of Seaglass ready to be signed for TestFlight, after checking that it's what
 # Apple accepts and what the testers should have:
-#   bash Tools/TestFlight/prepare.sh Seaglass.xcarchive
+#   bash Tools/TestFlight/prepare.sh Seaglass.xcarchive [testflight|testflight_internal]
 set -euo pipefail
 archive="$1"
+edition="${2:-testflight}"
 app="$archive/Products/Applications/Seaglass.app"
 widgets="$app/PlugIns/SeaglassWidgets.appex"
 fail() { echo "::error::$1"; exit 1; }
@@ -12,8 +13,12 @@ value() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist" 2>/dev/null || 
 test -x "$app/Seaglass" || fail "The archive has no app"
 test -x "$widgets/SeaglassWidgets" || fail "The widgets aren't in the app"
 test ! -e "$app/PlugIns/SeaglassMac.bundle" || fail "The Mac's plug-in is in the iPhone app"
-test "$(value "$app" SeaglassDistribution)" = testflight || fail "The app doesn't know it's TestFlight's (SeaglassDistribution)"
-bash Tools/check_downloads.sh "$app" no
+test "$(value "$app" SeaglassDistribution)" = "$edition" || fail "The archive has the wrong SeaglassDistribution"
+case "$edition" in
+  testflight) bash Tools/check_downloads.sh "$app" no ;;
+  testflight_internal) bash Tools/check_downloads.sh "$app" yes ;;
+  *) fail "Unknown TestFlight edition" ;;
+esac
 test "$(value "$app" ITSAppUsesNonExemptEncryption)" = false || fail "ITSAppUsesNonExemptEncryption isn't declared"
 # App Store Connect wants the same version and build in the app and in what it holds.
 for key in CFBundleShortVersionString CFBundleVersion; do

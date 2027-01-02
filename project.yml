@@ -17,11 +17,12 @@ settings:
     MARKETING_VERSION: "1.53.15"
     CURRENT_PROJECT_VERSION: "163"
     SEAGLASS_TESTFLIGHT_VERSION: "1.56.1"
-    # Where the build goes (Seaglass/Services/Distribution.swift): testflight.yml says "testflight", and
-    # the app is compiled with TESTFLIGHT, without the code that downloads songs.
+    # TestFlight for review compiles without downloads. The internal-only TestFlight export
+    # uses the complete edition with TestFlight's updates (Seaglass/Services/Distribution.swift).
     SEAGLASS_DISTRIBUTION: github
     SEAGLASS_CONDITION_github: ""
     SEAGLASS_CONDITION_testflight: TESTFLIGHT
+    SEAGLASS_CONDITION_testflight_internal: TESTFLIGHT_INTERNAL
     # Lists the localizable strings of each Swift file, for Tools/check_localization.py.
     SWIFT_EMIT_LOC_STRINGS: YES
 

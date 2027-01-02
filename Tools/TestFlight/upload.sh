@@ -1,15 +1,26 @@
 #!/usr/bin/env bash
 # Signs an archive prepared by prepare.sh with the App Store Connect key and uploads it to TestFlight:
 # internal testers get it at once, the public link's after Apple's review.
-#   bash Tools/TestFlight/upload.sh Seaglass.xcarchive
+#   bash Tools/TestFlight/upload.sh Seaglass.xcarchive [testflight|testflight_internal]
 # Needs APPLE_TEAM_ID, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID and APPSTORE_PRIVATE_KEY (credentials.py).
 # Apple keeps the distribution certificate and signs for the key: no certificate is stored here.
 set -euo pipefail
 archive="$1"
+edition="${2:-testflight}"
 umask 077
 work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/seaglass-testflight.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 fail() { echo "::error::$1"; exit 1; }
+
+source_app="$archive/Products/Applications/Seaglass.app"
+archive_edition=$(/usr/libexec/PlistBuddy -c 'Print :SeaglassDistribution' "$source_app/Info.plist")
+[ "$archive_edition" = "$edition" ] || fail "The archive does not match the requested TestFlight edition"
+case "$edition" in
+  testflight) internal_only=false; downloads=no ;;
+  testflight_internal) internal_only=true; downloads=yes ;;
+  *) fail "Unknown TestFlight edition" ;;
+esac
+bash Tools/check_downloads.sh "$source_app" "$downloads"
 
 # Pasted by hand, sometimes with a space or a line break after them.
 for name in APPLE_TEAM_ID APPSTORE_KEY_ID APPSTORE_ISSUER_ID; do
@@ -29,7 +40,7 @@ anonymous() {
          -e 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/***/g'
 }
 
-# method and team are the same both times: first the signed app comes here to be
+# The method, team and testing audience are the same both times: first the signed app comes here to be
 # checked, then the same archive goes to App Store Connect.
 export_archive() {
   local destination="$1" log="$work/$1.log"
@@ -42,6 +53,7 @@ export_archive() {
 	<key>destination</key><string>$destination</string>
 	<key>teamID</key><string>$APPLE_TEAM_ID</string>
 	<key>signingStyle</key><string>automatic</string>
+	<key>testFlightInternalTestingOnly</key><$internal_only/>
 	<key>manageAppVersionAndBuildNumber</key><false/>
 	<key>uploadSymbols</key><true/>
 </dict>
@@ -61,6 +73,7 @@ mkdir "$work/signed"
 unzip -q "$work"/export/*.ipa -d "$work/signed"
 app="$work/signed/Payload/Seaglass.app"
 codesign --verify --deep --strict "$app"
+bash Tools/check_downloads.sh "$app" "$downloads"
 for bundle in "$app" "$app/PlugIns/SeaglassWidgets.appex"; do
   name="$(basename "$bundle")"
   signed="$(codesign --display --entitlements - --xml "$bundle" 2>/dev/null)"
@@ -78,4 +91,8 @@ python3 Tools/TestFlight/carplay.py --check "$app/Info.plist"
 echo "Signed by Apple, with its App Group, CarPlay and Siri."
 
 export_archive upload "App Store Connect refused the upload: see above"
-echo "Uploaded. Apple takes a few minutes to process it, then it's in TestFlight."
+if [ "$internal_only" = true ]; then
+  echo "Uploaded for TestFlight internal testing only."
+else
+  echo "Uploaded. Apple takes a few minutes to process it, then it's in TestFlight."
+fi
