@@ -635,6 +635,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: ${{ steps.notes.outputs.name }}
           body_path: release-notes.md
+          make_latest: true
           files: |
             Seaglass.ipa
             Seaglass-mac.zip

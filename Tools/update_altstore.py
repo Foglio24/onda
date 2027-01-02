@@ -80,12 +80,13 @@ def main():
         raise ValueError("Unexpected source bundle identifier")
     latest = gh(f"repos/{REPO}/releases/latest")
     entry, privacy = validate_ipa(latest)
-    # Only the versions still released: those before 1.30.0, the first with Seaglass Premium, were
-    # deleted (they unlocked Premium's features for free), and their downloads with them.
-    existing = {v["version"]: v for v in app["versions"] if version_key(v["version"]) >= FIRST_KEPT}
+    # Keep the history of the public release line. The selected GitHub release takes precedence
+    # when a higher version number has been withdrawn from that line.
+    last_kept = version_key(entry["version"])
+    existing = {v["version"]: v for v in app["versions"] if FIRST_KEPT <= version_key(v["version"]) <= last_kept}
     existing[entry["version"]] = entry
     source["news"] = [item for item in source["news"] if not item["identifier"].startswith("release-")
-                      or version_key(item["identifier"].removeprefix("release-")) >= FIRST_KEPT]
+                      or FIRST_KEPT <= version_key(item["identifier"].removeprefix("release-")) <= last_kept]
     # AltStore uses the first compatible entry; do not trust publication dates for ordering.
     app["versions"] = sorted(existing.values(), key=lambda v: version_key(v["version"]), reverse=True)
     if app["versions"][0]["version"] != entry["version"]:

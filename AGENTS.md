@@ -64,6 +64,9 @@ Other folders:
 - **Versions.** iOS uses `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, with
   `CHANGELOG.md`. Android uses `versionCode` and `versionName` in `android/app/build.gradle.kts`,
   with `android/CHANGELOG.md`. `versionCode` must always increase.
+- **Apple release lines.** `MARKETING_VERSION` is for the complete GitHub and AltStore edition
+  (1.53.x). TestFlight uses `SEAGLASS_TESTFLIGHT_VERSION` (1.56.x) with its own Xcode archive
+  configuration. Both use the same increasing `CURRENT_PROJECT_VERSION` counter.
 - **TestFlight notes.** When a version is reserved exclusively for TestFlight, start its changelog
   section with the `TESTFLIGHT_NOTICE` from `Tools/release_notes.py`. Use the version's regular
   changelog section when it ships on both channels. The TestFlight workflow labels each uploaded

@@ -85,6 +85,7 @@ section("Release selection");
     tag_name, assets: files.map((name) => ({ name, state: "uploaded", size: 42 })),
   });
   const releases = [
+    release("v2.0.0", "Seaglass.ipa"),
     release("v1.0.0", "Seaglass.ipa", "Seaglass-mac.zip"),
     release("android-v1.9.9", "Seaglass-1.9.9.apk", "Seaglass-1.9.9-32bit.apk"),
     release("windows-v1.2.3", "Seaglass-Setup.exe"),
@@ -93,7 +94,7 @@ section("Release selection");
     release("android-v1.10.0", "Seaglass-1.10.0.apk", "Seaglass-1.10.0-32bit.apk"),
   ];
   const links = resolveDownloads(releases, "v1.0.0");
-  check(links.iphone.endsWith("/latest/download/Seaglass.ipa") && links.mac.endsWith("/latest/download/Seaglass-mac.zip"), "Apple follows latest");
+  check(links.iphone.endsWith("/latest/download/Seaglass.ipa") && links.mac.endsWith("/latest/download/Seaglass-mac.zip"), "Apple follows GitHub's selected latest even when a historical version number is higher");
   check(links.android.endsWith("/android-v1.10.0/Seaglass-1.10.0.apk") && links.android32.endsWith("/android-v1.10.0/Seaglass-1.10.0-32bit.apk"), "both APKs use the highest stable version");
   check(links.windows.endsWith("/windows-v1.2.3/Seaglass-Setup.exe"), "Windows ignores drafts");
   for (const [data, latest, reason] of [

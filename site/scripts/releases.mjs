@@ -10,13 +10,14 @@ const byVersion = new Intl.Collator("en", { numeric: true });
 export function resolveDownloads(releases, latestTag) {
   const links = {};
   for (const [platform, pattern] of Object.entries(families)) {
-    const newest = releases
-      .filter((r) => !r.draft && !r.prerelease && pattern.test(r.tag_name))
-      .sort((a, b) => byVersion.compare(b.tag_name, a.tag_name))[0];
+    const stable = releases.filter((r) => !r.draft && !r.prerelease && pattern.test(r.tag_name));
+    const newest = platform === "apple"
+      ? stable.find((r) => r.tag_name === latestTag)
+      : stable.sort((a, b) => byVersion.compare(b.tag_name, a.tag_name))[0];
+    if (platform === "apple" && !newest) throw new Error(`GitHub latest ${latestTag} is not a stable Apple release`);
     if (!newest) throw new Error(`No stable release for ${platform}`);
     const tag = newest.tag_name;
     const version = tag.match(pattern)[1];
-    if (platform === "apple" && tag !== latestTag) throw new Error(`GitHub latest is ${latestTag}, expected ${tag}`);
     const files = {
       apple: { iphone: "Seaglass.ipa", mac: "Seaglass-mac.zip" },
       android: { android: `Seaglass-${version}.apk`, android32: `Seaglass-${version}-32bit.apk` },
@@ -52,5 +53,5 @@ export async function publishedDownloads() {
     !releases.some((r) => !r.draft && !r.prerelease && pattern.test(r.tag_name)))) {
     releases.push(...await request(`?per_page=100&page=${++page}`));
   }
-  return resolveDownloads(releases, latest.tag_name);
+  return resolveDownloads([latest, ...releases], latest.tag_name);
 }

@@ -4,7 +4,17 @@
 
 Versions marked **TestFlight only** are listed here for reference. Install those builds through Apple's TestFlight app. For the standard iPhone and iPad download, see [GitHub Releases](https://github.com/Foglio24/onda/releases/latest). GitHub Actions lists new TestFlight uploads by their exact build number in the [workflow summaries](https://github.com/Foglio24/onda/actions/workflows/testflight.yml).
 
+## 1.53.15 (2027-01-02)
+
+### Changed
+- The GitHub and AltStore Classic edition resumes the 1.53 series with offline downloads and Premium.
+- iPhone and iPad require a free Seaglass account. Existing sessions and local libraries carry over.
+- Settings groups listening, appearance, services and app management. Longer explanations open on demand in all three styles.
+- If you installed 1.56.0 or 1.56.1 from GitHub or AltStore Classic, update checks may treat 1.53.15 as older. Use the same signing method and install over the existing app if your tool supports it. Keep the existing installation if your tool would require removing it.
+
 ## 1.56.1 (2027-01-02)
+
+**TestFlight only.** Install this build exclusively through Apple's TestFlight app. Do not sideload it from GitHub or install it through AltStore.
 
 ### Changed
 - iPhone and iPad require a free Seaglass account. Existing sessions and local libraries carry over.

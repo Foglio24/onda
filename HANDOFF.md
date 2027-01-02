@@ -33,6 +33,16 @@ Standing rules from the owner (on top of `AGENTS.md`):
 
 ## 2. State on 2027-01-01
 
+**Apple release lines (2027-01-02).** The owner wants 1.53.15 as the next complete release on
+GitHub and AltStore Classic, and 1.56.1 exclusively on TestFlight. The modern build uses a shared
+tree. `MARKETING_VERSION` is the complete edition and `SEAGLASS_TESTFLIGHT_VERSION` is passed to
+Xcode only by `testflight.yml`. The already uploaded 1.56.1 beta is build 162.93.1. The complete
+edition is built with build 163 and includes the same free account requirement and reorganized
+settings. GitHub's selected Latest release governs the website and AltStore even when a historical
+release has a higher version number. The release notes explain how to handle the version number
+when the previous higher-numbered public build is installed. The old tree-switching procedure
+below describes the December releases and is no longer needed.
+
 **Marketing website, 2027-01-01.** The home page, four installation guides and 404 use the new light
 navigation and artwork. Material You is the initial design preview. Use native Material You captures for
 the six phone images and the Android Home image. The internal theme key `onda` in the capture tools
@@ -144,7 +154,7 @@ hidden window Windows asks for; `MediaPanel.kt` tells it the song and the positi
 media keys too, which the keyboard hook has taken already: `hookTookAMediaKey()` keeps a press from counting twice. The name shown
 comes from `AppUserModelId\Seaglass.MediaPanel` in the registry (the installer writes it); nobody has looked at it on a real PC yet.
 
-**Two lines of the iPhone and Mac app (2026-12-26).** The owner: "pubblicale come versione 1.53.5 (versione con download e
+**Historical procedure for the two lines of the iPhone and Mac app (2026-12-26).** The owner: "pubblicale come versione 1.53.5 (versione con download e
 premium a pagamento) su github, altstore testflight e 1.55 solo su testflight se è la versione legittima con la base della
 1.54". So **1.53.x** is the whole app, for GitHub, AltStore and TestFlight's internal testers, and **1.54/1.55** is Apple's version
 (no downloads, nothing to buy), on TestFlight only. `main` holds the second. To release the first:
