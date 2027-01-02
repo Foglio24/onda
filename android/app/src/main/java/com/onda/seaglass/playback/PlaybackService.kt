@@ -256,7 +256,8 @@ class PlaybackService : MediaLibraryService() {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaLibrarySession.Builder(this, RoomPlayer(player), LibraryCallback(scope, CarLibrary.app))
+        val libraryCallback = LibraryCallback(scope, CarLibrary.app) { Account.canUseApp }
+        session = MediaLibrarySession.Builder(this, RoomPlayer(player), libraryCallback)
             .setSessionActivity(open)
             .build()
         scope.launch {

@@ -7,6 +7,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.SessionError
 import com.google.common.util.concurrent.ListenableFuture
 import com.onda.seaglass.model.Playlist
 import com.onda.seaglass.model.Track
@@ -188,8 +189,12 @@ class CarLibraryCheck {
     fun aBrowserFindsAListAndPlaysFromIt() {
         val context = RuntimeEnvironment.getApplication()
         val player = ExoPlayer.Builder(context).build()
-        val session = MediaLibrarySession.Builder(context, player, LibraryCallback(CoroutineScope(Dispatchers.Main), library)).setId("check").build()
+        var signedIn = false
+        val callback = LibraryCallback(CoroutineScope(Dispatchers.Main), library) { signedIn }
+        val session = MediaLibrarySession.Builder(context, player, callback).setId("check").build()
         val browser = MediaBrowser.Builder(context, session.token).buildAsync().wait()
+        assertEquals(SessionError.ERROR_PERMISSION_DENIED, browser.getLibraryRoot(null).wait().resultCode)
+        signedIn = true
         val root = requireNotNull(browser.getLibraryRoot(null).wait().value)
         val tabs = requireNotNull(browser.getChildren(root.mediaId, 0, 50, null).wait().value)
         assertEquals(4, tabs.size)
@@ -209,6 +214,8 @@ class CarLibraryCheck {
         browser.setMediaItem(MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery("Una canzone").build()).build())
         until { player.getMediaItemAt(0).mediaId == "s1" }
         assertNull(PlayerController.state.value.playlistId)
+        signedIn = false
+        assertEquals(SessionError.ERROR_PERMISSION_DENIED, browser.getChildren(root.mediaId, 0, 50, null).wait().resultCode)
         browser.release()
         session.release()
         player.release()
